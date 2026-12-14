@@ -205,18 +205,31 @@ const openable = (row: HistoryRow) =>
  * "All exercises") selects a segment; the choice is then kept for the run.
  * `/history?view=calendar&month=2026-11` (your profile's Calendar, Overload
  * 2.0 B RD-B-12) opens the calendar at that month; with no month, at this
- * month.
+ * month. A link's `link` nonce makes a repeated link take effect again
+ * (RD-B-117): the segment and the month move even if the lifter changed
+ * them since.
  */
 export function HistoryScreen() {
   const view = useHistoryView();
-  const params = useLocalSearchParams<{ view?: string; month?: string }>();
+  const params = useLocalSearchParams<{
+    view?: string;
+    month?: string;
+    link?: string;
+  }>();
   const fromLink = historyViewParam(params?.view);
-  // A calendar link's month: null is this month (no month, or not a month).
-  const linkMonth =
-    fromLink === "calendar" ? parseMonth(params?.month) : undefined;
+  const nonce = typeof params?.link === "string" ? params.link : "";
+  // A calendar link: its month (null is this month: no month, or not a
+  // month) and what makes it a new link.
+  const calendarLink =
+    fromLink === "calendar"
+      ? {
+          month: parseMonth(params?.month),
+          key: `${String(params?.month ?? "")}|${nonce}`,
+        }
+      : undefined;
   useEffect(() => {
     if (fromLink) setHistoryView(fromLink);
-  }, [fromLink]);
+  }, [fromLink, nonce]);
   const viewSwitch = (
     <SegmentedControl<HistoryView>
       label={HISTORY_COPY.segmentsLabel}
@@ -227,7 +240,7 @@ export function HistoryScreen() {
   );
   if (view === "calendar") {
     return (
-      <HistoryCalendarScreen viewSwitch={viewSwitch} openMonth={linkMonth} />
+      <HistoryCalendarScreen viewSwitch={viewSwitch} openLink={calendarLink} />
     );
   }
   if (view === "exercises") {

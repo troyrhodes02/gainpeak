@@ -1,4 +1,5 @@
 import { View } from "react-native";
+import { icons } from "@overload/shared/design/icons";
 import type { MesocycleSummaryDto } from "@overload/shared/contracts/plan";
 import { blockMetaLine } from "@overload/shared/profile/blocks";
 import { PROFILE_COPY } from "@overload/shared/profile/copy";
@@ -74,7 +75,7 @@ export function BlocksList({
           <ProfileRow
             key={b.id}
             testID="block-row"
-            iconTile="square.stack.3d.up"
+            iconTile={icons.blocks.sf}
             title={b.name}
             subtitle={meta}
             trailing={<NeutralTag label={tag} />}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { icons } from "@overload/shared/design/icons";
 import { Animated, Easing, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { motion } from "@overload/shared/design/motion";
@@ -93,7 +94,7 @@ export function CompactProfileBar({
           </Text>
         </View>
         <HeaderButton
-          symbol="gearshape"
+          symbol={icons.settings.sf}
           label="Settings"
           onPress={onSettings}
         />

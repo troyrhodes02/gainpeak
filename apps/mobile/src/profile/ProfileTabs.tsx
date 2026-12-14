@@ -1,5 +1,6 @@
 import { Pressable, View } from "react-native";
 import { PROFILE_COPY } from "@overload/shared/profile/copy";
+import { useLargeText } from "../ui/dynamic-type";
 import { haptic } from "../ui/haptics";
 import { Symbol } from "../ui/Symbol";
 import { Text } from "../ui/Text";
@@ -23,6 +24,11 @@ import {
  * Android keeps `tab` and `tablist`. The choice is screen state, kept across
  * a push and pop. No slide: the change is instant, which is also Reduce
  * Motion's look.
+ *
+ * At accessibility text sizes (`useLargeText`, A6 RD-A6-31) each tab stacks
+ * its icon above its label, and the label wraps rather than truncate
+ * (design §10; RD-B-115): "Highlights" at the largest size takes two lines
+ * in a third of the width instead of "Highli…".
  */
 export function ProfileTabs({
   value,
@@ -32,6 +38,7 @@ export function ProfileTabs({
   onChange: (tab: ProfileTab) => void;
 }) {
   const { colors, spacing } = useTheme();
+  const large = useLargeText();
   return (
     <View
       testID="profile-tabs"
@@ -71,10 +78,13 @@ export function ProfileTabs({
             }}
           >
             <View
+              testID="profile-tab-content"
               style={{
-                flexDirection: "row",
+                flexDirection: large ? "column" : "row",
                 alignItems: "center",
-                gap: spacing.sm,
+                gap: large ? spacing.xxs : spacing.sm,
+                paddingVertical: large ? spacing.sm : 0,
+                maxWidth: "100%",
               }}
             >
               <Symbol
@@ -84,7 +94,11 @@ export function ProfileTabs({
               />
               <Text
                 variant="bodyStrong"
-                style={{ color: on ? colors.foreground : colors.textSecondary }}
+                align="center"
+                style={{
+                  color: on ? colors.foreground : colors.textSecondary,
+                  flexShrink: 1,
+                }}
               >
                 {label}
               </Text>

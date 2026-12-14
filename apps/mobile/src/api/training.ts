@@ -3,7 +3,6 @@ import { useFocusEffect } from "expo-router";
 import {
   keepPreviousData,
   useMutation,
-  useQueries,
   useQuery,
   useQueryClient,
   type QueryClient,
@@ -370,7 +369,7 @@ export function useLoggedExercises(opts: { enabled?: boolean } = {}) {
   });
 }
 
-function historyMonthPath(month: string | null): string {
+export function historyMonthPath(month: string | null): string {
   return month ? `/history/calendar?month=${enc(month)}` : "/history/calendar";
 }
 
@@ -383,24 +382,6 @@ export function useHistoryMonth(month: string | null) {
     queryFn: ({ signal }) =>
       api.request<HistoryMonthDto>(historyMonthPath(month), { signal }),
     placeholderData: keepPreviousData,
-  });
-}
-
-/**
- * Overload 2.0 B: several months of History at once, for your profile's
- * Workouts tab (design §6.5; RD-B-11, RD-B-12). The same read and cache keys
- * as `useHistoryMonth`, so a month History's calendar already holds is
- * reused. Null is this month.
- */
-export function useHistoryMonths(months: readonly (string | null)[]) {
-  const api = useApi();
-  return useQueries({
-    queries: months.map((month) => ({
-      staleTime: OVERVIEW_STALE_MS,
-      queryKey: TRAINING_KEYS.historyMonth(month),
-      queryFn: ({ signal }: { signal: AbortSignal }) =>
-        api.request<HistoryMonthDto>(historyMonthPath(month), { signal }),
-    })),
   });
 }
 
@@ -483,6 +464,11 @@ export function markDerivedStale(client: QueryClient): Promise<void> {
       // Highlights and finished workouts per block (["profile-summary"]). A
       // set write can also complete a goal, so Goals reached moves here too.
       "profile-summary",
+      // Overload 2.0 B (RD-B-113): your profile's Workouts months
+      // (["profile-month", m]), kept apart from History's ["history-month"]
+      // so a training write never refetches them; You re-reads them when
+      // it is shown.
+      "profile-month",
     ].map((key) => client.invalidateQueries({ queryKey: [key], ...stale })),
   ).then(() => undefined);
 }

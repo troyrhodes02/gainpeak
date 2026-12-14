@@ -373,4 +373,27 @@ describe("a link to a month (Overload 2.0 B: your profile's Calendar, RD-B-12)",
       ),
     ).toHaveLength(0);
   });
+
+  it("a repeated link to the same month moves the calendar back to it (RD-B-117)", async () => {
+    mockParams = { view: "calendar", month: "2026-10", link: "a" };
+    serve({
+      "/history": WEEK,
+      "/history/calendar": NOV,
+      "/history/calendar?month=2026-10": OCT,
+    });
+    // A new element each time, as a navigation re-render gives.
+    const ui = () => (
+      <Providers>
+        <HistoryScreen />
+      </Providers>
+    );
+    const { rerender } = await render(ui());
+    expect(await screen.findByText("October 2026")).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText("Next month"));
+    expect(await screen.findByText("November 2026")).toBeTruthy();
+    // The same link again (same month, a new tap): back to October.
+    mockParams = { view: "calendar", month: "2026-10", link: "b" };
+    await rerender(ui());
+    expect(await screen.findByText("October 2026")).toBeTruthy();
+  });
 });

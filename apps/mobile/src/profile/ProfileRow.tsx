@@ -101,7 +101,7 @@ export function ProfileRow({
  * tabular, at least 20 points. Decorative: the row's label carries "2 new".
  */
 export function CountBadge({ text }: { text: string }) {
-  const { colors, spacing } = useTheme();
+  const { colors, radius, spacing } = useTheme();
   return (
     <View
       testID="count-badge"
@@ -111,7 +111,7 @@ export function CountBadge({ text }: { text: string }) {
         minWidth: 20,
         minHeight: 20,
         paddingHorizontal: spacing.xs + 2,
-        borderRadius: 999,
+        borderRadius: radius.full,
         backgroundColor: colors.primary,
         alignItems: "center",
         justifyContent: "center",
@@ -126,7 +126,7 @@ export function CountBadge({ text }: { text: string }) {
 
 /** A neutral status tag (contract `Tag`): Active, Draft, Archived. */
 export function NeutralTag({ label }: { label: string }) {
-  const { colors, spacing } = useTheme();
+  const { colors, radius, spacing } = useTheme();
   return (
     <View
       accessibilityElementsHidden
@@ -134,7 +134,7 @@ export function NeutralTag({ label }: { label: string }) {
       style={{
         minHeight: 24,
         paddingHorizontal: spacing.sm + 2,
-        borderRadius: 999,
+        borderRadius: radius.full,
         borderWidth: 1,
         borderColor: colors.edgeStrong,
         backgroundColor: colors.surfaceRaised,

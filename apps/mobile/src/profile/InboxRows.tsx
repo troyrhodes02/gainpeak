@@ -1,3 +1,4 @@
+import { icons } from "@overload/shared/design/icons";
 import type {
   InvitationSummaryDto,
   PersonDto,
@@ -106,7 +107,7 @@ export function InboxRows({
     <GroupedList>
       <ProfileRow
         testID="inbox-friends"
-        iconTile="person.badge.plus"
+        iconTile={icons.addFriend.sf}
         title={friendsTitle}
         subtitle={friendsSubtitle}
         trailing={friendsBadge ? <CountBadge text={friendsBadge} /> : null}
@@ -116,7 +117,7 @@ export function InboxRows({
       />
       <ProfileRow
         testID="inbox-shared"
-        iconTile="tray"
+        iconTile={icons.sharedInbox.sf}
         title={SOCIAL_COPY.sharedWithMe}
         subtitle={sharedSubtitle}
         trailing={sharedBadge ? <CountBadge text={sharedBadge} /> : null}

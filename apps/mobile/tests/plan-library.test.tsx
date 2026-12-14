@@ -34,7 +34,12 @@ jest.mock("../src/config/env", () => ({
   APP_VERSION: "0.1.0",
   webOrigin: () => "https://staging.test",
 }));
-const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };
+const mockRouter = {
+  push: jest.fn(),
+  replace: jest.fn(),
+  back: jest.fn(),
+  dismissTo: jest.fn(),
+};
 jest.mock("expo-router", () => ({
   Stack: { Screen: () => null },
   get router() {
@@ -466,7 +471,10 @@ describe("L2 opened from your profile (Overload 2.0 B design §7: the You stack)
       screen.getByRole("button", { name: "Activate Upper/Lower — 4 Days" }),
     );
     await pressAlert("Activate new block");
-    await waitFor(() => expect(mockRouter.back).toHaveBeenCalledTimes(1));
+    // Back to your profile, past any copy opened on the way (RD-B-101).
+    await waitFor(() =>
+      expect(mockRouter.dismissTo).toHaveBeenCalledWith("/more"),
+    );
     expect(mockRouter.replace).not.toHaveBeenCalled();
   });
 
@@ -494,7 +502,9 @@ describe("L2 opened from your profile (Overload 2.0 B design §7: the You stack)
       screen.getByRole("button", { name: "Archive draft" }),
     );
     await pressAlert("Archive draft");
-    await waitFor(() => expect(mockRouter.back).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(mockRouter.dismissTo).toHaveBeenCalledWith("/more"),
+    );
     expect(mockRouter.replace).not.toHaveBeenCalled();
   });
 

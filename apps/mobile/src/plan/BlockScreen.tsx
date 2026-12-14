@@ -1,12 +1,12 @@
 import { useRef, useState } from "react";
 import {
-  AccessibilityInfo,
   Alert,
   Pressable,
   ScrollView,
   View,
   type ScrollViewInstance,
 } from "react-native";
+import { announce } from "../ui/announce";
 import { PullRefresh } from "../ui/PullRefresh";
 import { router, Stack } from "expo-router";
 import type {
@@ -606,7 +606,7 @@ function NamedWeekdays({ block }: { block: MesocycleWeekDto }) {
       }
     }
     void haptic.success();
-    AccessibilityInfo.announceForAccessibility("Days set");
+    announce("Days set");
   }
 
   return (
@@ -654,8 +654,12 @@ function Actions({
   const blocked = finishLine(blockers);
   const busy = activate.isPending || duplicate.isPending || archive.isPending;
   // After activating or archiving: Plan's Library, or back to your profile.
+  // From You, back to your profile however many blocks were opened on the
+  // way (a copy of a copy), RD-B-101.
   const leave = () =>
-    stack === "more" ? router.back() : router.replace("/plan/library");
+    stack === "more"
+      ? router.dismissTo("/more")
+      : router.replace("/plan/library");
 
   async function runActivate() {
     setFailure(null);
@@ -667,9 +671,7 @@ function Actions({
         startDate: start,
       });
       void haptic.success();
-      AccessibilityInfo.announceForAccessibility(
-        activatedMessage(block.name, block.activeOther?.name ?? null),
-      );
+      announce(activatedMessage(block.name, block.activeOther?.name ?? null));
       leave();
     } catch (error) {
       void haptic.warning();
@@ -709,7 +711,7 @@ function Actions({
       });
       setCopies((n) => n + 1);
       void haptic.success();
-      AccessibilityInfo.announceForAccessibility(
+      announce(
         block.status === "archived"
           ? usedAgainMessage(block.name)
           : PLAN_LIBRARY_COPY.duplicated,
@@ -736,9 +738,7 @@ function Actions({
               .mutateAsync({ id: block.id, key: archiveKey })
               .then(() => {
                 void haptic.light();
-                AccessibilityInfo.announceForAccessibility(
-                  PLAN_LIBRARY_COPY.archivedDraft,
-                );
+                announce(PLAN_LIBRARY_COPY.archivedDraft);
                 leave();
               })
               .catch((error: unknown) => {

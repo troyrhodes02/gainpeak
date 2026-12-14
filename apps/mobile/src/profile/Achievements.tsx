@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { icons } from "@overload/shared/design/icons";
 import { View } from "react-native";
 import type { AchievementDto } from "@overload/shared/contracts/profile";
 import {
@@ -61,7 +62,7 @@ export function Achievements({
             <ProfileRow
               key={achievementKey(a)}
               testID="achievement-row"
-              iconTile="medal"
+              iconTile={icons.achievement.sf}
               title={achievementTitle(a)}
               subtitle={achievementDateLine(a, todayIso)}
               accessibilityLabel={achievementLabel(a, todayIso)}

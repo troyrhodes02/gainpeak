@@ -52,6 +52,7 @@ import {
   PROFILE_HREF,
   PROFILE_TABS,
   calendarHref,
+  linkNonce,
   highlightHref,
   profileBlockHref,
   profileWorkoutHref,
@@ -153,7 +154,7 @@ export function ProfileScreen() {
       friends.refetch(),
       invitations.refetch(),
       counts.refetch(),
-      client.refetchQueries({ queryKey: ["history-month"], type: "active" }),
+      client.refetchQueries({ queryKey: PROFILE_KEYS.months, type: "active" }),
     ]);
 
   const openCount = (key: CountKey) => {
@@ -288,7 +289,9 @@ export function ProfileScreen() {
       finishedWorkouts={summaryData?.counts.workouts ?? null}
       todayIso={today}
       onOpenWorkout={(id) => router.push(profileWorkoutHref(id))}
-      onCalendar={(month) => router.push(calendarHref(month))}
+      // A fresh link each time, so a repeated tap moves History's calendar
+      // back to the month (RD-B-117).
+      onCalendar={(month) => router.push(calendarHref(month, linkNonce()))}
       onToday={() => router.navigate("/today")}
     />
   );
@@ -325,33 +328,32 @@ export function ProfileScreen() {
               onSettings={() => router.push(PROFILE_HREF.settings)}
             />
             {header}
-            {fields ? (
-              <InboxRows
-                data={inbox}
-                onFriends={() => router.push(PROFILE_HREF.friends)}
-                onShared={() => router.push(PROFILE_HREF.shared)}
-              />
-            ) : null}
-            {fields ? (
-              <View
-                onLayout={(e: LayoutChangeEvent) => {
-                  tabsY.current = e.nativeEvent.layout.y;
-                }}
-                style={{ gap: spacing.lg }}
-              >
-                <ProfileTabs value={tab} onChange={choose} />
-                {PROFILE_TABS.filter((t) => shown.has(t)).map((t) => (
-                  <View
-                    key={t}
-                    testID={`profile-panel-${t}`}
-                    style={t === tab ? undefined : { display: "none" }}
-                  >
-                    {panels[t]}
-                  </View>
-                ))}
-              </View>
-            ) : null}
-            {fields ? <OwnerNote /> : null}
+            {/* The rows, tabs and note read nothing from your own fields, so
+                they (and the tour's anchors) render while those load or
+                fail (RD-B-99, RD-B-114). */}
+            <InboxRows
+              data={inbox}
+              onFriends={() => router.push(PROFILE_HREF.friends)}
+              onShared={() => router.push(PROFILE_HREF.shared)}
+            />
+            <View
+              onLayout={(e: LayoutChangeEvent) => {
+                tabsY.current = e.nativeEvent.layout.y;
+              }}
+              style={{ gap: spacing.lg }}
+            >
+              <ProfileTabs value={tab} onChange={choose} />
+              {PROFILE_TABS.filter((t) => shown.has(t)).map((t) => (
+                <View
+                  key={t}
+                  testID={`profile-panel-${t}`}
+                  style={t === tab ? undefined : { display: "none" }}
+                >
+                  {panels[t]}
+                </View>
+              ))}
+            </View>
+            <OwnerNote />
           </TourScrollProvider>
         </ScrollView>
         <CompactProfileBar

@@ -1,4 +1,5 @@
 import { View } from "react-native";
+import { icons } from "@overload/shared/design/icons";
 import { PROFILE_COPY } from "@overload/shared/profile/copy";
 import { Symbol } from "../ui/Symbol";
 import { Text } from "../ui/Text";
@@ -72,7 +73,7 @@ export function OwnerNote() {
   return (
     <ProfileNote
       testID="owner-note"
-      icon="eye.slash"
+      icon={icons.ownerOnly.sf}
       strong={PROFILE_COPY.ownerNote.strong}
       rest={PROFILE_COPY.ownerNote.rest}
     />

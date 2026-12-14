@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { icons } from "@overload/shared/design/icons";
 import { Pressable, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -9,9 +10,10 @@ import {
   workoutTileDate,
   type ProfileWorkout,
 } from "@overload/shared/profile/blocks";
+import { addMonths } from "@overload/shared/history/month";
 import { PROFILE_COPY } from "@overload/shared/profile/copy";
 import { CallsFailedLine } from "../insights/CallsFailedLine";
-import { TRAINING_KEYS, useHistoryMonths } from "../api/training";
+import { PROFILE_KEYS, useProfileMonths } from "../api/profile";
 import { Button } from "../ui/Button";
 import { useLargeText } from "../ui/dynamic-type";
 import { Skeleton } from "../ui/Skeleton";
@@ -19,7 +21,12 @@ import { Surface } from "../ui/Surface";
 import { Symbol } from "../ui/Symbol";
 import { Text } from "../ui/Text";
 import { useTheme } from "../ui/ThemeProvider";
-import { earliestWorkoutMonth, inRows, readFailed } from "./profile-model";
+import {
+  earlierMonths,
+  earliestWorkoutMonth,
+  inRows,
+  readFailed,
+} from "./profile-model";
 
 /**
  * A Workouts tile (Overload 2.0 B design §4 "Workout tile", §6.5, §10;
@@ -103,12 +110,15 @@ export function WorkoutTile({
 /** One month: "December · 4 workouts", Calendar, and the grid. */
 function MonthSection({
   month,
+  isThisMonth,
   workouts,
   todayIso,
   onOpenWorkout,
   onCalendar,
 }: {
   month: string;
+  /** "yet" only for this month (RD-B-118). */
+  isThisMonth: boolean;
   workouts: ProfileWorkout[];
   todayIso: string;
   onOpenWorkout: (loggedSessionId: string) => void;
@@ -120,7 +130,9 @@ function MonthSection({
   if (workouts.length === 0) {
     return (
       <Text testID="month-empty" variant="callout" tone="muted">
-        {PROFILE_COPY.monthEmpty(name)}
+        {isThisMonth
+          ? PROFILE_COPY.monthEmpty(name)
+          : PROFILE_COPY.monthEmptyPast(name)}
       </Text>
     );
   }
@@ -154,7 +166,11 @@ function MonthSection({
             gap: spacing.xs + 2,
           }}
         >
-          <Symbol name="calendar" size={16} color={colors.textSecondary} />
+          <Symbol
+            name={icons.calendar.sf as never}
+            size={16}
+            color={colors.textSecondary}
+          />
           <Text variant="callout" tone="muted">
             {PROFILE_COPY.calendar}
           </Text>
@@ -280,21 +296,25 @@ function WorkoutMonths({
 }) {
   const { spacing } = useTheme();
   const client = useQueryClient();
-  // This month is the plain read (null), shared with History's calendar.
-  const [top] = useHistoryMonths([null]);
+  // This month is the plain read (null).
+  const [top] = useProfileMonths([null]);
   const topData = top?.data;
-  // This month has nothing finished yet: the month before loads at once.
+  // Earlier months are an unbroken run back from this month, kept as a
+  // count, never a list of months (RD-B-112): a month finished in, or a new
+  // month, never leaves a gap. With nothing finished this month yet, the
+  // month before shows at once; "Show {month}" adds one more.
+  const [count, setCount] = useState(0);
   const topEmpty = topData ? monthWorkouts(topData).length === 0 : false;
-  const auto = topEmpty && topData?.prevMonth ? [topData.prevMonth] : [];
-  // Earlier months the lifter loaded with Show {month}, newest first.
-  const [shown, setShown] = useState<string[]>([]);
-  const earlier = [...auto, ...shown.filter((m) => !auto.includes(m))];
-  const rest = useHistoryMonths(earlier);
+  const shown = count === 0 && topEmpty && topData?.prevMonth ? 1 : count;
+  const earlier = topData
+    ? earlierMonths(topData.thisMonth, shown)
+    : ([] as string[]);
+  const rest = useProfileMonths(earlier);
   const months: (string | null)[] = [null, ...earlier];
   const queries = [top, ...rest];
 
   // A month a training write marked stale re-reads when You is shown again.
-  const keys = JSON.stringify(months.map((m) => TRAINING_KEYS.historyMonth(m)));
+  const keys = JSON.stringify(months.map((m) => PROFILE_KEYS.month(m)));
   useFocusEffect(
     useCallback(() => {
       for (const queryKey of JSON.parse(keys) as unknown[][]) {
@@ -320,10 +340,9 @@ function WorkoutMonths({
 
   const floor = earliestWorkoutMonth(topData.thisMonth);
   const last = queries[queries.length - 1]?.data;
-  const before =
-    last && last.prevMonth && last.prevMonth >= floor && last.month !== null
-      ? last.prevMonth
-      : null;
+  const next = addMonths(topData.thisMonth, -(earlier.length + 1));
+  // One more month while the last shown has one before it, to the cap.
+  const before = last && last.prevMonth && next >= floor ? next : null;
   const loaded = queries.map((q) => q.data).filter((d) => d !== undefined);
   const neverFinished =
     finishedWorkouts === null &&
@@ -342,6 +361,7 @@ function WorkoutMonths({
             <MonthSection
               key={key}
               month={q.data.month}
+              isThisMonth={q.data.month === topData.thisMonth}
               workouts={monthWorkouts(q.data)}
               todayIso={todayIso}
               onOpenWorkout={onOpenWorkout}
@@ -362,13 +382,13 @@ function WorkoutMonths({
           <MonthSkeleton key={key} />
         );
       })}
-      {before && !earlier.includes(before) && last ? (
+      {before ? (
         <View style={{ alignItems: "center" }}>
           <Button
             label={PROFILE_COPY.showMonth(profileMonthName(before, todayIso))}
             variant="secondary"
             size="md"
-            onPress={() => setShown((e) => [...e, before])}
+            onPress={() => setCount(earlier.length + 1)}
           />
         </View>
       ) : null}

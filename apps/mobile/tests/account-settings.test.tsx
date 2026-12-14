@@ -184,7 +184,7 @@ describe("Y1 You (Overload 2.0 B: your profile; was Pitch 27C and M1 More)", () 
       ["Help", "/more/help"],
       ["Settings", "/more/settings"],
     ] as const) {
-      await fireEvent.press(screen.getAllByRole("button", { name })[0]);
+      await fireEvent.press(screen.getByRole("button", { name }));
       expect(mockRouter.push).toHaveBeenLastCalledWith(href);
     }
     // The link tools moved to Shared with me (RD-18); settings to Settings.

@@ -1,4 +1,5 @@
 import type { AchievementDto } from "@overload/shared/contracts/profile";
+import { icons } from "@overload/shared/design/icons";
 import type { LoggedExerciseListItemDto } from "@overload/shared/contracts/exercise-history";
 import type { SocialCountsDto } from "@overload/shared/contracts/social";
 import { addMonths } from "@overload/shared/history/month";
@@ -20,9 +21,9 @@ export type ProfileTab = (typeof PROFILE_TABS)[number];
 
 /** The tab icons (icon map `highlights`, `blocks`, `workouts`; RD-B-44). */
 export const PROFILE_TAB_ICON: Record<ProfileTab, string> = {
-  highlights: "star",
-  blocks: "square.stack.3d.up",
-  workouts: "calendar.badge.checkmark",
+  highlights: icons.highlights.sf,
+  blocks: icons.blocks.sf,
+  workouts: icons.workouts.sf,
 };
 
 /** Where a part of You opens (design §6.1, §6.3–§6.5, §7; RD-B-23). */
@@ -61,12 +62,23 @@ export function highlightHref(item: LoggedExerciseListItemDto): string {
 
 /**
  * History's calendar at a month (design §6.5 "Calendar"; RD-B-12), or at
- * this month (null), whose read History already shares.
+ * this month (null), whose read History already shares. `nonce` makes each
+ * tap a new link, so History moves to the month even when the last link
+ * named the same one (RD-B-117).
  */
-export function calendarHref(month: string | null): string {
-  return month
-    ? `/history?view=calendar&month=${enc(month)}`
-    : "/history?view=calendar";
+export function calendarHref(month: string | null, nonce?: string): string {
+  const parts = ["view=calendar"];
+  if (month) parts.push(`month=${enc(month)}`);
+  if (nonce) parts.push(`link=${enc(nonce)}`);
+  return `/history?${parts.join("&")}`;
+}
+
+let linkCount = 0;
+
+/** A link's nonce: unique for this run of the app (RD-B-117). */
+export function linkNonce(): string {
+  linkCount += 1;
+  return `${Date.now().toString(36)}-${linkCount}`;
 }
 
 /**
@@ -138,6 +150,20 @@ export const PROFILE_WORKOUT_MONTHS_MAX = 12;
 /** The earliest month the tab may show, given this month (RD-B-76). */
 export function earliestWorkoutMonth(thisMonth: string): string {
   return addMonths(thisMonth, -(PROFILE_WORKOUT_MONTHS_MAX - 1));
+}
+
+/**
+ * The `count` months before this one, newest first, at most to the cap
+ * (RD-B-76, RD-B-112): always an unbroken run back from this month.
+ */
+export function earlierMonths(thisMonth: string, count: number): string[] {
+  const n = Math.min(
+    Math.max(0, Math.floor(count)),
+    PROFILE_WORKOUT_MONTHS_MAX - 1,
+  );
+  const out: string[] = [];
+  for (let i = 1; i <= n; i++) out.push(addMonths(thisMonth, -i));
+  return out;
 }
 
 /** Items in rows of `columns`; the last row is padded with nulls. */

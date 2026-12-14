@@ -23,7 +23,11 @@ import {
 } from "@overload/shared/billing/iphone-words";
 import type { ProfileSummaryDto } from "@overload/shared/contracts/profile";
 import { achievementLabel } from "@overload/shared/profile/achievements";
+import type { QueryClient } from "@tanstack/react-query";
+import type { MeDto } from "@overload/shared/contracts/account";
 import { ApiError } from "../src/api/errors";
+import { PROFILE_KEYS } from "../src/api/profile";
+import { QUERY_KEYS } from "../src/api/queries";
 import { exerciseHistoryHref } from "../src/exercise-history/history-model";
 import MoreScreen from "../src/app/(tabs)/more/index";
 import { meDto, Providers } from "./harness";
@@ -33,6 +37,7 @@ import {
   DECEMBER,
   LIBRARY,
   MY_SOCIAL,
+  historyMonth,
   NOVEMBER,
   PROFILE_TODAY,
   profileRead,
@@ -55,6 +60,16 @@ jest.mock("expo-router", () => ({
   },
   useLocalSearchParams: () => ({}),
   useFocusEffect: () => {},
+}));
+let mockFontScale = 1;
+jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({
+  __esModule: true,
+  default: () => ({
+    width: 393,
+    height: 852,
+    scale: 3,
+    fontScale: mockFontScale,
+  }),
 }));
 jest.mock("expo-haptics", () => ({
   selectionAsync: jest.fn(async () => {}),
@@ -83,13 +98,24 @@ const failing = () => () => {
 };
 const reads = () => mockApi.request.mock.calls.map(([p]) => p as string);
 
-async function renderYou(me = meDto()) {
+let client: QueryClient;
+async function renderYou(me: MeDto | null = meDto()) {
   await render(
-    <Providers me={me}>
+    <Providers
+      me={me ?? meDto()}
+      seed={(c) => {
+        client = c;
+        if (me === null) c.removeQueries({ queryKey: QUERY_KEYS.me });
+      }}
+    >
       <MoreScreen />
     </Providers>,
   );
   await screen.findByTestId("owner-note");
+}
+/** Re-read the profile's Workouts months, as when You is shown again. */
+async function rereadMonths() {
+  await act(() => client.refetchQueries({ queryKey: PROFILE_KEYS.months }));
 }
 
 const tab = (name: "Highlights" | "Blocks" | "Workouts") =>
@@ -97,6 +123,7 @@ const tab = (name: "Highlights" | "Blocks" | "Workouts") =>
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockFontScale = 1;
   serve();
   jest
     .spyOn(AccessibilityInfo, "isReduceMotionEnabled")
@@ -212,6 +239,36 @@ describe("Y1 your profile", () => {
     expect(screen.queryByText(/Private profile/)).toBeNull();
     // The name line is the handle, so there is no second handle line.
     expect(screen.getAllByText("@sam_lifts")).toHaveLength(2);
+    expect(screen.queryByTestId("profile-handle-line")).toBeNull();
+  });
+
+  it("a hidden profile with no display name never repeats the handle (RD-B-116)", async () => {
+    serve({ "/me/social": { ...MY_SOCIAL, displayName: null } });
+    await renderYou();
+    // The heading row and the name line show the handle; the line under
+    // the name says only that it is private.
+    expect(screen.getAllByText("@sam_lifts")).toHaveLength(2);
+    const line = screen.getByTestId("profile-handle-line");
+    expect(line.props.children).toBe("Private profile");
+    expect(line.props.accessibilityLabel).toBe(
+      "Private profile, hidden from search",
+    );
+    expect(screen.queryByText("@sam_lifts · Private profile")).toBeNull();
+  });
+
+  it("the rows, tabs and note (and the tour's anchors) render while your own fields fail (RD-B-114)", async () => {
+    serve({ "/me": failing(), "/me/social": failing() });
+    await renderYou(null);
+    expect(await screen.findByText("Couldn't load your profile.")).toBeTruthy();
+    expect(
+      await screen.findByRole("button", { name: /^Friend requests/ }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: /^Shared with me/ }),
+    ).toBeTruthy();
+    expect(screen.getByTestId("profile-tabs")).toBeTruthy();
+    expect(screen.getByTestId("owner-note")).toBeTruthy();
+    expect(screen.getByRole("header", { name: "You" })).toBeTruthy();
   });
 
   it("nothing waiting: Friends · No requests waiting, Nothing waiting, no badges", async () => {
@@ -465,7 +522,10 @@ describe("Workouts", () => {
     await fireEvent.press(
       screen.getByRole("button", { name: "Calendar, December" }),
     );
-    expect(mockRouter.push).toHaveBeenLastCalledWith("/history?view=calendar");
+    // A fresh link each tap (RD-B-117); this month's has no month.
+    expect(mockRouter.push).toHaveBeenLastCalledWith(
+      expect.stringMatching(/^\/history\?view=calendar&link=[^&]+$/),
+    );
     await fireEvent.press(
       screen.getByRole("button", { name: "Show November" }),
     );
@@ -476,7 +536,9 @@ describe("Workouts", () => {
       screen.getByRole("button", { name: "Calendar, November" }),
     );
     expect(mockRouter.push).toHaveBeenLastCalledWith(
-      "/history?view=calendar&month=2026-11",
+      expect.stringMatching(
+        /^\/history\?view=calendar&month=2026-11&link=[^&]+$/,
+      ),
     );
     // November is the first month: nothing earlier to show.
     expect(screen.queryByRole("button", { name: /^Show / })).toBeNull();
@@ -493,6 +555,80 @@ describe("Workouts", () => {
     ).toBeTruthy();
     expect(await screen.findByText("November · 1 workout")).toBeTruthy();
     expect(NOVEMBER.prevMonth).toBeNull();
+  });
+
+  it('a past month with none says so without "yet" (RD-B-118)', async () => {
+    serve({
+      "/history/calendar?month=2026-11": { ...NOVEMBER, days: [] },
+    });
+    await renderYou();
+    await fireEvent.press(tab("Workouts"));
+    await screen.findByText("December · 2 workouts");
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Show November" }),
+    );
+    expect(
+      await screen.findByText("No workouts finished in November."),
+    ).toBeTruthy();
+    expect(screen.queryByText(/November yet/)).toBeNull();
+  });
+
+  // An unbroken run of months back from this one (RD-B-112).
+  const OCTOBER = historyMonth(
+    "2026-10",
+    { "2026-10-20": [{ id: "w-oct", name: "Upper A" }] },
+    null,
+  );
+  const EARLY: Record<string, unknown> = {
+    "/history/calendar": { ...DECEMBER, days: [] },
+    "/history/calendar?month=2026-11": { ...NOVEMBER, prevMonth: "2026-10" },
+    "/history/calendar?month=2026-10": OCTOBER,
+  };
+
+  it("finishing a workout early in the month keeps every month shown", async () => {
+    serve(EARLY);
+    await renderYou();
+    await fireEvent.press(tab("Workouts"));
+    expect(await screen.findByText("November · 1 workout")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Show October" }));
+    expect(await screen.findByText("October · 1 workout")).toBeTruthy();
+    // A workout is finished this month; You is shown again.
+    serve({ ...EARLY, "/history/calendar": DECEMBER });
+    await rereadMonths();
+    expect(await screen.findByText("December · 2 workouts")).toBeTruthy();
+    expect(screen.getByText("November · 1 workout")).toBeTruthy();
+    expect(screen.getByText("October · 1 workout")).toBeTruthy();
+  });
+
+  it("a new month leaves no gap: the run starts again from it", async () => {
+    serve();
+    await renderYou();
+    await fireEvent.press(tab("Workouts"));
+    await screen.findByText("December · 2 workouts");
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Show November" }),
+    );
+    await screen.findByText("November · 1 workout");
+    // January begins; You is shown again.
+    const JANUARY = {
+      ...historyMonth(
+        "2027-01",
+        { "2027-01-02": [{ id: "w-jan", name: "Lower B" }] },
+        "2026-12",
+      ),
+      thisMonth: "2027-01",
+      isThisMonth: true,
+    };
+    serve({
+      "/history/calendar": JANUARY,
+      "/history/calendar?month=2026-12": DECEMBER,
+    });
+    await rereadMonths();
+    expect(await screen.findByText("January 2027 · 1 workout")).toBeTruthy();
+    // December follows January: the month shown before is never skipped.
+    expect(await screen.findByText("December · 2 workouts")).toBeTruthy();
+    expect(screen.queryByText("November · 1 workout")).toBeNull();
+    expect(screen.getByRole("button", { name: "Show November" })).toBeTruthy();
   });
 
   it("never finished one: the summary decides, and no month is read (RD-B-81)", async () => {
@@ -543,6 +679,37 @@ describe("Workouts", () => {
     }
     expect(screen.queryByRole("button", { name: /^Show / })).toBeNull();
     expect(reads()).not.toContain("/history/calendar?month=2025-12");
+  });
+});
+
+describe("at accessibility text sizes (design §9, §10)", () => {
+  it("each tab stacks its icon above a label that wraps, never truncated (RD-B-115)", async () => {
+    mockFontScale = 2;
+    await renderYou();
+    for (const t of ["highlights", "blocks", "workouts"]) {
+      const content = within(
+        screen.getByTestId(`profile-tab-${t}`),
+      ).getByTestId("profile-tab-content");
+      expect(StyleSheet.flatten(content.props.style).flexDirection).toBe(
+        "column",
+      );
+    }
+    const label = within(
+      screen.getByTestId("profile-tab-highlights"),
+    ).getByText("Highlights");
+    expect(label.props.numberOfLines).toBeUndefined();
+    expect(StyleSheet.flatten(label.props.style).flexShrink).toBe(1);
+    // Highlights tiles go to one column.
+    const tiles = screen.getByTestId("highlight-tiles");
+    expect(tiles.children).toHaveLength(SUMMARY.highlights.length);
+  });
+
+  it("at the default size the tab's icon and label share a row", async () => {
+    await renderYou();
+    const content = within(
+      screen.getByTestId("profile-tab-highlights"),
+    ).getByTestId("profile-tab-content");
+    expect(StyleSheet.flatten(content.props.style).flexDirection).toBe("row");
   });
 });
 

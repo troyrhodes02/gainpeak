@@ -1,4 +1,5 @@
 import { Pressable, View } from "react-native";
+import { icons } from "@overload/shared/design/icons";
 import type { ProfileCountsDto } from "@overload/shared/contracts/profile";
 import { PROFILE_COPY } from "@overload/shared/profile/copy";
 import { SOCIAL_COPY } from "@overload/shared/social/copy";
@@ -29,6 +30,34 @@ export function profileName(me: OwnFields): string {
     me.displayName ??
     (me.username ? `@${me.username}` : PROFILE_COPY.noUsernameName)
   );
+}
+
+/**
+ * The handle line under the name (design §6.1 item 2; RD-B-17, RD-B-116):
+ * "@sam_lifts · Private profile" under a display name, "@sam_lifts" when
+ * findable. When the name already is the handle, it is never repeated:
+ * "Private profile" alone when hidden from search, nothing when findable.
+ * Null with no username (the "Choose a username" link takes the place).
+ */
+export function handleLineOf(
+  me: OwnFields,
+): { text: string; spoken: string } | null {
+  if (me.username === null) return null;
+  const hidden = me.discoverable === false;
+  if (me.displayName === null) {
+    return hidden
+      ? {
+          text: PROFILE_COPY.privateProfile,
+          spoken: PROFILE_COPY.privateProfileLabel,
+        }
+      : null;
+  }
+  return {
+    text: PROFILE_COPY.handleLine(me.username, hidden),
+    spoken: hidden
+      ? `@${me.username}, ${PROFILE_COPY.privateProfileLabel}`
+      : `@${me.username}`,
+  };
 }
 
 /**
@@ -87,23 +116,23 @@ export function ProfileHandleRow({
               {username ? `@${username}` : YOU_COPY.title}
             </Text>
             {locked ? (
-              <Symbol name="lock" size={12} color={colors.textSecondary} />
+              <Symbol
+                name={icons.private.sf as never}
+                size={12}
+                color={colors.textSecondary}
+              />
             ) : null}
           </View>
         </TourAnchor>
       </View>
       {/* A5: the tours' Help & guides step points here. */}
       <TourAnchor name="more-help">
-        <HeaderButton
-          symbol="questionmark.circle"
-          label="Help"
-          onPress={onHelp}
-        />
+        <HeaderButton symbol={icons.help.sf} label="Help" onPress={onHelp} />
       </TourAnchor>
       {/* A4 RD-A4-29: the tour's Settings step points here. */}
       <TourAnchor name="more-settings">
         <HeaderButton
-          symbol="gearshape"
+          symbol={icons.settings.sf}
           label="Settings"
           onPress={onSettings}
         />
@@ -122,7 +151,7 @@ export function HeaderButton({
   label,
   onPress,
 }: {
-  symbol: "questionmark.circle" | "gearshape";
+  symbol: string;
   label: string;
   onPress: () => void;
 }) {
@@ -143,7 +172,7 @@ export function HeaderButton({
         borderColor: colors.edgeStrong,
       })}
     >
-      <Symbol name={symbol} size={20} color={colors.textSecondary} />
+      <Symbol name={symbol as never} size={20} color={colors.textSecondary} />
     </Pressable>
   );
 }
@@ -257,9 +286,7 @@ export function ProfileHeader({
 }) {
   const { spacing } = useTheme();
   const large = useLargeText();
-  const hidden = me.discoverable === false;
-  const showHandleLine =
-    me.username !== null && (me.displayName !== null || hidden);
+  const handle = handleLineOf(me);
   const countsPart = counts ? (
     <ProfileCounts counts={counts} onPress={onCount} />
   ) : countsFailed ? null : (
@@ -283,17 +310,14 @@ export function ProfileHeader({
       </View>
       <View style={{ gap: 2 }}>
         <Text variant="title2">{profileName(me)}</Text>
-        {showHandleLine && me.username ? (
+        {handle ? (
           <Text
+            testID="profile-handle-line"
             variant="callout"
             tone="muted"
-            accessibilityLabel={
-              hidden
-                ? `@${me.username}, ${PROFILE_COPY.privateProfileLabel}`
-                : `@${me.username}`
-            }
+            accessibilityLabel={handle.spoken}
           >
-            {PROFILE_COPY.handleLine(me.username, hidden)}
+            {handle.text}
           </Text>
         ) : null}
         {me.username === null ? (
@@ -330,7 +354,7 @@ export function ProfileHeader({
         <View style={{ flex: large ? undefined : 1 }}>
           <Button
             label={SOCIAL_COPY.editProfile}
-            icon="square.and.pencil"
+            icon={icons.edit.sf as never}
             variant="secondary"
             size="md"
             onPress={onEditProfile}
@@ -339,7 +363,7 @@ export function ProfileHeader({
         <View style={{ flex: large ? undefined : 1 }}>
           <Button
             label={PROFILE_COPY.findFriends}
-            icon="person.badge.plus"
+            icon={icons.addFriend.sf as never}
             variant="secondary"
             size="md"
             onPress={onFindFriends}

@@ -50,25 +50,26 @@ const NUMERAL_MAX_SCALE = 1.4;
  * inferred here: every entry, word, and id is the server's. ‹ and › stop
  * where the server says; a date cell is the whole target; a logged workout
  * opens H2 on the History stack, and back returns with the month and date.
- * `openMonth` is a link's month (Overload 2.0 B: your profile's Calendar,
- * RD-B-12), null for a link to this month, undefined with no link: the
- * calendar opens there, and moves again when a new link names another.
+ * `openLink` is a link to a month (Overload 2.0 B: your profile's Calendar,
+ * RD-B-12, RD-B-117): its month (null is this month) and its key. The
+ * calendar opens at the month and moves there again on every new link,
+ * even one naming the month it already left.
  */
 export function HistoryCalendarScreen({
   viewSwitch,
-  openMonth,
+  openLink,
 }: {
   viewSwitch: React.ReactNode;
-  openMonth?: string | null;
+  openLink?: { month: string | null; key: string };
 }) {
   const { spacing } = useTheme();
-  const [month, setMonth] = useState<string | null>(openMonth ?? null);
+  const [month, setMonth] = useState<string | null>(openLink?.month ?? null);
   // A new link moves the calendar (adjusting state while rendering, so the
   // month read is never the old one first).
-  const [linked, setLinked] = useState(openMonth);
-  if (openMonth !== linked) {
-    setLinked(openMonth);
-    if (openMonth !== undefined) setMonth(openMonth);
+  const [linked, setLinked] = useState(openLink?.key);
+  if (openLink && openLink.key !== linked) {
+    setLinked(openLink.key);
+    setMonth(openLink.month);
   }
   const query = useHistoryMonth(month);
   useRefetchWhenFocused(TRAINING_KEYS.historyMonth(month));
