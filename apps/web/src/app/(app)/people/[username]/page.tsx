@@ -52,7 +52,11 @@ export default async function PersonPage({
   if (found.state === "failed") {
     return (
       <div className="grid gap-4">
-        <PeopleSubHeader title={PROFILE_COPY.profileTitle} />
+        <PeopleSubHeader
+          as="h1"
+          title={PROFILE_COPY.profileTitle}
+          wide="title"
+        />
         <ReadFailedLine
           message={PROFILE_COPY.personFailed}
           testId="person-failed"
@@ -62,6 +66,9 @@ export default async function PersonPage({
   }
   const { person, bio } = found;
   if (person.relationship === "self") redirect("/you");
+  if (!found.canonical) {
+    redirect(`/people/${encodeURIComponent(person.username)}`);
+  }
   const relationship = person.relationship;
   const name = personName(person);
   const blocked = relationship === "blocked";

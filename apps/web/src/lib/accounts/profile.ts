@@ -4,6 +4,10 @@ import type { Account } from "@/lib/data/account";
 import type { AccountDb, AccountTx } from "@/lib/data/account-db";
 import { asUsernameConflict } from "./username-taken";
 import {
+  isRouteReservedUsername,
+  USERNAME_NOT_AVAILABLE,
+} from "./signup-guards";
+import {
   parseProfileInput,
   type ProfileInput,
 } from "@overload/shared/accounts/validation";
@@ -71,6 +75,18 @@ export async function updateProfile(
   // An empty username means "still none": leave the column untouched, so
   // this path can never clear a username.
   const { username, ...rest } = parsed.value;
+  // A CHANGE to a name a page holds (`/people/find`, RD-B-93) is refused
+  // with the neutral signup words; an account that already holds one keeps
+  // it and can still save everything else.
+  if (
+    username &&
+    username !== stored?.username &&
+    isRouteReservedUsername(username)
+  ) {
+    throw new DomainError("validation_error", "Check the highlighted fields.", {
+      username: USERNAME_NOT_AVAILABLE,
+    });
+  }
   let count: number;
   try {
     ({ count } = await db.profile.updateMany({

@@ -21,7 +21,16 @@ import { settle } from "../../you/reads";
  * The username comes from the URL and only selects the target.
  */
 export type PersonRead =
-  | { state: "found"; person: PersonDto; bio: string | null }
+  | {
+      state: "found";
+      person: PersonDto;
+      bio: string | null;
+      /**
+       * The URL's username differs from the stored one only in its form
+       * (case, a leading "@"): the page redirects to the stored one (RD-B-97).
+       */
+      canonical: boolean;
+    }
   | { state: "not_found" }
   | { state: "failed" };
 
@@ -53,5 +62,6 @@ export async function readPerson(
       relationship: p.relationship,
     },
     bio: p.bio,
+    canonical: username === p.username,
   };
 }

@@ -142,6 +142,10 @@ function useRelationship(username: string) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<Confirmable | null>(null);
+  // The words stay while the dialog closes; the control it was asked from
+  // gets focus back when it does (RD-B-94).
+  const [shown, setShown] = useState<Confirmable>("block");
+  const returnTo = useRef<HTMLElement | null>(null);
   const run = (op: RelationshipOp) => {
     setError(null);
     start(async () => {
@@ -149,32 +153,59 @@ function useRelationship(username: string) {
       if (!r.ok) setError(r.error.message);
     });
   };
-  const dialog = confirm ? (
+  const ask = (op: Confirmable, from: HTMLElement | null) => {
+    returnTo.current = from;
+    setShown(op);
+    setConfirm(op);
+  };
+  const dialog = (
     <ConfirmDialog
-      words={confirmWords(confirm, username)}
+      open={confirm !== null}
+      words={confirmWords(shown, username)}
       onCancel={() => setConfirm(null)}
       onConfirm={() => {
         const op = confirm;
         setConfirm(null);
-        run(op);
+        if (op) run(op);
       }}
+      returnTo={returnTo}
     />
-  ) : null;
-  return { pending, error, run, ask: setConfirm, dialog };
+  );
+  return { pending, error, run, ask, dialog };
+}
+
+/**
+ * Focus back on the control a dialog was opened from, when it is still in
+ * the page (A6: focus never falls to the document body). Otherwise Radix's
+ * default applies.
+ */
+export function focusBack(
+  event: Event,
+  returnTo: { current: HTMLElement | null },
+) {
+  const el = returnTo.current;
+  if (el && el.isConnected) {
+    event.preventDefault();
+    el.focus();
+  }
 }
 
 function ConfirmDialog({
+  open,
   words,
   onCancel,
   onConfirm,
+  returnTo,
 }: {
+  open: boolean;
   words: { title: string; body: string; action: string };
   onCancel: () => void;
   onConfirm: () => void;
+  returnTo: { current: HTMLElement | null };
 }) {
   return (
-    <AlertDialog open onOpenChange={(open) => (open ? null : onCancel())}>
-      <AlertDialogContent>
+    <AlertDialog open={open} onOpenChange={(o) => (o ? null : onCancel())}>
+      <AlertDialogContent onCloseAutoFocus={(e) => focusBack(e, returnTo)}>
         <AlertDialogHeader>
           <AlertDialogTitle>{words.title}</AlertDialogTitle>
           <AlertDialogDescription>{words.body}</AlertDialogDescription>
@@ -236,6 +267,7 @@ export function RelationshipControl({
 }) {
   const { pending, error, run, ask, dialog } = useRelationship(username);
   const sendRef = useRef<HTMLAnchorElement>(null);
+  const menuRef = useRef<HTMLButtonElement>(null);
 
   // Back from the send page's Cancel: focus returns to Send a workout
   // (design §8 "Keyboard").
@@ -267,6 +299,7 @@ export function RelationshipControl({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
+          ref={menuRef}
           type="button"
           variant="secondary"
           disabled={pending}
@@ -283,7 +316,10 @@ export function RelationshipControl({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-52 rounded-panel">
         {icon === "friends" ? (
-          <DropdownMenuItem className={MENU_ITEM} onSelect={() => ask("end")}>
+          <DropdownMenuItem
+            className={MENU_ITEM}
+            onSelect={() => ask("end", menuRef.current)}
+          >
             {SOCIAL_COPY.removeFriend}
           </DropdownMenuItem>
         ) : (
@@ -293,7 +329,7 @@ export function RelationshipControl({
         )}
         <DropdownMenuItem
           className={cn(MENU_ITEM, "text-destructive-text")}
-          onSelect={() => ask("block")}
+          onSelect={() => ask("block", menuRef.current)}
         >
           <Ban aria-hidden strokeWidth={2} />
           {SOCIAL_COPY.block(username)}
@@ -396,11 +432,13 @@ export function PersonMenu({
   className?: string;
 }) {
   const { pending, error, run, ask, dialog } = useRelationship(username);
+  const menuRef = useRef<HTMLButtonElement>(null);
   return (
     <span className={cn("relative inline-flex", className)}>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
+            ref={menuRef}
             type="button"
             aria-label={PROFILE_COPY.moreActions}
             disabled={pending}
@@ -420,7 +458,7 @@ export function PersonMenu({
           ) : (
             <DropdownMenuItem
               className={cn(MENU_ITEM, "text-destructive-text")}
-              onSelect={() => ask("block")}
+              onSelect={() => ask("block", menuRef.current)}
             >
               <Ban aria-hidden strokeWidth={2} />
               {SOCIAL_COPY.block(username)}

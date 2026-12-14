@@ -12,6 +12,11 @@ const SECTIONS = [
   ["blocks", PROFILE_COPY.blocksSection],
 ] as const;
 
+/** A source row's key, also its `data-send-source` (focus returns to it). */
+export function sourceKey(item: SendSourceItem): string {
+  return `${item.kind}:${item.sourceId}`;
+}
+
 /** Whether the lifter has anything at all to send. */
 export function hasSendSources(s: SendSources): boolean {
   return s.thisBlock.length + s.recent.length + s.blocks.length > 0;
@@ -58,7 +63,8 @@ export function SendSourcesList({
             <GroupedList>
               {sources[key].map((item) => (
                 <Row
-                  key={`${item.kind}:${item.sourceId}`}
+                  key={sourceKey(item)}
+                  data={{ "data-send-source": sourceKey(item) }}
                   onClick={() => onPick(item)}
                   disabled={disabled}
                   lead={<IconTile icon={KIND_ICON[item.kind]} />}

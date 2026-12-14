@@ -38,7 +38,11 @@ export default async function SendToPersonPage({
   if (found.state === "failed") {
     return (
       <div className="grid gap-4">
-        <PeopleSubHeader title={PROFILE_COPY.profileTitle} />
+        <PeopleSubHeader
+          as="h1"
+          title={PROFILE_COPY.profileTitle}
+          wide="title"
+        />
         <ReadFailedLine
           message={PROFILE_COPY.personFailed}
           testId="person-failed"
@@ -50,6 +54,7 @@ export default async function SendToPersonPage({
   if (person.relationship === "self") redirect("/you");
   const profileHref = `/people/${encodeURIComponent(person.username)}`;
   if (person.relationship === "blocked") redirect(profileHref);
+  if (!found.canonical) redirect(`${profileHref}/send`);
   const name = personName(person);
 
   return (

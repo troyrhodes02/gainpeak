@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Send, X } from "lucide-react";
 import { toast } from "sonner";
@@ -19,9 +19,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { FOCUS_SEND_KEY } from "./relationship-actions";
+import { FOCUS_SEND_KEY, focusBack } from "./relationship-actions";
 import { HEADER_CAPSULE } from "./person-profile";
-import { SendSourcesList } from "./send-sources-list";
+import { SendSourcesList, sourceKey } from "./send-sources-list";
 
 /**
  * The send page's Cancel (design §6.10, §8 "Keyboard"): back to the
@@ -76,8 +76,13 @@ export function SendPicker({
 }) {
   const router = useRouter();
   const [chosen, setChosen] = useState<SendSourceItem | null>(null);
+  // The words stay while the dialog closes; the row it was opened from gets
+  // focus back when it does (RD-B-94).
+  const [shown, setShown] = useState<SendSourceItem | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const listRef = useRef<HTMLDivElement>(null);
+  const returnTo = useRef<HTMLElement | null>(null);
 
   function send(item: SendSourceItem) {
     setError(null);
@@ -108,28 +113,37 @@ export function SendPicker({
           {error}
         </p>
       ) : null}
-      <SendSourcesList
-        sources={sources}
-        disabled={pending}
-        onPick={(item) => {
-          setError(null);
-          setChosen(item);
-        }}
-      />
+      <div ref={listRef}>
+        <SendSourcesList
+          sources={sources}
+          disabled={pending}
+          onPick={(item) => {
+            setError(null);
+            returnTo.current =
+              [
+                ...(listRef.current?.querySelectorAll<HTMLElement>(
+                  "[data-send-source]",
+                ) ?? []),
+              ].find((el) => el.dataset.sendSource === sourceKey(item)) ?? null;
+            setShown(item);
+            setChosen(item);
+          }}
+        />
+      </div>
       <AlertDialog
         open={chosen !== null}
         onOpenChange={(open) => {
           if (!open && !pending) setChosen(null);
         }}
       >
-        {chosen ? (
-          <AlertDialogContent>
+        {shown ? (
+          <AlertDialogContent onCloseAutoFocus={(e) => focusBack(e, returnTo)}>
             <AlertDialogHeader>
               <AlertDialogTitle>
-                {SOCIAL_COPY.sendTo(chosen.title)}
+                {SOCIAL_COPY.sendTo(shown.title)}
               </AlertDialogTitle>
               <AlertDialogDescription>
-                {SOCIAL_COPY.confirmBody(name, chosen.title)}
+                {SOCIAL_COPY.confirmBody(name, shown.title)}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -139,7 +153,7 @@ export function SendPicker({
               <Button
                 type="button"
                 disabled={pending}
-                onClick={() => send(chosen)}
+                onClick={() => send(shown)}
               >
                 <Send aria-hidden strokeWidth={2} />
                 {SOCIAL_COPY.send}

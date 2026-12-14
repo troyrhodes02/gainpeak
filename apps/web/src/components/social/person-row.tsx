@@ -61,7 +61,7 @@ export function PersonRow({
         // design §6.6: the selected row is surfaceRaised with an accentEdge
         // outline (`p3w-dFriends-*`), marked from 1024 px only.
         selected &&
-          "lg:bg-surface-raised lg:ring-1 lg:ring-accent-edge lg:ring-inset",
+          "lg:rounded-panel lg:bg-surface-raised lg:ring-1 lg:ring-accent-edge lg:ring-inset",
       )}
     >
       {href ? (

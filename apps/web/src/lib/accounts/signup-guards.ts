@@ -93,10 +93,37 @@ export const SIGNUP_RESERVED_USERNAMES: readonly string[] = [
   "team",
 ];
 
+/**
+ * Names that are static pages beside a person's profile (`/people/find`,
+ * `/people/blocked`; Overload 2.0 B RD-B-90, RD-B-93): a lifter with one of
+ * them could not be opened at `/people/{username}` on the web, because the
+ * page wins. Refused at signup (as part of the reserved set below) and when
+ * a profile CHANGES its username to one (`isRouteReservedUsername`, checked
+ * by `updateProfile`). Not on the base list that every profile save
+ * re-checks, so an account that already holds one can still save its
+ * profile. A guard test keeps this list equal to the static segments under
+ * `app/(app)/people/`.
+ */
+export const ROUTE_RESERVED_USERNAMES: readonly string[] = ["blocked", "find"];
+
 /** Prefixes that are reserved in any form ("admin2", "overload_team"). */
 const RESERVED_PREFIXES = ["admin", "overload"];
 
-const RESERVED = new Set([...RESERVED_USERNAMES, ...SIGNUP_RESERVED_USERNAMES]);
+const RESERVED = new Set([
+  ...RESERVED_USERNAMES,
+  ...SIGNUP_RESERVED_USERNAMES,
+  ...ROUTE_RESERVED_USERNAMES,
+]);
+
+const ROUTE_RESERVED = new Set(ROUTE_RESERVED_USERNAMES);
+
+/**
+ * A username a profile may not change TO because a page has that name
+ * (exact, after the shipped normalization: trimmed, "@" dropped, lowercase).
+ */
+export function isRouteReservedUsername(username: string): boolean {
+  return ROUTE_RESERVED.has(username.trim().replace(/^@/, "").toLowerCase());
+}
 
 /**
  * Reserved, ignoring case and separators: "Admin", "ad.min", "over_load",

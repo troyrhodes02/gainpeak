@@ -35,7 +35,12 @@ export function matchesFriend(p: PersonDto, rawQuery: string): boolean {
 export function selectedUsername(pathname: string | null): string | null {
   const m = /^\/people\/([^/]+)/.exec(pathname ?? "");
   if (!m) return null;
-  const u = decodeURIComponent(m[1]);
+  let u: string;
+  try {
+    u = decodeURIComponent(m[1]).toLowerCase();
+  } catch {
+    return null; // A malformed segment selects nobody.
+  }
   return u === "find" || u === "blocked" ? null : u;
 }
 

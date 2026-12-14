@@ -205,6 +205,23 @@ function propKeys(node: unknown, out = new Set<string>()): Set<string> {
   return out;
 }
 
+/**
+ * Nothing in the rendered page names the person's sharing choice or a
+ * refusal before a send (RD-B-42): no can-send marker, no refusal words.
+ */
+function expectNoPreferenceHint() {
+  const html = container.innerHTML;
+  expect(html).not.toMatch(/can-?send/i);
+  for (const words of [
+    SOCIAL_COPY.notAccepting,
+    SOCIAL_COPY.sendLimited,
+    "accepts workouts",
+    "isn't accepting",
+  ]) {
+    expect(text()).not.toContain(words);
+  }
+}
+
 // Fixtures ------------------------------------------------------------------
 
 const p = (
@@ -399,6 +416,9 @@ describe("FriendsList (design §6.6; p3s-friends-*, p3w-dFriends-*; RD-B-31)", (
     expect(selectedUsername("/people/blocked")).toBeNull();
     expect(selectedUsername("/people/jordan_lee")).toBe("jordan_lee");
     expect(selectedUsername("/people/jordan_lee/send")).toBe("jordan_lee");
+    // A malformed segment selects nobody; case never matters.
+    expect(selectedUsername("/people/%E0%A4%A")).toBeNull();
+    expect(selectedUsername("/people/Jordan_Lee")).toBe("jordan_lee");
   });
 
   it("marks the person the pane shows (from 1024 px)", () => {
@@ -409,6 +429,7 @@ describe("FriendsList (design §6.6; p3s-friends-*, p3w-dFriends-*; RD-B-31)", (
     expect(selected[0].textContent).toContain("Jordan Lee");
     expect(selected[0].className).toMatch(/lg:ring-accent-edge/);
     expect(selected[0].className).toMatch(/lg:bg-surface-raised/);
+    expect(selected[0].className).toMatch(/lg:rounded-panel/);
     // The send picker is a page within the profile; the profile is the page.
     expect(selected[0].querySelector("a")!.getAttribute("aria-current")).toBe(
       "true",
@@ -508,7 +529,17 @@ describe("PeopleShell and the layout (design §6.6, §9; RD-B-22, RD-B-38)", () 
   it("the layout reads the account's own lists and setting, each failing on its own", async () => {
     mockFriends.mockResolvedValue(LISTS);
     mockGetMySocial.mockResolvedValue(ME);
-    render(await PeopleLayout({ children: <p>PANE</p> }));
+    const tree = await PeopleLayout({ children: <p>PANE</p> });
+    // Only the lists and whether you are hidden reach the island; no sharing
+    // choice, yours or anyone's (RD-B-42).
+    for (const key of ["canSend", "incomingShares", "discoverable"]) {
+      expect({ key, found: propKeys(tree).has(key) }).toEqual({
+        key,
+        found: false,
+      });
+    }
+    render(tree);
+    expectNoPreferenceHint();
     expect(mockFriends).toHaveBeenCalledWith(mockAccount);
     expect(mockGetMySocial).toHaveBeenCalledWith(mockAccount);
     expect(testId("friends-list")).not.toBeNull();
@@ -573,6 +604,7 @@ describe("a person's profile (design §6.8, §6.9; RD-B-2, RD-B-13, RD-B-14, RD-
     expect(text()).toContain(PROFILE_COPY.privacyLine("Jordan Lee").strong);
     // The sharing choice never reaches a component (RD-B-42).
     expect(propKeys(ui).has("canSend")).toBe(false);
+    expectNoPreferenceHint();
   });
 
   it.each([
@@ -605,11 +637,20 @@ describe("a person's profile (design §6.8, §6.9; RD-B-2, RD-B-13, RD-B-14, RD-
       expect(text().includes(blocked)).toBe(note === "blocked");
       expect(testId("between-you") !== null).toBe(between);
       // Nothing hints at the person's sharing choice before a send.
-      expect(text()).not.toContain(SOCIAL_COPY.notAccepting);
-      // The phone header's "···" in every state; the pane's only where
-      // Block is otherwise out of reach (RD-B-85).
+      expectNoPreferenceHint();
+      // The phone header's "···" in every state (hidden from 1024 px with
+      // its header); the pane's only from 1024 px, and only where Block is
+      // otherwise out of reach (RD-B-85).
       const menus = $$(`button[aria-label="${PROFILE_COPY.moreActions}"]`);
       expect(menus).toHaveLength(wideMenu ? 2 : 1);
+      const phone = testId("people-sub-header")!;
+      expect(phone.className).toMatch(/(^| )lg:hidden/);
+      expect(phone.contains(menus[0])).toBe(true);
+      if (wideMenu) {
+        const wide = menus[1].closest("span")!;
+        expect(phone.contains(menus[1])).toBe(false);
+        expect(wide.className).toMatch(/(^| )hidden lg:inline-flex/);
+      }
     },
   );
 
@@ -726,6 +767,52 @@ describe("a person's profile (design §6.8, §6.9; RD-B-2, RD-B-13, RD-B-14, RD-
     expect(mockRelationship).not.toHaveBeenCalled();
   });
 
+  it("closing a confirmation returns focus to the menu it came from (RD-B-94)", async () => {
+    mockGetProfile.mockResolvedValue(profile("friends"));
+    await renderPerson();
+    const trigger = [
+      ...testId("relationship-control")!.querySelectorAll("button"),
+    ].find((b) => b.textContent?.includes(PROFILE_COPY.friendsMenu))!;
+    await openMenu(trigger);
+    await click(menuItems()[1]);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    const dialog = document.querySelector('[role="alertdialog"]')!;
+    const cancel = [...dialog.querySelectorAll("button")].find(
+      (b) => b.textContent === PROFILE_COPY.cancel,
+    );
+    await click(cancel);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 10));
+    });
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+    expect(mockRelationship).not.toHaveBeenCalled();
+  });
+
+  it("the header's ··· gets focus back after its Block confirmation closes", async () => {
+    mockGetProfile.mockResolvedValue(profile("none"));
+    await renderPerson();
+    const more = $$(`button[aria-label="${PROFILE_COPY.moreActions}"]`)[0];
+    await openMenu(more);
+    await click(menuItems()[0]);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    const dialog = document.querySelector('[role="alertdialog"]')!;
+    expect(dialog.textContent).toContain(SOCIAL_COPY.blockTitle("jordan_lee"));
+    await act(async () => {
+      dialog.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
+    });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 10));
+    });
+    expect(document.activeElement).toBe(more);
+  });
+
   it("Requested ▾: Cancel request runs at once; Block asks first", async () => {
     mockGetProfile.mockResolvedValue(profile("outgoing"));
     mockRelationship.mockResolvedValue({
@@ -751,8 +838,13 @@ describe("a person's profile (design §6.8, §6.9; RD-B-2, RD-B-13, RD-B-14, RD-
     });
   });
 
-  it("not found is one state: missing, hidden, suspended and blocking answer alike", async () => {
-    // resolvePerson answers each of them with the same neutral not_found.
+  it("every not_found answer renders the one argument-free not-found page", async () => {
+    // resolvePerson answers a missing, hidden, suspended or blocking account
+    // with the same neutral not_found; that sameness is proven against the
+    // database by PR 2's sweep (tests/integration/isolation/
+    // friend-canary.int.test.ts). Here: the page turns every not_found (and
+    // an undecodable username) into notFound(), whose page takes no input,
+    // so its markup cannot differ by reason.
     mockGetProfile.mockRejectedValue(
       new DomainError("not_found", "We couldn't find that person."),
     );
@@ -782,9 +874,22 @@ describe("a person's profile (design §6.8, §6.9; RD-B-2, RD-B-13, RD-B-14, RD-
     );
   });
 
+  it("a username in another form (case, @) redirects to the stored one", async () => {
+    mockGetProfile.mockResolvedValue(profile("friends"));
+    await expect(PersonPage(params("Jordan_Lee"))).rejects.toThrow(
+      "NEXT_REDIRECT /people/jordan_lee",
+    );
+    await expect(PersonPage(params("%40jordan_lee"))).rejects.toThrow(
+      "NEXT_REDIRECT /people/jordan_lee",
+    );
+  });
+
   it("any other failure: Couldn't load this profile. with Retry, no Between you", async () => {
     mockGetProfile.mockRejectedValue(new Error("db down"));
     await renderPerson();
+    expect($$("h1").map((h) => h.textContent)).toEqual([
+      PROFILE_COPY.profileTitle,
+    ]);
     expect(testId("person-failed")!.textContent).toContain(
       PROFILE_COPY.personFailed,
     );
@@ -844,7 +949,11 @@ describe("the send page (design §6.10; RD-B-16, RD-B-42, RD-B-60)", () => {
   it("Send to {name}, the three sections, and Cancel back to the profile", async () => {
     // canSend is false here: the picker shows anyway (RD-B-42).
     mockGetProfile.mockResolvedValue(profile("friends"));
-    await renderSend();
+    mockPathname = "/people/jordan_lee/send";
+    const tree = await SendToPersonPage(params("jordan_lee"));
+    expect(propKeys(tree).has("canSend")).toBe(false);
+    render(tree);
+    expectNoPreferenceHint();
     expect(mockSources).toHaveBeenCalledWith(mockAccount);
     expect($("h1")!.textContent).toBe(PROFILE_COPY.sendToTitle("Jordan Lee"));
     expect(testId("send-section-thisBlock")!.textContent).toContain(
@@ -901,6 +1010,55 @@ describe("the send page (design §6.10; RD-B-16, RD-B-42, RD-B-60)", () => {
     expect(testId("send-refused")!.getAttribute("role")).toBe("alert");
     expect(mockPush).not.toHaveBeenCalled();
     expect(row("Upper A")).toBeDefined();
+  });
+
+  it("closing the confirmation returns focus to the chosen row (RD-B-94)", async () => {
+    mockGetProfile.mockResolvedValue(profile("friends"));
+    mockSendTo.mockResolvedValue({
+      ok: false,
+      error: { code: "forbidden", message: SOCIAL_COPY.notAccepting },
+    });
+    await renderSend();
+    const lower = row("Lower A")!;
+    await click(lower);
+    const cancel = [...dialog()!.querySelectorAll("button")].find(
+      (b) => b.textContent === PROFILE_COPY.cancel,
+    );
+    await click(cancel);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 10));
+    });
+    expect(dialog()).toBeNull();
+    expect(document.activeElement).toBe(lower);
+    // And after a refused send, back on the same row with the refusal shown.
+    await click(lower);
+    const sendButton = [...dialog()!.querySelectorAll("button")].find(
+      (b) => b.textContent === SOCIAL_COPY.send,
+    );
+    await click(sendButton);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 10));
+    });
+    expect(testId("send-refused")!.textContent).toBe(SOCIAL_COPY.notAccepting);
+    expect(document.activeElement).toBe(lower);
+  });
+
+  it("a username in another form redirects to the stored one's send page", async () => {
+    mockGetProfile.mockResolvedValue(profile("friends"));
+    await expect(SendToPersonPage(params("JORDAN_LEE"))).rejects.toThrow(
+      "NEXT_REDIRECT /people/jordan_lee/send",
+    );
+  });
+
+  it("the person failing to load: an h1 and the line with Retry", async () => {
+    mockGetProfile.mockRejectedValue(new Error("db"));
+    await renderSend();
+    expect($$("h1").map((h) => h.textContent)).toEqual([
+      PROFILE_COPY.profileTitle,
+    ]);
+    expect(testId("person-failed")!.textContent).toContain(
+      PROFILE_COPY.personFailed,
+    );
   });
 
   it("nothing to send: one line", async () => {

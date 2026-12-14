@@ -1,5 +1,6 @@
 import type { PersonDto } from "@overload/shared/contracts/social";
 import type { BetweenYouRow } from "@overload/shared/profile/between-you";
+import { PROFILE_COPY } from "@overload/shared/profile/copy";
 import { SectionLabel } from "@/components/layered/section-label";
 import { PrivacyNote, RelationshipNote } from "@/components/profile/notes";
 import { BetweenYou } from "@/components/social/between-you";
@@ -63,7 +64,12 @@ export function FriendsGallery() {
       <SectionLabel>Friends and a person&apos;s profile (B)</SectionLabel>
       <div className="grid gap-8 lg:grid-cols-2">
         <div className="grid content-start gap-5">
-          <PeopleList title="Friends · 3">
+          <PeopleList
+            title={PROFILE_COPY.withCount(
+              PROFILE_COPY.friendsSection,
+              FRIENDS.length,
+            )}
+          >
             {FRIENDS.map((p, i) => (
               <PersonRow
                 key={p.username}
@@ -73,14 +79,14 @@ export function FriendsGallery() {
               />
             ))}
           </PeopleList>
-          <PeopleList title="Sent">
+          <PeopleList title={PROFILE_COPY.sentSection}>
             <PersonRow
               person={{
                 username: "nina_lifts",
                 displayName: "Nina",
                 relationship: "outgoing",
               }}
-              subtitle="@nina_lifts · Requested"
+              subtitle={PROFILE_COPY.sentSubtitle("nina_lifts")}
               href={null}
             />
           </PeopleList>
