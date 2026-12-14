@@ -32,8 +32,8 @@ export const COUNT_HREF = {
   goalsReached: "/goals/history",
 } as const;
 
-/** Find friends (design §6.1): Find people. PR 4 moves it to /people/find. */
-export const FIND_FRIENDS_HREF = "/people";
+/** Find friends (design §6.1, §7): Find people, its own screen (B PR 4). */
+export const FIND_FRIENDS_HREF = "/people/find";
 export const PROFILE_PRIVACY_HREF = "/settings/privacy";
 export const ACCOUNT_DETAILS_HREF = "/settings/account";
 

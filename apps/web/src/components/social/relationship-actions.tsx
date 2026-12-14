@@ -1,7 +1,16 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { UserPlus } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useRef, useState, useTransition } from "react";
+import {
+  Ban,
+  ChevronDown,
+  Clock,
+  Ellipsis,
+  Send,
+  UserPlus,
+  Users,
+} from "lucide-react";
 import {
   relationshipAction,
   type RelationshipOp,
@@ -17,11 +26,19 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Button, buttonVariants } from "@/components/ui/button";
 import type { RelationshipValue } from "@overload/shared/social/copy";
 import { SOCIAL_COPY } from "@overload/shared/social/copy";
+import { PROFILE_COPY } from "@overload/shared/profile/copy";
+import { cn } from "@/lib/utils";
 
-/** One relationship action button (W1 rows, W2 profile). */
+/** One relationship action button (the shared invitation page, Blocked accounts). */
 export function RelationshipButton({
   username,
   op,
@@ -33,7 +50,7 @@ export function RelationshipButton({
   username: string;
   op: RelationshipOp;
   label: string;
-  variant?: "default" | "outline" | "ghost" | "destructive";
+  variant?: "default" | "outline" | "ghost" | "destructive" | "secondary";
   size?: "default" | "sm";
   confirm?: { title: string; body: string; action: string };
 }) {
@@ -85,7 +102,7 @@ export function RelationshipButton({
         button
       )}
       {error ? (
-        <span role="alert" className="text-sm text-destructive">
+        <span role="alert" className="text-sm text-destructive-text">
           {error}
         </span>
       ) : null}
@@ -93,88 +110,394 @@ export function RelationshipButton({
   );
 }
 
-/** The profile's actions for its relationship (design W2). */
-export function ProfileActions({
+/** The relationship states a person's profile draws (design §6.9). */
+export type ProfileRelationship = Exclude<RelationshipValue, "self">;
+
+/** A confirmed write: Remove friend or Block (the shipped words). */
+type Confirmable = "end" | "block";
+
+function confirmWords(op: Confirmable, username: string) {
+  return op === "end"
+    ? {
+        title: SOCIAL_COPY.removeFriendTitle(username),
+        body: SOCIAL_COPY.removeFriendBody,
+        action: SOCIAL_COPY.removeFriend,
+      }
+    : {
+        title: SOCIAL_COPY.blockTitle(username),
+        body: SOCIAL_COPY.blockBody,
+        action: "Block",
+      };
+}
+
+/**
+ * Runs the shipped relationship action for one username, with a confirm
+ * step for Remove friend and Block (design §6.9, §8 "Destructive actions").
+ * The auth session decides who acts; the username only selects the other
+ * person. A refusal is the shipped message, inline; success refreshes the
+ * page (the action calls `refresh()`), so the state, the list and the badges
+ * move.
+ */
+function useRelationship(username: string) {
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<Confirmable | null>(null);
+  const run = (op: RelationshipOp) => {
+    setError(null);
+    start(async () => {
+      const r = await relationshipAction({ op, username });
+      if (!r.ok) setError(r.error.message);
+    });
+  };
+  const dialog = confirm ? (
+    <ConfirmDialog
+      words={confirmWords(confirm, username)}
+      onCancel={() => setConfirm(null)}
+      onConfirm={() => {
+        const op = confirm;
+        setConfirm(null);
+        run(op);
+      }}
+    />
+  ) : null;
+  return { pending, error, run, ask: setConfirm, dialog };
+}
+
+function ConfirmDialog({
+  words,
+  onCancel,
+  onConfirm,
+}: {
+  words: { title: string; body: string; action: string };
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <AlertDialog open onOpenChange={(open) => (open ? null : onCancel())}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{words.title}</AlertDialogTitle>
+          <AlertDialogDescription>{words.body}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{PROFILE_COPY.cancel}</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={onConfirm}
+            className={buttonVariants({ variant: "destructive" })}
+          >
+            {words.action}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+function ErrorLine({ error }: { error: string | null }) {
+  return error ? (
+    <p role="alert" className="text-center text-sm text-destructive-text">
+      {error}
+    </p>
+  ) : null;
+}
+
+/** A menu item at least 44 tall (A1 contract §4). */
+const MENU_ITEM = "min-h-11 px-3 text-[15px]";
+
+/** The session key Cancel on the send page leaves for the profile's Send. */
+export const FOCUS_SEND_KEY = "overload:people:focus-send";
+
+/**
+ * A person's two controls (design §6.8 item 6, §6.9; `p3s-friend-*`,
+ * `p3s-states-*` frames 1–3): the relationship control on the left and
+ * Send a workout on the right, two equal buttons.
+ *
+ * - Friends: "Friends ▾" (Remove friend, Block; both confirm) and Send a
+ *   workout, primary.
+ * - Their request: Accept (primary) and Decline replace both.
+ * - Your request: "Requested ▾" (Cancel request, Block) and Send a workout,
+ *   secondary.
+ * - None: Add friend and Send a workout, secondary.
+ * - You blocked them: Unblock, full width; no Send.
+ *
+ * Send a workout is always enabled where it is shown: nothing here knows
+ * whether the person accepts workouts from you. The shipped refusal appears
+ * only after a send is confirmed (RD-B-42). It takes only the username, the
+ * name as typed and the relationship (RD-B-61).
+ */
+export function RelationshipControl({
   username,
   relationship,
+  sendHref,
 }: {
   username: string;
-  relationship: RelationshipValue;
+  relationship: ProfileRelationship;
+  sendHref: string;
 }) {
-  if (relationship === "self") return null;
-  if (relationship === "blocked") {
-    return (
-      <div className="space-y-3">
-        <p className="text-sm text-muted-foreground">
-          {SOCIAL_COPY.blockedNotice(username)}
-        </p>
-        <RelationshipButton
-          username={username}
-          op="unblock"
-          label={SOCIAL_COPY.unblock}
-        />
-      </div>
+  const { pending, error, run, ask, dialog } = useRelationship(username);
+  const sendRef = useRef<HTMLAnchorElement>(null);
+
+  // Back from the send page's Cancel: focus returns to Send a workout
+  // (design §8 "Keyboard").
+  useEffect(() => {
+    try {
+      if (window.sessionStorage.getItem(FOCUS_SEND_KEY) === username) {
+        window.sessionStorage.removeItem(FOCUS_SEND_KEY);
+        sendRef.current?.focus();
+      }
+    } catch {
+      // Storage can be unavailable (private mode); focus simply stays put.
+    }
+  }, [username]);
+
+  const send = (primary: boolean) => (
+    <Button
+      asChild
+      variant={primary ? "default" : "secondary"}
+      className="min-w-0 flex-1"
+    >
+      <Link ref={sendRef} href={sendHref} data-testid="send-a-workout">
+        <Send aria-hidden strokeWidth={2} />
+        {SOCIAL_COPY.sendWorkout}
+      </Link>
+    </Button>
+  );
+
+  const menu = (label: string, icon: "friends" | "requested") => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={pending}
+          className="min-w-0 flex-1"
+        >
+          {icon === "friends" ? (
+            <Users aria-hidden strokeWidth={2} />
+          ) : (
+            <Clock aria-hidden strokeWidth={2} />
+          )}
+          {label}
+          <ChevronDown aria-hidden strokeWidth={2} className="size-3.5!" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="min-w-52 rounded-panel">
+        {icon === "friends" ? (
+          <DropdownMenuItem className={MENU_ITEM} onSelect={() => ask("end")}>
+            {SOCIAL_COPY.removeFriend}
+          </DropdownMenuItem>
+        ) : (
+          <DropdownMenuItem className={MENU_ITEM} onSelect={() => run("end")}>
+            {SOCIAL_COPY.cancelRequest}
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem
+          className={cn(MENU_ITEM, "text-destructive-text")}
+          onSelect={() => ask("block")}
+        >
+          <Ban aria-hidden strokeWidth={2} />
+          {SOCIAL_COPY.block(username)}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
+  let controls: React.ReactNode;
+  if (relationship === "friends") {
+    controls = (
+      <>
+        {menu(PROFILE_COPY.friendsMenu, "friends")}
+        {send(true)}
+      </>
+    );
+  } else if (relationship === "incoming") {
+    controls = (
+      <>
+        <Button
+          type="button"
+          disabled={pending}
+          className="min-w-0 flex-1"
+          onClick={() => run("accept")}
+        >
+          <UserPlus aria-hidden strokeWidth={2} />
+          {SOCIAL_COPY.accept}
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={pending}
+          className="min-w-0 flex-1"
+          onClick={() => run("decline")}
+        >
+          {SOCIAL_COPY.decline}
+        </Button>
+      </>
+    );
+  } else if (relationship === "outgoing") {
+    controls = (
+      <>
+        {menu(PROFILE_COPY.requestedMenu, "requested")}
+        {send(false)}
+      </>
+    );
+  } else if (relationship === "blocked") {
+    controls = (
+      <Button
+        type="button"
+        variant="secondary"
+        disabled={pending}
+        className="w-full"
+        onClick={() => run("unblock")}
+      >
+        {SOCIAL_COPY.unblock}
+      </Button>
+    );
+  } else {
+    controls = (
+      <>
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={pending}
+          className="min-w-0 flex-1"
+          onClick={() => run("request")}
+        >
+          <UserPlus aria-hidden strokeWidth={2} />
+          {SOCIAL_COPY.addFriend}
+        </Button>
+        {send(false)}
+      </>
     );
   }
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-2 sm:flex-row">
-        {relationship === "none" ? (
-          <RelationshipButton
-            username={username}
-            op="request"
-            label={SOCIAL_COPY.addFriend}
-            variant="default"
-          />
-        ) : null}
-        {relationship === "outgoing" ? (
-          <RelationshipButton
-            username={username}
-            op="end"
-            label={SOCIAL_COPY.cancelRequest}
-          />
-        ) : null}
-        {relationship === "incoming" ? (
-          <>
-            <RelationshipButton
-              username={username}
-              op="accept"
-              label={SOCIAL_COPY.acceptRequest}
-              variant="default"
-            />
-            <RelationshipButton
-              username={username}
-              op="decline"
-              label={SOCIAL_COPY.decline}
-            />
-          </>
-        ) : null}
-        {relationship === "friends" ? (
-          <RelationshipButton
-            username={username}
-            op="end"
-            label={SOCIAL_COPY.removeFriend}
-            confirm={{
-              title: SOCIAL_COPY.removeFriendTitle(username),
-              body: SOCIAL_COPY.removeFriendBody,
-              action: SOCIAL_COPY.removeFriend,
-            }}
-          />
-        ) : null}
+    <div className="grid w-full max-w-[420px] gap-2 justify-self-center">
+      <div data-testid="relationship-control" className="flex gap-2.5">
+        {controls}
       </div>
-      <div className="border-t border-border pt-4">
-        <RelationshipButton
-          username={username}
-          op="block"
-          variant="ghost"
-          label={SOCIAL_COPY.block(username)}
-          confirm={{
-            title: SOCIAL_COPY.blockTitle(username),
-            body: SOCIAL_COPY.blockBody,
-            action: "Block",
-          }}
-        />
-      </div>
+      <ErrorLine error={error} />
+      {dialog}
     </div>
+  );
+}
+
+/**
+ * The profile header's "···" (design §6.8 item 1, §6.9): Block in every
+ * state but blocked (confirmed with the shipped words), Unblock when you
+ * blocked them. A 44 px capsule, named "More actions".
+ */
+export function PersonMenu({
+  username,
+  relationship,
+  className,
+}: {
+  username: string;
+  relationship: ProfileRelationship;
+  className?: string;
+}) {
+  const { pending, error, run, ask, dialog } = useRelationship(username);
+  return (
+    <span className={cn("relative inline-flex", className)}>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            aria-label={PROFILE_COPY.moreActions}
+            disabled={pending}
+            className="grid size-11 place-items-center rounded-full border border-edge-strong bg-card text-foreground hover:bg-surface-raised"
+          >
+            <Ellipsis aria-hidden strokeWidth={1.75} className="size-5" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-52 rounded-panel">
+          {relationship === "blocked" ? (
+            <DropdownMenuItem
+              className={MENU_ITEM}
+              onSelect={() => run("unblock")}
+            >
+              {SOCIAL_COPY.unblock}
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem
+              className={cn(MENU_ITEM, "text-destructive-text")}
+              onSelect={() => ask("block")}
+            >
+              <Ban aria-hidden strokeWidth={2} />
+              {SOCIAL_COPY.block(username)}
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {error ? (
+        <span
+          role="alert"
+          className="absolute top-12 right-0 w-56 text-right text-sm text-destructive-text"
+        >
+          {error}
+        </span>
+      ) : null}
+      {dialog}
+    </span>
+  );
+}
+
+/**
+ * A list row's pill (design §6.6, §6.7): Cancel on a sent request, Add on a
+ * search result. The shipped action for that username; a refusal shows
+ * inline under it. `onDone` lets a search result show its new state.
+ */
+export function RelationshipPill({
+  username,
+  op,
+  label,
+  tone = "secondary",
+  icon,
+  ariaLabel,
+  onDone,
+}: {
+  username: string;
+  op: "end" | "request";
+  label: string;
+  tone?: "secondary" | "soft";
+  icon?: "addFriend";
+  ariaLabel?: string;
+  onDone?: (relationship: RelationshipValue) => void;
+}) {
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <span className="flex flex-col items-end gap-1">
+      <Button
+        type="button"
+        size="sm"
+        variant={tone === "soft" ? "quiet" : "secondary"}
+        disabled={pending}
+        aria-label={ariaLabel}
+        onClick={() => {
+          setError(null);
+          start(async () => {
+            const r = await relationshipAction({ op, username });
+            if (r.ok) onDone?.(r.data.person.relationship);
+            else setError(r.error.message);
+          });
+        }}
+        className={
+          tone === "soft"
+            ? "bg-accent-soft font-semibold text-accent-text hover:ring-1 hover:ring-accent-edge hover:ring-inset"
+            : "font-semibold"
+        }
+      >
+        {icon === "addFriend" ? <UserPlus aria-hidden strokeWidth={2} /> : null}
+        {label}
+      </Button>
+      {error ? (
+        <span
+          role="alert"
+          className="max-w-48 text-right text-[13px] text-destructive-text"
+        >
+          {error}
+        </span>
+      ) : null}
+    </span>
   );
 }

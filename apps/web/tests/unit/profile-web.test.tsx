@@ -520,7 +520,8 @@ describe("ProfileTopBar and ProfileHeader (design §6.1, §6.2, §6.11, §10)", 
     ]);
     expect(linkTo("/you?tab=workouts#profile-sections")).toHaveLength(2);
     expect(linkTo("/goals/history")).toHaveLength(2);
-    // Edit profile and Privacy open Profile & privacy; Find friends, people.
+    // Edit profile and Privacy open Profile & privacy; Find friends, Find
+    // people (its own screen since B PR 4).
     // Phone: two 44 px buttons; from 768 px, three sm pills with the 44 px
     // hit area, never a height override (RD-B-83).
     const privacy = linkTo("/settings/privacy");
@@ -536,7 +537,7 @@ describe("ProfileTopBar and ProfileHeader (design §6.1, §6.2, §6.11, §10)", 
     }
     for (const a of $$("a")) expect(a.className).not.toMatch(/md:h-9/);
     expect(
-      linkTo("/people").some((a) => a.textContent === "Find friends"),
+      linkTo("/people/find").some((a) => a.textContent === "Find friends"),
     ).toBe(true);
     // The own avatar's accent ring, never a glow (RD-B-19).
     expect($('[data-ring="accent"]')).not.toBeNull();

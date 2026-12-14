@@ -10,16 +10,19 @@ type AvatarSize = 28 | 36 | 40 | 88 | 96 | 112;
  *
  * Overload 2.0 B (design §4, §13; RD-B-19): `ring="accent"` is your own
  * avatar's 1.5 px `accentEdge` ring (a ring, never a glow), and `wideSize`
- * grows it from 768 px (the desktop profile header's 112).
+ * grows it from 768 px (the desktop profile header's 112), or from 1024 px
+ * with `wideFrom="lg"` (a friend's profile in the Friends pane, 96).
  */
 export function PlaceholderAvatar({
   size = 40,
   wideSize,
   ring = "edge",
+  wideFrom = "md",
   className,
 }: {
   size?: AvatarSize;
   wideSize?: AvatarSize;
+  wideFrom?: "md" | "lg";
   ring?: "edge" | "accent";
   className?: string;
 }) {
@@ -38,7 +41,10 @@ export function PlaceholderAvatar({
         ring === "accent"
           ? "ring-[1.5px] ring-accent-edge"
           : "ring-1 ring-edge-strong",
-        wideSize && "size-(--avatar) md:size-(--avatar-wide)",
+        wideSize &&
+          (wideFrom === "lg"
+            ? "size-(--avatar) lg:size-(--avatar-wide)"
+            : "size-(--avatar) md:size-(--avatar-wide)"),
         className,
       )}
       style={style}

@@ -27,6 +27,7 @@ import { FeatureLists } from "@/components/billing/feature-lists";
 import { proFeatures } from "@overload/shared/billing/features";
 import { LOCK_COPY } from "@overload/shared/entitlements/copy";
 import { MAIN_ID, SkipLink } from "@/components/shell/skip-link";
+import { FriendsGallery } from "./friends-gallery";
 import { ProfileGallery } from "./profile-gallery";
 
 /**
@@ -351,6 +352,8 @@ export default function DesignSystemPage() {
         <AccessibilityGallery />
 
         <ProfileGallery />
+
+        <FriendsGallery />
 
         <Section title="Glass (floating chrome only)">
           <div className="rounded-card bg-linear-to-br from-primary/40 via-canvas to-progress-fill p-6">
