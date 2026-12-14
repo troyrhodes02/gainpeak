@@ -14,6 +14,7 @@ import {
 } from "@testing-library/react-native";
 import { ApiError } from "../src/api/errors";
 import { appConfig, meDto, Providers } from "./harness";
+import { profileRead } from "./fixtures/profile";
 import {
   assertIphoneWords,
   IPHONE_PURCHASE_FORBIDDEN,
@@ -54,12 +55,23 @@ jest.mock("expo-router", () => ({
   Stack: { Screen: () => null },
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
   useLocalSearchParams: () => ({}),
+  // Overload 2.0 B: You (your profile) re-reads its parts when shown.
+  useFocusEffect: () => {},
 }));
 jest.mock("expo-haptics", () => ({
   notificationAsync: jest.fn(async () => {}),
   NotificationFeedbackType: { Success: "s", Warning: "w" },
 }));
 jest.mock("react-native-webview", () => ({ WebView: () => null }));
+
+/** Overload 2.0 B: You's own reads (your profile), and nothing else. */
+function serveProfile() {
+  mockApi.request.mockImplementation(async (path: string) => {
+    const answer = profileRead(path);
+    if (answer === undefined) throw new Error(`unexpected ${path}`);
+    return answer;
+  });
+}
 
 /** System's accessible name includes the hint shown under it (RD-30). */
 const SYSTEM = "System, Follows your iPhone's setting";
@@ -233,6 +245,7 @@ describe.each(["light", "dark"] as const)("in %s appearance", (scheme) => {
   });
 
   it("Y1 shows the account; S1 sign-out and the server's plan words; no purchase path", async () => {
+    serveProfile();
     await render(
       <Providers me={meDto()}>
         <MoreScreen />
@@ -259,6 +272,7 @@ describe.each(["light", "dark"] as const)("in %s appearance", (scheme) => {
     const { router } = jest.requireMock("expo-router") as {
       router: { push: jest.Mock };
     };
+    serveProfile();
     await render(
       <Providers me={meDto()}>
         <MoreScreen />

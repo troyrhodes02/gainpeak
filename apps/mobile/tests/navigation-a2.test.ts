@@ -11,6 +11,15 @@ import { viewHrefIn } from "../src/library/LibraryRoute";
 
 const APP = path.join(__dirname, "..", "src", "app", "(tabs)");
 const read = (rel: string) => fs.readFileSync(path.join(APP, rel), "utf8");
+/** You's root: the route and, since Overload 2.0 B, the profile it renders. */
+const PROFILE = path.join(__dirname, "..", "src", "profile");
+const readYou = () =>
+  [
+    read("more/index.tsx"),
+    ...fs
+      .readdirSync(PROFILE)
+      .map((f) => fs.readFileSync(path.join(PROFILE, f), "utf8")),
+  ].join("\n");
 
 describe("tabs", () => {
   it("each tab's SF Symbols come from the shared icon map, in order", () => {
@@ -62,7 +71,7 @@ describe("Plan → Training resources", () => {
   });
 
   it("You no longer lists Exercises or Gyms", () => {
-    const you = read("more/index.tsx");
+    const you = readYou();
     expect(you).not.toMatch(/router\.push\("\/more\/exercises"\)/);
     expect(you).not.toMatch(/router\.push\("\/more\/gyms"\)/);
   });
@@ -104,7 +113,7 @@ describe("Settings (Overload 2.0 A4, RD-A4-16): rows moved, routes kept", () => 
     ].map((m) => `${m[1]}.tsx`);
     for (const f of pushed) expect(KEPT).toContain(f);
     expect(settings).toContain('router.push("/feedback")');
-    const you = read("more/index.tsx");
+    const you = readYou();
     for (const gone of [
       "/more/whats-new",
       "/more/about",

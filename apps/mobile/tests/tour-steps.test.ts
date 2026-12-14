@@ -200,8 +200,9 @@ describe("the anchors in the source", () => {
   });
 
   it("You's header, Help and Settings buttons carry their anchors", () => {
+    // Overload 2.0 B: You's root is your profile, whose handle row holds them.
     const you = fs.readFileSync(
-      path.join(SRC, "app", "(tabs)", "more", "index.tsx"),
+      path.join(SRC, "profile", "ProfileHeader.tsx"),
       "utf8",
     );
     expect(you).toMatch(

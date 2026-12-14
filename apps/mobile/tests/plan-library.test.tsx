@@ -231,10 +231,10 @@ function blockRoutes(
   return { [`GET /mesocycles/${b.id}`]: body, ...extra };
 }
 
-async function renderBlock(id: string) {
+async function renderBlock(id: string, stack?: "plan" | "more") {
   await render(
     <Providers>
-      <BlockScreen mesocycleId={id} />
+      <BlockScreen mesocycleId={id} stack={stack} />
     </Providers>,
   );
   await screen.findByRole("button", { name: /^Share block/ });
@@ -451,6 +451,63 @@ describe("L2 duplicate, use again, archive", () => {
       </Providers>,
     );
     expect(await screen.findByText("This block isn't available.")).toBeTruthy();
+  });
+});
+
+describe("L2 opened from your profile (Overload 2.0 B design §7: the You stack)", () => {
+  it("Activate returns to your profile, not Plan's Library", async () => {
+    serve(
+      blockRoutes(week(), {
+        "POST /mesocycles/d1/activate": { id: "d1", archivedId: "a1" },
+      }),
+    );
+    await renderBlock("d1", "more");
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Activate Upper/Lower — 4 Days" }),
+    );
+    await pressAlert("Activate new block");
+    await waitFor(() => expect(mockRouter.back).toHaveBeenCalledTimes(1));
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+  });
+
+  it("a copy opens in You", async () => {
+    serve(
+      blockRoutes(week(), {
+        "POST /mesocycles/d1/duplicate": { id: "c1", name: "Copy" },
+      }),
+    );
+    await renderBlock("d1", "more");
+    await fireEvent.press(screen.getByRole("button", { name: "Duplicate" }));
+    await waitFor(() =>
+      expect(mockRouter.push).toHaveBeenLastCalledWith("/more/block/c1"),
+    );
+  });
+
+  it("Archive draft returns to your profile", async () => {
+    serve(
+      blockRoutes(week(), {
+        "POST /mesocycles/d1/archive": { id: "d1" },
+      }),
+    );
+    await renderBlock("d1", "more");
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Archive draft" }),
+    );
+    await pressAlert("Archive draft");
+    await waitFor(() => expect(mockRouter.back).toHaveBeenCalledTimes(1));
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+  });
+
+  it("a missing block offers Back", async () => {
+    serve({});
+    await render(
+      <Providers>
+        <BlockScreen mesocycleId="nope" stack="more" />
+      </Providers>,
+    );
+    await fireEvent.press(await screen.findByRole("button", { name: "Back" }));
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    expect(mockRouter.replace).not.toHaveBeenCalled();
   });
 });
 

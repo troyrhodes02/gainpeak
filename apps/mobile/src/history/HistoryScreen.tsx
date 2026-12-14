@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
+import { parseMonth } from "@overload/shared/history/month";
 import type {
   HistoryWeekDto,
   LoggedHistoryDay,
@@ -202,11 +203,17 @@ const openable = (row: HistoryRow) =>
  * H1 History (Pitch 21e design §6; Overload 2.0 A4 design H1, RD-A4-1):
  * Workouts · Calendar · Exercises. `/history?view=exercises` (the Spotlight's
  * "All exercises") selects a segment; the choice is then kept for the run.
+ * `/history?view=calendar&month=2026-11` (your profile's Calendar, Overload
+ * 2.0 B RD-B-12) opens the calendar at that month; with no month, at this
+ * month.
  */
 export function HistoryScreen() {
   const view = useHistoryView();
-  const params = useLocalSearchParams<{ view?: string }>();
+  const params = useLocalSearchParams<{ view?: string; month?: string }>();
   const fromLink = historyViewParam(params?.view);
+  // A calendar link's month: null is this month (no month, or not a month).
+  const linkMonth =
+    fromLink === "calendar" ? parseMonth(params?.month) : undefined;
   useEffect(() => {
     if (fromLink) setHistoryView(fromLink);
   }, [fromLink]);
@@ -219,7 +226,9 @@ export function HistoryScreen() {
     />
   );
   if (view === "calendar") {
-    return <HistoryCalendarScreen viewSwitch={viewSwitch} />;
+    return (
+      <HistoryCalendarScreen viewSwitch={viewSwitch} openMonth={linkMonth} />
+    );
   }
   if (view === "exercises") {
     return <HistoryExercisesView viewSwitch={viewSwitch} />;

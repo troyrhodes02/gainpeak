@@ -42,7 +42,11 @@ export function useLibraryBlock(id: string) {
   });
 }
 
-/** After any lifecycle write: the active block may have changed everywhere. */
+/**
+ * After any lifecycle write: the active block may have changed everywhere.
+ * Every read is marked, your profile's summary included (Overload 2.0 B,
+ * RD-B-52: Block finished and the finished workouts per block).
+ */
 function useRefreshAll() {
   const client = useQueryClient();
   return () => void client.invalidateQueries();
@@ -90,6 +94,8 @@ export function useDuplicateBlock() {
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: LIBRARY_KEYS.all });
       void client.invalidateQueries({ queryKey: ["plan"] });
+      // Overload 2.0 B (RD-B-52): your profile's Blocks and finished blocks.
+      void client.invalidateQueries({ queryKey: ["profile-summary"] });
     },
   });
 }
@@ -111,6 +117,8 @@ export function useArchiveBlock() {
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: LIBRARY_KEYS.all });
       void client.invalidateQueries({ queryKey: ["plan"] });
+      // Overload 2.0 B (RD-B-52): your profile's Blocks and finished blocks.
+      void client.invalidateQueries({ queryKey: ["profile-summary"] });
     },
   });
 }

@@ -43,7 +43,12 @@ const enc = encodeURIComponent;
 
 function useInvalidateSocial() {
   const client = useQueryClient();
-  return () => void client.invalidateQueries({ queryKey: SOCIAL_KEYS.all });
+  return () => {
+    void client.invalidateQueries({ queryKey: SOCIAL_KEYS.all });
+    // Overload 2.0 B (RD-B-52): your profile's Friends count (the literal
+    // key of api/profile.ts PROFILE_KEYS.summary).
+    void client.invalidateQueries({ queryKey: ["profile-summary"] });
+  };
 }
 
 export function useMySocial() {
