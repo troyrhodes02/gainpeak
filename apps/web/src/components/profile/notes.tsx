@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Ban, EyeOff, Lock, UserPlus, type LucideIcon } from "lucide-react";
 import { PROFILE_COPY } from "@overload/shared/profile/copy";
 import { cn } from "@/lib/utils";
@@ -15,12 +16,15 @@ export function ProfileNote({
   rest,
   className,
   testId,
+  action,
 }: {
   icon: LucideIcon;
   strong?: string;
   rest: string;
   className?: string;
   testId?: string;
+  /** A link after the words (Friends' hidden-from-search note, design §6.6). */
+  action?: { label: string; href: string };
 }) {
   return (
     <div
@@ -37,6 +41,17 @@ export function ProfileNote({
           <strong className="font-semibold text-foreground">{strong} </strong>
         ) : null}
         {rest}
+        {action ? (
+          <>
+            {" "}
+            <Link
+              href={action.href}
+              className="font-semibold text-accent-text hover:underline"
+            >
+              {action.label}
+            </Link>
+          </>
+        ) : null}
       </p>
     </div>
   );

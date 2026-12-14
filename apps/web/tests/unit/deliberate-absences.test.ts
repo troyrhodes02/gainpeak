@@ -154,6 +154,32 @@ describe("no workout logging, plan building, or progression", () => {
       "you",
     ]);
   });
+
+  it("people has exactly its pages (Overload 2.0 B adds find and [username]/send)", () => {
+    // Friends (27B W1/W2) and, from Overload 2.0 B PR 4 (spec §10.1, §10.4),
+    // Find people on its own screen and the send picker. No other page.
+    const peopleDir = path.join(SRC, "app", "(app)", "people");
+    const pages: string[] = [];
+    const walk = (dir: string) => {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, e.name);
+        if (e.isDirectory()) walk(full);
+        else if (e.name === "page.tsx") {
+          pages.push(
+            path.relative(peopleDir, full).replace(/\\/g, "/") || "page.tsx",
+          );
+        }
+      }
+    };
+    walk(peopleDir);
+    expect(pages.sort()).toEqual([
+      "[username]/page.tsx",
+      "[username]/send/page.tsx",
+      "blocked/page.tsx",
+      "find/page.tsx",
+      "page.tsx",
+    ]);
+  });
 });
 
 describe("the plan carries no weights, gyms, or performance (Split & Mesocycle Builder)", () => {

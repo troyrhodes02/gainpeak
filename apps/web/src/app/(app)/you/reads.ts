@@ -24,7 +24,10 @@ export type ProfileRead =
   | "friends"
   | "invitations"
   | "counts"
-  | "months";
+  | "months"
+  // Friends and a person's profile (B PR 4).
+  | "person"
+  | "sources";
 
 /** An error's class name, reduced to identifier characters (never a message). */
 function errorName(error: unknown): string {

@@ -133,6 +133,10 @@ export const PROFILE_COPY = {
   workoutsFailed: "Couldn't load your workouts.",
   personFailed: "Couldn't load this profile.",
   betweenYouFailed: "Couldn't load what you've shared.",
+  /** The Friends list's own read failing (B PR 4, RD-B-86). */
+  friendsFailed: "Couldn't load your friends.",
+  /** The send picker's sources failing (B PR 4, RD-B-86). */
+  sourcesFailed: "Couldn't load what you can send.",
 
   // Friends (design §6.6) and Find people (§6.7).
   searchFriends: "Search friends",
@@ -150,6 +154,11 @@ export const PROFILE_COPY = {
   cancel: "Cancel",
   /** The × button's label: "Decline Tess Ng". */
   declineLabel: (name: string): string => `Decline ${name}`,
+  /** A sent request's Cancel, spoken: "Cancel request to Nina" (B PR 4). */
+  cancelLabel: (name: string): string => `Cancel request to ${name}`,
+  /** Find people's Add pill and its spoken label (design §6.7; B PR 4). */
+  add: "Add",
+  addLabel: (name: string): string => `Add ${name} as a friend`,
   results: "Results",
   /**
    * Find people's first sentence; the shipped `SOCIAL_COPY.searchHint`
@@ -179,6 +188,10 @@ export const PROFILE_COPY = {
     strong: "You blocked this account.",
     rest: `${name} can't find you, see your profile or send you anything. ${name} isn't told.`,
   }),
+  /** The phone header's title over a person who can't be found (design §6.9). */
+  profileTitle: "Profile",
+  /** The "···" menu's accessible name (icon map `moreActions`). */
+  moreActions: "More actions",
   notFoundHelp: "Check the username and try again.",
   searchAgain: "Search again",
 

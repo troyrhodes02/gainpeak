@@ -86,6 +86,10 @@ describe("every route belongs to exactly one destination", () => {
     ["/you", "you"],
     ["/people", "you"],
     ["/people/sam", "you"],
+    // Overload 2.0 B PR 4 (spec §10.4): Find people and the send picker.
+    ["/people/find", "you"],
+    ["/people/sam/send", "you"],
+    ["/people/blocked", "you"],
     ["/shared", "you"],
     ["/share/CODE", "you"],
     ["/settings", "you"],

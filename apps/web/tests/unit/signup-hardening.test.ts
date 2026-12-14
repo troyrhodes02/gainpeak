@@ -17,12 +17,15 @@ jest.mock("@/lib/data/usernames", () => ({
 // always injected as a dep here, so a stub client suffices.
 jest.mock("@/lib/db", () => ({ prisma: {} }));
 
+import fs from "node:fs";
+import path from "node:path";
 import { signUp, type SignUpDeps } from "@/lib/accounts/signup";
 import {
   DEFAULT_SIGNUP_HOURLY_CAP,
   EMAIL_NOT_ACCEPTED,
   isDisposableEmail,
   isReservedUsername,
+  isRouteReservedUsername,
   isTrialDedupeEnabled,
   normalizeEmailKey,
   signupHourlyCap,
@@ -130,6 +133,35 @@ describe("disposable domains and reserved usernames (2b, 2c)", () => {
       expect(isReservedUsername(u)).toBe(false);
     },
   );
+
+  it("every static page beside a person's profile is reserved for signup and rename (RD-B-93)", () => {
+    // `/people/{username}` shares its segment with these pages; a username
+    // equal to one could never be opened on the web.
+    const people = path.resolve(__dirname, "../../src/app/(app)/people");
+    const segments = fs
+      .readdirSync(people, { withFileTypes: true })
+      .filter(
+        (d) =>
+          d.isDirectory() && !d.name.startsWith("[") && !d.name.startsWith("("),
+      )
+      .map((d) => d.name)
+      .sort();
+    expect(segments).toEqual(expect.arrayContaining(["blocked", "find"]));
+    for (const name of segments) {
+      expect({ name, signup: isReservedUsername(name) }).toEqual({
+        name,
+        signup: true,
+      });
+      expect({ name, rename: isRouteReservedUsername(name) }).toEqual({
+        name,
+        rename: true,
+      });
+    }
+    expect(isRouteReservedUsername("@Find ")).toBe(true);
+    // Only the page names: other reserved words stay signup-only.
+    expect(isRouteReservedUsername("billing")).toBe(false);
+    expect(isRouteReservedUsername("finder")).toBe(false);
+  });
 });
 
 describe("signup orchestration", () => {
@@ -150,6 +182,18 @@ describe("signup orchestration", () => {
     expect(d.isUsernameAvailable).not.toHaveBeenCalled();
     expect(d.createConfirmedUser).not.toHaveBeenCalled();
   });
+
+  it.each(["find", "Blocked"])(
+    "a page's name (%s) gets the same neutral field message (RD-B-93)",
+    async (username) => {
+      const d = deps();
+      expect(await signUp({ ...valid, username }, d, OPEN)).toEqual({
+        kind: "invalid",
+        fieldErrors: { username: USERNAME_NOT_AVAILABLE },
+      });
+      expect(d.createConfirmedUser).not.toHaveBeenCalled();
+    },
+  );
 
   it("the hourly cap pauses signup, logs it, and creates nothing", async () => {
     const warn = jest.spyOn(console, "warn").mockImplementation(() => {});

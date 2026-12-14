@@ -104,6 +104,13 @@ describe("public paths (PA3 / R9)", () => {
     "/you",
     "/you/help", // Overload 2.0 A5: the signed-in Help & guides
     "/you/help/why-deload",
+    // Overload 2.0 B PR 4 (spec §10.4): Friends, Find people, a person's
+    // profile and the send picker.
+    "/people",
+    "/people/find",
+    "/people/blocked",
+    "/people/jordan_lee",
+    "/people/jordan_lee/send",
     "/admin",
     "/loginx",
     "/helpful",

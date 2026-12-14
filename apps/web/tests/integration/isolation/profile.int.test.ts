@@ -439,6 +439,47 @@ describe("usernames: unique across accounts, private otherwise (OVE-50)", () => 
     });
   });
 
+  it("a change to a page's name (find, blocked) is refused with the neutral words (RD-B-93)", async () => {
+    const a = await createTestAccount();
+    await save(a, "keep_me");
+    for (const page of ["find", "BLOCKED", "@find"]) {
+      await expect(save(a, page)).rejects.toMatchObject({
+        code: "validation_error",
+        details: { username: "That username isn't available." },
+      });
+    }
+    expect(await usernameOf(a.userId)).toBe("keep_me");
+  });
+
+  it("an account that already holds a page's name can still save its other fields", async () => {
+    const a = await createTestAccount("America/Chicago");
+    await getTestPrisma().profile.update({
+      where: { userId: a.userId },
+      data: { username: "find" },
+    });
+    await updateProfile(a, {
+      firstName: "Still",
+      lastName: "Here",
+      username: "find",
+      timeZone: "Europe/Berlin",
+    });
+    expect(
+      await getTestPrisma().profile.findUniqueOrThrow({
+        where: { userId: a.userId },
+      }),
+    ).toMatchObject({
+      firstName: "Still",
+      lastName: "Here",
+      username: "find",
+      timeZone: "Europe/Berlin",
+    });
+    // Leaving it is allowed; coming back is not.
+    await save(a, "found_it");
+    await expect(save(a, "find")).rejects.toMatchObject({
+      code: "validation_error",
+    });
+  });
+
   it("once an account has a username it can be changed but never cleared", async () => {
     const a = await createTestAccount();
     await save(a, "keep_me");
