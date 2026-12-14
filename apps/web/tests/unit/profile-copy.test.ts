@@ -91,6 +91,10 @@ describe("PROFILE_COPY is design §6's words", () => {
     expect(PROFILE_COPY.monthEmpty("December")).toBe(
       "No workouts finished in December yet.",
     );
+    // A past month has no "yet" (B PR 5 review, RD-B-118).
+    expect(PROFILE_COPY.monthEmptyPast("October")).toBe(
+      "No workouts finished in October.",
+    );
     expect(PROFILE_COPY.highlightsEmpty).toBe(
       "Your best set on each lift shows here after your first workout.",
     );

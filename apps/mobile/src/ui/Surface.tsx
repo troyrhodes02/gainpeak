@@ -68,22 +68,29 @@ function splitStyle(style: StyleProp<ViewStyle>) {
 export function Surface({
   tone = "default",
   padded = true,
+  radius: cornerRadius,
   style,
   ...rest
 }: ViewProps & {
   tone?: "default" | "attention";
   padded?: boolean;
+  /**
+   * The corner radius token (default `card`, 20). Overload 2.0 B's workout
+   * tiles take `panel` (16); the dark gradient follows it.
+   */
+  radius?: number;
   style?: StyleProp<ViewStyle>;
 }) {
   const theme = useTheme();
-  const { colors, radius, spacing } = theme;
+  const { colors, spacing } = theme;
+  const corner = cornerRadius ?? theme.radius.card;
   const gradientId = `card-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const { children, ...viewProps } = rest;
   const { outer, inner } = splitStyle(style);
   const ownFill = inner.backgroundColor !== undefined;
   const face: ViewStyle = {
     backgroundColor: colors.surface,
-    borderRadius: radius.card,
+    borderRadius: corner,
     borderWidth: 1,
     borderColor: tone === "attention" ? colors.attention : colors.cardRing,
     padding: padded ? spacing.lg : 0,
@@ -106,7 +113,7 @@ export function Surface({
           left: 0,
           right: 0,
           bottom: 0,
-          borderRadius: radius.card - 1,
+          borderRadius: corner - 1,
           overflow: "hidden",
         }}
       >
@@ -142,7 +149,7 @@ export function Surface({
       {...viewProps}
       style={[
         {
-          borderRadius: radius.card,
+          borderRadius: corner,
           backgroundColor: colors.surface,
           ...elevationStyle(theme, "card"),
         },

@@ -1,0 +1,448 @@
+import { useRef, useState } from "react";
+import {
+  Pressable,
+  ScrollView,
+  View,
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from "react-native";
+import { router, Stack } from "expo-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { orderBlocks } from "@overload/shared/profile/blocks";
+import { PROFILE_COPY } from "@overload/shared/profile/copy";
+import { YOU_COPY } from "@overload/shared/social/you";
+import { LIBRARY_KEYS, usePlanLibrary } from "../api/library";
+import { PROFILE_KEYS, useProfileSummary } from "../api/profile";
+import { useMe } from "../api/queries";
+import {
+  useFriends,
+  useInvitations,
+  useMySocial,
+  useSocialCounts,
+} from "../api/social";
+import {
+  useRefetchWhenFocused,
+  useRefetchWhenInvalidatedWhileFocused,
+} from "../api/training";
+import { useAccountToday } from "../history/account-today";
+import { CallsFailedLine } from "../insights/CallsFailedLine";
+import { TourScrollProvider, useTourScroll } from "../tour/anchors";
+import { Button } from "../ui/Button";
+import { PullRefresh } from "../ui/PullRefresh";
+import { Skeleton, SkeletonCard } from "../ui/Skeleton";
+import { Text } from "../ui/Text";
+import { useTheme } from "../ui/ThemeProvider";
+import { useReduceMotion } from "../ui/useReduceMotion";
+import { Achievements } from "./Achievements";
+import { BlocksList } from "./BlocksList";
+import { COMPACT_BAR_HEIGHT, CompactProfileBar } from "./CompactProfileBar";
+import { HighlightTiles } from "./HighlightTile";
+import { InboxRows, pendingIncoming, type InboxData } from "./InboxRows";
+import { OwnerNote } from "./Notes";
+import {
+  ProfileHandleRow,
+  ProfileHeader,
+  profileName,
+  type CountKey,
+  type OwnFields,
+} from "./ProfileHeader";
+import {
+  PROFILE_HREF,
+  PROFILE_TABS,
+  calendarHref,
+  linkNonce,
+  highlightHref,
+  profileBlockHref,
+  profileWorkoutHref,
+  readFailed,
+  type ProfileTab,
+} from "./profile-model";
+import { ProfileTabs } from "./ProfileTabs";
+import { WorkoutsPanel } from "./WorkoutGrid";
+
+/**
+ * Y1 Your profile, the You tab's root (Overload 2.0 B spec §11; design §6.1,
+ * §6.3–§6.5, §6.11, §8, §10; `p3s-me-*`, `p3s-meWorkouts-*`): the handle row
+ * with Help and Settings, the ProfileHeader with three counts, the Friend
+ * requests and Shared with me rows, the Highlights · Blocks · Workouts tabs,
+ * and the owner note. Everything here is your own, from owner-only reads
+ * served only to your bearer token; nothing about another account appears
+ * except the names of people who sent you requests or invitations, as
+ * Friends and Shared already show them.
+ *
+ * Each read fails on its own with its own line and Retry (RD-B-32); a
+ * failed summary never shows zeros and has one Retry (RD-B-82). The summary
+ * re-reads whenever You is shown, and at once if a write marks it stale
+ * while You is in view (RD-B-52). The chosen tab is screen state, kept
+ * across a push and pop; a tab's panel stays mounted once shown. Pull to
+ * refresh re-reads everything on the screen. Once the header scrolls under
+ * the top, the compact bar fades in (RD-B-27).
+ */
+export function ProfileScreen() {
+  const { colors, spacing } = useTheme();
+  const insets = useSafeAreaInsets();
+  const reduceMotion = useReduceMotion();
+  const client = useQueryClient();
+  const tourScroll = useTourScroll();
+
+  const me = useMe(true);
+  const social = useMySocial();
+  const summary = useProfileSummary();
+  const library = usePlanLibrary();
+  const friends = useFriends();
+  const invitations = useInvitations();
+  const counts = useSocialCounts();
+  useRefetchWhenFocused(PROFILE_KEYS.summary);
+  useRefetchWhenInvalidatedWhileFocused(PROFILE_KEYS.summary);
+  useRefetchWhenFocused(LIBRARY_KEYS.list);
+
+  const accountToday = useAccountToday();
+  const today = library.data?.today ?? accountToday;
+
+  const [tab, setTab] = useState<ProfileTab>("highlights");
+  const [shown, setShown] = useState<ReadonlySet<ProfileTab>>(
+    () => new Set<ProfileTab>(["highlights"]),
+  );
+  const choose = (next: ProfileTab) => {
+    setTab(next);
+    setShown((s) => (s.has(next) ? s : new Set([...s, next])));
+  };
+
+  const [compact, setCompact] = useState(false);
+  const headerBottom = useRef(0);
+  const tabsY = useRef(0);
+
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    tourScroll.scrollProps.onScroll(e);
+    const offset = e.nativeEvent.contentOffset.y;
+    // Under the bar: the header's bottom has passed below the status bar
+    // and the bar's own height.
+    const next =
+      headerBottom.current > 0 &&
+      headerBottom.current - offset <= insets.top + COMPACT_BAR_HEIGHT;
+    setCompact((c) => (c === next ? c : next));
+  };
+
+  const fields: OwnFields | null =
+    me.data || social.data
+      ? {
+          username: me.data?.profile.username ?? social.data?.username ?? null,
+          displayName: social.data?.displayName ?? null,
+          bio: social.data?.bio ?? null,
+          discoverable: social.data ? social.data.discoverable : null,
+        }
+      : null;
+
+  const summaryData = summary.data ?? null;
+  const summaryFailed = readFailed(summary);
+  const inbox: InboxData = {
+    requests: friends.data?.incoming ?? null,
+    pending: invitations.data
+      ? pendingIncoming(invitations.data.incoming)
+      : null,
+    counts: counts.data ?? null,
+  };
+
+  const refreshAll = () =>
+    Promise.all([
+      me.refetch(),
+      social.refetch(),
+      summary.refetch(),
+      library.refetch(),
+      friends.refetch(),
+      invitations.refetch(),
+      counts.refetch(),
+      client.refetchQueries({ queryKey: PROFILE_KEYS.months, type: "active" }),
+    ]);
+
+  const openCount = (key: CountKey) => {
+    if (key === "friends") router.push(PROFILE_HREF.friends);
+    else if (key === "goalsReached") router.push(PROFILE_HREF.goalHistory);
+    else {
+      choose("workouts");
+      tourScroll.scrollProps.ref.current?.scrollTo({
+        y: Math.max(0, tabsY.current - insets.top - COMPACT_BAR_HEIGHT),
+        animated: !reduceMotion,
+      });
+    }
+  };
+
+  const header = fields ? (
+    <View
+      testID="profile-header-frame"
+      onLayout={(e: LayoutChangeEvent) => {
+        const { y, height } = e.nativeEvent.layout;
+        headerBottom.current = y + height;
+      }}
+    >
+      <ProfileHeader
+        me={fields}
+        counts={summaryData?.counts ?? null}
+        countsFailed={summaryFailed}
+        countsRetrying={summary.isFetching}
+        onRetryCounts={() => void summary.refetch()}
+        onCount={openCount}
+        onEditProfile={() => router.push(PROFILE_HREF.editProfile)}
+        onFindFriends={() => router.push(PROFILE_HREF.findFriends)}
+        onChooseUsername={() => router.push(PROFILE_HREF.accountDetails)}
+        fieldsFailed={
+          readFailed(social) ? (
+            <CallsFailedLine
+              testID="profile-fields-failed"
+              message={PROFILE_COPY.profileFailed}
+              retrying={social.isFetching}
+              onRetry={() => void social.refetch()}
+            />
+          ) : null
+        }
+      />
+    </View>
+  ) : readFailed(me) && readFailed(social) ? (
+    <CallsFailedLine
+      testID="profile-failed"
+      message={PROFILE_COPY.profileFailed}
+      retrying={me.isFetching || social.isFetching}
+      onRetry={() => {
+        void me.refetch();
+        void social.refetch();
+      }}
+    />
+  ) : (
+    <HeaderSkeleton />
+  );
+
+  const highlights = (
+    <View style={{ gap: spacing.lg }}>
+      {summaryData === null ? (
+        summaryFailed ? (
+          // The summary's one Retry is the header's (RD-B-82).
+          <Text testID="highlights-failed" variant="callout" tone="muted">
+            {PROFILE_COPY.highlightsFailed}
+          </Text>
+        ) : (
+          <TilesSkeleton />
+        )
+      ) : summaryData.highlights.length === 0 ? (
+        <EmptyLine
+          testID="highlights-empty"
+          text={PROFILE_COPY.highlightsEmpty}
+          action={PROFILE_COPY.goToToday}
+          onPress={() => router.navigate("/today")}
+        />
+      ) : (
+        <View style={{ gap: spacing.xs }}>
+          <HighlightTiles
+            items={summaryData.highlights}
+            todayIso={today}
+            onOpen={(item) => router.push(highlightHref(item))}
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={PROFILE_COPY.allExercises}
+            onPress={() => router.push(PROFILE_HREF.allExercises)}
+            style={{
+              alignSelf: "flex-end",
+              minHeight: 44,
+              justifyContent: "center",
+              paddingHorizontal: spacing.xs,
+            }}
+          >
+            <Text variant="callout" tone="primary">
+              {`${PROFILE_COPY.allExercises} ›`}
+            </Text>
+          </Pressable>
+        </View>
+      )}
+      {summaryData ? (
+        <Achievements
+          achievements={summaryData.achievements}
+          todayIso={today}
+          onOpen={(href) => router.push(href)}
+        />
+      ) : null}
+    </View>
+  );
+
+  const blocks = library.data ? (
+    <BlocksList
+      blocks={orderBlocks(library.data)}
+      todayIso={today}
+      blockWorkouts={summaryData?.blockWorkouts ?? null}
+      onOpen={(b) => router.push(profileBlockHref(b.id))}
+      onBuild={() => router.navigate("/plan")}
+    />
+  ) : readFailed(library) ? (
+    <CallsFailedLine
+      testID="blocks-failed"
+      message={PROFILE_COPY.blocksFailed}
+      retrying={library.isFetching}
+      onRetry={() => void library.refetch()}
+    />
+  ) : (
+    <SkeletonCard rows={3} />
+  );
+
+  const workouts = (
+    <WorkoutsPanel
+      finishedWorkouts={summaryData?.counts.workouts ?? null}
+      todayIso={today}
+      onOpenWorkout={(id) => router.push(profileWorkoutHref(id))}
+      // A fresh link each time, so a repeated tap moves History's calendar
+      // back to the month (RD-B-117).
+      onCalendar={(month) => router.push(calendarHref(month, linkNonce()))}
+      onToday={() => router.navigate("/today")}
+    />
+  );
+
+  const panels: Record<ProfileTab, React.ReactNode> = {
+    highlights,
+    blocks,
+    workouts,
+  };
+
+  return (
+    <>
+      <Stack.Screen options={{ title: YOU_COPY.title, headerShown: false }} />
+      <View style={{ flex: 1, backgroundColor: colors.background }}>
+        <ScrollView
+          testID="profile-scroll"
+          {...tourScroll.scrollProps}
+          onScroll={onScroll}
+          contentInsetAdjustmentBehavior="automatic"
+          style={{ backgroundColor: colors.background }}
+          contentContainerStyle={{
+            paddingHorizontal: spacing.lg,
+            paddingTop: spacing.md,
+            paddingBottom: spacing.xxl,
+            gap: spacing.lg,
+          }}
+          refreshControl={<PullRefresh onRefresh={refreshAll} />}
+        >
+          <TourScrollProvider scroller={tourScroll.scroller}>
+            <ProfileHandleRow
+              username={fields?.username ?? null}
+              hidden={fields?.discoverable === false}
+              onHelp={() => router.push(PROFILE_HREF.help)}
+              onSettings={() => router.push(PROFILE_HREF.settings)}
+            />
+            {header}
+            {/* The rows, tabs and note read nothing from your own fields, so
+                they (and the tour's anchors) render while those load or
+                fail (RD-B-99, RD-B-114). */}
+            <InboxRows
+              data={inbox}
+              onFriends={() => router.push(PROFILE_HREF.friends)}
+              onShared={() => router.push(PROFILE_HREF.shared)}
+            />
+            <View
+              onLayout={(e: LayoutChangeEvent) => {
+                tabsY.current = e.nativeEvent.layout.y;
+              }}
+              style={{ gap: spacing.lg }}
+            >
+              <ProfileTabs value={tab} onChange={choose} />
+              {PROFILE_TABS.filter((t) => shown.has(t)).map((t) => (
+                <View
+                  key={t}
+                  testID={`profile-panel-${t}`}
+                  style={t === tab ? undefined : { display: "none" }}
+                >
+                  {panels[t]}
+                </View>
+              ))}
+            </View>
+            <OwnerNote />
+          </TourScrollProvider>
+        </ScrollView>
+        <CompactProfileBar
+          visible={compact && fields !== null}
+          name={fields ? profileName(fields) : YOU_COPY.title}
+          reduceMotion={reduceMotion}
+          onSettings={() => router.push(PROFILE_HREF.settings)}
+        />
+      </View>
+    </>
+  );
+}
+
+/** One sentence and one action (an empty tab, design §6.3, §6.5). */
+function EmptyLine({
+  text,
+  action,
+  onPress,
+  testID,
+}: {
+  text: string;
+  action: string;
+  onPress: () => void;
+  testID?: string;
+}) {
+  const { spacing } = useTheme();
+  return (
+    <View
+      testID={testID}
+      style={{
+        alignItems: "center",
+        gap: spacing.md + 2,
+        paddingVertical: spacing.xl,
+        paddingHorizontal: spacing.sm,
+      }}
+    >
+      <Text variant="callout" tone="muted" align="center">
+        {text}
+      </Text>
+      <Button label={action} size="md" onPress={onPress} />
+    </View>
+  );
+}
+
+/** Your header while your own fields load (design §8 "Loading"). */
+function HeaderSkeleton() {
+  const { spacing } = useTheme();
+  return (
+    <View
+      testID="profile-loading"
+      accessibilityLabel="Loading"
+      style={{ gap: spacing.md }}
+    >
+      <View
+        style={{ flexDirection: "row", alignItems: "center", gap: spacing.lg }}
+      >
+        <View style={{ width: 88 }}>
+          <Skeleton width={88} height={88} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Skeleton height={44} />
+        </View>
+      </View>
+      <Skeleton width={160} height={22} />
+      <Skeleton width={220} height={14} />
+      <Skeleton height={44} />
+    </View>
+  );
+}
+
+/** Four tile shapes while the summary loads. */
+function TilesSkeleton() {
+  const { spacing } = useTheme();
+  return (
+    <View
+      testID="highlights-loading"
+      accessibilityLabel="Loading"
+      style={{ gap: spacing.sm + 2 }}
+    >
+      {[0, 1].map((r) => (
+        <View key={r} style={{ flexDirection: "row", gap: spacing.sm + 2 }}>
+          <View style={{ flex: 1 }}>
+            <Skeleton height={96} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Skeleton height={96} />
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}

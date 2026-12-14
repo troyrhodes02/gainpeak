@@ -48,6 +48,7 @@ import {
   IPHONE_PURCHASE_FORBIDDEN,
 } from "@overload/shared/billing/iphone-words";
 import { renderedText } from "./support/rendered-text";
+import { profileRead } from "./fixtures/profile";
 
 const mockApi = { request: jest.fn() };
 jest.mock("../src/api/ApiProvider", () => ({ useApi: () => mockApi }));
@@ -153,20 +154,33 @@ beforeEach(() => {
   resetWhatsNewLaunch();
 });
 
-describe("Y1 You (Pitch 27C; was M1 More)", () => {
+describe("Y1 You (Overload 2.0 B: your profile; was Pitch 27C and M1 More)", () => {
   it("leads with the profile and people; the rows A4 moved are gone (RD-A4-16)", async () => {
-    serve({});
+    serve(
+      Object.fromEntries(
+        [
+          "/me/social",
+          "/me/profile-summary",
+          "/mesocycles",
+          "/friends",
+          "/invitations",
+          "/social/counts",
+          "/history/calendar",
+        ].map((p) => [`GET ${p}`, profileRead(p)]),
+      ),
+    );
     await render(
       <Providers>
         <MoreScreen />
       </Providers>,
     );
-    expect(screen.getByText("You")).toBeTruthy();
+    expect(await screen.findByText("Sam Rivera")).toBeTruthy();
+    expect(screen.getByRole("header", { name: /^@sam_lifts/ })).toBeTruthy();
     for (const [name, href] of [
       ["Edit profile", "/more/profile-social"],
       ["Find friends", "/more/people"],
-      ["Friends and requests", "/more/friends"],
-      ["Shared with me", "/more/shared-with-me"],
+      [/^Friend requests/, "/more/friends"],
+      [/^Shared with me/, "/more/shared-with-me"],
       ["Help", "/more/help"],
       ["Settings", "/more/settings"],
     ] as const) {
@@ -177,7 +191,9 @@ describe("Y1 You (Pitch 27C; was M1 More)", () => {
     // Overload 2.0 A2: Exercises and Gyms live in Plan; Settings is the gear.
     expect(screen.queryByRole("button", { name: "Exercises" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Gyms" })).toBeNull();
-    expect(screen.getByText(/Only you see this page/)).toBeTruthy();
+    // B RD-B-18: the owner note names what only you see.
+    expect(screen.getByText(/Only you see Highlights/)).toBeTruthy();
+    expect(screen.queryByText(/Only you see this page/)).toBeNull();
     for (const gone of [
       "Shared by me",
       "Shared links",

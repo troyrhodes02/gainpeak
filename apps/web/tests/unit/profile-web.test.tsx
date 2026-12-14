@@ -21,7 +21,6 @@ import type {
   MySocialDto,
   PersonDto,
 } from "@overload/shared/contracts/social";
-import { YOU_COPY } from "@overload/shared/social/you";
 import { PROFILE_COPY } from "@overload/shared/profile/copy";
 
 /**
@@ -1143,7 +1142,7 @@ describe("the You page (spec §10.1; design §6.1–§6.5, §6.11, §8)", () => 
     expect(testId("achievements")).not.toBeNull();
     // The owner note under the tabs and in the side column, never A2's.
     expect($$('[data-testid="owner-note"]')).toHaveLength(2);
-    expect(text()).not.toContain(YOU_COPY.ownerNote);
+    expect(text()).not.toContain("Only you see this page.");
     // No plan word, lock or Pro value anywhere on the profile.
     expect(text()).not.toMatch(/\bPro\b|Explore|Upgrade|locked/i);
   });

@@ -200,15 +200,16 @@ describe("the anchors in the source", () => {
   });
 
   it("You's header, Help and Settings buttons carry their anchors", () => {
+    // Overload 2.0 B: You's root is your profile, whose handle row holds them.
     const you = fs.readFileSync(
-      path.join(SRC, "app", "(tabs)", "more", "index.tsx"),
+      path.join(SRC, "profile", "ProfileHeader.tsx"),
       "utf8",
     );
     expect(you).toMatch(
-      /<TourAnchor name="more-settings">\s*<HeaderButton\s+symbol="gearshape"\s+label="Settings"/,
+      /<TourAnchor name="more-settings">\s*<HeaderButton\s+symbol=\{icons\.settings\.sf\}\s+label="Settings"/,
     );
     expect(you).toMatch(
-      /<TourAnchor name="more-help">\s*<HeaderButton\s+symbol="questionmark\.circle"\s+label="Help"/,
+      /<TourAnchor name="more-help">\s*<HeaderButton\s+symbol=\{icons\.help\.sf\}\s+label="Help"/,
     );
   });
 

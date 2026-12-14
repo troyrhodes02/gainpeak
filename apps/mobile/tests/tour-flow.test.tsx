@@ -56,6 +56,7 @@ import {
 import type { TourMeasure } from "../src/tour/anchors";
 import type { Rect } from "../src/tour/types";
 import { appConfig, meDto } from "./harness";
+import { profileRead } from "./fixtures/profile";
 
 const mockApi = { request: jest.fn() };
 jest.mock("../src/api/ApiProvider", () => ({ useApi: () => mockApi }));
@@ -170,6 +171,9 @@ function serve() {
       if (key === "GET /today" && dashboard) return today();
       if (key === "PUT /me/tour/outcome") return outcomeAnswer();
       if (key === "POST /me/tour/offered") return { spent: true };
+      // Overload 2.0 B: You is your profile, which reads its own parts.
+      const profile = opts.method ? undefined : profileRead(path);
+      if (profile !== undefined) return profile;
       throw new ApiError("not_found", "nope", 404);
     },
   );

@@ -1,12 +1,12 @@
 import { useRef, useState } from "react";
 import {
-  AccessibilityInfo,
   Alert,
   Pressable,
   ScrollView,
   View,
   type ScrollViewInstance,
 } from "react-native";
+import { announce } from "../ui/announce";
 import { PullRefresh } from "../ui/PullRefresh";
 import { router, Stack } from "expo-router";
 import type {
@@ -64,9 +64,13 @@ import {
 import { LockLine, MoreButton, SectionCount } from "./builder-ui";
 import { HelpButton } from "../help/HelpButton";
 import { blockMetaLines, STATUS_LABEL } from "./library-model";
+import { profileBlockHref } from "../profile/profile-model";
 import { blockHref } from "./PlanLibraryScreen";
 import { exerciseCountLabel, sessionHref } from "./plan-model";
 import { useSessionActions } from "./session-actions";
+
+/** The tab whose stack shows the block (Overload 2.0 B design §7). */
+export type BlockStack = "plan" | "more";
 
 function failureText(error: unknown, doing: string): string {
   return error instanceof ApiError && error.code !== "internal_error"
@@ -83,8 +87,20 @@ function failureText(error: unknown, doing: string): string {
  * confirmed (RD-7). On the active block nothing offers moving a session off
  * its day, and nothing replaces a session (A4b RD-2, RD-23). An archived
  * block is read-only.
+ *
+ * `stack` is the tab whose stack shows it (Overload 2.0 B design §7): from
+ * Plan's Library (default), or from your profile in You (`more`). In You,
+ * activating or archiving returns to your profile, a copy opens in You,
+ * and a block that is not found offers Back; a session and the builder's
+ * steps open as they do from Plan.
  */
-export function BlockScreen({ mesocycleId }: { mesocycleId: string }) {
+export function BlockScreen({
+  mesocycleId,
+  stack = "plan",
+}: {
+  mesocycleId: string;
+  stack?: BlockStack;
+}) {
   const { colors, spacing } = useTheme();
   const query = useLibraryBlock(mesocycleId);
   useRefetchWhenFocused(LIBRARY_KEYS.block(mesocycleId));
@@ -107,10 +123,14 @@ export function BlockScreen({ mesocycleId }: { mesocycleId: string }) {
               <StateView
                 icon="list.bullet.rectangle"
                 title={PLAN_LIBRARY_COPY.notFound}
-                action={{
-                  label: PLAN_LIBRARY_COPY.title,
-                  onPress: () => router.replace("/plan/library"),
-                }}
+                action={
+                  stack === "more"
+                    ? { label: "Back", onPress: () => router.back() }
+                    : {
+                        label: PLAN_LIBRARY_COPY.title,
+                        onPress: () => router.replace("/plan/library"),
+                      }
+                }
               />
             ) : (
               <LoadErrorState
@@ -131,6 +151,7 @@ export function BlockScreen({ mesocycleId }: { mesocycleId: string }) {
           <BlockBody
             block={d.block}
             today={d.today}
+            stack={stack}
             scrollTo={(y) => scroll.current?.scrollTo({ y, animated: false })}
           />
         )}
@@ -142,10 +163,12 @@ export function BlockScreen({ mesocycleId }: { mesocycleId: string }) {
 function BlockBody({
   block,
   today,
+  stack,
   scrollTo,
 }: {
   block: MesocycleWeekDto;
   today: string;
+  stack: BlockStack;
   scrollTo: (y: number) => void;
 }) {
   const { spacing } = useTheme();
@@ -313,7 +336,12 @@ function BlockBody({
         </GroupedList>
       ) : null}
 
-      <Actions block={block} today={today} blockers={finish.length} />
+      <Actions
+        block={block}
+        today={today}
+        blockers={finish.length}
+        stack={stack}
+      />
     </>
   );
 }
@@ -578,7 +606,7 @@ function NamedWeekdays({ block }: { block: MesocycleWeekDto }) {
       }
     }
     void haptic.success();
-    AccessibilityInfo.announceForAccessibility("Days set");
+    announce("Days set");
   }
 
   return (
@@ -602,10 +630,12 @@ function Actions({
   block,
   today,
   blockers,
+  stack,
 }: {
   block: MesocycleWeekDto;
   today: string;
   blockers: number;
+  stack: BlockStack;
 }) {
   const { spacing } = useTheme();
   const activate = useActivateBlock();
@@ -623,6 +653,13 @@ function Actions({
   const archiveKey = useIntentKey({ x: block.id });
   const blocked = finishLine(blockers);
   const busy = activate.isPending || duplicate.isPending || archive.isPending;
+  // After activating or archiving: Plan's Library, or back to your profile.
+  // From You, back to your profile however many blocks were opened on the
+  // way (a copy of a copy), RD-B-101.
+  const leave = () =>
+    stack === "more"
+      ? router.dismissTo("/more")
+      : router.replace("/plan/library");
 
   async function runActivate() {
     setFailure(null);
@@ -634,10 +671,8 @@ function Actions({
         startDate: start,
       });
       void haptic.success();
-      AccessibilityInfo.announceForAccessibility(
-        activatedMessage(block.name, block.activeOther?.name ?? null),
-      );
-      router.replace("/plan/library");
+      announce(activatedMessage(block.name, block.activeOther?.name ?? null));
+      leave();
     } catch (error) {
       void haptic.warning();
       setFailure(failureText(error, "activate the block"));
@@ -676,12 +711,12 @@ function Actions({
       });
       setCopies((n) => n + 1);
       void haptic.success();
-      AccessibilityInfo.announceForAccessibility(
+      announce(
         block.status === "archived"
           ? usedAgainMessage(block.name)
           : PLAN_LIBRARY_COPY.duplicated,
       );
-      router.push(blockHref(r.id));
+      router.push(stack === "more" ? profileBlockHref(r.id) : blockHref(r.id));
     } catch (error) {
       void haptic.warning();
       setFailure(failureText(error, "make the copy"));
@@ -703,10 +738,8 @@ function Actions({
               .mutateAsync({ id: block.id, key: archiveKey })
               .then(() => {
                 void haptic.light();
-                AccessibilityInfo.announceForAccessibility(
-                  PLAN_LIBRARY_COPY.archivedDraft,
-                );
-                router.replace("/plan/library");
+                announce(PLAN_LIBRARY_COPY.archivedDraft);
+                leave();
               })
               .catch((error: unknown) => {
                 void haptic.warning();

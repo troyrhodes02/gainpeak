@@ -44,9 +44,10 @@ jest.mock("expo-router", () => ({
   get router() {
     return mockRouter;
   },
-  useLocalSearchParams: () => ({}),
+  useLocalSearchParams: () => mockParams,
   useFocusEffect: () => {},
 }));
+let mockParams: Record<string, string> = {};
 
 const workout = (
   over: Partial<Extract<CalendarEntryDto, { type: "workout" }>> = {},
@@ -152,6 +153,7 @@ async function openCalendar() {
 beforeEach(() => {
   jest.clearAllMocks();
   resetHistoryViewForTests();
+  mockParams = {};
 });
 
 describe.each(["light", "dark"] as const)(
@@ -328,5 +330,70 @@ describe("History Calendar cache", () => {
     const client = seeded();
     await applyConfirmedCompletion(client, "ls-today");
     expect(client.getQueryData(TRAINING_KEYS.historyMonth(null))).toEqual(NOV);
+  });
+});
+
+describe("a link to a month (Overload 2.0 B: your profile's Calendar, RD-B-12)", () => {
+  it("opens the calendar at that month", async () => {
+    mockParams = { view: "calendar", month: "2026-10" };
+    serve({
+      "/history": WEEK,
+      "/history/calendar": NOV,
+      "/history/calendar?month=2026-10": OCT,
+    });
+    await render(
+      <Providers>
+        <HistoryScreen />
+      </Providers>,
+    );
+    expect(await screen.findByText("October 2026")).toBeTruthy();
+    expect(mockApi.request).toHaveBeenCalledWith(
+      "/history/calendar?month=2026-10",
+      expect.anything(),
+    );
+    // Straight to the month: this month is not read first.
+    expect(mockApi.request).not.toHaveBeenCalledWith(
+      "/history/calendar",
+      expect.anything(),
+    );
+  });
+
+  it("a link to this month is the plain read, and a bad month is ignored", async () => {
+    mockParams = { view: "calendar", month: "not-a-month" };
+    serve({ "/history": WEEK, "/history/calendar": NOV });
+    await render(
+      <Providers>
+        <HistoryScreen />
+      </Providers>,
+    );
+    expect(await screen.findByText("November 2026")).toBeTruthy();
+    expect(
+      mockApi.request.mock.calls.filter(([p]) =>
+        String(p).startsWith("/history/calendar?"),
+      ),
+    ).toHaveLength(0);
+  });
+
+  it("a repeated link to the same month moves the calendar back to it (RD-B-117)", async () => {
+    mockParams = { view: "calendar", month: "2026-10", link: "a" };
+    serve({
+      "/history": WEEK,
+      "/history/calendar": NOV,
+      "/history/calendar?month=2026-10": OCT,
+    });
+    // A new element each time, as a navigation re-render gives.
+    const ui = () => (
+      <Providers>
+        <HistoryScreen />
+      </Providers>
+    );
+    const { rerender } = await render(ui());
+    expect(await screen.findByText("October 2026")).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText("Next month"));
+    expect(await screen.findByText("November 2026")).toBeTruthy();
+    // The same link again (same month, a new tap): back to October.
+    mockParams = { view: "calendar", month: "2026-10", link: "b" };
+    await rerender(ui());
+    expect(await screen.findByText("October 2026")).toBeTruthy();
   });
 });

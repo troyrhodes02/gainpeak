@@ -369,6 +369,10 @@ export function useLoggedExercises(opts: { enabled?: boolean } = {}) {
   });
 }
 
+export function historyMonthPath(month: string | null): string {
+  return month ? `/history/calendar?month=${enc(month)}` : "/history/calendar";
+}
+
 /** Pitch 26: one month of History (`GET /history/calendar?month=`). */
 export function useHistoryMonth(month: string | null) {
   const api = useApi();
@@ -376,10 +380,7 @@ export function useHistoryMonth(month: string | null) {
     staleTime: OVERVIEW_STALE_MS,
     queryKey: TRAINING_KEYS.historyMonth(month),
     queryFn: ({ signal }) =>
-      api.request<HistoryMonthDto>(
-        month ? `/history/calendar?month=${enc(month)}` : "/history/calendar",
-        { signal },
-      ),
+      api.request<HistoryMonthDto>(historyMonthPath(month), { signal }),
     placeholderData: keepPreviousData,
   });
 }
@@ -459,6 +460,15 @@ export function markDerivedStale(client: QueryClient): Promise<void> {
       "this-week",
       // Overload 2.0 A4: History → Exercises (["history", "exercises"]).
       "history",
+      // Overload 2.0 B (RD-B-52): your profile's counts, achievements,
+      // Highlights and finished workouts per block (["profile-summary"]). A
+      // set write can also complete a goal, so Goals reached moves here too.
+      "profile-summary",
+      // Overload 2.0 B (RD-B-113): your profile's Workouts months
+      // (["profile-month", m]), kept apart from History's ["history-month"]
+      // so a training write never refetches them; You re-reads them when
+      // it is shown.
+      "profile-month",
     ].map((key) => client.invalidateQueries({ queryKey: [key], ...stale })),
   ).then(() => undefined);
 }

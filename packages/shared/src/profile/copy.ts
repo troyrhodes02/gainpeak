@@ -116,6 +116,9 @@ export const PROFILE_COPY = {
   /** "No workouts finished in December yet." */
   monthEmpty: (monthName: string): string =>
     `No workouts finished in ${monthName} yet.`,
+  /** A past month with none (B PR 5 review, RD-B-118): "No workouts finished in October." */
+  monthEmptyPast: (monthName: string): string =>
+    `No workouts finished in ${monthName}.`,
   workoutsEmpty: "Finished workouts show here.",
 
   // The owner note (design §6.1; RD-B-18), its first clause bold.

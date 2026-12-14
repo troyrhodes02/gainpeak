@@ -94,6 +94,9 @@ export function invalidateGoalReads(
       queryKey: GOAL_KEYS.exerciseHistoryAll,
       ...how,
     }),
+    // Overload 2.0 B (RD-B-52): Goals reached and the goal achievements on
+    // your profile (the literal key of api/profile.ts PROFILE_KEYS.summary).
+    client.invalidateQueries({ queryKey: ["profile-summary"], ...how }),
   ]).then(() => undefined);
 }
 

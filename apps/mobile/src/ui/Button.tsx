@@ -6,6 +6,8 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+import type { SymbolViewProps } from "expo-symbols";
+import { Symbol } from "./Symbol";
 import { Text } from "./Text";
 import { mix, tint, type Theme } from "./theme";
 import { useTheme } from "./ThemeProvider";
@@ -24,6 +26,11 @@ export type ButtonProps = Omit<PressableProps, "children" | "style"> & {
    * button's width. The accessibility label stays the whole `label`.
    */
   numberOfLines?: number;
+  /**
+   * A leading SF Symbol from the icon map, in the label's color and hidden
+   * from VoiceOver (Overload 2.0 B: Edit profile, Find friends).
+   */
+  icon?: SymbolViewProps["name"];
   style?: StyleProp<ViewStyle>;
 };
 
@@ -114,6 +121,7 @@ export function Button({
   loading = false,
   size = "lg",
   numberOfLines,
+  icon,
   disabled,
   style,
   ...rest
@@ -170,6 +178,18 @@ export function Button({
               size="small"
               // Loading is disabled, so the spinner takes the inactive label.
               color={buttonAppearance(theme, variant, { disabled: true }).label}
+            />
+          ) : null}
+          {icon && !loading ? (
+            <Symbol
+              name={icon}
+              size={17}
+              color={
+                buttonAppearance(theme, variant, {
+                  pressed,
+                  disabled: !!isDisabled,
+                }).label
+              }
             />
           ) : null}
           <Text
