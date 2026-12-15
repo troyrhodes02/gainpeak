@@ -187,13 +187,36 @@ export function ProfileScreen() {
             }
           : { state: "loading" };
 
+  // Programmatic scrolls go to `y` (the content's top under the compact bar
+  // at 0), kept within what the lifter can reach by hand: the furthest
+  // offset leaves the content's end above the tab bar and the bottom safe
+  // area, as UIKit's automatic insets do. Fabric's own `scrollTo` clamp
+  // reads the scroll view's `contentInset`, which the automatic insets
+  // leave at 0, so without `scrollToOverflowEnabled` (below) every jump
+  // would stop the inset's height short of the end and leave the last
+  // cards under the tab bar.
+  const scrollSize = useRef({ content: 0, layout: 0 });
+  const scrollWithin = (y: number, animated: boolean) => {
+    const { content, layout } = scrollSize.current;
+    tourScroll.scrollProps.ref.current?.scrollTo({
+      y:
+        content > 0 && layout > 0
+          ? clampOffset(y, {
+              min: 0,
+              max: content - layout + insets.bottom + TAB_BAR_HEIGHT,
+            })
+          : Math.max(0, y),
+      animated,
+    });
+  };
+
   // `?section=what-friends-see&n=…` jumps to the card once per link (the
   // nonce), then VoiceOver moves to its label. It waits until every read
   // drawn above the card has answered (or failed), so the card is measured
   // where it rests rather than below skeletons, and it stops short of the
   // bottom so the card is never left under the tab bar. A layout of the
-  // card shortly after the jump moves the view to it again, unless the
-  // lifter has touched the screen since.
+  // card, or of the content's size, shortly after the jump moves the view
+  // to it again, unless the lifter has touched the screen since.
   const friendsSeeHeader = useRef<ComponentRef<typeof RNText>>(null);
   const wantedJump = isSectionParam(params.section, WHAT_FRIENDS_SEE_SECTION)
     ? (firstParam(params.n) ?? "")
@@ -210,7 +233,6 @@ export function ProfileScreen() {
   const jumped = useRef<string | null>(null);
   const following = useRef<ReturnType<typeof setTimeout> | null>(null);
   const friendsSeeY = useRef<number | null>(null);
-  const scrollSize = useRef({ content: 0, layout: 0 });
   const [focusFriendsSee, setFocusFriendsSee] = useState(0);
   const stopFollowing = () => {
     if (following.current) clearTimeout(following.current);
@@ -218,18 +240,10 @@ export function ProfileScreen() {
   };
   const scrollToFriendsSee = (animated: boolean) => {
     if (friendsSeeY.current === null) return;
-    const { content, layout } = scrollSize.current;
-    const target = friendsSeeY.current - insets.top - COMPACT_BAR_HEIGHT;
-    tourScroll.scrollProps.ref.current?.scrollTo({
-      y:
-        content > 0 && layout > 0
-          ? clampOffset(target, {
-              min: 0,
-              max: content - layout + insets.bottom + TAB_BAR_HEIGHT,
-            })
-          : Math.max(0, target),
+    scrollWithin(
+      friendsSeeY.current - insets.top - COMPACT_BAR_HEIGHT,
       animated,
-    });
+    );
   };
   const jumpToFriendsSee = () => {
     if (wantedJump === null || jumped.current === wantedJump) return;
@@ -300,10 +314,10 @@ export function ProfileScreen() {
     else if (key === "goalsReached") router.push(PROFILE_HREF.goalHistory);
     else {
       choose("workouts");
-      tourScroll.scrollProps.ref.current?.scrollTo({
-        y: Math.max(0, tabsY.current - insets.top - COMPACT_BAR_HEIGHT),
-        animated: !reduceMotion,
-      });
+      scrollWithin(
+        tabsY.current - insets.top - COMPACT_BAR_HEIGHT,
+        !reduceMotion,
+      );
     }
   };
 
@@ -454,10 +468,18 @@ export function ProfileScreen() {
           }}
           onContentSizeChange={(w: number, h: number) => {
             tourScroll.scrollProps.onContentSizeChange(w, h);
+            const changed = scrollSize.current.content !== h;
             scrollSize.current.content = h;
+            // The content's new size can arrive after the card's layout: a
+            // jump still settling is clamped again to the new end.
+            if (following.current && changed) scrollToFriendsSee(false);
           }}
           // A touch ends the jump's follow (the lifter has taken over).
           onTouchStart={stopFollowing}
+          // Every programmatic scroll here is clamped by `scrollWithin` (and
+          // the tour's `scrollBy`) to the range UIKit's automatic insets
+          // allow, which Fabric's own clamp leaves out (see above).
+          scrollToOverflowEnabled
           contentInsetAdjustmentBehavior="automatic"
           style={{ backgroundColor: colors.background }}
           contentContainerStyle={{

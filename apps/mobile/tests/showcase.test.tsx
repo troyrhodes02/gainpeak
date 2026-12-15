@@ -611,22 +611,110 @@ describe("Y1 What friends see (design §6.3)", () => {
     });
   });
 
-  it("stops short of the bottom, so the card is never left under the tab bar", async () => {
-    mockParams = { section: "what-friends-see", n: "end" };
-    await renderYou({ "GET /me/showcase": ALL_THREE });
-    const scrollTo = spyScrollTo();
+  /**
+   * Where a jump leaves the card on an iPhone 393 × 852 (safe area 59 top,
+   * 34 bottom; the tab bar 49 above it). UIKit's automatic insets let the
+   * lifter scroll from -59 to content - 852 + 83. Fabric's `scrollTo` clamps
+   * to [0, content - 852] (it reads the scroll view's `contentInset`, which
+   * the automatic insets leave at 0) unless `scrollToOverflowEnabled` is
+   * set; this replays that clamp from the ScrollView's props, so the test
+   * sees what the device draws.
+   */
+  const SCREEN = 852;
+  const ABOVE_TAB_BAR = SCREEN - 34 - 49;
+  function jumpLandings(content: { height: number }) {
+    const offsets: number[] = [];
+    jest
+      .spyOn(
+        ScrollView.prototype as unknown as {
+          scrollTo: (o: { y: number }) => void;
+        },
+        "scrollTo",
+      )
+      .mockImplementation(function (
+        this: { props: { scrollToOverflowEnabled?: boolean } },
+        o: { y: number },
+      ) {
+        offsets.push(
+          this.props.scrollToOverflowEnabled
+            ? o.y
+            : Math.min(Math.max(o.y, 0), content.height - SCREEN),
+        );
+      });
+    return offsets;
+  }
+  async function sizeScroll(height: number) {
     const scroll = screen.getByTestId("profile-scroll");
     await fireEvent(scroll, "layout", {
-      nativeEvent: { layout: { x: 0, y: 0, width: 393, height: 852 } },
+      nativeEvent: { layout: { x: 0, y: 0, width: 393, height: SCREEN } },
     });
-    await fireEvent(scroll, "contentSizeChange", 393, 1500);
+    await fireEvent(scroll, "contentSizeChange", 393, height);
+  }
+
+  it("tall enough content: the label lands just under the compact bar, every time it is reachable", async () => {
+    mockParams = { section: "what-friends-see", n: "tall" };
+    await renderYou({ "GET /me/showcase": ALL_THREE });
+    const content = { height: 2400 };
+    const offsets = jumpLandings(content);
+    await sizeScroll(content.height);
     await layoutCard(1200);
-    // The furthest the view goes: the content's end above the bottom safe
-    // area (34) and the tab bar (49), not 1,200 - 115.
-    expect(scrollTo.mock.calls[0][0]).toEqual({
-      y: 1500 - 852 + 34 + 49,
-      animated: true,
-    });
+    // On screen, the card's label is at its y minus the offset.
+    expect(1200 - offsets.at(-1)!).toBe(UNDER_BAR);
+    // The furthest by hand is 2400 - 852 + 83: the target is inside it.
+    expect(offsets.at(-1)!).toBeLessThanOrEqual(2400 - SCREEN + 83);
+  });
+
+  it("short content (the owner's account): the card and everything after it end above the tab bar", async () => {
+    mockParams = { section: "what-friends-see", n: "short" };
+    await renderYou({ "GET /me/showcase": ALL_THREE });
+    // The card (y 1250, 120 tall), then the owner note, then the padding:
+    // less than a screen below the card, so its label can't reach the top.
+    const content = { height: 1560 };
+    const offsets = jumpLandings(content);
+    await sizeScroll(content.height);
+    await layoutCard(1250);
+    const offset = offsets.at(-1)!;
+    // The view goes as far as the lifter can by hand…
+    expect(offset).toBe(1560 - SCREEN + 34 + 49);
+    // …so the card's bottom and the content's end sit above the tab bar.
+    expect(1250 + 120 - offset).toBeLessThanOrEqual(ABOVE_TAB_BAR);
+    expect(1560 - offset).toBe(ABOVE_TAB_BAR);
+    // Fabric's own clamp would have stopped 83 points short, leaving the
+    // end under the tab bar (the simulator finding): it is lifted here.
+    expect(
+      screen.getByTestId("profile-scroll").props.scrollToOverflowEnabled,
+    ).toBe(true);
+  });
+
+  it("a content size that arrives after the card's layout clamps the settling jump again", async () => {
+    mockParams = { section: "what-friends-see", n: "late" };
+    await renderYou({ "GET /me/showcase": ALL_THREE });
+    const content = { height: 1100 };
+    const offsets = jumpLandings(content);
+    // The card's final place is laid out before the content's new size is
+    // reported: the first clamp uses the old, shorter content.
+    await sizeScroll(1100);
+    await layoutCard(1250);
+    expect(offsets.at(-1)).toBe(1100 - SCREEN + 83);
+    content.height = 1560;
+    await fireEvent(
+      screen.getByTestId("profile-scroll"),
+      "contentSizeChange",
+      393,
+      1560,
+    );
+    expect(offsets.at(-1)).toBe(1560 - SCREEN + 83);
+    expect(1560 - offsets.at(-1)!).toBe(ABOVE_TAB_BAR);
+    // After a touch, a size change never moves the view.
+    await fireEvent(screen.getByTestId("profile-scroll"), "touchStart");
+    const count = offsets.length;
+    await fireEvent(
+      screen.getByTestId("profile-scroll"),
+      "contentSizeChange",
+      393,
+      1800,
+    );
+    expect(offsets).toHaveLength(count);
   });
 
   it("a repeated n is read as its first value: one jump, one focus, no loop", async () => {
