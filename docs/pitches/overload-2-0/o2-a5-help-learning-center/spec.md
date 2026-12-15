@@ -1,7 +1,7 @@
 # Overload 2.0 · A5 — Help & Learning Center (spec)
 
 **Version:** 0.3 (draft, 2026-12-09; amended after independent review, RD-A5-38 to RD-A5-52; amended after the PR 1 review, RD-A5-66 to RD-A5-74; amended after the PR 4 review, RD-A5-108 to RD-A5-113; amended by PR 5 and its review, RD-A5-114 to RD-A5-128; amended by PR 6, RD-A5-129 to RD-A5-134; amended after the PR 6 review, RD-A5-135 to RD-A5-140; amended by PR 7, the guidance check, RD-A5-141 to RD-A5-150; amended after the PR 7 review, RD-A5-151 to RD-A5-155)
-**Status:** Built on staging only (A5 PRs 1 to 6 merged into `staging`; PR 7, the guidance check, merges next; no migration). Production promotion is part of Overload 2.0 and needs separate owner approval.
+**Status:** Done on `staging` (README A5 row): PRs 1 to 7 merged (#495–#501), OTAs up to 95913804; no migration; owner device checks pending. Production promotion is part of Overload 2.0 and needs separate owner approval. (Status line reconciled by O2-D PR 4, RD-D-69.)
 **Linear:** OVE-360 (these documents). Implementation issues are created from §16 when the slice is scheduled.
 **Pitch:** [pitch.md](pitch.md). **Design:** [design.md](design.md). **UI preview:** [preview.tsx](preview.tsx) (the visual contract; read it before any UI ticket).
 **Program:** [../README.md](../README.md) (OD-2, OD-4, OD-10, OD-11, OD-15), [../phase-3-architecture.md](../phase-3-architecture.md) §3, §4, §6, §8 and §13, the A1 contract [../o2-00-design-governance/design.md](../o2-00-design-governance/design.md).

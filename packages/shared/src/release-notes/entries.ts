@@ -101,19 +101,22 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
   {
     // Overload 2.0 A5 Help & Learning Center (OVE-361..366, overload-
     // onboarding and overload-help-content), web and iPhone: Help & guides,
-    // contextual "?" help, and the short replayable tours. Copy is A5 design
-    // §23, verbatim. Not significant (RD-A5-25): the one-time "Overload 2.0
-    // is here" invitation on Today is the 2.0 announcement, so no dialog
-    // competes with it. THIS ENTRY'S DATE IS THE INVITATION'S CUTOVER
-    // (spec §5.1, RD-A5-38): `OVERLOAD_2_NOTE_ID` in help/invitation.ts names
-    // it, and accounts created before 00:00 UTC on this date are invited.
+    // contextual "?" help, and the short replayable tours. The body is the
+    // interim words of O2-D RD-D-61 (release A ships the web before the 2.0
+    // TestFlight build); release B restores A5 design §23's words, verbatim
+    // ("Tap ? on You for Help & guides: …"). Not significant (RD-A5-25):
+    // the one-time "Overload 2.0 is here" invitation on Today is the 2.0
+    // announcement, so no dialog competes with it. THIS ENTRY'S DATE IS THE
+    // INVITATION'S CUTOVER (spec §5.1, RD-A5-38): `OVERLOAD_2_NOTE_ID` in
+    // help/invitation.ts names it, and accounts created before 00:00 UTC on
+    // this date are invited.
     // PROVISIONAL date: written 2026-12-09 at staging delivery; re-date it
     // (its id, and OVERLOAD_2_NOTE_ID with it) to the day Overload 2.0
     // reaches Production, which moves the cutover to that day.
     id: "2026-12-09-help-and-guides",
     date: "2026-12-09",
     title: "Help & guides",
-    body: "Tap ? on You for Help & guides: search in your own words, short guides with links into the app, and short tours you can replay. In a workout, ? beside a call explains how it was made.",
+    body: "Help & guides is on the web: open ? on You to search in your own words, follow short guides with links into the app, or replay a short tour. It comes to iPhone with the next TestFlight build.",
     significant: false,
     audience: "internal",
   },

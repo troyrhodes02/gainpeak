@@ -43,12 +43,12 @@ describe("the cutover (RD-A5-38)", () => {
     );
   });
 
-  it("A5's entry is design §23's words, not significant (RD-A5-25), found by id", () => {
+  it("A5's entry carries RD-D-61's interim words, not significant (RD-A5-25), found by id", () => {
     expect(RELEASE_NOTES.find((e) => e.id === OVERLOAD_2_NOTE_ID)).toEqual({
       id: OVERLOAD_2_NOTE_ID,
       date: OVERLOAD_2_NOTE_ID.slice(0, 10),
       title: "Help & guides",
-      body: "Tap ? on You for Help & guides: search in your own words, short guides with links into the app, and short tours you can replay. In a workout, ? beside a call explains how it was made.",
+      body: "Help & guides is on the web: open ? on You to search in your own words, follow short guides with links into the app, or replay a short tour. It comes to iPhone with the next TestFlight build.",
       significant: false,
       audience: "internal",
     });
