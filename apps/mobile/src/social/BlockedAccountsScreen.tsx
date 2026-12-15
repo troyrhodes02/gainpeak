@@ -91,7 +91,7 @@ function UnblockPill({
       label={SOCIAL_COPY.unblock}
       accessibilityLabel={`${SOCIAL_COPY.unblock} ${personName(person)}`}
       disabled={busy}
-      onPress={() => run("unblock")}
+      onPress={() => void run("unblock")}
     />
   );
 }

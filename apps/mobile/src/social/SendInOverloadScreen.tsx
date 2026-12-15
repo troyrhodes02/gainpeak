@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AccessibilityInfo, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { Stack, router } from "expo-router";
 import type { PersonDto } from "@overload/shared/contracts/social";
 import type { WorkoutShareKindValue } from "@overload/shared/enums";
@@ -16,6 +16,7 @@ import {
 import { Banner } from "../ui/Banner";
 import { Button } from "../ui/Button";
 import { GroupedList, ListRow } from "../ui/GroupedList";
+import { announce } from "../ui/announce";
 import { haptic } from "../ui/haptics";
 import { StateView } from "../ui/StateView";
 import { SkeletonCard } from "../ui/Skeleton";
@@ -221,7 +222,7 @@ function useSendFlow(
         ? SOCIAL_COPY.refreshed(picked.username)
         : SOCIAL_COPY.sent(picked.username);
       setSentLine(line);
-      AccessibilityInfo.announceForAccessibility(line);
+      announce(line);
     } catch (error) {
       void haptic.warning();
       setFailure(

@@ -1,5 +1,6 @@
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ActionSheetIOS, Alert, Pressable, View } from "react-native";
+import { useFocusEffect } from "expo-router";
 import { icons } from "@overload/shared/design/icons";
 import { PROFILE_COPY } from "@overload/shared/profile/copy";
 import {
@@ -34,6 +35,8 @@ function confirmWords(op: Confirmable, username: string) {
     : {
         title: SOCIAL_COPY.blockTitle(username),
         body: SOCIAL_COPY.blockBody,
+        // No shared word for the action (RD-B-131): the web's and the
+        // shipped invitation screen's literal.
         action: "Block",
       };
 }
@@ -52,28 +55,38 @@ export function relationshipFailure(error: unknown): string {
  * Unblock don't. The bearer token decides who acts; the username only
  * selects the other person. A refusal is the shipped message (the screen's
  * Banner, which VoiceOver hears); success refreshes the profile, the lists
- * and the badge (every write invalidates `["social"]`). When a confirmation
- * closes, VoiceOver focus goes back to the control it came from (RD-B-94).
+ * and the badge (every write invalidates `["social"]`).
+ *
+ * Focus (RD-B-94, RD-B-123, RD-B-129): when a confirmation is cancelled or
+ * a write is refused, VoiceOver goes back to the control it came from; when
+ * a write succeeds, `takeReplaced()` answers true once, so the profile's
+ * control can move focus to the button that replaced the one pressed. One instance is shared
+ * by everything on a profile (the "···" menu and the main control), so
+ * `busy` disables all of them while any write runs.
  */
 export function usePersonActions(
   username: string,
   onFailure: (message: string | null) => void,
 ) {
   const rel = useRelationship();
+  const replaced = useRef(false);
   const run = (
     op: RelationshipOp,
     from?: React.RefObject<FocusTarget | null>,
-  ) => {
+  ): Promise<boolean> => {
     onFailure(null);
-    rel
+    return rel
       .mutateAsync({ op, username })
-      .then(() => void haptic.light())
+      .then(() => {
+        void haptic.light();
+        replaced.current = true;
+        return true;
+      })
       .catch((error: unknown) => {
         void haptic.warning();
         onFailure(relationshipFailure(error));
-      })
-      .finally(() => {
         if (from) focusBack(from);
+        return false;
       });
   };
   const confirm = (
@@ -90,12 +103,24 @@ export function usePersonActions(
       {
         text: words.action,
         style: "destructive",
-        onPress: () => run(op, from),
+        onPress: () => void run(op, from),
       },
     ]);
   };
-  return { run, confirm, busy: rel.isPending };
+  /** The write in flight, for its button's spinner. */
+  const pending: RelationshipOp | null = rel.isPending
+    ? (rel.variables?.op ?? null)
+    : null;
+  /** True once after a successful write (then false until the next). */
+  const takeReplaced = useCallback(() => {
+    const was = replaced.current;
+    replaced.current = false;
+    return was;
+  }, []);
+  return { run, confirm, busy: rel.isPending, pending, takeReplaced };
 }
+
+export type PersonActions = ReturnType<typeof usePersonActions>;
 
 /**
  * "Friends ▾" and "Requested ▾" (design §6.9; `p3s-friend-*`,
@@ -109,6 +134,7 @@ function MenuButton({
   disabled,
   onPress,
   buttonRef,
+  large,
 }: {
   label: string;
   icon: string;
@@ -116,6 +142,8 @@ function MenuButton({
   disabled: boolean;
   onPress: () => void;
   buttonRef: React.RefObject<FocusTarget | null>;
+  /** Accessibility text sizes: the controls stack, so no flex share. */
+  large: boolean;
 }) {
   const theme = useTheme();
   const { radius, spacing } = theme;
@@ -135,7 +163,7 @@ function MenuButton({
           disabled,
         });
         return {
-          flex: 1,
+          flex: large ? undefined : 1,
           minHeight: theme.primaryButtonHeight,
           paddingHorizontal: spacing.md,
           borderRadius: radius.full,
@@ -194,19 +222,37 @@ function MenuButton({
 export function RelationshipControl({
   username,
   relationship,
+  actions,
   onSend,
-  onFailure,
 }: {
   username: string;
   relationship: ProfileRelationship;
+  /** The profile's one write state, shared with the "···" menu. */
+  actions: PersonActions;
   onSend: () => void;
-  onFailure: (message: string | null) => void;
 }) {
   const { spacing } = useTheme();
   const large = useLargeText();
-  const { run, confirm, busy } = usePersonActions(username, onFailure);
-  const menuRef = useRef<FocusTarget | null>(null);
+  const { run, confirm, busy, pending, takeReplaced } = actions;
+  // The first control of every state: where focus lands after a write
+  // replaces the button that was pressed (RD-B-129).
+  const leadRef = useRef<FocusTarget | null>(null);
   const sendRef = useRef<FocusTarget | null>(null);
+  const sending = useRef(false);
+
+  useEffect(() => {
+    if (takeReplaced()) focusBack(leadRef);
+  }, [relationship, takeReplaced]);
+
+  // Back from the send sheet (× or a swipe, or Done after sending):
+  // VoiceOver returns to Send a workout (RD-B-123, RD-B-128).
+  useFocusEffect(
+    useCallback(() => {
+      if (!sending.current) return;
+      sending.current = false;
+      focusBack(sendRef);
+    }, []),
+  );
 
   const openMenu = (kind: "friends" | "requested") => {
     const first =
@@ -220,15 +266,15 @@ export function RelationshipControl({
       },
       (index) => {
         if (index === 0) {
-          if (kind === "friends") confirm("end", menuRef);
-          else run("end", menuRef);
+          if (kind === "friends") confirm("end", leadRef);
+          else void run("end", leadRef);
           return;
         }
         if (index === 1) {
-          confirm("block", menuRef);
+          confirm("block", leadRef);
           return;
         }
-        focusBack(menuRef);
+        focusBack(leadRef);
       },
     );
   };
@@ -241,7 +287,10 @@ export function RelationshipControl({
       icon={icons.send.sf as never}
       variant={primary ? "primary" : "secondary"}
       numberOfLines={2}
-      onPress={onSend}
+      onPress={() => {
+        sending.current = true;
+        onSend();
+      }}
       style={{ flex: large ? undefined : 1 }}
     />
   );
@@ -257,7 +306,8 @@ export function RelationshipControl({
           hint={`${SOCIAL_COPY.removeFriend} or block`}
           disabled={busy}
           onPress={() => openMenu("friends")}
-          buttonRef={menuRef}
+          buttonRef={leadRef}
+          large={large}
         />
         {send(true)}
       </>
@@ -266,17 +316,20 @@ export function RelationshipControl({
     controls = (
       <>
         <Button
+          ref={leadRef}
           label={SOCIAL_COPY.accept}
           icon={icons.addFriend.sf as never}
           disabled={busy}
-          onPress={() => run("accept")}
+          loading={pending === "accept"}
+          onPress={() => void run("accept", leadRef)}
           style={half}
         />
         <Button
           label={SOCIAL_COPY.decline}
           variant="secondary"
           disabled={busy}
-          onPress={() => run("decline")}
+          loading={pending === "decline"}
+          onPress={() => void run("decline", leadRef)}
           style={half}
         />
       </>
@@ -290,7 +343,8 @@ export function RelationshipControl({
           hint={`${SOCIAL_COPY.cancelRequest} or block`}
           disabled={busy}
           onPress={() => openMenu("requested")}
-          buttonRef={menuRef}
+          buttonRef={leadRef}
+          large={large}
         />
         {send(false)}
       </>
@@ -298,22 +352,27 @@ export function RelationshipControl({
   } else if (relationship === "blocked") {
     controls = (
       <Button
+        ref={leadRef}
+        testID="unblock"
         label={SOCIAL_COPY.unblock}
         variant="secondary"
         disabled={busy}
-        onPress={() => run("unblock")}
-        style={{ flex: 1 }}
+        loading={pending === "unblock"}
+        onPress={() => void run("unblock", leadRef)}
+        style={half}
       />
     );
   } else {
     controls = (
       <>
         <Button
+          ref={leadRef}
           label={SOCIAL_COPY.addFriend}
           icon={icons.addFriend.sf as never}
           variant="secondary"
           disabled={busy}
-          onPress={() => run("request")}
+          loading={pending === "request"}
+          onPress={() => void run("request", leadRef)}
           style={half}
         />
         {send(false)}
@@ -339,17 +398,18 @@ export function RelationshipControl({
  * The profile header's "···" (design §6.8 item 1, §6.9; RD-B-85): Block in
  * every resolved state but blocked (confirmed in the shipped words), and
  * Unblock when you blocked them. A 44-point capsule named "More actions".
+ * It shares the profile's write state, so it waits while any write runs.
  */
 export function PersonMenu({
   username,
   relationship,
-  onFailure,
+  actions,
 }: {
   username: string;
   relationship: ProfileRelationship;
-  onFailure: (message: string | null) => void;
+  actions: PersonActions;
 }) {
-  const { run, confirm, busy } = usePersonActions(username, onFailure);
+  const { run, confirm, busy } = actions;
   const ref = useRef<FocusTarget | null>(null);
   const [open, setOpen] = useState(false);
   return (
@@ -359,6 +419,7 @@ export function PersonMenu({
       icon={icons.moreActions.sf as never}
       label={PROFILE_COPY.moreActions}
       showLabel={false}
+      disabled={busy}
       onPress={() => {
         if (busy || open) return;
         setOpen(true);
@@ -379,7 +440,7 @@ export function PersonMenu({
               focusBack(ref);
               return;
             }
-            if (blocked) run("unblock", ref);
+            if (blocked) void run("unblock", ref);
             else confirm("block", ref);
           },
         );

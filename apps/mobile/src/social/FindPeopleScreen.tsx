@@ -54,7 +54,16 @@ export function FindPeopleScreen() {
   const noUsername = me.data ? me.data.profile.username === "" : false;
   // Pitch 27C RD-15: private by default, so say how to be found.
   const hidden = !noUsername && social.data ? !social.data.discoverable : false;
-  const [changed, setChanged] = useState<Record<string, RelationshipValue>>({});
+  // The answer of an Add on this screen, shown until the search re-reads
+  // (every relationship write invalidates it): only for the results it was
+  // made on, so a later change elsewhere (a request cancelled on the
+  // profile) shows as soon as the refetched results land (RD-B-127).
+  const [changed, setChanged] = useState<{
+    at: number;
+    rel: Record<string, RelationshipValue>;
+  }>({ at: 0, rel: {} });
+  const answered =
+    changed.at === search.dataUpdatedAt ? changed.rel : undefined;
   const [failure, setFailure] = useState<string | null>(null);
   const hint = `${PROFILE_COPY.findOnlyDiscoverable} ${SOCIAL_COPY.searchHint}`;
   const searchError =
@@ -111,12 +120,17 @@ export function FindPeopleScreen() {
                 key={p.username}
                 person={{
                   ...p,
-                  relationship: changed[p.username] ?? p.relationship,
+                  relationship: answered?.[p.username] ?? p.relationship,
                 }}
                 dividerInset={PERSON_ROW_INSET}
-                onChanged={(rel) =>
-                  setChanged((c) => ({ ...c, [p.username]: rel }))
-                }
+                onChanged={(rel) => {
+                  // The results the Add was pressed on.
+                  const at = search.dataUpdatedAt;
+                  setChanged((c) => ({
+                    at,
+                    rel: { ...(c.at === at ? c.rel : {}), [p.username]: rel },
+                  }));
+                }}
                 onFailure={setFailure}
               />
             ))}

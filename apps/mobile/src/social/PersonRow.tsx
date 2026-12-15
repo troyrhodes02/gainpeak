@@ -13,7 +13,7 @@ import { PlaceholderAvatar } from "../ui/Avatar";
 import { buttonAppearance } from "../ui/Button";
 import { Symbol } from "../ui/Symbol";
 import { Text } from "../ui/Text";
-import { fontFamily, inputTextSize } from "../ui/theme";
+import { fontFamily, inputTextSize, spacing } from "../ui/theme";
 import { useTheme } from "../ui/ThemeProvider";
 
 /** The host view of a control focus can return to. */
@@ -30,8 +30,11 @@ export function focusBack(ref: RefObject<FocusTarget | null>): void {
   if (el) AccessibilityInfo.sendAccessibilityEvent(el, "focus");
 }
 
-/** Avatar 40, then the text: where a person row's divider starts. */
-export const PERSON_ROW_INSET = 16 + 40 + 12;
+/** A person row's avatar, in points (`PlaceholderAvatar` size). */
+const PERSON_AVATAR = 40;
+
+/** Row padding, the avatar, the gap: where a person row's divider starts. */
+export const PERSON_ROW_INSET = spacing.lg + PERSON_AVATAR + spacing.md;
 
 /**
  * A person in a list (Overload 2.0 B design §6.6, §6.7, §13 `PersonRow`;
@@ -68,7 +71,7 @@ export function PersonRow({
         minHeight: 44,
       }}
     >
-      <PlaceholderAvatar size={40} />
+      <PlaceholderAvatar size={PERSON_AVATAR} />
       <View style={{ flex: 1, gap: spacing.xxs }}>
         <Text variant="bodyStrong" numberOfLines={1}>
           {name}

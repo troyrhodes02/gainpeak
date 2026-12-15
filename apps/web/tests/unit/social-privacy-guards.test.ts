@@ -306,6 +306,21 @@ describe("no UI reads another person's sharing choice (RD-B-42)", () => {
     }
   });
 
+  it("in packages/shared, canSend is only ProfileDto's field (PR 6 review)", () => {
+    // No shared helper, selector or word may read it for a UI to draw.
+    const shared = walk(
+      path.resolve(ROOT, "..", "..", "packages", "shared", "src"),
+    );
+    expect(shared.length).toBeGreaterThan(20);
+    const hits = shared.filter((f) => /\bcanSend\b/.test(code(f))).map(rel);
+    expect(hits).toEqual(["../../packages/shared/src/contracts/social.ts"]);
+    const contract = code(
+      path.resolve(ROOT, "..", "..", "packages/shared/src/contracts/social.ts"),
+    );
+    expect(contract.match(/\bcanSend\b/g)).toEqual(["canSend"]);
+    expect(contract).toMatch(/^\s*canSend: boolean;$/m);
+  });
+
   it("references no field outside ProfileDto and PersonDto for another person", () => {
     // spec §14.4 (RD-B-61): the server-only person types and an account's
     // identity fields never reach these components; the person shapes they

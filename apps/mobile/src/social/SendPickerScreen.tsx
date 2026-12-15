@@ -113,7 +113,7 @@ export function SendPickerScreen({ username }: { username: string }) {
 
   let body: React.ReactNode;
   if (notFound) {
-    body = <PersonNotFound />;
+    body = <PersonNotFound onSearchAgain={close} />;
   } else if (offLimits) {
     body = null;
   } else if (sources && p) {

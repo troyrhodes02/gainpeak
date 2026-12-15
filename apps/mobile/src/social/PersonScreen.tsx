@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { Stack, router } from "expo-router";
+import { useQueryClient } from "@tanstack/react-query";
 import type { PersonDto } from "@overload/shared/contracts/social";
 import { icons } from "@overload/shared/design/icons";
 import { betweenYou } from "@overload/shared/profile/between-you";
@@ -9,7 +10,7 @@ import { todayIso } from "@overload/shared/plan/calendar";
 import { SOCIAL_COPY } from "@overload/shared/social/copy";
 import { ApiError } from "../api/errors";
 import { useMe } from "../api/queries";
-import { useInvitations, useProfile } from "../api/social";
+import { SOCIAL_KEYS, useInvitations, useProfile } from "../api/social";
 import { CallsFailedLine } from "../insights/CallsFailedLine";
 import { PrivacyNote, RelationshipNote } from "../profile/Notes";
 import { readFailed } from "../profile/profile-model";
@@ -27,6 +28,8 @@ import { BetweenYou } from "./BetweenYou";
 import {
   PersonMenu,
   RelationshipControl,
+  usePersonActions,
+  type PersonActions,
   type ProfileRelationship,
 } from "./RelationshipControl";
 import { personHint, SOCIAL_HREF, sendToHref } from "./social-model";
@@ -50,7 +53,9 @@ function deviceZone(): string {
  *
  * Between you is the viewer's own `GET /invitations` answer filtered to
  * this username (RD-B-13), for a person found and not blocked; its read
- * fails on its own line inside the section. Pull to refresh re-reads both.
+ * fails on its own line inside the section. Pull to refresh re-reads both
+ * (the invitations only while Between you is shown, so a blocked or
+ * not-found person never asks for them).
  */
 export function PersonScreen({ username }: { username: string }) {
   const { colors, spacing } = useTheme();
@@ -61,6 +66,9 @@ export function PersonScreen({ username }: { username: string }) {
   const p = query.data;
   const self = p?.relationship === "self";
   const [failure, setFailure] = useState<string | null>(null);
+  // One write state for the "···" menu and the main control (RD-B-129).
+  const actions = usePersonActions(username, setFailure);
+  const client = useQueryClient();
 
   // Yourself: your own profile opens instead (design §6.9), the You root.
   useEffect(() => {
@@ -82,13 +90,14 @@ export function PersonScreen({ username }: { username: string }) {
                 <PersonMenu
                   username={resolved.username}
                   relationship={relationship}
-                  onFailure={setFailure}
+                  actions={actions}
                 />
               ) : null,
           }),
         }}
       />
       <ScrollView
+        testID="person-scroll"
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: colors.background }}
         contentContainerStyle={{
@@ -98,7 +107,17 @@ export function PersonScreen({ username }: { username: string }) {
         }}
         refreshControl={
           notFound ? undefined : (
-            <PullRefresh onRefresh={() => query.refetch()} />
+            <PullRefresh
+              onRefresh={() =>
+                Promise.all([
+                  query.refetch(),
+                  client.refetchQueries({
+                    queryKey: SOCIAL_KEYS.invitations,
+                    type: "active",
+                  }),
+                ])
+              }
+            />
           )
         }
       >
@@ -108,7 +127,7 @@ export function PersonScreen({ username }: { username: string }) {
             relationship={relationship}
             bio={resolved.bio}
             failure={failure}
-            setFailure={setFailure}
+            actions={actions}
           />
         ) : notFound ? (
           <PersonNotFound />
@@ -132,13 +151,13 @@ function Profile({
   relationship,
   bio,
   failure,
-  setFailure,
+  actions,
 }: {
   person: PersonDto;
   relationship: ProfileRelationship;
   bio: string | null;
   failure: string | null;
-  setFailure: (m: string | null) => void;
+  actions: PersonActions;
 }) {
   const { spacing } = useTheme();
   const name = personName(person);
@@ -150,8 +169,8 @@ function Profile({
       <RelationshipControl
         username={person.username}
         relationship={relationship}
+        actions={actions}
         onSend={() => router.push(sendToHref(person.username))}
-        onFailure={setFailure}
       />
       {relationship === "incoming" ? (
         <RelationshipNote kind="incoming" name={name} />
@@ -247,9 +266,14 @@ function PersonSummary({
 /**
  * Not found (design §6.9; `p3s-states-*` frame 4; 27B RD-29): one state for
  * a missing, hidden, suspended or blocking account, so none can be told
- * apart. It takes nothing about the person. Search again opens Find people.
+ * apart. It takes nothing about the person. Search again opens Find people;
+ * inside the send sheet it closes the sheet instead (RD-B-132).
  */
-export function PersonNotFound() {
+export function PersonNotFound({
+  onSearchAgain,
+}: {
+  onSearchAgain?: () => void;
+} = {}) {
   const { spacing } = useTheme();
   return (
     <View
@@ -275,7 +299,7 @@ export function PersonNotFound() {
         icon={icons.search.sf as never}
         variant="secondary"
         size="md"
-        onPress={() => router.push(SOCIAL_HREF.findPeople)}
+        onPress={onSearchAgain ?? (() => router.push(SOCIAL_HREF.findPeople))}
       />
     </View>
   );

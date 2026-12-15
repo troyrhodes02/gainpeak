@@ -18,6 +18,7 @@ import {
   AccessibilityInfo,
   ActionSheetIOS,
   Alert,
+  StyleSheet,
   type AlertButton,
 } from "react-native";
 import {
@@ -41,6 +42,7 @@ import { FriendsScreen } from "../src/social/FriendsScreen";
 import { PersonScreen } from "../src/social/PersonScreen";
 import { SendInOverloadScreen } from "../src/social/SendInOverloadScreen";
 import { SendPickerScreen } from "../src/social/SendPickerScreen";
+import { sendSourcesOf } from "../src/social/send-sources";
 import {
   matchesFriend,
   sendConfirmHref,
@@ -106,6 +108,16 @@ jest.mock("expo-router", () => ({
     mockFocus.push(cb);
   },
 }));
+let mockFontScale = 1;
+jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({
+  __esModule: true,
+  default: () => ({
+    width: 393,
+    height: 852,
+    scale: 3,
+    fontScale: mockFontScale,
+  }),
+}));
 jest.mock("expo-haptics", () => ({
   selectionAsync: jest.fn(async () => {}),
   impactAsync: jest.fn(async () => {}),
@@ -141,6 +153,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockParams = {};
   mockFocus.length = 0;
+  mockFontScale = 1;
   sheet = null;
   alert = null;
   jest
@@ -453,19 +466,22 @@ describe("Blocked accounts (RD-B-120)", () => {
 
 describe("F2 Find people (design §6.7)", () => {
   it("its own screen: the RD-B-59 hint, tags and Add, the shipped rules", async () => {
+    let asked = false;
     serve({
       "GET /me/social": { ...MY_SOCIAL, discoverable: true },
-      "GET /people?q=jor": {
+      // The server's answer: Jorge becomes Requested once asked.
+      "GET /people?q=jor": () => ({
         results: [
           JORDAN,
           {
             username: "jorge_lifts",
             displayName: "Jorge",
-            relationship: "none",
+            relationship: asked ? "outgoing" : "none",
           },
         ],
-      },
+      }),
       "POST /friends": ({ body }: Call) => {
+        asked = true;
         expect(body).toEqual({ username: "jorge_lifts" });
         return {
           person: {
@@ -1036,5 +1052,222 @@ describe("share-send?to= (spec §11.1)", () => {
     await fireEvent.press(await screen.findByText("Jordan Lee"));
     expect(screen.getByText("Choose someone else")).toBeTruthy();
     expect(calls()).not.toContain("GET /people/jordan_lee");
+  });
+});
+
+describe("review fixes (PR 6)", () => {
+  /** Run every focus callback registered so far (the screen regains focus). */
+  async function refocus() {
+    await act(async () => mockFocus.forEach((cb) => cb()));
+  }
+  function focusSpy() {
+    return jest
+      .spyOn(AccessibilityInfo, "sendAccessibilityEvent")
+      .mockImplementation(() => {});
+  }
+
+  it("Find people: Add, then cancel on the profile, then back — the row shows Add again", async () => {
+    let jorge: "none" | "outgoing" = "none";
+    const person = () => ({
+      username: "jorge_lifts",
+      displayName: "Jorge",
+      relationship: jorge,
+    });
+    serve({
+      "GET /me/social": { ...MY_SOCIAL, discoverable: true },
+      "GET /people?q=jor": () => ({ results: [person()] }),
+      "GET /people/jorge_lifts": () => ({
+        ...person(),
+        bio: null,
+        canSend: true,
+      }),
+      "POST /friends": () => {
+        jorge = "outgoing";
+        return { person: person() };
+      },
+      "DELETE /friends/jorge_lifts": () => {
+        jorge = "none";
+        return { person: person() };
+      },
+    });
+    await render(
+      <Providers>
+        <FindPeopleScreen />
+        <PersonScreen username="jorge_lifts" />
+      </Providers>,
+    );
+    await fireEvent.changeText(screen.getByLabelText("Find people"), "jor");
+    await fireEvent.press(
+      await screen.findByRole("button", { name: "Add Jorge as a friend" }),
+    );
+    // The row shows the answer, and the profile follows.
+    const row = () => within(screen.getByTestId("result-jorge_lifts"));
+    expect(await row().findByText("Requested")).toBeTruthy();
+    await fireEvent.press(
+      await screen.findByRole("button", { name: "Requested" }),
+    );
+    await act(async () => sheet?.pick(0));
+    expect(calls()).toContain("DELETE /friends/jorge_lifts");
+    // Back on Find people: the refetched results win over the earlier Add.
+    expect(
+      await screen.findByRole("button", { name: "Add Jorge as a friend" }),
+    ).toBeTruthy();
+    expect(row().queryByText("Requested")).toBeNull();
+  });
+
+  it("focus returns to Send a workout when the send sheet closes", async () => {
+    const focus = focusSpy();
+    await renderPerson(profile());
+    const send = await screen.findByRole("button", { name: "Send a workout" });
+    // Opening the profile focuses nothing.
+    await refocus();
+    expect(focus).not.toHaveBeenCalled();
+    await fireEvent.press(send);
+    expect(mockRouter.push).toHaveBeenLastCalledWith(sendToHref("jordan_lee"));
+    await refocus();
+    expect(focus).toHaveBeenCalledTimes(1);
+    expect(focus).toHaveBeenCalledWith(expect.anything(), "focus");
+    // Only once: a later return to the profile doesn't steal focus.
+    await refocus();
+    expect(focus).toHaveBeenCalledTimes(1);
+  });
+
+  it("at accessibility text sizes, the menu button and Unblock take no flex share", async () => {
+    mockFontScale = 1.5;
+    const flexOf = (id: string) =>
+      StyleSheet.flatten(screen.getByTestId(id).props.style).flex;
+    await renderPerson(profile());
+    await screen.findByTestId("relationship-menu");
+    expect(
+      StyleSheet.flatten(screen.getByTestId("relationship-control").props.style)
+        .flexDirection,
+    ).toBe("column");
+    expect(flexOf("relationship-menu")).toBeUndefined();
+    expect(flexOf("send-a-workout")).toBeUndefined();
+    await renderPerson(
+      profile({ relationship: "blocked", username: "ben_rows" }),
+    );
+    await screen.findByTestId("unblock");
+    expect(flexOf("unblock")).toBeUndefined();
+    // At default sizes they share the row.
+    mockFontScale = 1;
+    await renderPerson(profile());
+    await screen.findByTestId("relationship-menu");
+    expect(flexOf("relationship-menu")).toBe(1);
+  });
+
+  it("pull to refresh re-reads the profile and Between you", async () => {
+    await renderPerson(profile());
+    await screen.findAllByTestId("between-you-row");
+    const before = calls().filter((c) => c === "GET /invitations").length;
+    const scroll = screen.getByTestId("person-scroll");
+    await act(async () => scroll.props.refreshControl.props.onRefresh());
+    expect(calls().filter((c) => c === "GET /people/jordan_lee").length).toBe(
+      2,
+    );
+    expect(calls().filter((c) => c === "GET /invitations").length).toBe(
+      before + 1,
+    );
+  });
+
+  it("a write shows its spinner, holds the ··· menu, then focuses the control that replaced it", async () => {
+    const focus = focusSpy();
+    let resolve: (v: unknown) => void = () => {};
+    let tess: "incoming" | "friends" = "incoming";
+    serve({
+      "GET /people/tess_squats": () =>
+        profile({
+          username: "tess_squats",
+          displayName: "Tess Ng",
+          relationship: tess,
+          bio: null,
+        }),
+      "GET /invitations": BETWEEN,
+      "POST /friends/tess_squats/accept": () =>
+        new Promise((r) => {
+          resolve = r;
+        }),
+    });
+    await render(
+      <Providers>
+        <PersonScreen username="tess_squats" />
+      </Providers>,
+    );
+    await fireEvent.press(
+      await screen.findByRole("button", { name: "Accept" }),
+    );
+    // Accept spins; Decline and ··· wait.
+    const accept = screen.getByRole("button", { name: "Accept" });
+    expect(accept.props.accessibilityState).toEqual(
+      expect.objectContaining({ busy: true }),
+    );
+    expect(
+      screen.getByRole("button", { name: "Decline" }).props.accessibilityState
+        ?.disabled,
+    ).toBe(true);
+    expect(
+      screen.getByRole("button", { name: "More actions" }).props
+        .accessibilityState?.disabled,
+    ).toBe(true);
+    await fireEvent.press(screen.getByRole("button", { name: "More actions" }));
+    expect(sheet).toBeNull();
+    tess = "friends";
+    await act(async () =>
+      resolve({ person: { ...TESS, relationship: "friends" } }),
+    );
+    // Friends ▾ replaced Accept, and VoiceOver lands on it.
+    expect(await screen.findByRole("button", { name: "Friends" })).toBeTruthy();
+    expect(focus).toHaveBeenCalledWith(expect.anything(), "focus");
+  });
+
+  it("in the send sheet, not found's Search again closes the sheet", async () => {
+    serve({
+      "GET /people/jordan_lee": new ApiError(
+        "not_found",
+        "We couldn't find that person.",
+        404,
+      ),
+      "GET /plan": PLAN,
+      "GET /mesocycles": LIBRARY,
+      "GET /history/calendar": DECEMBER,
+      "GET /history/calendar?month=2026-11": NOVEMBER,
+    });
+    await render(
+      <Providers>
+        <SendPickerScreen username="jordan_lee" />
+      </Providers>,
+    );
+    await fireEvent.press(
+      await screen.findByRole("button", { name: "Search again" }),
+    );
+    expect(mockRouter.back).toHaveBeenCalled();
+    expect(mockRouter.push).not.toHaveBeenCalled();
+  });
+
+  it("the send sources follow the web's list item for item (Monday → Sunday, then unscheduled)", () => {
+    const sources = sendSourcesOf({
+      plan: {
+        ...PLAN,
+        block: {
+          ...PLAN.block!,
+          unscheduled: [
+            {
+              id: "s-extra",
+              name: "Arms",
+              dayOfWeek: null,
+              exerciseCount: 3,
+              archivedCount: 0,
+            },
+          ],
+        },
+      } as PlanOverviewDto,
+      months: [DECEMBER, NOVEMBER],
+      library: LIBRARY,
+    });
+    expect(sources.thisBlock.map((i) => i.title)).toEqual([
+      "Upper A",
+      "Lower A",
+      "Arms",
+    ]);
   });
 });

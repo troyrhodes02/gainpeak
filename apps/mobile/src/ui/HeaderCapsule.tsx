@@ -22,6 +22,7 @@ export function HeaderCapsule({
   onPress,
   testID,
   ref,
+  disabled = false,
 }: {
   icon: SymbolViewProps["name"];
   label: string;
@@ -32,6 +33,8 @@ export function HeaderCapsule({
   testID?: string;
   /** The host view, so VoiceOver focus can return here (Overload 2.0 B). */
   ref?: Ref<ComponentRef<typeof Pressable>>;
+  /** Waits while a write runs (Overload 2.0 B); dimmed, and said so. */
+  disabled?: boolean;
 }) {
   const { colors, controlHeight, spacing } = useTheme();
   return (
@@ -40,6 +43,8 @@ export function HeaderCapsule({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={hint}
+      accessibilityState={disabled ? { disabled: true } : undefined}
+      disabled={disabled}
       onPress={onPress}
       testID={testID}
       hitSlop={4}
@@ -56,6 +61,7 @@ export function HeaderCapsule({
           : colors.glassSolid,
         alignItems: "center",
         justifyContent: "center",
+        opacity: disabled ? 0.5 : 1,
       })}
     >
       <View

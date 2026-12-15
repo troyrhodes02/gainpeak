@@ -72,13 +72,11 @@ export function sendSourcesOf({
         ...plan.block.unscheduled,
       ]
     : [];
-  const seenSession = new Set<string>();
+  // `template` is the same Monday-indexed week the web's `listSendSources`
+  // reads (`getMesocycleWeek`), one session per day, so the list matches it
+  // item for item (RD-B-130).
   const thisBlock = sessions
-    .filter((s) => {
-      if (s.exerciseCount <= 0 || seenSession.has(s.id)) return false;
-      seenSession.add(s.id);
-      return true;
-    })
+    .filter((s) => s.exerciseCount > 0)
     .map((s) => ({
       kind: "template" as const,
       sourceId: s.id,

@@ -252,12 +252,12 @@ function RequestActions({
         label={SOCIAL_COPY.accept}
         accessibilityLabel={`${SOCIAL_COPY.accept} ${name}`}
         disabled={busy}
-        onPress={() => run("accept")}
+        onPress={() => void run("accept")}
       />
       <DeclineButton
         label={PROFILE_COPY.declineLabel(name)}
         disabled={busy}
-        onPress={() => run("decline")}
+        onPress={() => void run("decline")}
       />
     </View>
   );
@@ -278,7 +278,7 @@ function CancelRequest({
       label={PROFILE_COPY.cancel}
       accessibilityLabel={PROFILE_COPY.cancelLabel(personName(person))}
       disabled={busy}
-      onPress={() => run("end")}
+      onPress={() => void run("end")}
     />
   );
 }
