@@ -90,9 +90,10 @@ it("the Overload 2.0 B entry is the design's words, newer than A6, and not signi
     id: "2026-12-14-your-profile-and-friends",
     date: "2026-12-14",
     title: "Your profile, and friends in one place",
-    // Overload 2.0 C (design §17, RD-C-33) reworded the last sentence in
-    // place before it was published.
-    body: "You now opens on your profile: your workouts, friends and goals reached, your best sets, blocks and workouts, all seen only by you. Friends shows requests and friends together, and a friend's profile shows what you've shared with each other. Friends see only what you choose to show them.",
+    // Overload 2.0 C (design §17, RD-C-33, RD-C-123) reworded it in place
+    // before it was published: only Highlights, Blocks and Workouts are
+    // yours alone, and friends see only what you choose to show them.
+    body: "You now opens on your profile: your workouts, friends and goals reached, and Highlights, Blocks and Workouts, which only you see. Friends shows requests and friends together, and a friend's profile shows what you've shared with each other. Friends see only what you choose to show them.",
     significant: false,
     audience: "internal",
   });

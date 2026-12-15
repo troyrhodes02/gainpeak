@@ -78,7 +78,7 @@ export const SHARING_ARTICLES: readonly HelpArticle[] = [
         "Friends see your username, display name and bio, and only what you choose to show them under **Shown to friends**. Each choice starts at **Only me**.",
       ),
       p(
-        "You can show friends up to three things: the names of lifts where you set a new best set, how many workouts you've finished, and which week of your current block you're in. Never a weight, reps, a date, a gym, a goal, a block's name, sessions or exercises, or what was in a workout. There is no feed.",
+        "You can show friends up to three things: the names of lifts where you set a new best set, how many workouts you've finished, and which week of your current block you're in. Never a weight, reps, a date, a gym, a goal, what was in a workout, or a block's name, sessions or exercises. There is no feed.",
       ),
       p(
         "Your own profile shows your counts, best sets, blocks and workouts to you. **What friends see**, on **You**, shows exactly what your friends see.",
@@ -161,7 +161,7 @@ export const SHARING_ARTICLES: readonly HelpArticle[] = [
     id: "your-profile",
     title: "What your profile shows",
     summary:
-      "You opens on your profile: your counts, best sets, achievements, blocks and workouts, which only you see, and What friends see.",
+      "You opens on your profile: your counts, Highlights, Blocks and Workouts, and What friends see, which shows anything you turn on for friends.",
     topic: "sharing",
     questions: [
       "what does my profile show",
@@ -183,7 +183,7 @@ export const SHARING_ARTICLES: readonly HelpArticle[] = [
     ],
     body: [
       p(
-        "**You** opens on your profile. Everything on it comes from what you logged, and only you see it.",
+        "**You** opens on your profile. Everything on it comes from what you logged. Only you see **Highlights**, **Blocks** and **Workouts**; **What friends see** shows anything you turn on for friends.",
       ),
       p(
         "**Counts:** your finished workouts, your friends and the goals you've reached. Each one opens its list.",
@@ -200,7 +200,7 @@ export const SHARING_ARTICLES: readonly HelpArticle[] = [
       ),
       callout(
         "People who can open your profile see your username, display name and bio. Friends also see anything you turn on under Shown to friends, and nothing else. What friends see shows exactly what your friends see.",
-        { lead: "Only you see this." },
+        { lead: "Only you see Highlights, Blocks and Workouts." },
       ),
     ],
     deepLinks: [{ destination: "you" }, { destination: "shownToFriends" }],

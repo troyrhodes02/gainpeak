@@ -38,8 +38,8 @@ const ALL: ShowcaseDto = {
 };
 const MINE: ShowcaseDto = {
   recentBests: [
-    { exerciseName: "Romanian Deadlift" },
     { exerciseName: "Barbell Bench Press" },
+    { exerciseName: "Romanian Deadlift" },
   ],
   currentBlock: { week: 4, weeks: 6 },
 };

@@ -18,7 +18,7 @@ import { publicPageMetadata } from "@/lib/marketing/site";
  */
 
 /** The publication date shown on the page. Move it with every change. */
-export const PRIVACY_POLICY_UPDATED_ON = "2026-12-06";
+export const PRIVACY_POLICY_UPDATED_ON = "2026-12-15";
 
 export const metadata = publicPageMetadata({
   path: PRIVACY_POLICY_PATH,
@@ -226,6 +226,11 @@ export default function PrivacyPolicyPage() {
             provider. We never store it ourselves and never write it to a log.
           </li>
           <li>
+            Your profile and friends: an optional display name and bio, whether
+            people can find you by username, who can send you workouts, what you
+            choose to show friends, and your friends and the accounts you block.
+          </li>
+          <li>
             Your time zone, so &ldquo;today&rdquo; and your schedule match where
             you are, and your appearance setting (light, dark, or system).
           </li>
@@ -409,11 +414,14 @@ export default function PrivacyPolicyPage() {
         <P>
           We don&apos;t sell or rent your personal information, and we
           don&apos;t share it for advertising. No other Overload account can see
-          your data. We share information only with the service providers below,
-          and only what each needs to do its job for us. Each handles it under
-          its own terms of service and privacy and security commitments, which
-          you can read on its website. Stripe and Apple also handle some
-          information as independent companies under their own privacy policies.
+          your data, except your username, display name and bio, to people who
+          can open your profile; the workouts and blocks you choose to send; and
+          anything you turn on under Shown to friends, which only your friends
+          see. We share information only with the service providers below, and
+          only what each needs to do its job for us. Each handles it under its
+          own terms of service and privacy and security commitments, which you
+          can read on its website. Stripe and Apple also handle some information
+          as independent companies under their own privacy policies.
         </P>
         <dl className="divide-y divide-border rounded-xl border border-border">
           {PROVIDERS.map((p) => (

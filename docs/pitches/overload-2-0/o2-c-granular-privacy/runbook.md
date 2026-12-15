@@ -68,14 +68,21 @@ Each must be settled before C goes to Production (spec RD-C-57):
    - no Production build or OTA may ship B's or A5's friend words without C's rewrite (ship them together);
    - before the release, re-run the check against the exact commit each installed runtime was built from (`git grep -n -i "shares nothing\|nothing about your training\|never shown, even to friends" <commit> -- apps/mobile packages`);
    - if any runtime does carry such a line, publish a Production OTA with C's words to **each** affected runtime, ship a new build, or accept in writing that it shows outdated words until updated.
-2. **Privacy policy.** The `/privacy` page says "No other Overload account can see your data", which stops being true once a friend can see a category. No run changes it (spec RD-C-118), so the staging page says it too until you approve a change. The proposed sentence (spec RD-C-34) is below. Approve it or your own wording for "Who we share it with" (`apps/web/src/app/(marketing)/privacy/page.tsx`). Move `PRIVACY_POLICY_UPDATED_ON` with it, and release it with C.
+2. **Privacy policy.**
+   - **Already inaccurate on Production (spec RD-C-124).** Production's `/privacy` says "No other Overload account can see your data". That has not been true since Pitch 27 and 27B (released 2026-11-29): usernames, display names, bios, friendships and sent workout and block snapshots are visible to other accounts. C did not cause this. Correct the 27B-era part on Production now, without waiting for Overload 2.0.
+   - **C's wording is on staging (spec RD-C-122).** Security review 2 put this sentence in "Who we share it with" (`apps/web/src/app/(marketing)/privacy/page.tsx`), added one Account information line for the profile and friends data, and moved `PRIVACY_POLICY_UPDATED_ON` to 2026-12-15:
 
-   > We don't sell or rent your personal information, and we don't share it for advertising. No other Overload account can see your data, except what you choose to show: your username, display name and bio, the workouts you send, and anything you turn on under Shown to friends, which only your friends see. We share information only with the service providers below, …
+     > No other Overload account can see your data, except your username, display name and bio, to people who can open your profile; the workouts and blocks you choose to send; and anything you turn on under Shown to friends, which only your friends see.
 
-   Only the second sentence is new. The rest of the paragraph is unchanged.
+   - Approve it, or your own wording, before C reaches Production. Production keeps its current text until you approve the release.
 3. **App Store privacy answers.** Review your App Store Connect privacy "nutrition label": showing training information to other users of the app may change your answers.
 4. **Upstream docs** in the spec's Owner notes (§7.4 is already amended by OD-16; §7.1's table, §7.2 and §12 question 8 may be brought in line; prd; architecture; pitch-roadmap).
 5. **Best-set weights and block names** are not part of this release (OD-16).
+6. **Residual timing channels (spec RD-C-39), accepted knowingly.** A friend who looks every day can still learn:
+   - which lift got a new best, and on which day: it appears the day after the workout, and drops off about 31 days later unless newer bests push it out first;
+   - when a block is activated, starts or is archived (the same day), and, from the weekly rollover, the weekday the block started.
+
+   The lifts are returned in name order (RD-C-121), so their order no longer says which best is newest. Accept these in writing before the release, or ask for a change.
 
 ## 4. Production migration (future; a human step, from this runbook only)
 

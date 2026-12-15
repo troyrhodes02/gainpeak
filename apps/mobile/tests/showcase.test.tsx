@@ -115,8 +115,8 @@ function wordsClean() {
 
 const ALL_THREE: ShowcaseDto = {
   recentBests: [
-    { exerciseName: "Romanian Deadlift" },
     { exerciseName: "Barbell Bench Press" },
+    { exerciseName: "Romanian Deadlift" },
   ],
   currentBlock: { week: 4, weeks: 6 },
   workoutCount: 86,
@@ -184,8 +184,8 @@ describe("P1 a friend's showcase (design §6.2)", () => {
     // Each tile is one element, read as one sentence; no number, no date.
     const tiles = section.getAllByTestId("showcase-best");
     expect(tiles.map((t) => t.props.accessibilityLabel)).toEqual([
-      "New best set: Romanian Deadlift, in the 30 days before today",
       "New best set: Barbell Bench Press, in the 30 days before today",
+      "New best set: Romanian Deadlift, in the 30 days before today",
     ]);
     expect(tiles.every((t) => t.props.accessible)).toBe(true);
     expect(section.getAllByText("New best set")).toHaveLength(2);

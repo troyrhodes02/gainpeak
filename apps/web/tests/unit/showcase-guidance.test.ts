@@ -56,6 +56,21 @@ const SEES_NOTHING = [
   /training always stays private/i,
 ];
 
+/**
+ * Security review 2 S1 (RD-C-123): "only you" is true of Highlights, Blocks
+ * and Workouts, never of your counts or best sets, which friends may see in
+ * part (the workout count, new best sets' lift names). Nor may a profile be
+ * described as seen only by you as a whole.
+ */
+const ONLY_YOU = /(only (by )?you|to you alone|yours alone)/i.source;
+const COUNTS_OR_BESTS = /\b(counts?|best sets?)\b/i.source;
+const ONLY_YOU_TOO_WIDE = [
+  new RegExp(`${ONLY_YOU}[^.;]{0,80}${COUNTS_OR_BESTS}`, "i"),
+  new RegExp(`${COUNTS_OR_BESTS}[^.;]{0,80}${ONLY_YOU}`, "i"),
+  /only you see (this|it)\b/i,
+  /\band only you see it\b/i,
+];
+
 /** Claims that friends (or anyone) see more than C allows. */
 const SEES_MORE = [
   /friends (can )?see (your )?(weights?|reps|dates?|gyms?|goals?|sessions?|block'?s? name)/i,
@@ -69,6 +84,39 @@ describe("no guidance says friends see nothing about your training", () => {
       .filter(([, t]) => re.test(t))
       .map(([where]) => where);
     expect(hits).toEqual([]);
+  });
+});
+
+describe("no guidance says your counts or best sets are seen only by you (RD-C-123)", () => {
+  it.each(ONLY_YOU_TOO_WIDE.map((re) => [String(re), re]))(
+    "%s",
+    (_name, re) => {
+      const hits = guidanceTexts()
+        .filter(([, t]) => re.test(t))
+        .map(([where]) => where);
+      expect(hits).toEqual([]);
+    },
+  );
+
+  it("the guard catches the words it replaced", () => {
+    for (const old of [
+      "You opens on your profile: your counts, best sets, achievements, blocks and workouts, which only you see.",
+      "Everything on it comes from what you logged, and only you see it.",
+      "your profile (your counts, best sets, blocks and workouts, seen only by you)",
+      "your best sets, blocks and workouts, all seen only by you.",
+      "Only you see this.",
+    ]) {
+      expect([old, ONLY_YOU_TOO_WIDE.some((re) => re.test(old))]).toEqual([
+        old,
+        true,
+      ]);
+    }
+    // Highlights, Blocks and Workouts are still yours alone.
+    expect(
+      ONLY_YOU_TOO_WIDE.some((re) =>
+        re.test("Only you see Highlights, Blocks and Workouts."),
+      ),
+    ).toBe(false);
   });
 });
 

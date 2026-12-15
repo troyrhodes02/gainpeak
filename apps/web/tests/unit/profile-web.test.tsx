@@ -1530,8 +1530,8 @@ describe("the You page (spec §10.1; design §6.1–§6.5, §6.11, §8)", () => 
 describe("What friends see on You (Overload 2.0 C, spec §10.1; design §6.3; RD-C-21, RD-C-28)", () => {
   const SHOWN = {
     recentBests: [
-      { exerciseName: "Romanian Deadlift" },
       { exerciseName: "Barbell Bench Press" },
+      { exerciseName: "Romanian Deadlift" },
     ],
     currentBlock: { week: 4, weeks: 6 },
     workoutCount: 86,
@@ -1603,8 +1603,8 @@ describe("What friends see on You (Overload 2.0 C, spec §10.1; design §6.3; RD
         (t) => t.querySelector(".sr-only")!.textContent,
       ),
     ).toEqual([
-      "New best set: Romanian Deadlift, in the 30 days before today",
       "New best set: Barbell Bench Press, in the 30 days before today",
+      "New best set: Romanian Deadlift, in the 30 days before today",
     ]);
     expect(card.textContent).toContain("Week 4 of 6");
     expect(card.textContent).toContain("86 workouts");

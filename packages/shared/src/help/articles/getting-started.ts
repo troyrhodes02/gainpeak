@@ -105,7 +105,7 @@ export const GETTING_STARTED_ARTICLES: readonly HelpArticle[] = [
       ),
       p("**Goals**: your active goals, Goal history and New goal."),
       p(
-        "**You**: your profile (your counts, best sets, blocks and workouts, seen only by you, and what friends see), friends, what's been shared with you, Help & guides (the ?) and Settings (the gear).",
+        "**You**: your profile, friends, what's been shared with you, Help & guides (the ?) and Settings (the gear). On your profile, only you see Highlights, Blocks and Workouts; What friends see shows anything you turn on for friends.",
       ),
       p(
         "On the desktop, Help & guides and What's New also sit at the bottom of the sidebar, above your account and its Settings gear.",
