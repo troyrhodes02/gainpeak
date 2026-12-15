@@ -3,10 +3,7 @@ import { DomainError } from "@/lib/actions/result";
 import type { Account } from "@/lib/data/account";
 import type { AccountDb, AccountTx } from "@/lib/data/account-db";
 import { asUsernameConflict } from "./username-taken";
-import {
-  isRouteReservedUsername,
-  USERNAME_NOT_AVAILABLE,
-} from "./signup-guards";
+import { isReservedUsername, USERNAME_NOT_AVAILABLE } from "./signup-guards";
 import {
   parseProfileInput,
   type ProfileInput,
@@ -75,13 +72,16 @@ export async function updateProfile(
   // An empty username means "still none": leave the column untouched, so
   // this path can never clear a username.
   const { username, ...rest } = parsed.value;
-  // A CHANGE to a name a page holds (`/people/find`, RD-B-93) is refused
-  // with the neutral signup words; an account that already holds one keeps
-  // it and can still save everything else.
+  // A CHANGE to any name signup reserves is refused with the neutral signup
+  // words: the exact reserved words, the page names (`/people/find`,
+  // RD-B-93), and the `admin` and `overload` prefixes in any form (Overload
+  // 2.0 D RD-D-52), so the demo handles can never belong to a real account.
+  // An account that already holds such a name keeps it and can still save
+  // everything else: only a change is checked.
   if (
     username &&
     username !== stored?.username &&
-    isRouteReservedUsername(username)
+    isReservedUsername(username)
   ) {
     throw new DomainError("validation_error", "Check the highlighted fields.", {
       username: USERNAME_NOT_AVAILABLE,

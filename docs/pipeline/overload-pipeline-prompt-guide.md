@@ -402,7 +402,7 @@ A feature reaches Production only through the promotion workflow in Appendix E, 
 | Plans | Free (no ads, ever) and Pro. Capture, history, and export are Free and never gated. Pro is progression recommendations and their evidence, e1RM trends and stall detection, RIR in recommendations, Exercise History & PR Intelligence, and plan import | A | Plans & Billing |
 | Pro price | $4.99 a month or $39.99 a year, configurable | A (owner may change) | Plans & Billing |
 | Trial | 14 days of Pro from signup, no card. After it, or after a lapse, the account moves to Free with nothing lost | A | Plans & Billing |
-| BLIZZY | 50% off the first 3 months of a subscription, applied at checkout, capped at 200 redemptions. The pitch verifies how Stripe counts months | A | Plans & Billing |
+| BLIZZY | 25% off Pro for three months (the first three monthly payments, or the first annual payment), applied at checkout, capped at 200 redemptions. | A | Plans & Billing |
 | Comped access | An entitlement source with a reason, an optional end date, and an audit entry, granted and revoked in the admin area. Not a role, never touches Stripe. Existing accounts are comped as founding members | A | Plans & Billing |
 | Capabilities | Code checks named capabilities, never plan names, enforced on the server. New insight features default to Pro | A | Plans & Billing |
 | Admin identity | A server-side allowlist of auth user ids in an environment variable. Not a database role. A non-admin gets not-found | B and C | Admin Center & Feedback |

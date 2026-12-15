@@ -53,7 +53,7 @@ export type BillingScreenDto = {
    * lifter of beside Subscribe, or null. Display only — Stripe's own
    * promotion-code field applies or refuses it. Set only when Subscribe is
    * offered and the account was recorded as signing up from the campaign
-   * (historical: the /blizzy page and its attribution were removed in
+   * (historical: the campaign page and its attribution were removed in
    * OVE-118, so no new account is recorded).
    */
   promoReminder: typeof BLIZZY.code | null;
