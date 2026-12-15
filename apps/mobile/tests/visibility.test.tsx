@@ -12,7 +12,7 @@
  * one line with Retry and no control. Every screen passes the iPhone
  * purchase-word scan.
  */
-import { AccessibilityInfo, ScrollView } from "react-native";
+import { AccessibilityInfo, ScrollView, StyleSheet } from "react-native";
 import {
   act,
   fireEvent,
@@ -32,10 +32,15 @@ import { assertIphoneWords } from "@overload/shared/billing/iphone-words";
 import type { VisibilitySettingsDto } from "@overload/shared/contracts/visibility";
 import { VISIBILITY_COPY } from "@overload/shared/profile/visibility-copy";
 import { ApiError } from "../src/api/errors";
-import { useSetVisibility, VISIBILITY_KEYS } from "../src/api/visibility";
+import {
+  useMyVisibility,
+  useSetVisibility,
+  VISIBILITY_KEYS,
+} from "../src/api/visibility";
 import ProfileSocialRoute from "../src/app/(tabs)/more/profile-social";
 import { SHOWN_TO_FRIENDS_HREF } from "../src/profile/showcase-links";
 import { SAVED_MS } from "../src/social/VisibilitySection";
+import { buildTheme } from "../src/ui/theme";
 import { Providers } from "./harness";
 import { MY_SOCIAL } from "./fixtures/profile";
 import { renderedText } from "./support/rendered-text";
@@ -324,8 +329,26 @@ describe("S1 Shown to friends (design §6.1)", () => {
   it("while loading, the rows' shapes and no control", async () => {
     const read = deferred<VisibilitySettingsDto>();
     await renderSettings({ "GET /me/visibility": () => read.promise });
-    await screen.findByTestId("visibility-row-recent_bests");
+    const loading = await screen.findByTestId("visibility-row-recent_bests");
     expect(screen.queryByRole("button", { name: /shown to:/ })).toBeNull();
+    // The control's place is a bar in the control's track color
+    // (`surfaceInset`, design §6.1), not the muted skeleton gray.
+    type Node = { props: { style?: unknown }; children: unknown[] };
+    const bars: Node[] = [];
+    const walk = (n: unknown) => {
+      if (!n || typeof n !== "object" || !("props" in n)) return;
+      const node = n as Node;
+      if (StyleSheet.flatten(node.props.style as never)?.height === 44)
+        bars.push(node);
+      node.children.forEach(walk);
+    };
+    walk(loading);
+    expect(bars).toHaveLength(1);
+    const { colors } = buildTheme("light");
+    expect(
+      StyleSheet.flatten(bars[0].props.style as never).backgroundColor,
+    ).toBe(colors.surfaceInset);
+    expect(colors.surfaceInset).not.toBe(colors.muted);
     await act(async () => read.resolve(ALL_ONLY_ME));
     expect(
       await screen.findByRole("button", {
@@ -495,5 +518,90 @@ describe("useSetVisibility (spec §11; RD-C-54)", () => {
     await act(async () => count.reject(new ApiError("network", "offline")));
     await waitFor(() => expect(now()?.workoutCount).toBe("only_me"));
     expect(now()?.recentBests).toBe("friends");
+  });
+
+  it("a failed write never puts the row back under a later write of the same row still waiting", async () => {
+    // The screen sends one write a row at a time (busy), but the hook
+    // allows a second while the first is out; its answer decides the row.
+    const first = deferred<VisibilitySettingsDto>();
+    const second = deferred<VisibilitySettingsDto>();
+    const puts = [first, second];
+    mockApi.request.mockImplementation(async (_p: string, o: Call = {}) => {
+      if (o.method !== "PUT") return ALL_ONLY_ME;
+      return puts.shift()!.promise;
+    });
+    const c = hookClient();
+    const { result } = await renderHook(
+      () => useSetVisibility("recent_bests"),
+      { wrapper: wrap(c) },
+    );
+    await act(async () => {
+      result.current.mutate("friends");
+      result.current.mutate("friends");
+    });
+    const now = () =>
+      c.getQueryData<VisibilitySettingsDto>(VISIBILITY_KEYS.settings)
+        ?.recentBests;
+    expect(now()).toBe("friends");
+    // The first fails while the second waits its turn: the row stays.
+    await act(async () => first.reject(new ApiError("network", "offline")));
+    await waitFor(() => expect(writes()).toHaveLength(2));
+    expect(now()).toBe("friends");
+    await act(async () =>
+      second.resolve({ ...ALL_ONLY_ME, recentBests: "friends" }),
+    );
+    await waitFor(() =>
+      expect(c.isMutating({ mutationKey: ["visibility"] })).toBe(0),
+    );
+    expect(now()).toBe("friends");
+  });
+
+  it("a settings re-read during a row's save keeps that row; the other rows take the read", async () => {
+    const put = deferred<VisibilitySettingsDto>();
+    // The server, read before the write lands: the old value for the row
+    // being saved, a new one for another row.
+    const read: VisibilitySettingsDto = {
+      ...ALL_ONLY_ME,
+      workoutCount: "friends",
+    };
+    mockApi.request.mockImplementation(async (_p: string, o: Call = {}) =>
+      o.method === "PUT" ? put.promise : read,
+    );
+    const c = hookClient();
+    const { result } = await renderHook(
+      () => ({
+        read: useMyVisibility(),
+        save: useSetVisibility("recent_bests"),
+      }),
+      { wrapper: wrap(c) },
+    );
+    await act(async () => result.current.save.mutate("friends"));
+    // The save is out (its optimistic value drawn, the PUT sent).
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    await waitFor(() =>
+      expect(result.current.read.data?.recentBests).toBe("friends"),
+    );
+    // A foreground re-read answers while the save is in flight.
+    await act(async () => {
+      await c.refetchQueries({ queryKey: VISIBILITY_KEYS.settings });
+    });
+    await waitFor(() =>
+      expect(result.current.read.data).toEqual({
+        recentBests: "friends",
+        workoutCount: "friends",
+        currentBlock: "only_me",
+      }),
+    );
+    await act(async () => put.resolve({ ...read, recentBests: "friends" }));
+    await waitFor(() =>
+      expect(c.isMutating({ mutationKey: ["visibility"] })).toBe(0),
+    );
+    expect(result.current.read.data?.recentBests).toBe("friends");
+    // With no save in flight, a re-read is taken whole.
+    mockApi.request.mockImplementation(async () => ALL_ONLY_ME);
+    await act(async () => {
+      await c.refetchQueries({ queryKey: VISIBILITY_KEYS.settings });
+    });
+    await waitFor(() => expect(result.current.read.data).toEqual(ALL_ONLY_ME));
   });
 });

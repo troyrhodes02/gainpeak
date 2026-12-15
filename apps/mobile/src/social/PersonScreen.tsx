@@ -74,10 +74,10 @@ function deviceZone(): string {
 export function PersonScreen({ username }: { username: string }) {
   const { colors, spacing } = useTheme();
   const query = useProfile(username);
-  const notFound =
-    username === "" ||
-    (query.error instanceof ApiError && query.error.code === "not_found");
-  const p = query.data;
+  // A not-found answer newer than the profile kept from an earlier read
+  // wins: they blocked you or left after the screen first drew them.
+  const notFound = username === "" || isNewerNotFound(query);
+  const p = notFound ? undefined : query.data;
   const self = p?.relationship === "self";
   const [failure, setFailure] = useState<string | null>(null);
   // One write state for the "···" menu and the main control (RD-B-129).
@@ -144,7 +144,9 @@ export function PersonScreen({ username }: { username: string }) {
           )
         }
       >
-        {resolved && relationship ? (
+        {notFound ? (
+          <PersonNotFound />
+        ) : resolved && relationship ? (
           <Profile
             person={resolved}
             relationship={relationship}
@@ -154,8 +156,6 @@ export function PersonScreen({ username }: { username: string }) {
             failure={failure}
             actions={actions}
           />
-        ) : notFound ? (
-          <PersonNotFound />
         ) : readFailed(query) ? (
           <CallsFailedLine
             testID="person-failed"
@@ -174,15 +174,14 @@ export function PersonScreen({ username }: { username: string }) {
 /**
  * The friend's showcase read as the section draws it (design §6.2, §8).
  * Answers kept while a re-read runs; a not-found answer (they stopped being
- * visible between the two reads) is drawn as `{}`, as on the web (RD-C-81).
+ * visible between the two reads) is drawn as `{}`, as on the web (RD-C-81),
+ * and wins over an answer kept from an earlier read.
  */
 function friendShowcaseRead(
   q: ReturnType<typeof useShowcase>,
 ): FriendShowcaseRead {
+  if (isNewerNotFound(q)) return { state: "shown", showcase: {} };
   if (q.data) return { state: "shown", showcase: q.data };
-  if (q.error instanceof ApiError && q.error.code === "not_found") {
-    return { state: "shown", showcase: {} };
-  }
   if (readFailed(q)) {
     return {
       state: "failed",
@@ -191,6 +190,23 @@ function friendShowcaseRead(
     };
   }
   return { state: "loading" };
+}
+
+/**
+ * A not-found answer from the latest read. A query keeps its earlier answer
+ * when a re-read fails, so the error is preferred only when it is at least
+ * as new as that answer.
+ */
+function isNewerNotFound(q: {
+  error: unknown;
+  errorUpdatedAt: number;
+  dataUpdatedAt: number;
+}): boolean {
+  return (
+    q.error instanceof ApiError &&
+    q.error.code === "not_found" &&
+    q.errorUpdatedAt >= q.dataUpdatedAt
+  );
 }
 
 function Profile({

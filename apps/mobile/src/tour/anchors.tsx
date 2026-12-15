@@ -163,7 +163,7 @@ export function TourScrollProvider({
 }
 
 /** UITabBar's height above the bottom safe area. */
-const TAB_BAR_HEIGHT = 49;
+export const TAB_BAR_HEIGHT = 49;
 
 /**
  * Lets the tour bring an off-screen anchor into view on a tab root's

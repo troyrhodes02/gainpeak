@@ -5,12 +5,17 @@ import { Text } from "./Text";
 const SECTION_ROW_HEIGHT = 24;
 /** The action's touch height (A6 RD-A6-32). */
 export const SECTION_ACTION_HEIGHT = 44;
+/** How far the action's touch area reaches left of its words. */
+export const SECTION_ACTION_LEAD = 10;
 
 /**
  * A Layered section label (Overload 2.0 design.md §5.1): the `label` role in
  * `textSecondary` ("STRENGTH BLOCK 2", "UP NEXT"), with an optional trailing
  * text link in the accent text color. The link's touch area is 44 points
- * tall (A6 RD-A6-32); negative margins keep the row its shipped height.
+ * tall (A6 RD-A6-32); negative margins keep the row its shipped height. It
+ * reaches 10 points to the left of the words with its own padding, never a
+ * `hitSlop` (which would reach past the row's right edge, where iOS takes no
+ * touch); the words stay at the row's end.
  */
 export function SectionLabel({
   children,
@@ -43,10 +48,10 @@ export function SectionLabel({
         <Pressable
           testID="section-label-action"
           accessibilityRole="button"
-          hitSlop={{ left: 10, right: 10 }}
           onPress={action.onPress}
           style={{
             minHeight: SECTION_ACTION_HEIGHT,
+            paddingLeft: SECTION_ACTION_LEAD,
             marginVertical: -(SECTION_ACTION_HEIGHT - SECTION_ROW_HEIGHT) / 2,
             justifyContent: "center",
           }}

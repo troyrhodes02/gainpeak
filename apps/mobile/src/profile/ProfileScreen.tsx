@@ -31,7 +31,12 @@ import {
 import { useMyShowcase, VISIBILITY_KEYS } from "../api/visibility";
 import { useAccountToday } from "../history/account-today";
 import { CallsFailedLine } from "../insights/CallsFailedLine";
-import { TourScrollProvider, useTourScroll } from "../tour/anchors";
+import {
+  TAB_BAR_HEIGHT,
+  TourScrollProvider,
+  useTourScroll,
+} from "../tour/anchors";
+import { clampOffset } from "../tour/geometry";
 import { Button } from "../ui/Button";
 import { PullRefresh } from "../ui/PullRefresh";
 import { Skeleton, SkeletonCard } from "../ui/Skeleton";
@@ -64,8 +69,10 @@ import {
 } from "./profile-model";
 import { ProfileTabs } from "./ProfileTabs";
 import {
+  firstParam,
   isSectionParam,
   SECTION_FOCUS_MS,
+  SECTION_SETTLE_MS,
   SHOWN_TO_FRIENDS_HREF,
   WHAT_FRIENDS_SEE_SECTION,
 } from "./showcase-links";
@@ -180,26 +187,75 @@ export function ProfileScreen() {
             }
           : { state: "loading" };
 
-  // `?section=what-friends-see&n=…` jumps to the card once it is laid out,
-  // once per link (the nonce), then VoiceOver moves to its label.
+  // `?section=what-friends-see&n=…` jumps to the card once per link (the
+  // nonce), then VoiceOver moves to its label. It waits until every read
+  // drawn above the card has answered (or failed), so the card is measured
+  // where it rests rather than below skeletons, and it stops short of the
+  // bottom so the card is never left under the tab bar. A layout of the
+  // card shortly after the jump moves the view to it again, unless the
+  // lifter has touched the screen since.
   const friendsSeeHeader = useRef<ComponentRef<typeof RNText>>(null);
   const wantedJump = isSectionParam(params.section, WHAT_FRIENDS_SEE_SECTION)
-    ? (params.n ?? "")
+    ? (firstParam(params.n) ?? "")
     : null;
+  const aboveSettled = [
+    me,
+    social,
+    summary,
+    library,
+    friends,
+    invitations,
+    counts,
+  ].every((q) => !q.isPending);
   const jumped = useRef<string | null>(null);
+  const following = useRef<ReturnType<typeof setTimeout> | null>(null);
   const friendsSeeY = useRef<number | null>(null);
+  const scrollSize = useRef({ content: 0, layout: 0 });
   const [focusFriendsSee, setFocusFriendsSee] = useState(0);
+  const stopFollowing = () => {
+    if (following.current) clearTimeout(following.current);
+    following.current = null;
+  };
+  const scrollToFriendsSee = (animated: boolean) => {
+    if (friendsSeeY.current === null) return;
+    const { content, layout } = scrollSize.current;
+    const target = friendsSeeY.current - insets.top - COMPACT_BAR_HEIGHT;
+    tourScroll.scrollProps.ref.current?.scrollTo({
+      y:
+        content > 0 && layout > 0
+          ? clampOffset(target, {
+              min: 0,
+              max: content - layout + insets.bottom + TAB_BAR_HEIGHT,
+            })
+          : Math.max(0, target),
+      animated,
+    });
+  };
   const jumpToFriendsSee = () => {
     if (wantedJump === null || jumped.current === wantedJump) return;
-    if (friendsSeeY.current === null) return;
+    if (!aboveSettled || friendsSeeY.current === null) return;
     jumped.current = wantedJump;
-    tourScroll.scrollProps.ref.current?.scrollTo({
-      y: Math.max(0, friendsSeeY.current - insets.top - COMPACT_BAR_HEIGHT),
-      animated: !reduceMotion,
-    });
+    stopFollowing();
+    following.current = setTimeout(stopFollowing, SECTION_SETTLE_MS);
+    scrollToFriendsSee(!reduceMotion);
     setFocusFriendsSee((n) => n + 1);
   };
-  useEffect(jumpToFriendsSee);
+  const onFriendsSeeLayout = (e: LayoutChangeEvent) => {
+    const y = e.nativeEvent.layout.y;
+    const moved = friendsSeeY.current !== y;
+    friendsSeeY.current = y;
+    if (following.current && moved) scrollToFriendsSee(false);
+    else jumpToFriendsSee();
+  };
+  // Compared by value: a new link, or the reads above having settled.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(jumpToFriendsSee, [wantedJump, aboveSettled]);
+  useEffect(() => {
+    const timer = following;
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, []);
   useEffect(() => {
     if (focusFriendsSee === 0) return;
     const t = setTimeout(() => {
@@ -392,6 +448,16 @@ export function ProfileScreen() {
           testID="profile-scroll"
           {...tourScroll.scrollProps}
           onScroll={onScroll}
+          onLayout={(e: LayoutChangeEvent) => {
+            tourScroll.scrollProps.onLayout(e);
+            scrollSize.current.layout = e.nativeEvent.layout.height;
+          }}
+          onContentSizeChange={(w: number, h: number) => {
+            tourScroll.scrollProps.onContentSizeChange(w, h);
+            scrollSize.current.content = h;
+          }}
+          // A touch ends the jump's follow (the lifter has taken over).
+          onTouchStart={stopFollowing}
           contentInsetAdjustmentBehavior="automatic"
           style={{ backgroundColor: colors.background }}
           contentContainerStyle={{
@@ -439,10 +505,7 @@ export function ProfileScreen() {
               read={showcaseRead}
               headerRef={friendsSeeHeader}
               onChange={() => router.push(SHOWN_TO_FRIENDS_HREF)}
-              onLayout={(e: LayoutChangeEvent) => {
-                friendsSeeY.current = e.nativeEvent.layout.y;
-                jumpToFriendsSee();
-              }}
+              onLayout={onFriendsSeeLayout}
             />
             <OwnerNote />
           </TourScrollProvider>

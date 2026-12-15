@@ -97,7 +97,7 @@ export function VisibilitySection({
           <GroupedList>
             {VISIBILITY_COPY.rowOrder.map((c) => (
               <RowFrame key={c} category={c}>
-                <Skeleton height={44} />
+                <Skeleton height={44} tone="inset" />
               </RowFrame>
             ))}
           </GroupedList>

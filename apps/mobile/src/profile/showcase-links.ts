@@ -22,11 +22,27 @@ export function whatFriendsSeeHref(nonce: string): string {
   return `/more?section=${WHAT_FRIENDS_SEE_SECTION}&n=${encodeURIComponent(nonce)}`;
 }
 
+/**
+ * A route parameter's first value: a repeated parameter (`?n=1&n=2`) arrives
+ * as an array, a fresh one on every render, so it is read as its first
+ * string and compared by value.
+ */
+export function firstParam(value: unknown): string | undefined {
+  const v: unknown = Array.isArray(value) ? value[0] : value;
+  return typeof v === "string" ? v : undefined;
+}
+
 /** A route's `section` parameter, when it names `section`. */
 export function isSectionParam(value: unknown, section: string): boolean {
-  const v = Array.isArray(value) ? value[0] : value;
-  return v === section;
+  return firstParam(value) === section;
 }
 
 /** How long after the jump VoiceOver focus moves to the section's label. */
 export const SECTION_FOCUS_MS = 150;
+
+/**
+ * How long after the jump a late layout of the section (the screen above it
+ * still settling) moves the view to it again, unless the lifter has touched
+ * the screen first.
+ */
+export const SECTION_SETTLE_MS = 1000;

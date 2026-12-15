@@ -55,7 +55,7 @@ const mockRouter = {
   dismissTo: jest.fn(),
   dismiss: jest.fn(),
 };
-let mockParams: Record<string, string> = {};
+let mockParams: Record<string, string | string[]> = {};
 const mockFocus: (() => void)[] = [];
 jest.mock("expo-router", () => ({
   Stack: { Screen: () => null },
@@ -238,10 +238,14 @@ describe("P1 a friend's showcase (design §6.2)", () => {
     });
     await shown();
     const text = renderedText();
+    // Nor anywhere in the tree: no label, test id or prop carries them.
+    const tree = serialised();
     for (const never of ["Canary Block", "Canary Gym", "315", "2026-12-14"]) {
       expect(text).not.toContain(never);
+      expect(tree).not.toContain(never);
     }
     expect(text).toContain("Week 3 of 8");
+    expect(tree).toContain("Romanian Deadlift");
   });
 
   it("off and nothing to show (both {}) and a not-found answer draw one screen, to the eye and to VoiceOver (RD-C-10)", async () => {
@@ -286,6 +290,71 @@ describe("P1 a friend's showcase (design §6.2)", () => {
     await fireEvent.press(section.getByRole("button", { name: "Retry" }));
     expect(await screen.findByText("Week 4 of 6")).toBeTruthy();
     wordsClean();
+  });
+
+  it("a not-found re-read after a drawn showcase: the section and the friend state go, and not found shows", async () => {
+    await renderPerson(person(), ALL_THREE);
+    await shown();
+    expect(screen.getByText("Week 4 of 6")).toBeTruthy();
+    expect(serialised()).toContain("Romanian");
+    // They blocked you (or their account was suspended) since: both reads
+    // now answer not found, and the kept answers must not stay on screen.
+    const gone = new ApiError(
+      "not_found",
+      "We couldn't find that person.",
+      404,
+    );
+    serve({
+      "GET /people/jordan_lee": gone,
+      "GET /people/jordan_lee/showcase": gone,
+    });
+    await act(async () => {
+      await screen
+        .getByTestId("person-scroll")
+        .props.refreshControl.props.onRefresh();
+    });
+    expect(await screen.findByTestId("person-not-found")).toBeTruthy();
+    expect(screen.queryByTestId("friend-showcase")).toBeNull();
+    expect(screen.queryByTestId("person-summary")).toBeNull();
+    expect(screen.queryAllByTestId("between-you")).toHaveLength(0);
+    expect(renderedText()).not.toContain("Week 4 of 6");
+    expect(renderedText()).not.toContain("Jordan Lee");
+    expect(serialised()).not.toContain("Romanian");
+  });
+
+  it("a not-found showcase re-read alone: the kept tiles go and the privacy line shows (RD-C-81)", async () => {
+    await renderPerson(person(), ALL_THREE);
+    await shown();
+    serve({
+      "GET /people/jordan_lee": person(),
+      "GET /people/jordan_lee/showcase": new ApiError(
+        "not_found",
+        "We couldn't find that person.",
+        404,
+      ),
+    });
+    await act(async () => mockFocus.forEach((f) => f()));
+    expect(await screen.findByTestId("privacy-note")).toBeTruthy();
+    expect(screen.queryByTestId("friend-showcase")).toBeNull();
+    expect(renderedText()).not.toContain("Week 4 of 6");
+    // A failed re-read that isn't a not-found keeps the answer on screen.
+    serve({
+      "GET /people/jordan_lee": person(),
+      "GET /people/jordan_lee/showcase": ALL_THREE,
+    });
+    await act(async () => mockFocus.forEach((f) => f()));
+    await shown();
+    serve({
+      "GET /people/jordan_lee": person(),
+      "GET /people/jordan_lee/showcase": new ApiError("network", "offline"),
+    });
+    await act(async () => mockFocus.forEach((f) => f()));
+    await waitFor(() =>
+      expect(
+        showcaseReads().filter((c) => c.endsWith("/showcase")).length,
+      ).toBeGreaterThan(3),
+    );
+    expect(screen.getByText("Week 4 of 6")).toBeTruthy();
   });
 
   it("while it loads: the label and two tile shapes, no privacy line", async () => {
@@ -476,26 +545,118 @@ describe("Y1 What friends see (design §6.3)", () => {
     expect(client.getQueryData(VISIBILITY_KEYS.myShowcase)).toEqual(ALL_THREE);
   });
 
-  it("?section=what-friends-see jumps to the card once per link", async () => {
-    mockParams = { section: "what-friends-see", n: "a" };
-    await renderYou({ "GET /me/showcase": ALL_THREE });
-    // The test ScrollView's shared `scrollTo` (one per class).
-    const scrollTo = jest
+  /** The test ScrollView's shared `scrollTo` (one per class). */
+  const spyScrollTo = () =>
+    jest
       .spyOn(
-        ScrollView.prototype as unknown as { scrollTo: (o: object) => void },
+        ScrollView.prototype as unknown as {
+          scrollTo: (o: { y: number; animated: boolean }) => void;
+        },
         "scrollTo",
       )
       .mockImplementation(() => {});
-    const card = screen.getByTestId("what-friends-see");
-    await fireEvent(card, "layout", {
-      nativeEvent: { layout: { x: 0, y: 900, width: 358, height: 200 } },
+  const layoutCard = (y: number) =>
+    fireEvent(screen.getByTestId("what-friends-see"), "layout", {
+      nativeEvent: { layout: { x: 0, y, width: 358, height: 200 } },
     });
+  // The harness's safe area (top 59) and the compact bar (56).
+  const UNDER_BAR = 59 + 56;
+
+  it("?section=what-friends-see jumps to the card once per link", async () => {
+    mockParams = { section: "what-friends-see", n: "a" };
+    await renderYou({ "GET /me/showcase": ALL_THREE });
+    const scrollTo = spyScrollTo();
+    const focus = jest
+      .spyOn(AccessibilityInfo, "sendAccessibilityEvent")
+      .mockImplementation(() => {});
+    await layoutCard(900);
     expect(scrollTo).toHaveBeenCalledTimes(1);
-    expect(scrollTo.mock.calls[0][0]).toMatchObject({ animated: true });
-    await fireEvent(card, "layout", {
-      nativeEvent: { layout: { x: 0, y: 910, width: 358, height: 200 } },
+    expect(scrollTo.mock.calls[0][0]).toEqual({
+      y: 900 - UNDER_BAR,
+      animated: true,
     });
+    await waitFor(() => expect(focus).toHaveBeenCalledTimes(1));
+    expect(focus.mock.calls[0][1]).toBe("focus");
+    // Once the lifter touches the screen, a later layout never moves it.
+    await fireEvent(screen.getByTestId("profile-scroll"), "touchStart");
+    await layoutCard(910);
+    await layoutCard(920);
     expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(focus).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits for the reads above the card, then lands where the card rests (owner simulator finding)", async () => {
+    // A cold link: the summary (the header's counts, Highlights and
+    // Achievements) is still loading, so the card sits high, below
+    // skeletons.
+    let answer!: (v: unknown) => void;
+    mockParams = { section: "what-friends-see", n: "cold" };
+    await renderYou({
+      "GET /me/showcase": ALL_THREE,
+      "GET /me/profile-summary": () => new Promise((r) => (answer = r)),
+    });
+    const scrollTo = spyScrollTo();
+    await layoutCard(400);
+    expect(scrollTo).not.toHaveBeenCalled();
+    // The summary answers; the jump runs (from the card's last measure)…
+    await act(async () => answer(profileRead("/me/profile-summary")));
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledTimes(1));
+    // …and the card's new place, laid out just after, is where it lands,
+    // without a second animation.
+    await layoutCard(1300);
+    expect(scrollTo).toHaveBeenCalledTimes(2);
+    expect(scrollTo.mock.calls[1][0]).toEqual({
+      y: 1300 - UNDER_BAR,
+      animated: false,
+    });
+  });
+
+  it("stops short of the bottom, so the card is never left under the tab bar", async () => {
+    mockParams = { section: "what-friends-see", n: "end" };
+    await renderYou({ "GET /me/showcase": ALL_THREE });
+    const scrollTo = spyScrollTo();
+    const scroll = screen.getByTestId("profile-scroll");
+    await fireEvent(scroll, "layout", {
+      nativeEvent: { layout: { x: 0, y: 0, width: 393, height: 852 } },
+    });
+    await fireEvent(scroll, "contentSizeChange", 393, 1500);
+    await layoutCard(1200);
+    // The furthest the view goes: the content's end above the bottom safe
+    // area (34) and the tab bar (49), not 1,200 - 115.
+    expect(scrollTo.mock.calls[0][0]).toEqual({
+      y: 1500 - 852 + 34 + 49,
+      animated: true,
+    });
+  });
+
+  it("a repeated n is read as its first value: one jump, one focus, no loop", async () => {
+    mockParams = {
+      section: ["what-friends-see", "x"],
+      n: ["1", "2"],
+    };
+    await renderYou({ "GET /me/showcase": ALL_THREE });
+    const scrollTo = spyScrollTo();
+    const focus = jest
+      .spyOn(AccessibilityInfo, "sendAccessibilityEvent")
+      .mockImplementation(() => {});
+    await layoutCard(900);
+    await waitFor(() => expect(focus).toHaveBeenCalledTimes(1));
+    await fireEvent(screen.getByTestId("profile-scroll"), "touchStart");
+    // Renders after the jump (a re-read, a new array from the router each
+    // time) neither scroll nor focus again.
+    mockParams = {
+      section: ["what-friends-see"],
+      n: ["1", "3"],
+    };
+    await act(async () => mockFocus.forEach((f) => f()));
+    await act(async () => {
+      await screen
+        .getByTestId("profile-scroll")
+        .props.refreshControl.props.onRefresh();
+    });
+    await new Promise((r) => setTimeout(r, 200));
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(focus).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -531,6 +692,44 @@ function a11yTree(): unknown {
     };
   };
   return walk(screen.toJSON());
+}
+
+/**
+ * The whole rendered tree as JSON, every host prop included. A React
+ * element held in a prop (the refresh control) is written as its type and
+ * props, never its owner (React's own bookkeeping, which reaches the query
+ * cache); a value that contains itself is cut where it repeats.
+ */
+function serialised(): string {
+  const walk = (v: unknown, path: readonly object[]): unknown => {
+    if (!v || typeof v !== "object") return typeof v === "function" ? "ƒ" : v;
+    if (path.includes(v)) return "[cycle]";
+    const next = [...path, v];
+    if (Array.isArray(v)) return v.map((x) => walk(x, next));
+    if (typeof (v as { type?: unknown }).type === "string" && "children" in v) {
+      // A host node (its `children` aren't enumerable).
+      const node = v as { type: string; props: unknown; children: unknown };
+      return {
+        type: node.type,
+        props: walk(node.props, next),
+        children: walk(node.children, next),
+      };
+    }
+    if ("$$typeof" in v && "props" in v) {
+      const el = v as unknown as { type: unknown; props: unknown };
+      return {
+        type:
+          typeof el.type === "string"
+            ? el.type
+            : ((el.type as { name?: string } | null)?.name ?? "element"),
+        props: walk(el.props, next),
+      };
+    }
+    return Object.fromEntries(
+      Object.entries(v).map(([k, x]) => [k, walk(x, next)]),
+    );
+  };
+  return JSON.stringify(walk(screen.toJSON(), []));
 }
 
 /** Every spoken label inside a node, in order. */

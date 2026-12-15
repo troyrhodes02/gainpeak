@@ -8,6 +8,7 @@ import type { ProfileVisibilityValue } from "@overload/shared/enums";
 import {
   pathOfCategory,
   SETTINGS_KEY,
+  SHOWCASE_CATEGORIES,
   type ShowcaseCategory,
 } from "@overload/shared/profile/showcase";
 import { useApi } from "./ApiProvider";
@@ -34,13 +35,33 @@ export const VISIBILITY_KEYS = {
 
 const enc = encodeURIComponent;
 
-/** E1 `GET /me/visibility`: your three choices. */
+/**
+ * E1 `GET /me/visibility`: your three choices. A read that answers while a
+ * row's save is still in flight (a foreground re-read, say) keeps that row's
+ * value on screen: the answer may be from before the write, and the save's
+ * own answer decides it. The other rows take the read.
+ */
 export function useMyVisibility() {
   const api = useApi();
+  const client = useQueryClient();
   return useQuery<VisibilitySettingsDto, ApiError>({
     queryKey: VISIBILITY_KEYS.settings,
-    queryFn: ({ signal }) =>
-      api.request<VisibilitySettingsDto>("/me/visibility", { signal }),
+    queryFn: async ({ signal }) => {
+      const read = await api.request<VisibilitySettingsDto>("/me/visibility", {
+        signal,
+      });
+      const shown = client.getQueryData<VisibilitySettingsDto>(
+        VISIBILITY_KEYS.settings,
+      );
+      if (!shown) return read;
+      const kept = { ...read };
+      for (const c of SHOWCASE_CATEGORIES) {
+        if (client.isMutating({ mutationKey: ["visibility", c] }) > 0) {
+          kept[SETTINGS_KEY[c]] = shown[SETTINGS_KEY[c]];
+        }
+      }
+      return kept;
+    },
   });
 }
 

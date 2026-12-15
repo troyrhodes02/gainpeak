@@ -745,6 +745,31 @@ describe("Groups (§10.2 item 5; RD-A6-30, RD-A6-117)", () => {
     ).toMatchObject({ selected: false });
   });
 
+  it("each segment's touch area is its own 44-point frame around a 40-point face", async () => {
+    await render(segmented());
+    const segments = screen.getAllByRole("button");
+    expect(segments).toHaveLength(2);
+    segments.forEach((segment, i) => {
+      const frame = flat(segment.props.style);
+      expect(segment.props.hitSlop).toBeUndefined();
+      expect(frame).toMatchObject({
+        flex: 1,
+        minHeight: 44,
+        paddingVertical: 2,
+      });
+      // The track's 2-point inset at its two ends only, as before.
+      expect(frame.paddingLeft).toBe(i === 0 ? 2 : 0);
+      expect(frame.paddingRight).toBe(i === 1 ? 2 : 0);
+    });
+    const face = flat(
+      within(segments[1]).getByTestId("segment-face-reps").props.style,
+    );
+    expect(face.minHeight).toBe(40);
+    expect(
+      flat(screen.getByLabelText("Trend").props.style).padding,
+    ).toBeUndefined();
+  });
+
   it("on Android it stays a tab list of tabs", async () => {
     jest.replaceProperty(Platform, "OS", "android");
     await render(segmented());
@@ -1026,10 +1051,17 @@ describe("Targets (§10.2 item 7; RD-A6-32)", () => {
         </SectionLabel>
       </Providers>,
     );
-    const style = flat(screen.getByTestId("section-label-action").props.style);
+    const action = screen.getByTestId("section-label-action");
+    const style = flat(action.props.style);
     expect(SECTION_ACTION_HEIGHT).toBe(44);
     expect(style.minHeight).toBe(44);
     expect(style.marginVertical).toBe(-10);
+    // Its reach is its own frame: padding toward the label, no slop past
+    // the row's edge, and nothing past its right.
+    expect(action.props.hitSlop).toBeUndefined();
+    expect(style.paddingLeft).toBe(10);
+    expect(style.paddingRight ?? 0).toBe(0);
+    expect(style.marginRight ?? 0).toBe(0);
   });
 
   it("the exercise actions sit 8 points apart", async () => {
