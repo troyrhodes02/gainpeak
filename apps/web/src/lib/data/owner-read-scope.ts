@@ -201,12 +201,15 @@ function walkWhere(model: string, where: unknown): void {
       }
       const target = relationTarget(model, key);
       if (!target || !isPlainObject(value)) continue; // a scalar, or `rel: null`
-      const keys = Object.keys(value);
-      if (keys.length > 0 && keys.every((k) => RELATION_FILTER_KEYS.has(k))) {
-        for (const k of keys) walkWhere(target, value[k]);
-      } else {
-        walkWhere(target, value); // a direct to-one filter
+      // Every relation-filter key present (some/every/none/is/isNot) is
+      // walked, and so is the rest as a direct to-one filter, even when the
+      // two are mixed in one object (review 1 nit).
+      const direct: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(value)) {
+        if (RELATION_FILTER_KEYS.has(k)) walkWhere(target, v);
+        else direct[k] = v;
       }
+      if (Object.keys(direct).length > 0) walkWhere(target, direct);
     }
   }
 }

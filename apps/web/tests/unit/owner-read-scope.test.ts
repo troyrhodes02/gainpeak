@@ -362,6 +362,38 @@ describe("relations reach only the training models (security review 1, S1)", () 
     });
   });
 
+  it("a relation filter mixing is/isNot/some with plain fields is walked in every part", () => {
+    refused("loggedExercise", "findMany", {
+      where: {
+        loggedSession: {
+          is: { profile: { username: "x" } },
+          status: "complete",
+        },
+      },
+    });
+    refused("loggedExercise", "findMany", {
+      where: {
+        loggedSession: { status: "complete", isNot: { profile: { is: {} } } },
+      },
+    });
+    refused("loggedSession", "findMany", {
+      where: {
+        loggedExercises: { some: { profile: { is: {} } }, every: {} },
+      },
+    });
+    // The plain part of a mixed filter is walked too.
+    refused("loggedExercise", "findMany", {
+      where: { loggedSession: { is: {}, profile: { is: {} } } },
+    });
+    // A mixed filter on allowed models passes and reaches the client.
+    db().loggedExercise.findMany({
+      where: {
+        loggedSession: { is: { status: "complete" }, mesocycleId: "m" },
+      },
+    });
+    expect(calls).toHaveLength(1);
+  });
+
   it("orderBy, cursor and _count can't reach another model either", () => {
     refused("loggedSession", "findMany", {
       orderBy: { profile: { username: "asc" } },
