@@ -121,10 +121,22 @@ export const PROFILE_COPY = {
     `No workouts finished in ${monthName}.`,
   workoutsEmpty: "Finished workouts show here.",
 
-  // The owner note (design §6.1; RD-B-18), its first clause bold.
+  // The owner note (design §6.1; RD-B-18), its first clause bold. The
+  // iPhone keeps B's words until Overload 2.0 C PR 3 draws What friends see
+  // there (RD-C-78); the web draws `ownerNoteShowcase` from C PR 2.
   ownerNote: {
     strong: "Only you see Highlights, Blocks and Workouts.",
     rest: "Friends see your name, username and bio.",
+  },
+  /**
+   * Overload 2.0 C (spec §7.1; design §6.3; RD-C-78): the owner note beside
+   * What friends see. "…shown above." under the tabs; "…shown here." in the
+   * desktop side column, where the card sits above it.
+   */
+  ownerNoteShowcase: {
+    strong: "Only you see Highlights, Blocks and Workouts.",
+    rest: "What friends see is shown above.",
+    restWide: "What friends see is shown here.",
   },
 
   // Errors (design §8; RD-B-32). Retry is the shared action word.
@@ -169,8 +181,9 @@ export const PROFILE_COPY = {
    */
   findOnlyDiscoverable: "Only people who turned on search appear here.",
   noFriendsTitle: "No friends yet",
+  // Overload 2.0 C (spec §7.1; design §6.4): true on both clients.
   noFriendsBody:
-    "Friends can send each other workouts and blocks. Training always stays private.",
+    "Friends can send each other workouts and blocks, and see only what each of you chooses to show.",
   hiddenNotice: "People can't find you by username right now.",
   hiddenLink: "Change in Profile & privacy",
   /** Desktop `/people` with nobody selected (RD-B-38). */
@@ -179,14 +192,25 @@ export const PROFILE_COPY = {
   // A person's profile (design §6.8, §6.9).
   friendsMenu: SOCIAL_COPY.friends,
   requestedMenu: "Requested",
-  /** "Jordan Lee's training stays private." and the rest of the line. */
+  /**
+   * "Jordan Lee's training stays private." and the rest of the line, shown
+   * where no showcase is (Overload 2.0 C, spec §7.1, RD-C-56: it never says
+   * plans or records are never shown, which the showcase would contradict).
+   */
   privacyLine: (name: string): { strong: string; rest: string } => ({
     strong: `${name}'s training stays private.`,
-    rest: "Friends see a name, username and bio. Workouts, records, plans and gyms are never shown, even to friends.",
+    rest: "Friends see a name, username and bio, and only what each person chooses to show them.",
   }),
-  /** The incoming-request note (RD-B-14): nothing about their settings. */
+  /**
+   * The incoming-request note (RD-B-14): nothing about their settings. The
+   * iPhone keeps B's words until Overload 2.0 C PR 3 (RD-C-78); the web
+   * draws `incomingNoteShowcase` from C PR 2.
+   */
   incomingNote: (name: string): string =>
     `${name} wants to be friends. Accepting shares nothing about your training.`,
+  /** Overload 2.0 C (spec §7.1; design §6.4; RD-C-78): the incoming-request note. */
+  incomingNoteShowcase: (name: string): string =>
+    `${name} wants to be friends. Friends see only what you choose to show them.`,
   blockedNote: (name: string): { strong: string; rest: string } => ({
     strong: "You blocked this account.",
     rest: `${name} can't find you, see your profile or send you anything. ${name} isn't told.`,

@@ -1,6 +1,14 @@
 import Link from "next/link";
-import { Ban, EyeOff, Lock, UserPlus, type LucideIcon } from "lucide-react";
+import {
+  Ban,
+  Eye,
+  EyeOff,
+  Lock,
+  UserPlus,
+  type LucideIcon,
+} from "lucide-react";
 import { PROFILE_COPY } from "@overload/shared/profile/copy";
+import { VISIBILITY_COPY } from "@overload/shared/profile/visibility-copy";
 import { cn } from "@/lib/utils";
 
 /**
@@ -59,14 +67,23 @@ export function ProfileNote({
 
 /**
  * The owner note (design §6.1; RD-B-18; the icon map's `ownerOnly`): who
- * sees your profile, said once under it.
+ * sees your profile, said once under it. Since Overload 2.0 C (design §6.3)
+ * its second sentence points at What friends see: "…shown above." under the
+ * tabs, "…shown here." in the desktop side column (`wide`).
  */
-export function OwnerNote({ className }: { className?: string }) {
+export function OwnerNote({
+  className,
+  wide = false,
+}: {
+  className?: string;
+  wide?: boolean;
+}) {
+  const words = PROFILE_COPY.ownerNoteShowcase;
   return (
     <ProfileNote
       icon={EyeOff}
-      strong={PROFILE_COPY.ownerNote.strong}
-      rest={PROFILE_COPY.ownerNote.rest}
+      strong={words.strong}
+      rest={wide ? words.restWide : words.rest}
       className={className}
       testId="owner-note"
     />
@@ -76,11 +93,36 @@ export function OwnerNote({ className }: { className?: string }) {
 /**
  * A person's privacy line (design §6.8; the icon map's `private`): their
  * training stays private, named by the display name as written or
- * `@username` (RD-B-21).
+ * `@username` (RD-B-21). Overload 2.0 C (design §6.2): shown wherever no
+ * showcase is, and its words promise nothing the showcase contradicts.
  */
 export function PrivacyNote({ name }: { name: string }) {
   const line = PROFILE_COPY.privacyLine(name);
-  return <ProfileNote icon={Lock} strong={line.strong} rest={line.rest} />;
+  return (
+    <ProfileNote
+      icon={Lock}
+      strong={line.strong}
+      rest={line.rest}
+      testId="privacy-note"
+    />
+  );
+}
+
+/**
+ * The shown-because note (Overload 2.0 C, design §6.2; the icon map's
+ * `shownToFriends`): under a friend's showcase only, beside content they
+ * chose to show. It names no category they left off (design §6.4).
+ */
+export function ShownBecauseNote({ name }: { name: string }) {
+  const line = VISIBILITY_COPY.shownBecause(name);
+  return (
+    <ProfileNote
+      icon={Eye}
+      strong={line.strong}
+      rest={line.rest}
+      testId="shown-because"
+    />
+  );
 }
 
 /**
@@ -97,7 +139,10 @@ export function RelationshipNote({
 }) {
   if (kind === "incoming") {
     return (
-      <ProfileNote icon={UserPlus} rest={PROFILE_COPY.incomingNote(name)} />
+      <ProfileNote
+        icon={UserPlus}
+        rest={PROFILE_COPY.incomingNoteShowcase(name)}
+      />
     );
   }
   const line = PROFILE_COPY.blockedNote(name);

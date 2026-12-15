@@ -8,6 +8,10 @@ import { PrivacyNote, RelationshipNote } from "@/components/profile/notes";
 import { ReadFailedLine } from "@/components/profile/read-failed-line";
 import { BetweenYou } from "@/components/social/between-you";
 import {
+  FriendShowcase,
+  drawsFriendShowcase,
+} from "@/components/social/friend-showcase";
+import {
   PeopleSubHeader,
   PersonSummary,
 } from "@/components/social/person-profile";
@@ -16,7 +20,7 @@ import {
   RelationshipControl,
 } from "@/components/social/relationship-actions";
 import { settle } from "../../you/reads";
-import { readPerson } from "./read-person";
+import { readPersonShowcase, readPerson } from "./read-person";
 
 export const metadata = { title: "Profile · Overload" };
 
@@ -36,6 +40,15 @@ export const metadata = { title: "Profile · Overload" };
  * Between you is the viewer's own `listInvitations` answer filtered to this
  * username (RD-B-13), for a person found and not blocked; its read fails on
  * its own line inside the section.
+ *
+ * Overload 2.0 C (spec §10.1; design §6.2, §6.4; RD-C-27): for an accepted
+ * friend only, the page also reads their showcase (`friendShowcase`, on the
+ * server, through the profile service) and draws Shown by {name} above
+ * Between you, with the shown-because note in place of the privacy line.
+ * No other relationship asks for it, and not found and blocked are drawn
+ * exactly as before. Only the projected `ShowcaseDto` reaches a component;
+ * a friend who shows nothing and one with nothing to show answer the same
+ * `{}`, and both get the privacy line.
  */
 export default async function PersonPage({
   params,
@@ -72,6 +85,11 @@ export default async function PersonPage({
   const relationship = person.relationship;
   const name = personName(person);
   const blocked = relationship === "blocked";
+  const showcase =
+    relationship === "friends"
+      ? await readPersonShowcase(account, person.username)
+      : null;
+  const showcaseDrawn = drawsFriendShowcase(showcase);
 
   const rows = blocked
     ? null
@@ -116,8 +134,9 @@ export default async function PersonPage({
         <RelationshipNote kind="incoming" name={name} />
       ) : null}
       {blocked ? <RelationshipNote kind="blocked" name={name} /> : null}
+      {showcase ? <FriendShowcase name={name} read={showcase} /> : null}
       {blocked ? null : <BetweenYou rows={rows} />}
-      {relationship === "friends" ||
+      {(relationship === "friends" && !showcaseDrawn) ||
       relationship === "outgoing" ||
       relationship === "none" ? (
         <PrivacyNote name={name} />

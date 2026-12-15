@@ -104,19 +104,31 @@ describe("PROFILE_COPY is design §6's words", () => {
   });
 
   it("the owner note (RD-B-18)", () => {
+    // B's words, drawn by the iPhone until Overload 2.0 C PR 3 (RD-C-78).
     expect(PROFILE_COPY.ownerNote).toEqual({
       strong: "Only you see Highlights, Blocks and Workouts.",
       rest: "Friends see your name, username and bio.",
     });
+    // Overload 2.0 C (spec §7.1; design §6.3): beside What friends see.
+    expect(PROFILE_COPY.ownerNoteShowcase).toEqual({
+      strong: "Only you see Highlights, Blocks and Workouts.",
+      rest: "What friends see is shown above.",
+      restWide: "What friends see is shown here.",
+    });
   });
 
   it("a person's notes never reveal their settings (RD-B-14)", () => {
+    // Overload 2.0 C (spec §7.1; RD-C-56): nothing the showcase contradicts.
     expect(PROFILE_COPY.privacyLine("Jordan Lee")).toEqual({
       strong: "Jordan Lee's training stays private.",
-      rest: "Friends see a name, username and bio. Workouts, records, plans and gyms are never shown, even to friends.",
+      rest: "Friends see a name, username and bio, and only what each person chooses to show them.",
     });
+    // B's words, drawn by the iPhone until Overload 2.0 C PR 3 (RD-C-78).
     expect(PROFILE_COPY.incomingNote("Tess Ng")).toBe(
       "Tess Ng wants to be friends. Accepting shares nothing about your training.",
+    );
+    expect(PROFILE_COPY.incomingNoteShowcase("Tess Ng")).toBe(
+      "Tess Ng wants to be friends. Friends see only what you choose to show them.",
     );
     expect(PROFILE_COPY.blockedNote("Tess Ng")).toEqual({
       strong: "You blocked this account.",
@@ -124,6 +136,7 @@ describe("PROFILE_COPY is design §6's words", () => {
     });
     const notes = [
       PROFILE_COPY.incomingNote("X"),
+      PROFILE_COPY.incomingNoteShowcase("X"),
       PROFILE_COPY.privacyLine("X").strong,
       PROFILE_COPY.privacyLine("X").rest,
     ].join(" ");

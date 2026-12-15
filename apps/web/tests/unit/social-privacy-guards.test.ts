@@ -549,12 +549,100 @@ describe("the showcase's one cross-account path (RD-C-17, RD-C-53)", () => {
     ).toEqual([]);
   });
 
-  it("friendShowcase is called only by the mobile adapter (the web page is PR 2)", () => {
+  it("friendShowcase is called only by the mobile adapter and the web's profile service (C PR 2)", () => {
     expect(
       filesNaming("friendShowcase").filter(
         (f) => f !== "src/lib/data/social-access.ts",
       ),
-    ).toEqual(["src/lib/api/mobile/visibility.ts"]);
+    ).toEqual([
+      "src/lib/api/mobile/visibility.ts",
+      "src/lib/social/profiles.ts",
+    ]);
+    // The web's service passes the session's account and a username only.
+    const body = fnBody(
+      code(path.join(SRC, "lib/social/profiles.ts")),
+      "getFriendShowcase",
+    );
+    expect(body).toMatch(
+      /return friendShowcase\(account, requireUsername\(rawUsername\)\);/,
+    );
+    expect(body).not.toMatch(/userId|personId|ownerId|\.db\./);
+  });
+
+  it("the web reads a friend's showcase on the server, for an accepted friend only (spec §10.1)", () => {
+    // One reader, in the person route's server module.
+    expect(filesNaming("getFriendShowcase")).toEqual([
+      "src/app/(app)/people/[username]/read-person.ts",
+      "src/lib/social/profiles.ts",
+    ]);
+    const reader = code(
+      path.join(SRC, "app/(app)/people/[username]/read-person.ts"),
+    );
+    expect(reader).toMatch(/^import "server-only";/);
+    // Projected once more through the shared allowlist before any component.
+    expect(fnBody(reader, "readPersonShowcase")).toMatch(
+      /projectShowcase\(read\.value \?\? \{\}, new Set\(SHOWCASE_CATEGORIES\)\)/,
+    );
+    expect(filesNaming("readPersonShowcase")).toEqual([
+      "src/app/(app)/people/[username]/page.tsx",
+      "src/app/(app)/people/[username]/read-person.ts",
+    ]);
+    const page = code(path.join(SRC, "app/(app)/people/[username]/page.tsx"));
+    expect(page).not.toMatch(/^"use client"/);
+    expect([...page.matchAll(/\breadPersonShowcase\(/g)]).toHaveLength(1);
+    expect(page).toMatch(
+      /relationship === "friends"\s*\?\s*await readPersonShowcase\(account, person\.username\)\s*:\s*null/,
+    );
+    // Nothing on the web fetches it from the browser (server-first).
+    const clientFiles = walk(SRC).filter((f) => /^"use client"/.test(read(f)));
+    expect(clientFiles.length).toBeGreaterThan(10);
+    const fetching = clientFiles
+      .filter(
+        (f) =>
+          /showcase|visibility/i.test(code(f)) && /\bfetch\(/.test(code(f)),
+      )
+      .map(rel);
+    expect(fetching).toEqual([]);
+  });
+
+  it("the web's showcase UI reads only ShowcaseDto's fields (spec §14.4; RD-C-65)", () => {
+    const files = [
+      "components/profile/showcase-section.tsx",
+      "components/profile/what-friends-see.tsx",
+      "components/social/friend-showcase.tsx",
+      "app/(app)/you/what-friends-see-section.tsx",
+      "app/(app)/people/[username]/page.tsx",
+    ].map((f) => path.join(SRC, f));
+    for (const f of files) {
+      const src = code(f);
+      // No weight, reps, record, date, gym, exercise or block identity, plan
+      // or Pro value; no other person field.
+      expect({
+        f: rel(f),
+        hit: src.match(
+          /\b(weightLbs|reps|e1rm|estimateOneRepMax|bestSet|dateIso|startDate|lengthWeeks|gymId|gymName|exerciseId|isCustom|sessionName|mesocycle|blockName|locked|entitlement|canSend|userId|personId|ownerId|firstName|lastName|email)\b/,
+        )?.[0],
+      }).toEqual({ f: rel(f), hit: undefined });
+    }
+    // The one drawing component names exactly the DTO's keys.
+    const section = code(files[0]);
+    expect(
+      [
+        ...new Set([...section.matchAll(/showcase\.(\w+)/g)].map((m) => m[1])),
+      ].sort(),
+    ).toEqual(["currentBlock", "recentBests", "workoutCount"]);
+    expect(
+      [
+        ...new Set([...section.matchAll(/\bblock\.(\w+)/g)].map((m) => m[1])),
+      ].sort(),
+    ).toEqual(["week", "weeks"]);
+    expect([
+      ...new Set([...section.matchAll(/\bb\.(\w+)/g)].map((m) => m[1])),
+    ]).toEqual(["exerciseName"]);
+    // Its props: the DTO and a layout flag, nothing about the person.
+    expect(fnBody(section, "ShowcaseSection")).toMatch(
+      /\}: \{\s*showcase: ShowcaseDto;\s*wideTiles\?: boolean;\s*\}\)/,
+    );
   });
 
   it("friendShowcase checks the grant before the read and again after it", () => {

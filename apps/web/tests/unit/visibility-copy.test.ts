@@ -5,8 +5,10 @@
  * a block's name, a weight, reps or a date as shown.
  */
 import { assertIphoneWords } from "@overload/shared/billing/iphone-words";
+import { PROFILE_COPY } from "@overload/shared/profile/copy";
 import { SHOWCASE_CATEGORIES } from "@overload/shared/profile/showcase";
 import { VISIBILITY_COPY } from "@overload/shared/profile/visibility-copy";
+import { SETTINGS_COPY } from "@overload/shared/settings/rows";
 
 /** Every string the copy holds, functions called with sample arguments. */
 function allStrings(value: unknown): string[] {
@@ -96,6 +98,23 @@ describe("VISIBILITY_COPY is design §6's words", () => {
     );
   });
 
+  it("what is spoken (design §10)", () => {
+    expect(VISIBILITY_COPY.savedSpoken("New best sets", "friends")).toBe(
+      "New best sets: shown to friends. Saved.",
+    );
+    expect(VISIBILITY_COPY.savedSpoken("Workout count", "only_me")).toBe(
+      "Workout count: only me. Saved.",
+    );
+    expect(VISIBILITY_COPY.bestSpoken("Romanian Deadlift")).toBe(
+      "New best set: Romanian Deadlift, in the 30 days before today",
+    );
+    expect(VISIBILITY_COPY.blockSpoken(4, 6)).toBe(
+      "Current block: week 4 of 6",
+    );
+    expect(VISIBILITY_COPY.countSpoken(86)).toBe("86 workouts finished");
+    expect(VISIBILITY_COPY.countSpoken(1)).toBe("1 workout finished");
+  });
+
   it("no line says the training is never shown to friends (RD-C-56)", () => {
     for (const s of allStrings(VISIBILITY_COPY)) {
       expect(s).not.toMatch(
@@ -110,5 +129,53 @@ describe("VISIBILITY_COPY is design §6's words", () => {
     const strings = allStrings(VISIBILITY_COPY);
     expect(strings.length).toBeGreaterThan(25);
     for (const s of strings) expect(() => assertIphoneWords(s)).not.toThrow();
+  });
+});
+
+/**
+ * Overload 2.0 C PR 2 (spec §7.1; RD-C-30, RD-C-56, RD-C-69, RD-C-78): the
+ * shipped lines the web draws on the surfaces this PR changes, rewritten so
+ * none claims friends never see your training. (The tour's step, Help and
+ * the release note change in C PR 4; B's `incomingNote` and `ownerNote` stay
+ * the iPhone's until C PR 3.)
+ */
+describe("the rewritten shipped lines (spec §7.1)", () => {
+  const WEB_LINES = {
+    privacyIntro: SETTINGS_COPY.privacyIntro,
+    privacyLine: PROFILE_COPY.privacyLine("Jordan Lee"),
+    incomingNoteShowcase: PROFILE_COPY.incomingNoteShowcase("Tess Ng"),
+    ownerNoteShowcase: PROFILE_COPY.ownerNoteShowcase,
+    noFriendsBody: PROFILE_COPY.noFriendsBody,
+  };
+
+  it("are spec §7.1's words", () => {
+    expect(WEB_LINES).toEqual({
+      privacyIntro:
+        "What other Overload users see: your username, and the name and bio you add here. Friends also see anything you choose to show them below.",
+      privacyLine: {
+        strong: "Jordan Lee's training stays private.",
+        rest: "Friends see a name, username and bio, and only what each person chooses to show them.",
+      },
+      incomingNoteShowcase:
+        "Tess Ng wants to be friends. Friends see only what you choose to show them.",
+      ownerNoteShowcase: {
+        strong: "Only you see Highlights, Blocks and Workouts.",
+        rest: "What friends see is shown above.",
+        restWide: "What friends see is shown here.",
+      },
+      noFriendsBody:
+        "Friends can send each other workouts and blocks, and see only what each of you chooses to show.",
+    });
+  });
+
+  it("none says friends never see your training, and each passes the iPhone word guard", () => {
+    const strings = allStrings(WEB_LINES);
+    expect(strings.length).toBe(8);
+    for (const s of strings) {
+      expect(s).not.toMatch(
+        /never your training|never shown, even to friends|shares nothing about your training|Training always stays private|never see your training/i,
+      );
+      expect(() => assertIphoneWords(s)).not.toThrow();
+    }
   });
 });

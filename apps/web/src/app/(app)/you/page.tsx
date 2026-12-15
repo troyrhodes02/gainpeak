@@ -5,6 +5,7 @@ import { getMySocial } from "@/lib/social/profiles";
 import { listFriends } from "@/lib/social/friends";
 import { getSocialCounts, listInvitations } from "@/lib/social/invitations";
 import { getProfileSummary } from "@/lib/profile/summary";
+import { getMyShowcase } from "@/lib/profile/showcase";
 import { listMesocyclesForHome } from "@/lib/plan/queries";
 import { todayIso } from "@overload/shared/plan/calendar";
 import { orderBlocks } from "@overload/shared/profile/blocks";
@@ -29,7 +30,10 @@ import {
 import { ProfileTabs } from "@/components/profile/profile-tabs";
 import { ReadFailedLine } from "@/components/profile/read-failed-line";
 import { WorkoutsSkeleton } from "@/components/profile/workout-grid";
+import { WhatFriendsSeeSkeleton } from "@/components/profile/what-friends-see";
+import { WHAT_FRIENDS_SEE_ID } from "@/components/profile/showcase-links";
 import { settle } from "./reads";
+import { YouWhatFriendsSee } from "./what-friends-see-section";
 import { YouWorkouts } from "./workouts-section";
 
 export const metadata = { title: "You · Overload" };
@@ -51,6 +55,12 @@ export const metadata = { title: "You · Overload" };
  * Every tab's panel is rendered here and stays mounted, so choosing a tab
  * fetches nothing (RD-B-69, RD-B-80); the Workouts panel streams in its own
  * `<Suspense>`, so its History months never hold up the page (RD-B-79).
+ *
+ * Overload 2.0 C (spec §10.1; design §6.3; RD-C-21, RD-C-28): WHAT FRIENDS
+ * SEE, your own settings and rows through `getMyShowcase` (the projection a
+ * friend receives), streamed in its own `<Suspense>` with its own failure
+ * line: after the panels and before the owner note, in the desktop side
+ * column above it from 1024 px. One read feeds both places.
  */
 export default async function YouPage({
   searchParams,
@@ -63,6 +73,10 @@ export default async function YouPage({
   const account = await requireAccount();
   const sp = await searchParams;
   const today = todayIso(account.timeZone);
+  // Started now, awaited only inside its <Suspense> boundaries.
+  const showcase = settle("showcase", getMyShowcase(account));
+  // A page that answers early (its profile read failed) never awaits it.
+  showcase.catch(() => {});
   const [me, summary, home, friends, invitations, counts] = await Promise.all([
     settle("social", getMySocial(account)),
     settle("summary", getProfileSummary(account)),
@@ -197,7 +211,12 @@ export default async function YouPage({
       </div>
       <div className="hidden gap-3.5 md:grid lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
         <SideCards data={inbox} />
-        <OwnerNote className="hidden lg:flex" />
+        <div className="hidden lg:grid">
+          <Suspense fallback={<WhatFriendsSeeSkeleton />}>
+            <YouWhatFriendsSee read={showcase} />
+          </Suspense>
+        </div>
+        <OwnerNote wide className="hidden lg:flex" />
       </div>
       <div className="grid content-start gap-5 lg:col-start-1 lg:row-start-2">
         <ProfileTabs
@@ -207,6 +226,11 @@ export default async function YouPage({
             workouts,
           }}
         />
+        <div className="grid lg:hidden">
+          <Suspense fallback={<WhatFriendsSeeSkeleton />}>
+            <YouWhatFriendsSee read={showcase} id={WHAT_FRIENDS_SEE_ID} />
+          </Suspense>
+        </div>
         <OwnerNote className="lg:hidden" />
       </div>
     </section>

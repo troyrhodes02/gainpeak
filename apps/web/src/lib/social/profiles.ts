@@ -1,12 +1,17 @@
 import "server-only";
 import { DomainError } from "@/lib/actions/result";
 import type { Account } from "@/lib/data/account";
-import { resolvePerson, searchPeople } from "@/lib/data/social-access";
+import {
+  friendShowcase,
+  resolvePerson,
+  searchPeople,
+} from "@/lib/data/social-access";
 import type {
   MySocialDto,
   PeopleSearchResponseDto,
   ProfileDto,
 } from "@overload/shared/contracts/social";
+import type { ShowcaseDto } from "@overload/shared/contracts/visibility";
 import { SOCIAL_COPY } from "@overload/shared/social/copy";
 import { PEOPLE_QUERY_MIN } from "@overload/shared/social/limits";
 import {
@@ -84,6 +89,20 @@ export async function getProfile(
   const p = await resolvePerson(account, username);
   if (!p) throw new DomainError("not_found", SOCIAL_COPY.notFound);
   return { ...personDto(p), bio: p.bio, canSend: p.canSend };
+}
+
+/**
+ * Overload 2.0 C (spec §8.4, §10.1): what `username` shows the actor, for
+ * a person's profile on the web. Decided and read only by `friendShowcase`
+ * (the grant before and after the read, the owner read scope); null exactly
+ * when `getProfile` would be not found, `{}` for every relationship but
+ * accepted friends and for a friend who shows nothing.
+ */
+export async function getFriendShowcase(
+  account: Account,
+  rawUsername: unknown,
+): Promise<ShowcaseDto | null> {
+  return friendShowcase(account, requireUsername(rawUsername));
 }
 
 /** Username search (RD-21): 3+ characters, 10 results, 30 a minute. */

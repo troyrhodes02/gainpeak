@@ -27,7 +27,11 @@ export type ProfileRead =
   | "months"
   // Friends and a person's profile (B PR 4).
   | "person"
-  | "sources";
+  | "sources"
+  // Overload 2.0 C: your settings, your preview and a friend's showcase.
+  | "visibility"
+  | "showcase"
+  | "personShowcase";
 
 /** An error's class name, reduced to identifier characters (never a message). */
 function errorName(error: unknown): string {

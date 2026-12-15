@@ -102,6 +102,11 @@ jest.mock("@/lib/social/invitations", () => ({
 jest.mock("@/lib/logging/history-month", () => ({
   getHistoryMonth: (...a: unknown[]) => mockMonth(...a),
 }));
+// Overload 2.0 C: What friends see (your own settings and rows).
+const mockShowcase = jest.fn();
+jest.mock("@/lib/profile/showcase", () => ({
+  getMyShowcase: (...a: unknown[]) => mockShowcase(...a),
+}));
 
 import YouPage from "@/app/(app)/you/page";
 import {
@@ -109,6 +114,7 @@ import {
   readWorkoutMonths,
 } from "@/app/(app)/you/reads";
 import { YouWorkouts } from "@/app/(app)/you/workouts-section";
+import { YouWhatFriendsSee } from "@/app/(app)/you/what-friends-see-section";
 import { AchievementsSection } from "@/components/profile/achievements";
 import { BlocksList } from "@/components/profile/blocks-list";
 import { HighlightTile } from "@/components/profile/highlight-tile";
@@ -380,6 +386,7 @@ const NOVEMBER = month(
 
 function happyReads() {
   mockGetMySocial.mockResolvedValue(ME);
+  mockShowcase.mockResolvedValue({});
   mockSummary.mockResolvedValue(SUMMARY);
   mockLibrary.mockResolvedValue(HOME);
   mockFriends.mockResolvedValue({
@@ -421,6 +428,13 @@ async function resolveServer(node: unknown): Promise<unknown> {
     if (node.type === YouWorkouts) {
       return resolveServer(
         await YouWorkouts(node.props as Parameters<typeof YouWorkouts>[0]),
+      );
+    }
+    if (node.type === YouWhatFriendsSee) {
+      return resolveServer(
+        await YouWhatFriendsSee(
+          node.props as Parameters<typeof YouWhatFriendsSee>[0],
+        ),
       );
     }
     const props = node.props as Record<string, unknown>;
@@ -1138,8 +1152,10 @@ describe("notes (design §4 Notes, §6.1, §6.9; RD-B-14, RD-B-18)", () => {
   it("the owner note is a note region, its first clause bold, the icon hidden", () => {
     render(<OwnerNote />);
     const note = $('[role="note"]')!;
+    // Overload 2.0 C (design §6.3): its second sentence points at What
+    // friends see, above it under the tabs and here in the side column.
     expect(note.textContent).toBe(
-      "Only you see Highlights, Blocks and Workouts. Friends see your name, username and bio.",
+      "Only you see Highlights, Blocks and Workouts. What friends see is shown above.",
     );
     expect(note.querySelector("strong")!.textContent).toBe(
       "Only you see Highlights, Blocks and Workouts. ",
@@ -1154,9 +1170,11 @@ describe("notes (design §4 Notes, §6.1, §6.9; RD-B-14, RD-B-18)", () => {
         <RelationshipNote kind="blocked" name="@nina_lifts" />
       </>,
     );
+    // Overload 2.0 C (design §6.4): no longer "Accepting shares nothing".
     expect(text()).toContain(
-      "Tess Ng wants to be friends. Accepting shares nothing about your training.",
+      "Tess Ng wants to be friends. Friends see only what you choose to show them.",
     );
+    expect(text()).not.toContain("shares nothing");
     expect(text()).toContain("You blocked this account.");
     expect(text()).not.toMatch(/search|accepts workouts/);
   });
@@ -1260,7 +1278,13 @@ describe("the You page (spec §10.1; design §6.1–§6.5, §6.11, §8)", () => 
     // The page answers while the months are still pending.
     const tree = await pageTree({ tab: "workouts" });
     const all = elementsOf(tree);
-    const suspense = all.filter((e) => e.type === Suspense);
+    // Overload 2.0 C adds What friends see's own boundaries (twice, one read).
+    const suspense = all.filter(
+      (e) =>
+        e.type === Suspense &&
+        (e.props as { children: React.ReactElement }).children.type ===
+          YouWorkouts,
+    );
     expect(suspense).toHaveLength(1);
     const { fallback, children } = suspense[0].props as {
       fallback: React.ReactElement;
@@ -1496,5 +1520,103 @@ describe("the You page (spec §10.1; design §6.1–§6.5, §6.11, §8)", () => 
     expect(linkTo("/settings/account")[0].textContent).toBe(
       PROFILE_COPY.chooseUsername,
     );
+  });
+});
+
+// Overload 2.0 C ----------------------------------------------------------------
+
+describe("What friends see on You (Overload 2.0 C, spec §10.1; design §6.3; RD-C-21, RD-C-28)", () => {
+  const SHOWN = {
+    recentBests: [
+      { exerciseName: "Romanian Deadlift" },
+      { exerciseName: "Barbell Bench Press" },
+    ],
+    currentBlock: { week: 4, weeks: 6 },
+    workoutCount: 86,
+  };
+
+  it("one read of your own preview, streamed in its own Suspense in both places", async () => {
+    happyReads();
+    mockShowcase.mockImplementation(() => new Promise(() => {}));
+    const tree = await pageTree();
+    const boundaries = elementsOf(tree).filter(
+      (e) =>
+        e.type === Suspense &&
+        (e.props as { children: React.ReactElement }).children.type ===
+          YouWhatFriendsSee,
+    );
+    // Under the tabs (with the anchor) and in the desktop side column.
+    expect(boundaries).toHaveLength(2);
+    const reads = boundaries.map(
+      (b) =>
+        (b.props as { children: React.ReactElement<{ read: unknown }> })
+          .children.props.read,
+    );
+    expect(reads[0]).toBe(reads[1]);
+    expect(mockShowcase).toHaveBeenCalledTimes(1);
+    expect(mockShowcase).toHaveBeenCalledWith(mockAccount);
+  });
+
+  it("something shown: exactly the friend view's tiles and rows, without the shown-because note", async () => {
+    happyReads();
+    mockShowcase.mockResolvedValue(SHOWN);
+    await renderPage();
+    const cards = $$('[data-testid="what-friends-see"]');
+    expect(cards).toHaveLength(2);
+    expect(cards.filter((c) => c.id === "what-friends-see")).toHaveLength(1);
+    const card = cards[0];
+    expect(card.textContent).toContain("What friends see");
+    expect(
+      card.querySelector('a[href="/settings/privacy#shown-to-friends"]')!
+        .textContent,
+    ).toBe("Change");
+    expect(
+      [...card.querySelectorAll('[data-testid="showcase-best"]')].map(
+        (t) => t.querySelector(".sr-only")!.textContent,
+      ),
+    ).toEqual([
+      "New best set: Romanian Deadlift, in the 30 days before today",
+      "New best set: Barbell Bench Press, in the 30 days before today",
+    ]);
+    expect(card.textContent).toContain("Week 4 of 6");
+    expect(card.textContent).toContain("86 workouts");
+    expect(testId("shown-because")).toBeNull();
+    expect(testId("nothing-shown")).toBeNull();
+  });
+
+  it("nothing shown: one note with its link, and the owner note points at the card", async () => {
+    happyReads();
+    await renderPage();
+    const notes = $$('[data-testid="nothing-shown"]');
+    expect(notes).toHaveLength(2);
+    expect(notes[0].textContent).toBe(
+      "Friends see your name, username and bio. Nothing about your training is shown. Choose what friends see",
+    );
+    expect(notes[0].querySelector("a")!.getAttribute("href")).toBe(
+      "/settings/privacy#shown-to-friends",
+    );
+    expect(testId("showcase")).toBeNull();
+    const owner = $$('[data-testid="owner-note"]').map((n) => n.textContent);
+    expect(owner).toEqual([
+      "Only you see Highlights, Blocks and Workouts. What friends see is shown here.",
+      "Only you see Highlights, Blocks and Workouts. What friends see is shown above.",
+    ]);
+  });
+
+  it("a failed read is its own line with Retry, never the nothing-shown note", async () => {
+    happyReads();
+    mockShowcase.mockRejectedValue(new Error("x"));
+    const log = jest.spyOn(console, "error").mockImplementation(() => {});
+    await renderPage();
+    const failed = $$('[data-testid="what-friends-see-failed"]');
+    expect(failed).toHaveLength(2);
+    expect(failed[0].textContent).toContain("Couldn't load what friends see.");
+    expect(failed[0].textContent).toContain(PROFILE_COPY.retry);
+    expect(testId("nothing-shown")).toBeNull();
+    // The rest of the profile is unaffected.
+    expect(testId("profile-header")).not.toBeNull();
+    // The log names the read only (CLAUDE.md personal data).
+    expect(log).toHaveBeenCalledWith("[o2b] read showcase Error");
+    log.mockRestore();
   });
 });

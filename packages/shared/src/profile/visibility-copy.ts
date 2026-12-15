@@ -9,8 +9,10 @@
  * The shipped lines spec §7.1 rewrites (`PROFILE_COPY.privacyLine`,
  * `incomingNote`, `ownerNote`, the no-friends body, `SETTINGS_COPY.privacyIntro`,
  * the tour's Friends step, Help and the release note) change in the PR that
- * ships each surface (RD-C-30), not here.
+ * ships each surface (RD-C-30), not here: the web's in C PR 2 (RD-C-78), the
+ * tour, Help and the release note in C PR 4.
  */
+import type { ProfileVisibilityValue } from "../enums";
 import { plural } from "../words";
 import type { ShowcaseCategory } from "./showcase";
 
@@ -43,6 +45,9 @@ export const VISIBILITY_COPY = {
   controlLabel: (title: string): string => `${title}, shown to`,
   saving: "Saving…",
   saved: "Saved",
+  /** Written to the status region after a save (design §10): "New best sets: shown to friends. Saved." */
+  savedSpoken: (title: string, visibility: ProfileVisibilityValue): string =>
+    `${title}: ${visibility === "friends" ? "shown to friends" : "only me"}. Saved.`,
   saveFailed: "Couldn't save. Try again.",
   loadFailed: "Couldn't load what you show friends.",
   footer: {
@@ -58,13 +63,22 @@ export const VISIBILITY_COPY = {
   shownBy: (name: string): string => `Shown by ${name}`,
   newBestSet: "New best set",
   bestsWindow: "In the 30 days before today",
+  /** A tile, read as one element (design §10): "New best set: Romanian Deadlift, in the 30 days before today". */
+  bestSpoken: (exerciseName: string): string =>
+    `New best set: ${exerciseName}, in the 30 days before today`,
   /** "Week 4 of 6": the block's week, never its name (OD-16). */
   blockWeek: (week: number, weeks: number): string =>
     `Week ${week} of ${weeks}`,
   currentBlock: "Current block",
+  /** "Current block: week 4 of 6" (design §10). */
+  blockSpoken: (week: number, weeks: number): string =>
+    `Current block: week ${week} of ${weeks}`,
   /** "86 workouts", "1 workout". */
   workoutCount: (n: number): string => plural(n, "workout", "workouts"),
   finishedBeforeToday: "Finished before today",
+  /** "86 workouts finished" (design §10). */
+  countSpoken: (n: number): string =>
+    `${plural(n, "workout", "workouts")} finished`,
   shownBecause: (name: string): { strong: string; rest: string } => ({
     strong: `Shown because ${name} chose to show it to friends.`,
     rest: "Nothing else about their training is shown.",

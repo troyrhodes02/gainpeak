@@ -31,6 +31,17 @@ jest.mock("@/app/(app)/exercises/actions", () => ({
 jest.mock("@/app/(app)/people/actions", () => ({
   updateSocialAction: jest.fn(),
 }));
+// Overload 2.0 C: Profile & privacy's Shown to friends section.
+jest.mock("@/app/(app)/settings/privacy/actions", () => ({
+  setVisibilityAction: jest.fn(),
+}));
+jest.mock("@/lib/profile/showcase", () => ({
+  getMyVisibility: async () => ({
+    recentBests: "only_me",
+    workoutCount: "only_me",
+    currentBlock: "only_me",
+  }),
+}));
 jest.mock("@/lib/data/account", () => ({
   requireAccount: async () => ({ userId: "u-1" }),
 }));
