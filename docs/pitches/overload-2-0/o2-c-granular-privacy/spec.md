@@ -1,7 +1,7 @@
 # Overload 2.0 · C — Granular Social Privacy (spec)
 
 **Version:** 1.0 (2026-12-15)
-**Status:** Merged into `staging`: docs (#519) and implementation PRs 1 to 3 (#520 to #522); PR 4 (guidance and closeout) is the last, and waits for **security review 2** before it merges (§16). `9z` is applied to `overload-dev` only. The iPhone reached staging through OTA d77f3a12. The owner answered OD-C-1 to OD-C-3 on 2026-12-14 (README OD-16; RD-C-64), and security review 1 passed on PR 1. Owner device and browser checks are pending (owner notes, "Closeout"). Production promotion is part of Overload 2.0 and needs separate owner approval.
+**Status:** Merged into `staging`: docs (#519) and implementation PRs 1 to 3 (#520 to #522); PR 4 (guidance and closeout, #523) is the last, and waits for **security review 2** before it merges (§16). `9z` is applied to `overload-dev` only. The iPhone reached staging through OTA d77f3a12. The owner answered OD-C-1 to OD-C-3 on 2026-12-14 (README OD-16; RD-C-64), and security review 1 passed on PR 1. Owner device and browser checks are pending (owner notes, "Closeout"). Production promotion is part of Overload 2.0 and needs separate owner approval.
 **Linear:** milestone "Overload 2.0 — C Granular Social Privacy" (id `1d1d608b-c078-4c05-a2a0-79e8ed1fc461`) in project Overload V1. The workspace is at its free-plan issue limit, so no issue exists; the milestone description tracks progress and commits cite "(O2-C)".
 **Pitch:** [pitch.md](pitch.md). **Design:** [design.md](design.md). **UI preview:** [preview.tsx](preview.tsx) (the visual contract; read it before any UI ticket). **Runbook:** [runbook.md](runbook.md).
 **Program:**
@@ -779,7 +779,7 @@ None. The owner answered OD-C-1 to OD-C-3 on 2026-12-14 (OD-16, RD-C-64).
 - **Linear:** no issues (free-plan limit). The milestone tracks the docs PR (Gate 0 answered) and the four implementation PRs.
 - **Follow-up, not in C (security review 1, S1):** "`account.db` relation traversal to other accounts' profile fields". `scopeArgs` ANDs the owner into the top-level `where` only, so a nested `select`/`include`/relation filter from an owned row could reach a related profile's fields (for example through friendships or invitations). No shipped query does this, and C's `OwnerReadScope` refuses it (RD-C-75), but the scoped client itself should refuse relations into another account's rows. A separate ticket and its own review; `scope.ts` is not changed in C.
 - **Device checks** (unverified until you run them on the staging OTA): VoiceOver and Dynamic Type on the segmented controls and a friend's section, the save announcement and haptics, the blocked state after the other account blocks back.
-- **PR 4 (guidance and closeout):**
+- **PR 4 (guidance and closeout, #523):**
   - Help: the new `show-to-friends` article and five rewritten articles, plus one line in `find-your-way-around` (RD-C-111 to RD-C-115).
   - Tour: the `friends` step's words (RD-C-116).
   - What's New: a provisional "Choose what friends see" entry, and B's entry reworded (RD-C-117).
