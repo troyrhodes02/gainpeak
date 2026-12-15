@@ -13,7 +13,7 @@ import { PRICING } from "@/lib/marketing/copy";
 
 export function NotOnSaleBadge() {
   return (
-    <Badge variant="outline" className="rounded-md text-muted-foreground">
+    <Badge variant="outline" className="rounded-md text-text-secondary">
       Not on sale yet
     </Badge>
   );
@@ -38,10 +38,10 @@ async function ProInner({ notOnSale }: { notOnSale: ReactNode }) {
   if (freeProPeriod) {
     return (
       <div className="mt-3 space-y-1.5">
-        <Badge variant="outline" className="rounded-md text-muted-foreground">
+        <Badge variant="outline" className="rounded-md text-text-secondary">
           {PRICING.includedBadge}
         </Badge>
-        <p className="text-sm text-muted-foreground">{PRICING.freeProPeriod}</p>
+        <p className="text-sm text-text-secondary">{PRICING.freeProPeriod}</p>
       </div>
     );
   }
@@ -51,13 +51,20 @@ async function ProInner({ notOnSale }: { notOnSale: ReactNode }) {
 /**
  * The Pro card's availability line: the free-Pro period's words while it is
  * on (OVE-266), `notOnSale` while billing is off, and nothing once Pro is on
- * sale. Never a way to pay.
+ * sale. Never a way to pay. `notOnSale` is the page's own words: /pricing
+ * shows the prices, the landing does not (Overload 2.0 D, RD-D-51).
+ *
+ * Wrapped in `data-visual-mask`: it follows the deployment's billing state,
+ * so the public-page baselines mask it and unit tests cover the states
+ * (RD-D-37).
  */
 export function ProAvailability({ notOnSale }: { notOnSale: ReactNode }) {
   return (
-    <Suspense fallback={<Skeleton className="h-5 w-64" />}>
-      <ProInner notOnSale={notOnSale} />
-    </Suspense>
+    <div data-visual-mask>
+      <Suspense fallback={<Skeleton className="h-5 w-64" />}>
+        <ProInner notOnSale={notOnSale} />
+      </Suspense>
+    </div>
   );
 }
 

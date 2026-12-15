@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getMarketingContext } from "@/lib/marketing/context";
@@ -8,27 +7,52 @@ import { resolveCta, TRIAL_NOTE, type ResolvedCta } from "@/lib/marketing/cta";
 import { cn } from "@/lib/utils";
 
 /**
- * The server-resolved call to action (design doc §6.9; spec §6). Every public
- * button comes from resolveCta over the request's real signup mode, billing
- * switch, and session — never a hard-coded launch state. The parts stream
- * behind button-sized skeletons so nothing shifts while the server decides.
+ * The server-resolved call to action (design doc §6.9; spec §6; Overload 2.0
+ * D §8.5). Every public button comes from resolveCta over the request's real
+ * signup mode, billing switch, and session — never a hard-coded launch state.
+ * The parts stream behind button-sized skeletons so nothing shifts while the
+ * server decides.
+ *
+ * Each placement is wrapped in `data-visual-mask`: its words depend on the
+ * deployment's signup mode and billing state, so the public-page baselines
+ * mask it and the unit tests cover the states (RD-D-37).
  */
 
 export type CtaPlacement =
-  "hero" | "header" | "sheet" | "free-card" | "pro-card";
+  "hero" | "header" | "header-compact" | "free-card" | "pro-card";
+
+/**
+ * The phone header's short labels (RD-D-67), keyed by resolveCta's label, so
+ * both actions fit beside the lockup at 390 px. Everything else keeps
+ * resolveCta's words; the hrefs are always resolveCta's.
+ */
+export const COMPACT_LABELS: Readonly<Record<string, string>> = {
+  "Create an account": "Create account",
+  "Join with an invite code": "Join",
+};
+
+export function compactLabel(label: string): string {
+  return COMPACT_LABELS[label] ?? label;
+}
 
 async function resolved(): Promise<ResolvedCta> {
   return resolveCta(await getMarketingContext());
 }
 
-async function ModeCtaInner({ placement }: { placement: CtaPlacement }) {
+async function ModeCtaInner({
+  placement,
+  align,
+}: {
+  placement: CtaPlacement;
+  align: "start" | "center";
+}) {
   const cta = await resolved();
 
   if (placement === "header") {
     return (
       <>
         {cta.secondary ? (
-          <Button asChild variant="ghost" size="sm">
+          <Button asChild variant="quiet" size="sm">
             <Link href={cta.secondary.href}>{cta.secondary.label}</Link>
           </Button>
         ) : null}
@@ -39,23 +63,27 @@ async function ModeCtaInner({ placement }: { placement: CtaPlacement }) {
     );
   }
 
-  if (placement === "sheet") {
-    // The public phone menu (OVE-119): the actions stacked, full width, with
-    // the state's note (invite, closed, or the short trial note) beneath.
+  if (placement === "header-compact") {
+    // Below md (RD-D-9, RD-D-67): no menu button. "Sign in" as a text button
+    // with a 44 px target, then the primary action as a small primary button.
+    // Closed mode's primary is Sign in itself; signed in shows Open Overload.
     return (
-      <div className="space-y-2">
-        <Button asChild className="h-11 w-full">
-          <Link href={cta.primary.href}>{cta.primary.label}</Link>
-        </Button>
+      <>
         {cta.secondary ? (
-          <Button asChild variant="outline" className="h-11 w-full">
-            <Link href={cta.secondary.href}>{cta.secondary.label}</Link>
+          <Button
+            asChild
+            variant="link"
+            className="h-11 px-2 text-[15px] font-medium"
+          >
+            <Link href={cta.secondary.href}>
+              {compactLabel(cta.secondary.label)}
+            </Link>
           </Button>
         ) : null}
-        {cta.note ? (
-          <p className="pt-1 text-xs text-muted-foreground">{cta.note}</p>
-        ) : null}
-      </div>
+        <Button asChild size="sm">
+          <Link href={cta.primary.href}>{compactLabel(cta.primary.label)}</Link>
+        </Button>
+      </>
     );
   }
 
@@ -69,42 +97,83 @@ async function ModeCtaInner({ placement }: { placement: CtaPlacement }) {
     ) : null;
   }
 
+  if (placement === "free-card") {
+    return (
+      <div className="space-y-3">
+        <Button asChild className="h-11 px-5">
+          <Link href={cta.primary.href}>{cta.primary.label}</Link>
+        </Button>
+        {/* On /pricing the trial has its own explanation above the plans, so
+            the Free card shows only the invite or closed notes (OVE-118). */}
+        {cta.note && cta.note !== TRIAL_NOTE ? (
+          <Note cta={cta} align="start" />
+        ) : null}
+      </div>
+    );
+  }
+
+  // The landing (hero and the closing card): the primary action, "Sign in"
+  // beside it when it isn't already the primary, and the state's note under
+  // them (design §5.1, §5.11). Primary 52 tall on phones, 48 on desktop.
   return (
-    <div className="space-y-3">
-      <Button
-        asChild
-        className={cn("h-11 px-5", placement === "hero" && "w-full sm:w-auto")}
+    <div
+      className={cn(
+        "flex flex-col gap-3",
+        align === "center" ? "items-center text-center" : "items-start",
+      )}
+    >
+      <div
+        className={cn(
+          "flex w-full flex-wrap gap-3 sm:w-auto",
+          align === "center" && "justify-center",
+        )}
       >
-        <Link href={cta.primary.href}>
-          {cta.primary.label}
-          {placement === "hero" ? <ArrowRight aria-hidden /> : null}
-        </Link>
-      </Button>
-      {/* On /pricing the trial has its own explanation above the plans, so
-          the Free card shows only the invite or closed notes (OVE-118). */}
-      {cta.note && !(placement === "free-card" && cta.note === TRIAL_NOTE) ? (
-        <p className="text-sm text-muted-foreground">
-          {cta.note}
-          {cta.closed ? (
-            <>
-              {" "}
-              <Link
-                href="/help#contact"
-                className="text-primary underline-offset-4 hover:underline"
-              >
-                Contact support
-              </Link>
-            </>
-          ) : null}
-        </p>
-      ) : null}
+        <Button asChild size="xl" className="w-full sm:w-auto md:h-12">
+          <Link href={cta.primary.href}>{cta.primary.label}</Link>
+        </Button>
+        {cta.secondary ? (
+          <Button
+            asChild
+            variant="secondary"
+            size="xl"
+            className="w-full sm:w-auto md:h-12"
+          >
+            <Link href={cta.secondary.href}>{cta.secondary.label}</Link>
+          </Button>
+        ) : null}
+      </div>
+      {cta.note ? <Note cta={cta} align={align} /> : null}
     </div>
   );
 }
 
+function Note({ cta, align }: { cta: ResolvedCta; align: "start" | "center" }) {
+  return (
+    <p
+      className={cn(
+        "text-sm leading-5 text-text-secondary",
+        align === "center" && "max-w-md",
+      )}
+    >
+      {cta.note}
+      {cta.closed ? (
+        <>
+          {" "}
+          <Link
+            href="/help#contact"
+            className="text-accent-text underline-offset-4 hover:underline"
+          >
+            Contact support
+          </Link>
+        </>
+      ) : null}
+    </p>
+  );
+}
+
 function CtaSkeleton({ placement }: { placement: CtaPlacement }) {
-  if (placement === "header") return <Skeleton className="h-9 w-28" />;
-  if (placement === "sheet") return <Skeleton className="h-11 w-full" />;
+  if (placement === "header" || placement === "header-compact")
+    return <Skeleton className="h-9 w-28" />;
   if (placement === "pro-card")
     return <Skeleton className="h-11 w-full sm:w-56" />;
   return (
@@ -115,10 +184,27 @@ function CtaSkeleton({ placement }: { placement: CtaPlacement }) {
   );
 }
 
-export function ModeCta({ placement }: { placement: CtaPlacement }) {
+const WRAP: Record<CtaPlacement, string | undefined> = {
+  header: "flex items-center gap-2",
+  "header-compact": "flex items-center gap-1",
+  hero: undefined,
+  "free-card": undefined,
+  "pro-card": undefined,
+};
+
+export function ModeCta({
+  placement,
+  align = "start",
+}: {
+  placement: CtaPlacement;
+  /** The landing's closing card centers its actions. */
+  align?: "start" | "center";
+}) {
   return (
-    <Suspense fallback={<CtaSkeleton placement={placement} />}>
-      <ModeCtaInner placement={placement} />
-    </Suspense>
+    <div data-visual-mask className={WRAP[placement]}>
+      <Suspense fallback={<CtaSkeleton placement={placement} />}>
+        <ModeCtaInner placement={placement} align={align} />
+      </Suspense>
+    </div>
   );
 }

@@ -92,12 +92,19 @@ describe("one source, two surfaces (P21-AC2)", () => {
     expect(html).not.toMatch(/significant|audience/i);
   });
 
-  it("shows the pre-launch state when the catalog has no public entries", async () => {
-    // The real repository catalog is still all-internal before launch, so the
-    // live changelog renders the pre-launch card and no list.
+  it("shows the empty state when the catalog has no public entries", async () => {
+    // The real repository catalog is still all-internal, so the live
+    // changelog renders the empty-state card and no list.
     const html = await render("changelog");
     expect(RELEASE_NOTES.every((e) => e.audience === "internal")).toBe(true);
-    expect(html).toContain("Overload is almost here.");
+    // Overload 2.0 D (RD-D-35): signup is open, so the empty state never
+    // says the product hasn't launched.
+    expect(html).toContain("No public release notes yet.");
+    expect(html).toContain(
+      "Signed in, you&#x27;ll find every update to Overload in the app under What&#x27;s New.",
+    );
+    expect(html).not.toMatch(/almost here/i);
+    expect(html).not.toMatch(/launch/i);
     expect(html).not.toContain("<ol");
     // What's New still lists the full development history for signed-in lifters.
     expect(articles(await render("whats-new")).length).toBe(
@@ -111,6 +118,8 @@ describe("reads nothing about the visitor", () => {
     expect(importsOf(read(CHANGELOG)).sort()).toEqual(
       [
         "@/components/release-notes/release-note",
+        // The empty state's words (Overload 2.0 D, spec §8.6): pure copy.
+        "@/lib/marketing/copy",
         "@/lib/marketing/site",
         // The catalog is shared content since Pitch 21b.
         "@overload/shared/release-notes/catalog",
@@ -121,14 +130,17 @@ describe("reads nothing about the visitor", () => {
     );
   });
 
-  it("the site metadata module is pure too", () => {
-    const src = read("src/lib/marketing/site.ts");
-    for (const spec of importsOf(src)) {
-      expect(spec).not.toMatch(
-        /server-only|@\/lib\/(db|data|auth|supabase)|@prisma/,
-      );
-    }
-  });
+  it.each(["src/lib/marketing/site.ts", "src/lib/marketing/copy.ts"])(
+    "%s is pure too",
+    (file) => {
+      const src = read(file);
+      for (const spec of importsOf(src)) {
+        expect(spec).not.toMatch(
+          /server-only|@\/lib\/(db|data|auth|supabase)|@prisma/,
+        );
+      }
+    },
+  );
 });
 
 describe("every published entry is public-safe (RD-11)", () => {

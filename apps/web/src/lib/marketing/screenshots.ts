@@ -1,272 +1,108 @@
 /**
- * The landing page's screenshots and where they came from (spec §13, RD-19;
- * pitch P21-AC3). Every image is a real capture of the app running on the
- * isolated local stack against the SYNTHETIC demo account seeded by
- * `scripts/demo` — never a mockup, never a real lifter's data. A shot whose
- * `sources` is null has not been captured yet, and the page shows a labelled
- * pending frame in its place.
+ * The landing's screenshots and where they came from (Overload 2.0 D, spec
+ * §9.3 to §9.5; RD-D-22 to RD-D-24, RD-D-29, RD-D-59). Every image is a real
+ * capture of the dedicated `overload-dev` demo account, taken by the committed
+ * capture script from the staging preview, never a drawing and never a real
+ * lifter. A form that is `null` has not been captured yet, and the page shows
+ * the labelled pending frame in its place, at the same size.
  *
- * Files live under public/marketing/screens/. Tests check that every listed
- * file exists and that every entry is marked synthetic.
+ * Files live under `public/marketing/screens/o2/` as
+ * `<shot>-<scheme>-<form>.webp`. PR 2 ships every shot pending; PR 3 fills
+ * them. The manifest never holds an email or a user id: provenance names the
+ * account only as "demo".
  */
 
 export type ShotId =
   | "today"
-  | "logging"
+  | "spotlight"
   | "exercise"
-  | "gym-northside"
-  | "gym-riverside"
-  | "trend";
+  | "workout"
+  | "history"
+  | "profile"
+  | "help";
+
+export type ShotForm = "phone" | "desktop";
 
 export type ShotImage = { src: string; width: number; height: number };
 
-export type ShotSources = {
-  light: { desktop: ShotImage; phone: ShotImage | null };
-  dark: { desktop: ShotImage; phone: ShotImage | null } | null;
+export type ShotProvenance = {
+  synthetic: true;
+  client: "web" | "ios";
+  /** "web 390 × 844 @2x", "web 1440 × 900 @2x", or the owner's device for an iPhone capture */
+  device: string;
+  /** The Vercel preview deployment id, or the EAS build id + OTA group for an owner iPhone capture. */
+  source: string;
+  /** The staging commit captured. */
+  commit: string;
+  /** YYYY-MM-DD */
+  capturedOn: string;
+  /** App route or deep link, with ids replaced by <…> */
+  route: string;
+  /** Never an email or user id. */
+  account: "demo";
 };
 
-export type ShotProvenance = {
-  /** Always true: the only allowed source is the synthetic demo account. */
-  synthetic: true;
-  /** The demo fixture version the account was seeded with. */
-  fixtureVersion: string;
-  /** The fixture anchor date (the demo's "today"). */
-  anchorDate: string;
-  /** The day the capture was taken. */
-  capturedOn: string;
-  /** The app route captured. */
-  route: string;
+export type ShotSources = {
+  light: ShotImage;
+  dark: ShotImage;
+  provenance: ShotProvenance;
 };
 
 export type Shot = {
   id: ShotId;
-  /** Describes what the screen shows, for screen readers. */
+  /** Describes what the screen shows, for screen readers. Never a username, an email, "Staging" or "Tester". */
   alt: string;
-  sources: ShotSources | null;
-  provenance: ShotProvenance | null;
+  phone: ShotSources | null;
+  desktop: ShotSources | null;
+};
+
+/** The size each form is captured at (spec §9.3), so a pending frame reserves the same box. */
+export const SHOT_SIZE: Record<ShotForm, { width: number; height: number }> = {
+  phone: { width: 780, height: 1688 },
+  desktop: { width: 2880, height: 1800 },
 };
 
 export const SHOTS: Record<ShotId, Shot> = {
   today: {
     id: "today",
-    alt: "Overload's Today screen for the demo account: the planned lifts, with Barbell Bench Press marked ready to go up.",
-    sources: {
-      light: {
-        desktop: {
-          src: "/marketing/screens/today-light-desktop.png",
-          width: 1280,
-          height: 876,
-        },
-        phone: {
-          src: "/marketing/screens/today-light-phone.png",
-          width: 780,
-          height: 1084,
-        },
-      },
-      dark: {
-        desktop: {
-          src: "/marketing/screens/today-dark-desktop.png",
-          width: 1280,
-          height: 876,
-        },
-        phone: {
-          src: "/marketing/screens/today-dark-phone.png",
-          width: 780,
-          height: 1084,
-        },
-      },
-    },
-    provenance: {
-      synthetic: true,
-      fixtureVersion: "demo-v1",
-      anchorDate: "2026-11-04",
-      capturedOn: "2026-11-04",
-      route: "/",
-    },
+    alt: "Overload's Today screen for a demo account: the block card with this week, and today's workout ready to start.",
+    phone: null,
+    desktop: null,
   },
-  logging: {
-    id: "logging",
-    alt: "The exercise logging card for Barbell Bench Press, showing what was lifted last time above the sets being logged.",
-    sources: {
-      light: {
-        desktop: {
-          src: "/marketing/screens/logging-light-desktop.png",
-          width: 1280,
-          height: 1504,
-        },
-        phone: {
-          src: "/marketing/screens/logging-light-phone.png",
-          width: 780,
-          height: 1688,
-        },
-      },
-      dark: {
-        desktop: {
-          src: "/marketing/screens/logging-dark-desktop.png",
-          width: 1280,
-          height: 1504,
-        },
-        phone: {
-          src: "/marketing/screens/logging-dark-phone.png",
-          width: 780,
-          height: 1688,
-        },
-      },
-    },
-    provenance: {
-      synthetic: true,
-      fixtureVersion: "demo-v1",
-      anchorDate: "2026-11-04",
-      capturedOn: "2026-11-04",
-      route: "/log/<today's Upper A>",
-    },
+  spotlight: {
+    id: "spotlight",
+    alt: "Today for a demo account, scrolled to the workout card and the Progress Spotlight for Barbell Bench Press.",
+    phone: null,
+    desktop: null,
   },
   exercise: {
     id: "exercise",
-    alt: "The Barbell Bench Press page: the next-time call, ready to go up, with the weight to try and the sets that earned it.",
-    sources: {
-      light: {
-        desktop: {
-          src: "/marketing/screens/exercise-light-desktop.png",
-          width: 1280,
-          height: 1244,
-        },
-        phone: {
-          src: "/marketing/screens/exercise-light-phone.png",
-          width: 780,
-          height: 1412,
-        },
-      },
-      dark: {
-        desktop: {
-          src: "/marketing/screens/exercise-dark-desktop.png",
-          width: 1280,
-          height: 1244,
-        },
-        phone: {
-          src: "/marketing/screens/exercise-dark-phone.png",
-          width: 780,
-          height: 1412,
-        },
-      },
-    },
-    provenance: {
-      synthetic: true,
-      fixtureVersion: "demo-v1",
-      anchorDate: "2026-11-04",
-      capturedOn: "2026-11-04",
-      route: "/exercises/<Barbell Bench Press>",
-    },
+    alt: "Barbell Bench Press in History for a demo account: the next-time call, the record tiles and the e1RM trend.",
+    phone: null,
+    desktop: null,
   },
-  "gym-northside": {
-    id: "gym-northside",
-    alt: "Leverage Chest Press, a machine, at Northside Strength: that gym's working weight.",
-    sources: {
-      light: {
-        desktop: {
-          src: "/marketing/screens/gym-northside-light-desktop.png",
-          width: 1280,
-          height: 628,
-        },
-        phone: {
-          src: "/marketing/screens/gym-northside-light-phone.png",
-          width: 780,
-          height: 772,
-        },
-      },
-      dark: {
-        desktop: {
-          src: "/marketing/screens/gym-northside-dark-desktop.png",
-          width: 1280,
-          height: 628,
-        },
-        phone: {
-          src: "/marketing/screens/gym-northside-dark-phone.png",
-          width: 780,
-          height: 772,
-        },
-      },
-    },
-    provenance: {
-      synthetic: true,
-      fixtureVersion: "demo-v1",
-      anchorDate: "2026-11-04",
-      capturedOn: "2026-11-04",
-      route: "/exercises/<Leverage Chest Press>?gym=<Northside Strength>",
-    },
+  workout: {
+    id: "workout",
+    alt: "A workout for a demo account: the Barbell Bench Press card with last time's sets and set 2 open in the set editor.",
+    phone: null,
+    desktop: null,
   },
-  "gym-riverside": {
-    id: "gym-riverside",
-    alt: "Leverage Chest Press at Riverside Fitness: a different working weight than at Northside Strength.",
-    sources: {
-      light: {
-        desktop: {
-          src: "/marketing/screens/gym-riverside-light-desktop.png",
-          width: 1280,
-          height: 628,
-        },
-        phone: {
-          src: "/marketing/screens/gym-riverside-light-phone.png",
-          width: 780,
-          height: 772,
-        },
-      },
-      dark: {
-        desktop: {
-          src: "/marketing/screens/gym-riverside-dark-desktop.png",
-          width: 1280,
-          height: 628,
-        },
-        phone: {
-          src: "/marketing/screens/gym-riverside-dark-phone.png",
-          width: 780,
-          height: 772,
-        },
-      },
-    },
-    provenance: {
-      synthetic: true,
-      fixtureVersion: "demo-v1",
-      anchorDate: "2026-11-04",
-      capturedOn: "2026-11-04",
-      route: "/exercises/<Leverage Chest Press>?gym=<Riverside Fitness>",
-    },
+  history: {
+    id: "history",
+    alt: "History for a demo account: the list of finished workouts beside the most recent one.",
+    phone: null,
+    desktop: null,
   },
-  trend: {
-    id: "trend",
-    alt: "The estimated 1-rep max trend for Barbell Bench Press over the demo weeks, with the scheduled deload week marked.",
-    sources: {
-      light: {
-        desktop: {
-          src: "/marketing/screens/trend-light-desktop.png",
-          width: 1312,
-          height: 806,
-        },
-        phone: {
-          src: "/marketing/screens/trend-light-phone.png",
-          width: 780,
-          height: 686,
-        },
-      },
-      dark: {
-        desktop: {
-          src: "/marketing/screens/trend-dark-desktop.png",
-          width: 1312,
-          height: 806,
-        },
-        phone: {
-          src: "/marketing/screens/trend-dark-phone.png",
-          width: 780,
-          height: 686,
-        },
-      },
-    },
-    provenance: {
-      synthetic: true,
-      fixtureVersion: "demo-v1",
-      anchorDate: "2026-11-04",
-      capturedOn: "2026-11-04",
-      route: "/exercises/<Barbell Bench Press> (Trend section)",
-    },
+  profile: {
+    id: "profile",
+    alt: "You for a demo account: the profile header, its counts, and the What friends see card with every item at Only me.",
+    phone: null,
+    desktop: null,
+  },
+  help: {
+    id: "help",
+    alt: "Help & guides inside the app: search, suggested questions and topics.",
+    phone: null,
+    desktop: null,
   },
 };

@@ -126,33 +126,43 @@ describe("the Free lists", () => {
     expect(FREE_ALWAYS_WEB_ONLY).toEqual(["No ads, ever"]);
   });
 
-  it("the long Free list is the shipped marketing eight", () => {
+  it("the long Free list is the ten shipped Free lines (Overload 2.0 D, spec §8.2; RD-D-17)", () => {
     expect(FREE_FEATURES).toEqual([
-      "Plans, mesocycles, and sessions",
+      "Plans, blocks and sessions, with a plan library",
       "Guided logging, with RIR and bodyweight sets",
-      "Full history, editable",
+      "Wing-It workouts and this week's schedule changes",
+      "Full history with a calendar, and fixes to finished workouts",
       "Goals and their progress",
       "Gyms, with machine weights per gym",
       "Cardio log",
+      "Friends, shared workouts and blocks, and progress cards",
       "Export and account deletion",
       "No ads, ever",
     ]);
+    // Free keeps "No ads, ever" last, and names no Pro capability.
+    expect(FREE_FEATURES.at(-1)).toBe("No ads, ever");
+    expect(FREE_FEATURES.join(" ")).not.toMatch(
+      /\bcalls?\b|e1rm|trend|stall|rep records?|import/i,
+    );
   });
 });
 
 /**
- * PR 1 rewires the public pages to the shared lists with no visible change:
- * these are the strings `src/lib/marketing/copy.ts` held before the move
- * (copy.ts:223-239 at 5ef16ae), byte for byte.
+ * PR 1 rewired the public pages to the shared lists; Overload 2.0 D (spec
+ * §8.2) changed the Free list to ten lines. The Pro strings are still the ones
+ * `src/lib/marketing/copy.ts` held before the move (copy.ts:223-239 at
+ * 5ef16ae), byte for byte.
  */
-describe("/pricing and /welcome read the shared lists, words unchanged (PR 1)", () => {
+describe("/pricing and the landing read the shared lists", () => {
   const SHIPPED_FREE = [
-    "Plans, mesocycles, and sessions",
+    "Plans, blocks and sessions, with a plan library",
     "Guided logging, with RIR and bodyweight sets",
-    "Full history, editable",
+    "Wing-It workouts and this week's schedule changes",
+    "Full history with a calendar, and fixes to finished workouts",
     "Goals and their progress",
     "Gyms, with machine weights per gym",
     "Cardio log",
+    "Friends, shared workouts and blocks, and progress cards",
     "Export and account deletion",
     "No ads, ever",
   ];

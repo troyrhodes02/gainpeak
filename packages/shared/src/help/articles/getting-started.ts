@@ -2,6 +2,15 @@
 import type { HelpArticle } from "../types";
 import { REVIEWED, WEB, h, p, steps } from "./blocks";
 
+/**
+ * The billing sentence of `iphone-and-web` (Overload 2.0 D, spec §8.8;
+ * RD-D-50). "Plans" alone is also the training-plan word, which the iPhone
+ * builds since A4b, so this one names the Free or Pro plan. The 21j sentence
+ * (`IPHONE_BILLING_SENTENCE`, `check-your-plan` on iPhone) is unchanged.
+ */
+export const IPHONE_AND_WEB_BILLING_SENTENCE =
+  "Your Free or Pro plan and billing are managed on the Overload website.";
+
 export const GETTING_STARTED_ARTICLES: readonly HelpArticle[] = [
   {
     id: "what-overload-does",
@@ -212,7 +221,7 @@ export const GETTING_STARTED_ARTICLES: readonly HelpArticle[] = [
       p(
         "The iPhone app is in a private beta for invited testers through TestFlight. On any phone you can also use Overload in the browser, with the same tabs as the app.",
       ),
-      p("Plans and billing are managed on the Overload website."),
+      p(IPHONE_AND_WEB_BILLING_SENTENCE),
       p(
         "Overload needs a connection to save a set. If the gym has no signal, note your sets and log them when you're back online.",
       ),
@@ -224,6 +233,6 @@ export const GETTING_STARTED_ARTICLES: readonly HelpArticle[] = [
       "build-a-block-on-iphone",
     ],
     audience: "all",
-    lastReviewed: REVIEWED,
+    lastReviewed: "2026-12-15",
   },
 ];

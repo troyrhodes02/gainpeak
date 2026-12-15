@@ -465,22 +465,15 @@ describe("web Reduce Motion (A6 §10.1 item 7; RD-A6-21)", () => {
 
 describe("web Reduce Transparency (A6 §10.1 item 8; RD-A6-22)", () => {
   /**
-   * The one exemption: a decorative product mock on the landing page
-   * (`product-bits.tsx`), which Overload 2.0 D restyles (RD-A6-22).
+   * No exemption: the landing's decorative product mock (`components/landing/`)
+   * was retired by Overload 2.0 D (RD-D-10), which A6 left it to (RD-A6-22).
    */
-  const BLUR_EXEMPT = ["components/landing/"];
-
-  it("no backdrop-blur outside the glass utility (landing exempt)", () => {
-    const offenders = UI_FILES.filter(
-      (f) =>
-        /backdrop-blur/.test(read(f)) &&
-        !BLUR_EXEMPT.some((p) => rel(f).startsWith(p)),
-    ).map(rel);
+  it("no backdrop-blur outside the glass utility", () => {
+    const offenders = UI_FILES.filter((f) => /backdrop-blur/.test(read(f))).map(
+      rel,
+    );
     expect(offenders).toEqual([]);
-    // The exemption is real, not stale.
-    expect(
-      read(path.join(WEB_SRC, "components/landing/product-bits.tsx")),
-    ).toMatch(/backdrop-blur/);
+    expect(fs.existsSync(path.join(WEB_SRC, "components/landing"))).toBe(false);
   });
 
   it("the glass utility falls back to glassSolid under Reduce Transparency", () => {

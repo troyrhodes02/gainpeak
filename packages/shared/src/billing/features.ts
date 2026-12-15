@@ -86,14 +86,21 @@ export const PLAN_LIST_HEADINGS = {
   freeAlways: "Free always includes",
 } as const;
 
-/** The long Free list for /pricing and /welcome (the shipped marketing words). */
+/**
+ * The long Free list for /pricing and the landing (Overload 2.0 D, spec §8.2;
+ * RD-D-17). Every line is a Free feature on Production today (claim ledger
+ * C18). "Blocks" is the word the app uses for mesocycles. The iPhone does not
+ * read this list.
+ */
 export const FREE_FEATURES = [
-  "Plans, mesocycles, and sessions",
+  "Plans, blocks and sessions, with a plan library",
   "Guided logging, with RIR and bodyweight sets",
-  "Full history, editable",
+  "Wing-It workouts and this week's schedule changes",
+  "Full history with a calendar, and fixes to finished workouts",
   "Goals and their progress",
   "Gyms, with machine weights per gym",
   "Cardio log",
+  "Friends, shared workouts and blocks, and progress cards",
   "Export and account deletion",
   "No ads, ever",
 ] as const;

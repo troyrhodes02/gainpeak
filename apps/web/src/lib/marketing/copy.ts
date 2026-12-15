@@ -10,8 +10,9 @@ import {
  * The public pages' words (design doc §6; spec RD-14). Kept in one module so
  * the marketing-truth review runs over every public sentence: the banned-
  * phrase check and the shipped-capability check in tests read this file.
- * Everything here is a DRAFT for the owner's approval (spec OQ-2); each claim
- * maps to the real screen in the claim ledger (runbook).
+ * The landing's words are Overload 2.0 D's (design §5); each claim maps to a
+ * row of the claim ledger (`lib/marketing/claims.ts`, spec §7), and the
+ * owner may still change wording in review (OQ-D-5).
  *
  * Rules: one concrete claim per section; no invented numbers, testimonials,
  * or ratings; no exclamation marks; Pro names only capabilities the code
@@ -63,141 +64,221 @@ export const TRIAL = {
 /** The short trial note under the landing page's call to action. */
 export const TRIAL_NOTE_TEXT = `Every new account gets ${TRIAL_DURATION_DAYS} days of Pro, free. No credit card needed.`;
 
+/**
+ * The landing's words (Overload 2.0 D, design §5; spec §8.3, RD-D-11). Each
+ * sentence that asserts something about the product carries the claim-ledger
+ * rows it depends on (`claims`, ids from `CLAIM_LEDGER` in
+ * `lib/marketing/claims.ts`, spec §7), so a claim cannot drift without a test
+ * or a ledger change. Labels are uppercase by style, not by text.
+ */
 export const HERO = {
+  label: "Progress · Hold · Deload",
   title: "You logged the reps. Know what to do next.",
   body: "Overload reads each set you log against the plan you wrote, then makes the call for every lift: go up, hold, or back off.",
-  caption:
-    "Example data. Today's plan: bench is ready to go up, and the held lifts carry no tag.",
+  /** Under the Today pair, in every case (spec §9.5). */
+  caption: "Example data from a demo account.",
+  claims: ["C1", "C2"],
 } as const;
 
-/**
- * The product showcase that follows the hero. The hero was simplified to one
- * photograph and a single compact call, so the dense Today dashboard capture
- * moves here, where it gets room of its own (design: hero composition
- * redesign). The caption reuses HERO.caption — it already describes exactly
- * this screen. One concrete, product-backed claim; no numbers, no superlatives.
- */
-export const DAY_SHOWCASE = {
-  eyebrow: "The day",
-  title: "Open the app, and the day is already laid out.",
-} as const;
+export type LandingSectionId =
+  | "today"
+  | "call"
+  | "log"
+  | "gyms"
+  | "friends"
+  | "help"
+  | "boundary"
+  | "plans"
+  | "platforms";
 
-/**
- * The landing's "Today" panel — a rendered Overload-UI mock, not a screenshot,
- * so no name is ever baked into an image. Change `name` here (or set it to ""
- * for no name) and the greeting updates everywhere it shows. Demo data only:
- * bench is ready to go up, the other planned lifts carry no tag.
- */
-export const DAY_PANEL = {
-  greeting: "Good evening",
-  name: "Marcus",
-  context: "Push · Week 7",
-  lifts: [
-    { name: "Barbell Bench Press", scheme: "3 × 6–8", progress: true },
-    { name: "Incline Dumbbell Press", scheme: "3 × 8–10", progress: false },
-    { name: "Lat Pulldown", scheme: "3 × 10–12", progress: false },
-  ],
-} as const;
+/** The six shipped web articles the landing links (RD-D-66). A typo is a type error. */
+export type LandingHelpArticleId =
+  | "progress-spotlight"
+  | "how-calls-work"
+  | "edit-a-finished-workout"
+  | "gym-specific-weights"
+  | "what-friends-can-see"
+  | "iphone-and-web";
 
 export type LandingSection = {
-  id: string;
+  id: LandingSectionId;
+  /** SectionLabel, uppercase by style, not by text. */
+  label: string;
   title: string;
+  /** The Pro chip beside the label. */
   pro: boolean;
   paragraphs: readonly string[];
+  /** A section's Help link (RD-D-66). The Help section's "Browse Help & guides" button is separate and goes to /help. */
+  help: { label: string; article: LandingHelpArticleId } | null;
+  /** Ledger rows this section's words carry (lib/marketing/claims.ts). */
+  claims: readonly string[];
 };
 
-export const LANDING_SECTIONS = {
-  log: {
-    id: "log",
-    title: "A log tells you what you did.",
+export const LANDING_SECTIONS: Record<LandingSectionId, LandingSection> = {
+  today: {
+    id: "today",
+    label: "Today",
+    title: "Your block, your week and today's workout, in one look.",
     pro: false,
     paragraphs: [
-      "Every set is kept and editable, and it shows up next time: the weight, the reps, at the gym you're in. Nothing gets overwritten.",
+      "Today shows which week of your block you're in, when the deload week comes, and the workout that's up. Under it, the Progress Spotlight features one lift: its best set on Free, plus its trend and call with Pro.",
     ],
+    help: { label: "The Progress Spotlight", article: "progress-spotlight" },
+    claims: ["C3", "C4"],
   },
   call: {
     id: "call",
+    label: "The call",
     title: "The call, and the reason.",
     pro: true,
     paragraphs: [
       "“Ready to go up” comes with the weight to try and the sets that earned it. A hold says what's left to earn. A deload says where the sets fell short.",
       "Overload never changes your plan or your weights for you.",
     ],
+    help: { label: "How calls work", article: "how-calls-work" },
+    claims: ["C5", "C6"],
+  },
+  log: {
+    id: "log",
+    label: "The log",
+    title: "Every set, kept as you logged it.",
+    pro: false,
+    paragraphs: [
+      // RD-D-49: Edit workout changes logged values when the lifter saves, so
+      // the sentence never says "overwritten".
+      "Enter the weight and reps right in the exercise card, with last time's sets beside them. Add an exercise to today's workout without changing your plan. Fix a finished workout later from History: nothing changes until you save, and nothing is deleted.",
+    ],
+    help: {
+      label: "Fix a finished workout",
+      article: "edit-a-finished-workout",
+    },
+    claims: ["C7", "C8", "C9"],
   },
   gyms: {
     id: "gyms",
+    label: "Per gym",
     title: "Machines aren't universal.",
     pro: false,
     paragraphs: [
       "The same machine takes a different load from one place to the next, so machine and cable weights are tracked per gym. Barbells and dumbbells stay the same everywhere.",
     ],
+    help: { label: "Gym-specific weights", article: "gym-specific-weights" },
+    claims: ["C10"],
   },
-  trend: {
-    id: "trend",
-    title: "A trend, not a list.",
-    pro: true,
-    paragraphs: [
-      "Estimated 1-rep max over the weeks, so a stall shows up as a flat line instead of a feeling.",
-    ],
-  },
-  plans: {
-    id: "plans",
-    title: "Logging is free. The call is Pro.",
+  friends: {
+    id: "friends",
+    label: "Friends",
+    title: "Train with friends, privately.",
     pro: false,
-    paragraphs: [],
+    paragraphs: [
+      "Send a friend a workout or a whole block. They get their own copy to train from, never your weights, reps or history. Turn a reached goal or a new best set into a progress card and share it where you like.",
+    ],
+    help: { label: "What friends can see", article: "what-friends-can-see" },
+    // C13 and C14 are the privacy line (PRIVACY_LINE), shown in this section.
+    claims: ["C11", "C12", "C13", "C14"],
   },
-  wont: {
-    id: "wont",
+  help: {
+    id: "help",
+    label: "Help",
+    title: "Answers inside the app.",
+    pro: false,
+    paragraphs: [
+      "Search Help & guides in your own words, follow a short how-to that links straight to the screen, or replay a short tour. In a workout, the ? beside a call explains it without leaving your set.",
+    ],
+    help: null,
+    claims: ["C15"],
+  },
+  boundary: {
+    id: "boundary",
+    label: "The boundary",
     title: "What Overload won't do.",
     pro: false,
     paragraphs: [
-      "It won't write your program, coach you, show your training to anyone, or run ads. You build the plan. Overload keeps the record and makes the load call inside it.",
+      "It won't write your program, coach you, or run ads. You build the plan; Overload keeps the record and makes the load call inside it.",
+      "Private by default: nothing you log is shown to anyone unless you choose to.",
     ],
+    help: null,
+    claims: ["C16", "C17"],
   },
-} as const satisfies Record<string, LandingSection>;
+  plans: {
+    id: "plans",
+    label: "Plans",
+    title: "Logging is free. The call is Pro.",
+    pro: false,
+    paragraphs: ["Everything you enter stays yours on either plan."],
+    help: null,
+    claims: ["C18", "C19", "C20"],
+  },
+  platforms: {
+    id: "platforms",
+    label: "Where it runs",
+    title: "On the web, and in a private iPhone beta.",
+    pro: false,
+    paragraphs: [
+      // RD-D-12, RD-D-13: a private beta, no store, no install, no Android.
+      "Overload works in any modern browser, on your phone or at your desk. An iPhone app is in a private beta for invited testers through Apple's TestFlight. It isn't on the App Store.",
+      // RD-D-50: "Plans" alone could mean training plans.
+      "One account works in both, and everything you log shows up on each. Your Free or Pro plan and billing are managed on the website.",
+    ],
+    help: {
+      label: "Use Overload on iPhone and the web",
+      article: "iphone-and-web",
+    },
+    claims: ["C21", "C22", "C23", "C24"],
+  },
+};
+
+/** The section order on the page (design §5.12), between the hero and the closing call to action. */
+export const LANDING_SECTION_ORDER: readonly LandingSectionId[] = [
+  "today",
+  "call",
+  "log",
+  "gyms",
+  "friends",
+  "help",
+  "boundary",
+  "plans",
+  "platforms",
+];
+
+/** The Friends section's privacy line (RD-D-14; Phase C's three categories). */
+export const PRIVACY_LINE = {
+  title: "Your training stays private. You choose what friends see.",
+  body: "Friends see your username, display name and bio, and only what you turn on: the names of lifts with a new best set, your workout count, or your block's week. Each starts at Only me.",
+} as const;
+
+/** The per-gym line, the workout card's own words (RD-D-16). */
+export const GYM_LINE = "Machine weight is kept per gym";
+
+/** The Help section's button to the Help home. */
+export const HELP_BROWSE = "Browse Help & guides";
+
+/** The Free card's line on the landing, and the link to the prices. */
+export const LANDING_PLANS = {
+  freeNote: "Free forever.",
+  seePricing: "See pricing",
+} as const;
+
+/** The Pro card's line while billing is off, on the landing only (RD-D-51): the landing shows no prices. */
+export const LANDING_NOT_ON_SALE = "Pro subscriptions aren't on sale yet.";
+
+/** The public changelog's empty state (RD-D-35). */
+export const CHANGELOG_EMPTY = {
+  title: "No public release notes yet.",
+  body: "Signed in, you'll find every update to Overload in the app under What's New.",
+} as const;
 
 /**
- * The closing call to action (design doc Screen 1, final section — replaces
- * the former "Recently shipped" strip). The wording is availability-neutral:
- * the actual button and its note come from the server-resolved ModeCta, which
- * is the only place that says whether anyone can join, so this copy never
- * claims the product is open. It restates the promise in one line.
+ * The closing call to action (design §5.11). The wording is
+ * availability-neutral: the actual button and its note come from the
+ * server-resolved ModeCta, which is the only place that says whether anyone
+ * can join, so this copy never claims the product is open.
  */
 export const FINAL_CTA = {
-  eyebrow: "Get started",
+  label: "Get started",
   title: "Log the work. Get the call.",
-  body: "Overload keeps every set you log and, on Pro, tells you whether to progress, hold, or deload — on the plan you wrote, at the gym you're in.",
-} as const;
-
-/**
- * The immersive photo bands (full-bleed art-directed sections, like "What
- * Overload won't do"). Short, quiet lines that let the photography lead; each
- * stays accurate to what the product does and sets up the section after it.
- */
-export const IMMERSIVE_BANDS = {
-  work: {
-    slot: "effortBand",
-    eyebrow: "The work",
-    title: "You did the work.",
-    body: "Overload handles the rest — keeping the record straight and telling you where each lift stands.",
-  },
-  longRun: {
-    slot: "floorBand",
-    eyebrow: "Day after day",
-    title: "Built for the long run.",
-    body: "Mesocycle after mesocycle, your history stays intact and keeps earning its place.",
-  },
-} as const;
-
-export const PLANS_SUMMARY = {
-  free: "Plans, logging, history, goals, export. No ads.",
-  pro: "The calls and their reasons, e1RM trends and stall detection, rep records and past calls.",
-} as const;
-
-export const SCREEN_CAPTIONS = {
-  logging: "The last session sits on the card while you log the next one.",
-  exercise: "The weight to try, and the sets that earned it.",
-  trend: "Estimated 1-rep max by session. Deload weeks are marked, not hidden.",
+  body: "Overload keeps every set you log and, on Pro, tells you whether to progress, hold, or deload, on the plan you wrote, at the gym you're in.",
+  claims: ["C25"],
 } as const;
 
 /** Pricing (design doc Screen 2). Prices come from the display constants. */
