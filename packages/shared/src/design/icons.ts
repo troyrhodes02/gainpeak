@@ -166,6 +166,10 @@ export const icons = {
   calendar: { lucide: "calendar", sf: "calendar" },
   /** The ▾ of a relationship menu. */
   menuOpen: { lucide: "chevron-down", sf: "chevron.down" },
+  // Overload 2.0 C Granular Social Privacy (spec §7.4, RD-C-42): a system
+  // SF Symbol, JavaScript only, OTA-safe.
+  /** Shown to friends: the shown-because note and What friends see. */
+  shownToFriends: { lucide: "eye", sf: "eye" },
 } as const satisfies Record<string, IconSpec>;
 
 export type IconConcept = keyof typeof icons;

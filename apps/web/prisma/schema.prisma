@@ -619,57 +619,64 @@ enum SignupCampaign {
 }
 
 model Profile {
-  userId              String              @id @map("user_id") @db.Uuid
-  firstName           String?             @map("first_name")
-  lastName            String?             @map("last_name")
+  userId                 String              @id @map("user_id") @db.Uuid
+  firstName              String?             @map("first_name")
+  lastName               String?             @map("last_name")
   /// Unique handle, stored lowercase (so uniqueness ignores case) and
   /// checked by a database CHECK constraint (^[a-z0-9_]{3,20}$). Nullable only
   /// because accounts created before usernames have none; signup requires it.
-  username            String?             @unique
+  username               String?             @unique
   /// IANA zone name (e.g. "America/Chicago"), validated by isValidTimeZone on write.
-  timeZone            String              @map("time_zone")
+  timeZone               String              @map("time_zone")
   /// Appearance preference (Personalization & Navigation Polish); the only
   /// authority — the browser's first-paint mirror is a copy.
-  appearance          Appearance          @default(system)
+  appearance             Appearance          @default(system)
   /// Admin Center & Feedback: whether the account may use Overload. Changed
   /// only by the admin suspend/reactivate operations (each audited); enforced
   /// by requireAccount() on every authenticated request.
-  status              AccountStatus       @default(active)
+  status                 AccountStatus       @default(active)
   /// The last calendar day (in the account's own timezone) it made an
   /// authenticated request while active. Date only; written at most once a
   /// day; NULL until its first request after this shipped.
-  lastActiveOn        DateTime?           @map("last_active_on") @db.Date
+  lastActiveOn           DateTime?           @map("last_active_on") @db.Date
   /// Public Accounts: when this account proved it owns its email (app-level,
   /// because createConfirmedUser sets Supabase email_confirm=true at signup so
   /// Supabase's own email_confirmed_at is always set and useless as our signal).
   /// NULL = unverified. Gates NOTHING in this build; recorded for a future
   /// first-checkout gate (Billing) to read. Set only by the verification flow,
   /// scoped to the acting account; never cleared in this pitch.
-  emailVerifiedAt     DateTime?           @map("email_verified_at") @db.Timestamptz
+  emailVerifiedAt        DateTime?           @map("email_verified_at") @db.Timestamptz
   /// Public Landing Page & Changelog: the allowlisted campaign this account
   /// signed up from (a first-party cookie set by /blizzy, validated on the
   /// server), or NULL. Written once by signup's profile creation and never
   /// updated by any path. Exported with the profile; deleted with the account.
-  signupCampaign      SignupCampaign?     @map("signup_campaign")
+  signupCampaign         SignupCampaign?     @map("signup_campaign")
   /// Trial notices (OVE-112): when the "trial ends tomorrow" and "trial has
   /// ended" notices were shown to this account, so each appears once per
   /// account across browsers and the app. Presentation state only: never read
   /// by entitlement resolution, never an entitlement change. NULL = not shown.
-  trialEndingNoticeAt DateTime?           @map("trial_ending_notice_at") @db.Timestamptz
-  trialEndedNoticeAt  DateTime?           @map("trial_ended_notice_at") @db.Timestamptz
+  trialEndingNoticeAt    DateTime?           @map("trial_ending_notice_at") @db.Timestamptz
+  trialEndedNoticeAt     DateTime?           @map("trial_ended_notice_at") @db.Timestamptz
   /// Pitch 27B: public profile fields the owner types (never first/last name).
-  displayName         String?             @map("display_name")
-  bio                 String?
+  displayName            String?             @map("display_name")
+  bio                    String?
   /// Pitch 27B: whether username search finds this account. Off by default
   /// (Pitch 27C RD-12, migration 9w).
-  discoverable        Boolean             @default(false)
+  discoverable           Boolean             @default(false)
   /// Pitch 27B: who may send this account workouts (direct invitations).
   /// Friends only by default (Pitch 27C RD-12).
-  incomingShares      IncomingSharePolicy @default(friends) @map("incoming_shares")
+  incomingShares         IncomingSharePolicy @default(friends) @map("incoming_shares")
   /// Pitch 27C RD-14: when the lifter last saved a privacy choice themselves.
-  privacyChosenAt     DateTime?           @map("privacy_chosen_at") @db.Timestamptz
-  createdAt           DateTime            @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt           DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+  /// Search and incoming shares only; Overload 2.0 C's visibility writes
+  /// never touch it (RD-C-60).
+  privacyChosenAt        DateTime?           @map("privacy_chosen_at") @db.Timestamptz
+  /// Overload 2.0 C (9z): who sees each showcase category, Only me by
+  /// default. Read across accounts only by social-access.ts (friendShowcase).
+  recentBestsVisibility  ProfileVisibility   @default(only_me) @map("recent_bests_visibility")
+  workoutCountVisibility ProfileVisibility   @default(only_me) @map("workout_count_visibility")
+  currentBlockVisibility ProfileVisibility   @default(only_me) @map("current_block_visibility")
+  createdAt              DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt              DateTime            @updatedAt @map("updated_at") @db.Timestamptz
 
   mesocycles           Mesocycle[]
   sessions             Session[]
@@ -1319,6 +1326,13 @@ enum IncomingSharePolicy {
   anyone
   friends
   nobody
+}
+
+/// Overload 2.0 C: who sees each showcase category. Only me by default (9z).
+/// There is no Public (RD-C-11).
+enum ProfileVisibility {
+  only_me
+  friends
 }
 
 enum FriendshipStatus {
