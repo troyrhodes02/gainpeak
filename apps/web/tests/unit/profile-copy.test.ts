@@ -104,13 +104,10 @@ describe("PROFILE_COPY is design §6's words", () => {
   });
 
   it("the owner note (RD-B-18)", () => {
-    // The iPhone's until Overload 2.0 C PR 3 draws What friends see there:
-    // true without pointing at a card (RD-C-78).
-    expect(PROFILE_COPY.ownerNote).toEqual({
-      strong: "Only you see Highlights, Blocks and Workouts.",
-      rest: "Friends see your name, username and bio, and only what you choose to show them.",
-    });
-    // Overload 2.0 C (spec §7.1; design §6.3): beside What friends see.
+    // Overload 2.0 C (spec §7.1; design §6.3): beside What friends see on
+    // both clients. C PR 3 moved the iPhone here and removed B's `ownerNote`
+    // (RD-C-78).
+    expect("ownerNote" in PROFILE_COPY).toBe(false);
     expect(PROFILE_COPY.ownerNoteShowcase).toEqual({
       strong: "Only you see Highlights, Blocks and Workouts.",
       rest: "What friends see is shown above.",

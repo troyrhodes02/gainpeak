@@ -7,10 +7,11 @@
  * RD-C-65). Every string passes `assertIphoneWords` (A6).
  *
  * The shipped lines spec §7.1 rewrites (`PROFILE_COPY.privacyLine`,
- * `incomingNote`, `ownerNote`, the no-friends body, `SETTINGS_COPY.privacyIntro`,
+ * `incomingNote`, the owner note, the no-friends body, `SETTINGS_COPY.privacyIntro`,
  * the tour's Friends step, Help and the release note) change in the PR that
  * ships each surface (RD-C-30), not here: the web's in C PR 2 (RD-C-78), the
- * tour, Help and the release note in C PR 4.
+ * iPhone's owner note in C PR 3, the tour, Help and the release note in C
+ * PR 4.
  */
 import type { ProfileVisibilityValue } from "../enums";
 import { plural } from "../words";

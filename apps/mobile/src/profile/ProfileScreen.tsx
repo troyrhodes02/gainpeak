@@ -1,13 +1,15 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import {
+  AccessibilityInfo,
   Pressable,
   ScrollView,
+  Text as RNText,
   View,
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from "react-native";
-import { router, Stack } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { orderBlocks } from "@overload/shared/profile/blocks";
@@ -26,9 +28,15 @@ import {
   useRefetchWhenFocused,
   useRefetchWhenInvalidatedWhileFocused,
 } from "../api/training";
+import { useMyShowcase, VISIBILITY_KEYS } from "../api/visibility";
 import { useAccountToday } from "../history/account-today";
 import { CallsFailedLine } from "../insights/CallsFailedLine";
-import { TourScrollProvider, useTourScroll } from "../tour/anchors";
+import {
+  TAB_BAR_HEIGHT,
+  TourScrollProvider,
+  useTourScroll,
+} from "../tour/anchors";
+import { clampOffset } from "../tour/geometry";
 import { Button } from "../ui/Button";
 import { PullRefresh } from "../ui/PullRefresh";
 import { Skeleton, SkeletonCard } from "../ui/Skeleton";
@@ -60,6 +68,15 @@ import {
   type ProfileTab,
 } from "./profile-model";
 import { ProfileTabs } from "./ProfileTabs";
+import {
+  firstParam,
+  isSectionParam,
+  SECTION_FOCUS_MS,
+  SECTION_SETTLE_MS,
+  SHOWN_TO_FRIENDS_HREF,
+  WHAT_FRIENDS_SEE_SECTION,
+} from "./showcase-links";
+import { WhatFriendsSee, type WhatFriendsSeeRead } from "./WhatFriendsSee";
 import { WorkoutsPanel } from "./WorkoutGrid";
 
 /**
@@ -79,6 +96,13 @@ import { WorkoutsPanel } from "./WorkoutGrid";
  * across a push and pop; a tab's panel stays mounted once shown. Pull to
  * refresh re-reads everything on the screen. Once the header scrolls under
  * the top, the compact bar fades in (RD-B-27).
+ *
+ * Overload 2.0 C (spec §11; design §6.3; RD-C-21, RD-C-28, RD-C-38,
+ * RD-C-90): What friends see sits after the tabs and above the owner note,
+ * from `GET /me/showcase`, re-read when You is shown and when a write marks
+ * it while You is in view. Without a username friends receive nothing, so
+ * the card shows nothing shown and asks for nothing. `?section=
+ * what-friends-see` (Profile & privacy's "See what friends see") jumps to it.
  */
 export function ProfileScreen() {
   const { colors, spacing } = useTheme();
@@ -97,6 +121,8 @@ export function ProfileScreen() {
   useRefetchWhenFocused(PROFILE_KEYS.summary);
   useRefetchWhenInvalidatedWhileFocused(PROFILE_KEYS.summary);
   useRefetchWhenFocused(LIBRARY_KEYS.list);
+  useRefetchWhenFocused(VISIBILITY_KEYS.myShowcase);
+  useRefetchWhenInvalidatedWhileFocused(VISIBILITY_KEYS.myShowcase);
 
   const accountToday = useAccountToday();
   const today = library.data?.today ?? accountToday;
@@ -125,6 +151,7 @@ export function ProfileScreen() {
     setCompact((c) => (c === next ? c : next));
   };
 
+  const params = useLocalSearchParams<{ section?: string; n?: string }>();
   const fields: OwnFields | null =
     me.data || social.data
       ? {
@@ -134,6 +161,127 @@ export function ProfileScreen() {
           discoverable: social.data ? social.data.discoverable : null,
         }
       : null;
+
+  // RD-C-90: friends receive nothing from an account with no username, so
+  // its preview is nothing shown, and it is not asked for. Unknown (your
+  // fields still loading or failed) is never guessed.
+  const username = fields ? fields.username : undefined;
+  const showcase = useMyShowcase({ enabled: username !== null });
+  const showcaseRead: WhatFriendsSeeRead =
+    username === null
+      ? { state: "shown", showcase: {} }
+      : username !== undefined && showcase.data
+        ? { state: "shown", showcase: showcase.data }
+        : readFailed(showcase) ||
+            (username === undefined && readFailed(me) && readFailed(social))
+          ? {
+              state: "failed",
+              retrying: showcase.isFetching,
+              onRetry: () => {
+                void showcase.refetch();
+                if (username === undefined) {
+                  void me.refetch();
+                  void social.refetch();
+                }
+              },
+            }
+          : { state: "loading" };
+
+  // Programmatic scrolls go to `y` (the content's top under the compact bar
+  // at 0), kept within what the lifter can reach by hand: the furthest
+  // offset leaves the content's end above the tab bar and the bottom safe
+  // area, as UIKit's automatic insets do. Fabric's own `scrollTo` clamp
+  // reads the scroll view's `contentInset`, which the automatic insets
+  // leave at 0, so without `scrollToOverflowEnabled` (below) every jump
+  // would stop the inset's height short of the end and leave the last
+  // cards under the tab bar.
+  const scrollSize = useRef({ content: 0, layout: 0 });
+  const scrollWithin = (y: number, animated: boolean) => {
+    const { content, layout } = scrollSize.current;
+    tourScroll.scrollProps.ref.current?.scrollTo({
+      y:
+        content > 0 && layout > 0
+          ? clampOffset(y, {
+              min: 0,
+              max: content - layout + insets.bottom + TAB_BAR_HEIGHT,
+            })
+          : Math.max(0, y),
+      animated,
+    });
+  };
+
+  // `?section=what-friends-see&n=…` jumps to the card once per link (the
+  // nonce), then VoiceOver moves to its label. It waits until every read
+  // drawn above the card has answered (or failed), so the card is measured
+  // where it rests rather than below skeletons, and it stops short of the
+  // bottom so the card is never left under the tab bar. A layout of the
+  // card, or of the content's size, shortly after the jump moves the view
+  // to it again, unless the lifter has touched the screen since.
+  const friendsSeeHeader = useRef<ComponentRef<typeof RNText>>(null);
+  const wantedJump = isSectionParam(params.section, WHAT_FRIENDS_SEE_SECTION)
+    ? (firstParam(params.n) ?? "")
+    : null;
+  const aboveSettled = [
+    me,
+    social,
+    summary,
+    library,
+    friends,
+    invitations,
+    counts,
+  ].every((q) => !q.isPending);
+  const jumped = useRef<string | null>(null);
+  const following = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const friendsSeeY = useRef<number | null>(null);
+  const [focusFriendsSee, setFocusFriendsSee] = useState(0);
+  const stopFollowing = () => {
+    if (following.current) clearTimeout(following.current);
+    following.current = null;
+  };
+  const scrollToFriendsSee = (animated: boolean) => {
+    if (friendsSeeY.current === null) return;
+    scrollWithin(
+      friendsSeeY.current - insets.top - COMPACT_BAR_HEIGHT,
+      animated,
+    );
+  };
+  const jumpToFriendsSee = () => {
+    if (wantedJump === null || jumped.current === wantedJump) return;
+    if (!aboveSettled || friendsSeeY.current === null) return;
+    jumped.current = wantedJump;
+    stopFollowing();
+    following.current = setTimeout(stopFollowing, SECTION_SETTLE_MS);
+    scrollToFriendsSee(!reduceMotion);
+    setFocusFriendsSee((n) => n + 1);
+  };
+  const onFriendsSeeLayout = (e: LayoutChangeEvent) => {
+    const y = e.nativeEvent.layout.y;
+    const moved = friendsSeeY.current !== y;
+    friendsSeeY.current = y;
+    if (following.current && moved) scrollToFriendsSee(false);
+    else jumpToFriendsSee();
+  };
+  // Compared by value: a new link, or the reads above having settled.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(jumpToFriendsSee, [wantedJump, aboveSettled]);
+  useEffect(() => {
+    const timer = following;
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, []);
+  useEffect(() => {
+    if (focusFriendsSee === 0) return;
+    const t = setTimeout(() => {
+      if (friendsSeeHeader.current) {
+        AccessibilityInfo.sendAccessibilityEvent(
+          friendsSeeHeader.current,
+          "focus",
+        );
+      }
+    }, SECTION_FOCUS_MS);
+    return () => clearTimeout(t);
+  }, [focusFriendsSee]);
 
   const summaryData = summary.data ?? null;
   const summaryFailed = readFailed(summary);
@@ -155,6 +303,10 @@ export function ProfileScreen() {
       invitations.refetch(),
       counts.refetch(),
       client.refetchQueries({ queryKey: PROFILE_KEYS.months, type: "active" }),
+      client.refetchQueries({
+        queryKey: VISIBILITY_KEYS.myShowcase,
+        type: "active",
+      }),
     ]);
 
   const openCount = (key: CountKey) => {
@@ -162,10 +314,10 @@ export function ProfileScreen() {
     else if (key === "goalsReached") router.push(PROFILE_HREF.goalHistory);
     else {
       choose("workouts");
-      tourScroll.scrollProps.ref.current?.scrollTo({
-        y: Math.max(0, tabsY.current - insets.top - COMPACT_BAR_HEIGHT),
-        animated: !reduceMotion,
-      });
+      scrollWithin(
+        tabsY.current - insets.top - COMPACT_BAR_HEIGHT,
+        !reduceMotion,
+      );
     }
   };
 
@@ -310,6 +462,24 @@ export function ProfileScreen() {
           testID="profile-scroll"
           {...tourScroll.scrollProps}
           onScroll={onScroll}
+          onLayout={(e: LayoutChangeEvent) => {
+            tourScroll.scrollProps.onLayout(e);
+            scrollSize.current.layout = e.nativeEvent.layout.height;
+          }}
+          onContentSizeChange={(w: number, h: number) => {
+            tourScroll.scrollProps.onContentSizeChange(w, h);
+            const changed = scrollSize.current.content !== h;
+            scrollSize.current.content = h;
+            // The content's new size can arrive after the card's layout: a
+            // jump still settling is clamped again to the new end.
+            if (following.current && changed) scrollToFriendsSee(false);
+          }}
+          // A touch ends the jump's follow (the lifter has taken over).
+          onTouchStart={stopFollowing}
+          // Every programmatic scroll here is clamped by `scrollWithin` (and
+          // the tour's `scrollBy`) to the range UIKit's automatic insets
+          // allow, which Fabric's own clamp leaves out (see above).
+          scrollToOverflowEnabled
           contentInsetAdjustmentBehavior="automatic"
           style={{ backgroundColor: colors.background }}
           contentContainerStyle={{
@@ -353,6 +523,12 @@ export function ProfileScreen() {
                 </View>
               ))}
             </View>
+            <WhatFriendsSee
+              read={showcaseRead}
+              headerRef={friendsSeeHeader}
+              onChange={() => router.push(SHOWN_TO_FRIENDS_HREF)}
+              onLayout={onFriendsSeeLayout}
+            />
             <OwnerNote />
           </TourScrollProvider>
         </ScrollView>

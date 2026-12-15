@@ -1,6 +1,14 @@
-import { useState } from "react";
-import { AccessibilityInfo, ScrollView, Switch, View } from "react-native";
-import { Stack } from "expo-router";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
+import {
+  AccessibilityInfo,
+  ScrollView,
+  Switch,
+  Text as RNText,
+  View,
+  type LayoutChangeEvent,
+  type ScrollViewInstance,
+} from "react-native";
+import { router, Stack } from "expo-router";
 import {
   INCOMING_SHARE_POLICIES,
   type IncomingSharePolicyValue,
@@ -19,6 +27,12 @@ import { HELP_CONTEXTS } from "@overload/shared/help/contextual";
 import { ApiError } from "../api/errors";
 import { HelpButton } from "../help/HelpButton";
 import { useMySocial, useUpdateMySocial } from "../api/social";
+import { useMyVisibility } from "../api/visibility";
+import { linkNonce } from "../profile/profile-model";
+import {
+  SECTION_FOCUS_MS,
+  whatFriendsSeeHref,
+} from "../profile/showcase-links";
 import { Banner } from "../ui/Banner";
 import { Button } from "../ui/Button";
 import { GroupedList, ListRow } from "../ui/GroupedList";
@@ -29,14 +43,23 @@ import { Text } from "../ui/Text";
 import { TextField } from "../ui/TextField";
 import { useTheme } from "../ui/ThemeProvider";
 import { headerActions } from "../ui/stackOptions";
+import { VisibilitySection } from "./VisibilitySection";
 
 /**
  * N2 My profile (Pitch 27B design §4): the public fields others see (display
  * name, bio) and the two privacy choices. The username shows read-only; it is
- * changed in Profile (21j). Never training data.
+ * changed in Profile (21j). Overload 2.0 C (spec §11; design §6.1): Shown to
+ * friends sits after the search switch and before who can send you
+ * workouts, saving each row at once, outside the header's Save. `toShownToFriends`
+ * (`?section=shown-to-friends`) opens the screen there.
  */
-export function MyProfileScreen() {
+export function MyProfileScreen({
+  toShownToFriends = false,
+}: { toShownToFriends?: boolean } = {}) {
   const query = useMySocial();
+  // Shown to friends reads on its own; start it with the form's read, not
+  // after it (design §8: each loads on its own).
+  useMyVisibility();
   const { colors, spacing } = useTheme();
   if (!query.data) {
     return (
@@ -62,11 +85,40 @@ export function MyProfileScreen() {
       </View>
     );
   }
-  return <MyProfileForm initial={query.data} />;
+  return (
+    <MyProfileForm initial={query.data} toShownToFriends={toShownToFriends} />
+  );
 }
 
-function MyProfileForm({ initial }: { initial: MySocialDto }) {
+function MyProfileForm({
+  initial,
+  toShownToFriends,
+}: {
+  initial: MySocialDto;
+  toShownToFriends: boolean;
+}) {
   const { colors, spacing } = useTheme();
+  const scroll = useRef<ScrollViewInstance>(null);
+  const shownHeader = useRef<ComponentRef<typeof RNText>>(null);
+  // `?section=shown-to-friends` jumps once, the first time the section is
+  // laid out; then VoiceOver moves to its label (as Help's `?section=`).
+  const toShown = useRef(toShownToFriends);
+  const [focusShown, setFocusShown] = useState(false);
+  useEffect(() => {
+    if (!focusShown) return;
+    const t = setTimeout(() => {
+      if (shownHeader.current) {
+        AccessibilityInfo.sendAccessibilityEvent(shownHeader.current, "focus");
+      }
+    }, SECTION_FOCUS_MS);
+    return () => clearTimeout(t);
+  }, [focusShown]);
+  const onShownLayout = (e: LayoutChangeEvent) => {
+    if (!toShown.current) return;
+    toShown.current = false;
+    scroll.current?.scrollTo({ y: e.nativeEvent.layout.y, animated: false });
+    setFocusShown(true);
+  };
   const update = useUpdateMySocial();
   const [displayName, setDisplayName] = useState(initial.displayName ?? "");
   const [bio, setBio] = useState(initial.bio ?? "");
@@ -134,6 +186,8 @@ function MyProfileForm({ initial }: { initial: MySocialDto }) {
         }}
       />
       <ScrollView
+        ref={scroll}
+        testID="my-profile-scroll"
         contentInsetAdjustmentBehavior="automatic"
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
@@ -189,6 +243,13 @@ function MyProfileForm({ initial }: { initial: MySocialDto }) {
             accessibilityHint={SOCIAL_COPY.discoverableHelp}
           />
         </View>
+        <VisibilitySection
+          headerRef={shownHeader}
+          onLayout={onShownLayout}
+          onSeeWhatFriendsSee={() =>
+            router.dismissTo(whatFriendsSeeHref(linkNonce()))
+          }
+        />
         <GroupedList
           header={SOCIAL_COPY.incomingShares}
           footer={SOCIAL_COPY.incomingHelp}

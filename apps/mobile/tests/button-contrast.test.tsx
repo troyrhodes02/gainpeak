@@ -9,7 +9,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { useEffect } from "react";
 import { StyleSheet } from "react-native";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react-native";
 import { colors as tokens, elevation } from "@overload/shared/design/tokens";
 import { Button, buttonAppearance, type ButtonVariant } from "../src/ui/Button";
 import { SegmentedControl } from "../src/ui/SegmentedControl";
@@ -410,7 +416,8 @@ describe("rendered buttons in dark mode", () => {
     );
     const all = screen.getByRole("button", { name: "All" });
     expect(all.props.accessibilityState).toMatchObject({ selected: true });
-    const bg = [all.props.style]
+    // The raised face is drawn inside the segment's 44-point touch area.
+    const bg = [within(all).getByTestId("segment-face-all").props.style]
       .flat()
       .reduce((a, s) => ({ ...a, ...(s ?? {}) }), {}).backgroundColor;
     expect(bg).toBe(buildTheme("dark").colors.segmentSelected);

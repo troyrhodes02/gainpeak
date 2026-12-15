@@ -1,6 +1,7 @@
 import { Pressable, View } from "react-native";
 import { icons } from "@overload/shared/design/icons";
 import { PROFILE_COPY } from "@overload/shared/profile/copy";
+import { VISIBILITY_COPY } from "@overload/shared/profile/visibility-copy";
 import { Symbol } from "../ui/Symbol";
 import { Text } from "../ui/Text";
 import { fontFamily } from "../ui/theme";
@@ -102,26 +103,29 @@ export function ProfileNote({
 }
 
 /**
- * The owner note under your profile (design §6.1 item 6; RD-B-18; social
- * rule 2): "Only you see Highlights, Blocks and Workouts. Friends see your
- * name, username and bio." with the eye-off icon (`ownerOnly`).
+ * The owner note under your profile (B design §6.1 item 6; RD-B-18; social
+ * rule 2), under What friends see (Overload 2.0 C design §6.3; spec §7.1;
+ * RD-C-78): "**Only you see Highlights, Blocks and Workouts.** What friends
+ * see is shown above." with the eye-off icon (`ownerOnly`).
  */
 export function OwnerNote() {
   return (
     <ProfileNote
       testID="owner-note"
       icon={icons.ownerOnly.sf}
-      strong={PROFILE_COPY.ownerNote.strong}
-      rest={PROFILE_COPY.ownerNote.rest}
+      strong={PROFILE_COPY.ownerNoteShowcase.strong}
+      rest={PROFILE_COPY.ownerNoteShowcase.rest}
     />
   );
 }
 
 /**
- * The privacy line on a person's profile (design §6.8 item 8; `p3s-friend-*`):
- * "**Jordan Lee's training stays private.** Friends see a name, username
- * and bio. …", the name as they typed it or `@username` (RD-B-21), with the
- * lock. Nothing about their settings (RD-B-14).
+ * The privacy line on a person's profile (design §6.8 item 8; `p3s-friend-*`;
+ * Overload 2.0 C design §6.2, spec §7.1): "**Jordan Lee's training stays
+ * private.** Friends see a name, username and bio, and only what each
+ * person chooses to show them.", the name as they typed it or `@username`
+ * (RD-B-21), with the lock. Shown when no showcase is: it says nothing about
+ * their settings (RD-B-14, RD-C-56).
  */
 export function PrivacyNote({ name }: { name: string }) {
   const line = PROFILE_COPY.privacyLine(name);
@@ -136,10 +140,30 @@ export function PrivacyNote({ name }: { name: string }) {
 }
 
 /**
+ * The shown-because note under a friend's showcase (Overload 2.0 C design
+ * §6.2; spec §7.1; RD-C-27; icon `shownToFriends`): "**Shown because Jordan
+ * Lee chose to show it to friends.** Nothing else about their training is
+ * shown." Only beside content they chose to show; it names no category they
+ * left off (design §6.4).
+ */
+export function ShownBecauseNote({ name }: { name: string }) {
+  const line = VISIBILITY_COPY.shownBecause(name);
+  return (
+    <ProfileNote
+      testID="shown-because"
+      icon={icons.shownToFriends.sf}
+      strong={line.strong}
+      rest={line.rest}
+    />
+  );
+}
+
+/**
  * A relationship's own note (design §6.9; RD-B-14): their request
- * ("{Name} wants to be friends. Accepting shares nothing about your
- * training."), or your block ("**You blocked this account.** {Name} can't
- * find you, …"). Neither says anything about the other person's settings.
+ * ("{Name} wants to be friends. Friends see only what you choose to show
+ * them.", Overload 2.0 C RD-C-78), or your block ("**You blocked this
+ * account.** {Name} can't find you, …"). Neither says anything about the
+ * other person's settings.
  */
 export function RelationshipNote({
   kind,
