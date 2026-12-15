@@ -1,30 +1,29 @@
 # Overload 2.0 · C — Granular Social Privacy (spec)
 
-**Version:** 0.2 (draft, 2026-12-14; security review of #519 applied)
-**Status:** Docs only (pitch, design, preview, spec, runbook). No implementation, no migration applied. **Implementation is gated on the owner's written answers to OD-C-1, OD-C-2 and OD-C-3** (Owner notes; §16 Gate 0). After that, an independent security review must pass before `9z` touches `overload-dev`, and a second, whole-phase review re-confirms it before Production can be considered.
+**Version:** 0.3 (draft, 2026-12-14; security review of #519 applied; owner decisions OD-16 recorded)
+**Status:** Docs only (pitch, design, preview, spec, runbook). No implementation, no migration applied. **The owner answered OD-C-1 to OD-C-3 on 2026-12-14** (README OD-16; RD-C-64), so Gate 0 is closed and PR 1 may start. An independent security review must pass before `9z` touches `overload-dev`, and a second, whole-phase review re-confirms it before Production can be considered.
 **Linear:** milestone "Overload 2.0 — C Granular Social Privacy" (id `1d1d608b-c078-4c05-a2a0-79e8ed1fc461`) in project Overload V1. The workspace is at its free-plan issue limit, so no issue exists; the milestone description tracks progress and commits cite "(O2-C)".
 **Pitch:** [pitch.md](pitch.md). **Design:** [design.md](design.md). **UI preview:** [preview.tsx](preview.tsx) (the visual contract; read it before any UI ticket). **Runbook:** [runbook.md](runbook.md).
 **Program:**
 
-- [../README.md](../README.md) (OD-8, OD-9, OD-11, OD-15, RD-9);
-- [../phase-3-architecture.md](../phase-3-architecture.md) §7.1–§7.4 (§7.4 is binding), §9, §12 question 8, §13 Phase C;
+- [../README.md](../README.md) (OD-8, OD-9, OD-11, OD-15, OD-16, RD-9);
+- [../phase-3-architecture.md](../phase-3-architecture.md) §7.1–§7.4 (§7.4 is binding, as amended by OD-16 on 2026-12-14), §9, §12 question 8, §13 Phase C;
 - [../program-brief.md](../program-brief.md) §7 "Additional social privacy features" and §11 Phase C;
 - the shipped social specs it builds on: Pitch 27B (profiles, friends, blocks, invitations; `social-access.ts`), Pitch 27C (private by default, `privacy_chosen_at`, migration `9w`), Overload 2.0 B ([spec](../o2-b-profile-friends/spec.md): RD-B-2, RD-B-3, RD-B-14, RD-B-42, RD-B-50, RD-B-95), A4 (new-best-set facts, `newBestSetsFor`), A5 (help catalogue, tours), A6 (fail-closed states, iPhone purchase words).
 
 **Client scope:** both (web phone, tablet and desktop; iPhone), plus the mobile API.
 **Capability:** Free, every part (RD-C-18). No plan is resolved for the viewer or the owner.
-**Migration:** `9z_profile_visibility` (RD-C-14): one enum, and one column on `profiles` per category the owner approves; `overload-dev` only. **Production:** not authorized (runbook). **Billing:** no change.
+**Migration:** `9z_profile_visibility` (RD-C-14): one enum and three columns on `profiles`, one per category; `overload-dev` only. **Production:** not authorized (runbook). **Billing:** no change.
 
 ## 1. Summary
 
-C lets a lifter show accepted friends, and only them, a small **showcase**, each category its own choice and **Only me by default**. Which categories are built depends on the owner (RD-C-46):
+C lets a lifter show accepted friends, and only them, a small **showcase** of exactly three categories, each its own choice and **Only me by default**. The owner approved all three on 2026-12-14 (README OD-16; RD-C-64):
 
-| Category | Status | A friend sees | Never |
+| Category | Owner decision | A friend sees | Never |
 |---|---|---|---|
-| **New best sets** (`recent_bests`) | **Baseline.** Built. Within §7.4 (RD-C-47) | The names of up to four **library** lifts on which the owner set a new best set in the 30 days before today | A weight, reps, e1RM, a date, a gym, a custom exercise name |
-| New best sets **with numbers** | **OD-C-1.** Not built in C; needs a §7.4 amendment | (weight × reps) | — |
-| **Workout count** (`workout_count`) | **OD-C-2.** Built only if the owner approves | The number of workouts finished before today | Which workouts, when, what was in them |
-| **Current block** (`current_block`) | **OD-C-3.** Built only if the owner approves; **week only** by default (RD-C-50) | "Week 3 of 6" (option c adds the block's name as typed) | Sessions, exercises, split, schedule, deloads, dates, past blocks |
+| **New best sets** (`recent_bests`) | OD-C-1: names only; within §7.4 as written | The names of up to four **library** lifts on which the owner set a new best set in the 30 days before today | A weight, reps, e1RM, a date, a gym, a custom exercise name |
+| **Workout count** (`workout_count`) | OD-C-2: yes; amends §7.4 for this one count | The number of workouts finished before today | Which workouts, when, what was in them |
+| **Current block** (`current_block`) | OD-C-3 (b): week only; narrowly amends §7.4 | "Week 3 of 6" | The block's name, sessions, exercises, split, schedule, deloads, dates, past blocks |
 
 Everything is computed on each read from the owner's own rows, through a **read-only** client scoped to the owner (RD-C-53), after `social-access.ts` has checked, on that request, that viewer and owner are active accepted friends with no block either way and that the owner chose Friends for the category. The grant is checked again after the read (RD-C-59). There is no Public. No shipped response changes shape. The phase also fixes the 27B mutual-block and suspension gap (RD-B-95): an account you blocked always reads as blocked.
 
@@ -34,18 +33,18 @@ See [pitch.md](pitch.md) §1. In short: friends can see nothing of each other's 
 
 ## 3. Scope and non-scope
 
-**In scope:** pitch §3. **Out of scope:** pitch §4. The reconciliation of the brief's six areas with §7.4 (the most restrictive approved reading):
+**In scope:** pitch §3. **Out of scope:** pitch §4. The reconciliation of the brief's six areas with §7.4, as the owner resolved it (OD-16):
 
 | Brief area | §7.4 text it meets | C |
 |---|---|---|
-| Personal bests | "never includes per-set weights" | **Baseline:** lift names only (RD-C-7), which §7.4 does not forbid. **With numbers: conflict → OD-C-1**, not built in C (RD-C-2) |
-| Workout statistics | "Counts on your own profile are yours alone"; §7.1's table: counts reach a friend "never" | **Conflict → OD-C-2.** Built only on the owner's written approval or §7.4 amendment (RD-C-47) |
-| Training blocks and archives | "never includes … plans" | **Conflict → OD-C-3.** A block's week (or name) is plan information. Built only on approval; archives never (RD-C-4, RD-C-47) |
-| Completed workouts | "never … plans" (session names); dates reveal a schedule | **Not built.** If OD-C-2 is approved, the count is the only workout statistic (RD-C-3) |
+| Personal bests | "never includes per-set weights" | Lift names only (RD-C-7), confirmed within §7.4 as written (OD-C-1). Numbers are never shown (RD-C-2) |
+| Workout statistics | "Counts on your own profile are yours alone" | The all-time workout count to yesterday, under §7.4's OD-16 amendment (OD-C-2). No other count |
+| Training blocks and archives | "never includes … plans" | The active block's week only, under §7.4's OD-16 amendment (OD-C-3 b). No name; archives never (RD-C-4) |
+| Completed workouts | "never … plans" (session names); dates reveal a schedule | **Not built.** The count is the only workout statistic (RD-C-3) |
 | Progress highlights | "never … goals" | Covered by New best sets; goals reached and achievements not built (RD-C-5) |
 | Friends-related information | third parties never opted in | **Not built** (RD-C-6) |
 
-**Why lift names are the baseline (RD-C-47):** §7.4's prohibitions are per-set weights, gyms, goals and plans. A library lift's name says which public-domain exercise someone recently improved on: not a weight, not a gym, not a goal, and not part of their plan (the lift may have been done in Wing-It). §7.3 Tier 3 names "best sets" as an opt-in candidate. §7.1's "Workouts, records … never" row describes what shipped before C, and §7.4 is the rule C follows; the owner can still decline the baseline at Gate 0.
+**Why lift names meet §7.4 as written (RD-C-47, confirmed by OD-C-1):** §7.4's prohibitions are per-set weights, gyms, goals and plans. A library lift's name says which public-domain exercise someone recently improved on: not a weight, not a gym, not a goal, and not part of their plan (the lift may have been done in Wing-It). §7.3 Tier 3 names "best sets" as an opt-in candidate. §7.1's "Workouts, records … never" row describes what shipped before C.
 
 ## 4. What exists (the deltas start here)
 
@@ -68,9 +67,9 @@ See [pitch.md](pitch.md) §1. In short: friends can see nothing of each other's 
 
 ## 5. Core concepts
 
-- **Category.** `recent_bests` (baseline), and `workout_count` and `current_block` if approved. Fixed in code; adding one is a new pitch with both reviews.
+- **Category.** `recent_bests`, `workout_count` and `current_block` (OD-16). Fixed in code; adding one is a new pitch with both reviews.
 - **Visibility.** `only_me` or `friends`, per category, per account; `only_me` by default. No `public` (RD-C-11).
-- **Showcase.** The projection of the owner's built categories that are `friends` and have something to show, as `ShowcaseDto`. Computed on read; never stored or cached.
+- **Showcase.** The projection of the owner's categories that are `friends` and have something to show, as `ShowcaseDto`. Computed on read; never stored or cached.
 - **Owner's yesterday.** The day before today in the owner's time zone. Counts and windows end there (RD-C-51).
 - **Showcase grant.** The decision, made only inside `social-access.ts`, that a viewer may receive an owner's showcase: both active, the owner has a username, an accepted friendship joins them, and no block either way. Checked before the facts are read and again after (RD-C-59).
 - **Owner read scope.** `OwnerReadScope`: an owner id, a validated time zone and a client that is scoped to the owner **and refuses every write, every raw query and every transaction at runtime** (RD-C-53). It is not an `Account`, so the type system keeps it out of every write function. Built only by `ownerReadScope` (for `social-access.ts`) and `selfReadScope` (for the acting account's own preview).
@@ -80,14 +79,14 @@ See [pitch.md](pitch.md) §1. In short: friends can see nothing of each other's 
 
 ### 6.1 Migration `9z_profile_visibility` (RD-C-13, RD-C-14, RD-C-48)
 
-Hand-written, additive, after `9x_planned_added_exercises` and the reserved `9y_weight_units` (A4c, not applied anywhere yet). `9z` does not depend on `9y`. **PR 1 includes the column line only for each category that is built:** `recent_bests_visibility` always; `workout_count_visibility` only if OD-C-2 is approved; `current_block_visibility` only if OD-C-3 is (b) or (c). An unapproved category gets no column; approving it later is a new migration.
+Hand-written, additive, after `9x_planned_added_exercises` and the reserved `9y_weight_units` (A4c, not applied anywhere yet). `9z` does not depend on `9y`. It adds the three approved categories' columns (OD-16); any further category is a new migration, a new pitch and both reviews.
 
 ```sql
 -- Overload 2.0 C (O2-C): Granular Social Privacy. HAND-WRITTEN, reviewed.
 -- After 9x (A3b) and the reserved 9y (A4c); independent of 9y.
 --
--- Additive only. One enum and one column on "profiles" per category the
--- owner approved (spec OD-C-1..3). Every existing row gets 'only_me': nothing
+-- Additive only. One enum and three columns on "profiles", one per category
+-- the owner approved (README OD-16, 2026-12-14). Every existing row gets 'only_me': nothing
 -- is shown to anyone until its owner chooses. No backfill, and
 -- privacy_chosen_at is not touched (RD-C-60). No new table, so no RLS change:
 -- "profiles" keeps RLS enabled with no policies (deny-all to the Data API).
@@ -97,12 +96,9 @@ Hand-written, additive, after `9x_planned_added_exercises` and the reserved `9y_
 CREATE TYPE "ProfileVisibility" AS ENUM ('only_me', 'friends');
 
 ALTER TABLE "profiles"
-  ADD COLUMN "recent_bests_visibility" "ProfileVisibility" NOT NULL DEFAULT 'only_me'
-  -- only if OD-C-2 is approved:
-  , ADD COLUMN "workout_count_visibility" "ProfileVisibility" NOT NULL DEFAULT 'only_me'
-  -- only if OD-C-3 is (b) or (c):
-  , ADD COLUMN "current_block_visibility" "ProfileVisibility" NOT NULL DEFAULT 'only_me'
-  ;
+  ADD COLUMN "recent_bests_visibility"  "ProfileVisibility" NOT NULL DEFAULT 'only_me',
+  ADD COLUMN "workout_count_visibility" "ProfileVisibility" NOT NULL DEFAULT 'only_me',
+  ADD COLUMN "current_block_visibility" "ProfileVisibility" NOT NULL DEFAULT 'only_me';
 ```
 
 `ADD COLUMN … NOT NULL DEFAULT` with a constant default is metadata-only on Postgres 11+ (no table rewrite, a brief `ACCESS EXCLUSIVE` lock). Reversal is a human step from the runbook; no run drops anything.
@@ -122,9 +118,7 @@ model Profile {
   // … shipped fields …
   /// Overload 2.0 C (9z): read across accounts only by social-access.ts.
   recentBestsVisibility  ProfileVisibility @default(only_me) @map("recent_bests_visibility")
-  /// Only if OD-C-2 is approved.
   workoutCountVisibility ProfileVisibility @default(only_me) @map("workout_count_visibility")
-  /// Only if OD-C-3 is (b) or (c).
   currentBlockVisibility ProfileVisibility @default(only_me) @map("current_block_visibility")
 }
 ```
@@ -136,9 +130,9 @@ model Profile {
 | Value | Definition |
 |---|---|
 | **Owner's today** | The calendar date in the owner's `profiles.time_zone`, validated with `isValidTimeZone` (UTC if invalid, RD-C-61); never the viewer's |
-| **Recent bests** (baseline) | (1) The owner's `LoggedSession` rows with `status = complete` and `scheduledFor` in `[today − 30, today − 1]` (30 whole days, ending yesterday, RD-C-51). (2) `newBestSetsWith(scope.db, thoseIds)` (the shared core of `newBestSetsFor`: the records' rule; a first performance is never a new best; a scheduled-deload week sets none). (3) One scoped `loggedExercise.findMany` over the returned logged-exercise ids, selecting `exerciseId`, the session's `scheduledFor` and `exercise { name, userId }` (RD-C-58; `NewBestSetDto` is not changed). (4) Keep **library** exercises (`exercise.userId === null`). (5) One entry per exercise, dated by its latest new-best workout. (6) Order by that date descending, then name ascending (locale-independent `<`). (7) The first four, as `{ exerciseName }` |
-| **Workout count** (OD-C-2) | Count of the owner's `LoggedSession` rows with `status = complete` and `scheduledFor < today` (planned and Wing-It; no cardio, no in-progress). Zero: nothing |
-| **Current block** (OD-C-3) | The owner's `Mesocycle` with `status = active` and `startDate ≤ today`. `week` = `floor((today − startDate) / 7) + 1`, clamped to `1…lengthWeeks`; `weeks` = `lengthWeeks`. Option (c) adds `name` exactly as stored. A block not started yet, or no active block: nothing |
+| **Recent bests** | (1) The owner's `LoggedSession` rows with `status = complete` and `scheduledFor` in `[today − 30, today − 1]` (30 whole days, ending yesterday, RD-C-51). (2) `newBestSetsWith(scope.db, thoseIds)` (the shared core of `newBestSetsFor`: the records' rule; a first performance is never a new best; a scheduled-deload week sets none). (3) One scoped `loggedExercise.findMany` over the returned logged-exercise ids, selecting `exerciseId`, the session's `scheduledFor` and `exercise { name, userId }` (RD-C-58; `NewBestSetDto` is not changed). (4) Keep **library** exercises (`exercise.userId === null`). (5) One entry per exercise, dated by its latest new-best workout. (6) Order by that date descending, then name ascending (locale-independent `<`). (7) The first four, as `{ exerciseName }` |
+| **Workout count** | Count of the owner's `LoggedSession` rows with `status = complete` and `scheduledFor < today` (planned and Wing-It; no cardio, no in-progress). Zero: nothing |
+| **Current block** | The owner's `Mesocycle` with `status = active` and `startDate ≤ today`. `week` = `floor((today − startDate) / 7) + 1`, clamped to `1…lengthWeeks`; `weeks` = `lengthWeeks`. The block's `name` is never selected into the answer. A block not started yet, or no active block: nothing |
 
 Every value moves when the owner's history or plan changes. Nothing is stored or cached; the second invariant holds.
 
@@ -146,7 +140,7 @@ Every value moves when the owner's history or plan changes. Nothing is stored or
 
 - **Writes:** `setVisibility(account, category, visibility)` updates one column on the acting account's own row through `account.db.profile.update` (scoped). Absolute: the same call twice leaves the same state.
 - **`privacy_chosen_at` stays 27C's** (RD-C-60): it keeps meaning "the lifter chose their search and incoming-share settings", and visibility writes never touch it. The migration sets nothing.
-- **Export:** the whole `profile` row is exported, so each built column appears under `profile` (`recentBestsVisibility`, and the approved others). A test pins it. No showcase is exported (it is derived).
+- **Export:** the whole `profile` row is exported, so the three columns appear under `profile` (`recentBestsVisibility`, `workoutCountVisibility`, `currentBlockVisibility`). A test pins it. No showcase is exported (it is derived).
 - **Deletion:** the columns go with the profile row (`deletion.ts`'s `Profile` step). No new step.
 - **RLS:** no new table. A test confirms `profiles` still has RLS enabled and the anon Data API returns nothing.
 - **Admin:** no admin read selects the new columns, and no admin view shows them (RD-C-40).
@@ -155,14 +149,13 @@ Every value moves when the owner's history or plan changes. Nothing is stored or
 
 ### 7.1 Words: `profile/visibility-copy.ts` (new) and rewritten lines
 
-`VISIBILITY_COPY` holds every new word of design §6. The rows' words, per built category:
+`VISIBILITY_COPY` holds every new word of design §6. The rows' words:
 
 | Row | Title | Help (exactly what a friend would see) |
 |---|---|---|
 | `recent_bests` | New best sets | Lifts where you set a new best set in the 30 days before today. Lift names only, never weights or reps. |
-| `workout_count` (OD-C-2) | Workout count | How many workouts you've finished, as one number. Today's workouts count from tomorrow. |
-| `current_block` (b, default) | Current block week | Which week of your active block you're in, like "Week 3 of 6". Never its name, sessions or exercises. |
-| `current_block` (c) | Current block | Its name, exactly as you typed it, and its week, like "Week 3 of 6". When you start a new block, its name shows instead. Never its sessions or exercises. |
+| `workout_count` | Workout count | How many workouts you've finished, as one number. Today's workouts count from tomorrow. |
+| `current_block` | Current block week | Which week of your active block you're in, like "Week 3 of 6". Never its name, sessions or exercises. |
 
 Footer note: "**Only me until you change it.** Only your friends see what you turn on, never anyone else, and nothing beyond what each row says."
 
@@ -186,18 +179,18 @@ Every line in this table except the privacy policy exists only in Overload 2.0 s
 ### 7.2 `profile/showcase.ts` (new, pure)
 
 ```ts
-/** The categories this build has: recent_bests, plus each one the owner approved. */
-export const SHOWCASE_CATEGORIES = ["recent_bests" /*, "workout_count", "current_block" */] as const;
+/** The three categories the owner approved (README OD-16). Adding one is a new pitch and both reviews. */
+export const SHOWCASE_CATEGORIES = ["recent_bests", "workout_count", "current_block"] as const;
 export type ShowcaseCategory = (typeof SHOWCASE_CATEGORIES)[number];
 export const SHOWCASE_BESTS_MAX = 4;
 export const SHOWCASE_BESTS_WINDOW_DAYS = 30;
-export function categoryFromPath(segment: string): ShowcaseCategory | null; // "recent-bests" ↔ "recent_bests"
+export function categoryFromPath(segment: string): ShowcaseCategory | null; // "recent-bests" ↔ "recent_bests", "workout-count", "current-block"
 export function isShowcaseEmpty(s: ShowcaseDto): boolean;
 /** §6.3 steps 5–7, pure over {exerciseName, dateIso}. */
 export function pickRecentBests(rows: { exerciseName: string; dateIso: string }[]): { exerciseName: string }[];
 /** The window [today − 30, today − 1] as ISO dates. */
 export function bestsWindow(todayIso: string): { fromIso: string; toIso: string };
-/** Clamped week, null before the start date. (OD-C-3 only.) */
+/** Clamped week, null before the start date. */
 export function blockWeek(startIso: string, lengthWeeks: number, todayIso: string): number | null;
 ```
 
@@ -206,11 +199,11 @@ export function blockWeek(startIso: string, lengthWeeks: number, todayIso: strin
 ```ts
 import type { ProfileVisibilityValue } from "../enums";
 
-/** `GET /me/visibility`, and the answer of `PUT /me/visibility/{category}`. One key per built category. */
+/** `GET /me/visibility`, and the answer of `PUT /me/visibility/{category}`. */
 export type VisibilitySettingsDto = {
   recentBests: ProfileVisibilityValue;
-  /** OD-C-2 only. */ workoutCount?: ProfileVisibilityValue;
-  /** OD-C-3 only. */ currentBlock?: ProfileVisibilityValue;
+  workoutCount: ProfileVisibilityValue;
+  currentBlock: ProfileVisibilityValue;
 };
 
 /** `PUT /me/visibility/{category}` body. Absolute; safe to retry. */
@@ -226,14 +219,14 @@ export type SetVisibilityRequestDto = { visibility: ProfileVisibilityValue };
 export type ShowcaseDto = {
   /** 1–4 library lifts, newest new best first. Names only. */
   recentBests?: { exerciseName: string }[];
-  /** OD-C-2 only. Finished before the owner's today; ≥ 1. */
+  /** Finished before the owner's today; ≥ 1. */
   workoutCount?: number;
-  /** OD-C-3 only. `name` only under option (c). */
-  currentBlock?: { week: number; weeks: number; name?: string };
+  /** The active, started block's week. Never its name (OD-16). */
+  currentBlock?: { week: number; weeks: number };
 };
 ```
 
-The optional keys exist in the type only for the categories built; a category the owner declined is removed from the type, the enum tuple and the code, not merely hidden. `ProfileDto`, `PersonDto`, `MySocialDto`, `InvitationSummaryDto` and `ProfileSummaryDto` are **unchanged** (RD-C-19, RD-C-20).
+No key, field or option for a block name exists anywhere (RD-C-65). `ProfileDto`, `PersonDto`, `MySocialDto`, `InvitationSummaryDto` and `ProfileSummaryDto` are **unchanged** (RD-C-19, RD-C-20).
 
 ### 7.4 `design/icons.ts` (additive)
 
@@ -271,7 +264,7 @@ export function selfReadScope(account: Account): OwnerReadScope;
 ```ts
 /** The owner's facts for the given categories. Read-only, through the owner read scope. */
 export async function showcaseFacts(scope: OwnerReadScope, categories: ReadonlySet<ShowcaseCategory>): Promise<ShowcaseDto>;
-/** The acting account's own visibility (one key per built category). */
+/** The acting account's own visibility, all three categories. */
 export async function getMyVisibility(account: Account): Promise<VisibilitySettingsDto>;
 /** Absolute write of one category on the acting account's own row. */
 export async function setVisibility(account: Account, category: ShowcaseCategory, visibility: ProfileVisibilityValue): Promise<VisibilitySettingsDto>;
@@ -297,11 +290,11 @@ On every call:
 
 1. `resolvePerson(account, username)` (with the §8.5 fix). Null → return null.
 2. Relationship other than `friends` (`self`, `blocked`, `incoming`, `outgoing`, `none`) → return `{}`. No further query.
-3. `grantRow(db, me, personId)`: one fixed SQL statement on `profiles`, `friendships` and `user_blocks` only: the owner is `status = active` with a username; the actor is `status = active`; an accepted `friendships` row joins them; no `user_blocks` row either way. It returns the built categories' visibility columns and `time_zone`. No row → `{}`.
+3. `grantRow(db, me, personId)`: one fixed SQL statement on `profiles`, `friendships` and `user_blocks` only: the owner is `status = active` with a username; the actor is `status = active`; an accepted `friendships` row joins them; no `user_blocks` row either way. It returns the three visibility columns and `time_zone`. No row → `{}`.
 4. Categories = those whose value is `'friends'`. None → `{}`. No scope is built and no training table is queried (RD-C-52; tested).
 5. `showcaseFacts(ownerReadScope(personId, timeZone), categories)`.
 6. `grantRow` again (RD-C-59). If it no longer holds, or the categories no longer include one that was read, return `{}` and discard the facts.
-7. Return the facts projected again through a key allowlist (`recentBests[].exerciseName`; and only if built, `workoutCount`, `currentBlock.{week,weeks}` and under option (c) `currentBlock.name`).
+7. Return the facts projected again through a key allowlist (`recentBests[].exerciseName`, `workoutCount`, `currentBlock.{week,weeks}`).
 
 `social-access.ts`'s own SQL still names only `profiles`, `friendships`, `user_blocks` and `share_invitations`.
 
@@ -328,7 +321,7 @@ if (!row.active || row.blockedMe) return null;
 
 ### 8.6 `api/mobile/visibility.ts` (new)
 
-`readMyVisibility(account)`; `putVisibility(account, segment, request)` (body limit 256 bytes; an unknown or unbuilt segment → 404 `not_found`; a value other than `only_me`/`friends`, including `public`, → 400 `validation_error` with `details.visibility`); `readMyShowcase(account)`; `readFriendShowcase(account, username)` (null → the same `not_found` error `readProfile` throws, byte-identical body, for every username `readProfile` would refuse, malformed ones included).
+`readMyVisibility(account)`; `putVisibility(account, segment, request)` (body limit 256 bytes; an unknown segment → 404 `not_found`; a value other than `only_me`/`friends`, including `public`, → 400 `validation_error` with `details.visibility`); `readMyShowcase(account)`; `readFriendShowcase(account, username)` (null → the same `not_found` error `readProfile` throws, byte-identical body, for every username `readProfile` would refuse, malformed ones included).
 
 ### 8.7 `app/(app)/settings/privacy/actions.ts` (new action)
 
@@ -345,7 +338,7 @@ if (!row.active || row.blockedMe) return null;
 | # | Endpoint | Answer | Notes |
 |---|---|---|---|
 | E1 | `GET /me/visibility` | 200 `VisibilitySettingsDto` | The `mobileRoute` pipeline: bearer verified with `getUser`, 401, 403 `account_suspended`, 426; the account comes only from the token |
-| E2 | `PUT /me/visibility/{category}` | 200 `VisibilitySettingsDto` | `category` is a built category's segment (`recent-bests`, and `workout-count` / `current-block` if approved); body `SetVisibilityRequestDto`. Absolute natural-key write: retry-safe without an `Idempotency-Key` |
+| E2 | `PUT /me/visibility/{category}` | 200 `VisibilitySettingsDto` | `category` is `recent-bests`, `workout-count` or `current-block`; body `SetVisibilityRequestDto`. Absolute natural-key write: retry-safe without an `Idempotency-Key` |
 | E3 | `GET /me/showcase` | 200 `ShowcaseDto` | Own preview; query parameters ignored |
 | E4 | `GET /people/{username}/showcase` | 200 `ShowcaseDto`, or 404 `not_found` | 404 exactly when `GET /people/{username}` is 404, byte-identical. `{}` for every non-friend relationship |
 
@@ -376,11 +369,11 @@ All four join `tests/support/mobile-endpoints.ts` and the isolation registry. No
 
 ### 10.2 Components
 
-`components/social/visibility-section.tsx` (client island: one segmented radiogroup per built category on the Layered `segmented-control`; optimistic; **a row is disabled while its own save is pending**, so its writes can't overtake each other (RD-C-54); `role="status"`), `components/profile/showcase-section.tsx` (server component; takes `ShowcaseDto` and a display name only), `components/profile/what-friends-see.tsx`, notes in `components/profile/notes.tsx` (`ShownBecauseNote` added; words from §7.1). `PersonProfile` accepts `ProfileDto | PersonDto` plus an optional `ShowcaseDto`, nothing else about the person.
+`components/social/visibility-section.tsx` (client island: one segmented radiogroup per category on the Layered `segmented-control`; optimistic; **a row is disabled while its own save is pending**, so its writes can't overtake each other (RD-C-54); `role="status"`), `components/profile/showcase-section.tsx` (server component; takes `ShowcaseDto` and a display name only), `components/profile/what-friends-see.tsx`, notes in `components/profile/notes.tsx` (`ShownBecauseNote` added; words from §7.1). `PersonProfile` accepts `ProfileDto | PersonDto` plus an optional `ShowcaseDto`, nothing else about the person.
 
 ### 10.3 Tests in place
 
-`tests/unit/deliberate-absences.test.ts` and the protected-route test cover the new action; the gallery (`/dev/design-system`) gains `VisibilitySection`, `ShowcaseSection` (each built category alone and together) and the notes, in both themes.
+`tests/unit/deliberate-absences.test.ts` and the protected-route test cover the new action; the gallery (`/dev/design-system`) gains `VisibilitySection`, `ShowcaseSection` (each category alone and together) and the notes, in both themes.
 
 ## 11. iPhone UI (`apps/mobile/src/`)
 
@@ -409,7 +402,7 @@ All four join `tests/support/mobile-endpoints.ts` and the isolation registry. No
 
 1. **Identity.** `requireAccount()` on the web; the bearer token on the API. A username only selects a target, through `resolvePerson`.
 2. **Who may receive a showcase:** an active viewer and an active owner with a username, joined by an accepted friendship, with no block either way; checked in `social-access.ts` before and after the read (§8.4 steps 1–3, 6).
-3. **What:** only built categories the owner set to `friends`, only the §6.3 fields, projected twice.
+3. **What:** only the three categories, and only those the owner set to `friends`, only the §6.3 fields, projected twice.
 4. **How it is read:** only through an `OwnerReadScope`: scoped to the owner, read-only at runtime and in types (§8.1).
 5. **Not-found sameness:** `friendShowcase` is null exactly when `resolvePerson` is null; E4's 404 body equals `GET /people/{username}`'s. An account the viewer blocked always reads `blocked`.
 6. **No settings leak by answer:** no endpoint returns another account's visibility values; off and empty give the same answer.
@@ -422,7 +415,7 @@ All four join `tests/support/mobile-endpoints.ts` and the isolation registry. No
 | Threat | Defence | Test |
 |---|---|---|
 | A non-friend reads a category | §8.4 steps 2–3 | §14.1 matrix |
-| A friend reads a category the owner left Only me, or one not built | §8.4 step 4; unbuilt categories have no column, key or code | §14.1, §14.4 |
+| A friend reads a category the owner left Only me, or a block's name | §8.4 step 4; no name field exists in the DTO or the projection | §14.1, §14.2, §14.4 |
 | A friend reads more than the category's fields | Library-only names, field-by-field build, allowlist projection, DTO type | §14.2 mode 3, §14.4 |
 | A third account's data leaks through the owner's read | The owner read scope ANDs the owner's id | §14.1 "third account" |
 | A defect writes through the owner's handle | `OwnerReadScope` refuses writes, raw SQL and transactions at runtime; it is not an `Account` | §14.4 runtime-refusal test |
@@ -440,13 +433,13 @@ All four join `tests/support/mobile-endpoints.ts` and the isolation registry. No
 
 ## 14. Isolation and privacy tests (adversarial)
 
-All in `apps/web/tests/integration/isolation/` unless noted; they run with `npm test`'s integration project on the local test database. Categories not built are absent from every case.
+All in `apps/web/tests/integration/isolation/` unless noted; they run with `npm test`'s integration project on the local test database.
 
 ### 14.1 The visibility matrix (`friend-showcase.int.test.ts`, new)
 
 **World:** owner A with finished workouts inside the window, before it, and today; new bests on two library lifts, on one custom lift ("Canary Press") and on a machine at a gym; an active started block, a draft and an archived one; completed goals; cardio. Viewers: B (accepted friend), C (incoming request to A), D (A requested D), E (stranger), F (A blocked F), G (G blocked A), H (A and H blocked each other), S (A's friend, suspended), X (a friend of B only). A third account Z with its own data and a friendship with A. An owner N with no username, befriended before the username was cleared (N6).
 
-**For each combination of A's built categories,** with **A discoverable and A private** (N6), as each viewer, through E4 and `friendShowcase`:
+**For each of the eight combinations of A's three settings,** with **A discoverable and A private** (N6), as each viewer, through E4 and `friendShowcase`:
 
 - B gets exactly the categories set to `friends` that have content, with §6.3's values; nothing else; identical in both discoverability states.
 - C, D, E (A discoverable) and X get `{}` with 200 or 404 identical to a missing username, exactly as `GET /people/{A}` answers them.
@@ -468,11 +461,11 @@ All in `apps/web/tests/integration/isolation/` unless noted; they run with `npm 
 
 ### 14.2 The canary sweep, third mode (`friend-canary.int.test.ts`)
 
-B's sweep runs a third time with **A showing every built category to friends**. The world gains an active block named "Canary Block" and a library-lift new best inside the window.
+B's sweep runs a third time with **A showing all three categories to friends**. The world gains an active block named "Canary Block" and a library-lift new best inside the window.
 
 - For C to G (and H, S, X added), every assertion of B's sweep holds unchanged, through every `GET` route (now including E1–E4) and the web reads (now including `friendShowcase`, `getMyShowcase`).
-- For B: A's workout count (if OD-C-2) appears only in B's E4 answer and `friendShowcase(B, A)`, at `workoutCount`; "Canary Block" appears **nowhere** unless OD-C-3 is (c), and then only at `currentBlock.name` there. "Canary Press", "Canary Gym", "Canary Session", "Canary Rowing", 7731.25, 13, 587 and every A id never appear in any of B's answers.
-- Positive control: as A, E3 contains each built value.
+- For B: A's workout count appears only in B's E4 answer and `friendShowcase(B, A)`, at `workoutCount`, and the block's week only at `currentBlock`; "Canary Block" (the block's name) appears **nowhere** (RD-C-65). "Canary Press", "Canary Gym", "Canary Session", "Canary Rowing", 7731.25, 13, 587 and every A id never appear in any of B's answers.
+- Positive control: as A, E3 contains each of the three values, and still no block name.
 - With A showing nothing, every E4 answer is `{}` or the not-found body, and B's sweep matches its shipped expectations.
 
 ### 14.3 Block and suspension fix (`social.int.test.ts`, extended)
@@ -492,7 +485,7 @@ B's sweep runs a third time with **A showing every built category to friends**. 
 - `showcaseFacts` is imported only by `social-access.ts` and `lib/profile/showcase.ts`. Its parameter type is `OwnerReadScope`, and no function taking an `Account` is called with a scope (a type-level test).
 - **Read-only reach:** `lib/profile/showcase.ts` (outside `setVisibility`'s one `profile.update`), `owner-read-scope.ts`, and `newBestSetsWith` with every function it calls contain no write, no `$executeRaw`, no `$transaction`, no `@/lib/db`, and none of `getExerciseListCalls`, `requireCapability`, `computeEntitlement`, `resolveRequestEntitlement`, `checkPlan`, `gatherRows`, `describeScope`, `getExerciseProgression`.
 - **B's "`lib/profile/**` stays owner-only" guard is updated (N7):** `lib/profile/showcase.ts` is the one file whose reads may run on another account's rows, and only through an `OwnerReadScope` it receives; it still never imports `@/lib/db`, `social-access.ts` or `workout-share-access`. The other `lib/profile/**` files keep B's rule unchanged.
-- The serialized key sets: `ShowcaseDto` ⊆ the built keys; `recentBests[]` = {`exerciseName`}; `currentBlock` = {`week`, `weeks`} (plus `name` only under (c)). `ProfileDto`, `PersonDto`, `InvitationSummaryDto`, `MySocialDto`, `NewBestSetDto` equal the shipped sets.
+- The serialized key sets: `ShowcaseDto` ⊆ {`recentBests`, `workoutCount`, `currentBlock`}; `recentBests[]` = {`exerciseName`}; `currentBlock` = {`week`, `weeks`} exactly (no `name`, RD-C-65). `ProfileDto`, `PersonDto`, `InvitationSummaryDto`, `MySocialDto`, `NewBestSetDto` equal the shipped sets.
 - No file under `app/(app)/people/**`, `components/social/**`, `components/profile/**` or `apps/mobile/src/{social,profile}/**` reads `canSend` or any person field outside `ProfileDto | PersonDto | ShowcaseDto`.
 - `setVisibilityAction` calls `requireAccount()` before using an argument.
 
@@ -500,11 +493,11 @@ B's sweep runs a third time with **A showing every built category to friends**. 
 
 - E2 sets only the acting account's column; another account's never moves; a username, id or `userId` in the body is ignored.
 - Repeat PUT: same state. `privacy_chosen_at` never changes on a visibility write (RD-C-60).
-- `public`, `""`, a number, an array → 400; an unknown or unbuilt segment → 404.
+- `public`, `""`, a number, an array → 400; an unknown segment → 404.
 - **Ordering (RD-C-54):** two PUTs for one category sent in sequence through the iPhone hook's mutation scope land in order (mobile test); on the web the row is disabled until its save settles (component test).
 - `PATCH /me/social` with every field a 1.0.0 (2) build sends, plus stray visibility keys: the columns stay as they were.
-- Migration: every profile has `only_me` in each built column; `privacy_chosen_at` unchanged by `9z`. The out-of-order check of §6.1 (RD-C-62).
-- Export contains the built columns under `profile`; deletion leaves no row.
+- Migration: every profile has `only_me` in all three columns; `privacy_chosen_at` unchanged by `9z`. The out-of-order check of §6.1 (RD-C-62).
+- Export contains the three columns under `profile`; deletion leaves no row.
 - RLS: `profiles` still enabled with no policies; the anon Data API returns nothing for it.
 
 ### 14.6 Mobile API registry (`mobile-api.int.test.ts`)
@@ -517,15 +510,15 @@ E1–E4: `accountEndpointMatrix` (401, 403 suspended, 426, a deleted account's t
 
 ### 14.8 Coverage registry
 
-No new owned model. `coverage.ts`'s header gains: "Overload 2.0 C (Granular Social Privacy): no new owned model; Profile gains one visibility column per built category (9z). friend-showcase.int.test.ts proves only an accepted, unblocked, active friend receives a category, only when its owner chose Friends, only the allowed fields, read through a read-only owner scope, with the grant re-checked after the read; friend-canary.int.test.ts runs a third mode with every category shown; visibility.int.test.ts proves the settings are the acting account's own; mobile-api.int.test.ts covers the four endpoints."
+No new owned model. `coverage.ts`'s header gains: "Overload 2.0 C (Granular Social Privacy): no new owned model; Profile gains three visibility columns (9z). friend-showcase.int.test.ts proves only an accepted, unblocked, active friend receives a category, only when its owner chose Friends, only the allowed fields, read through a read-only owner scope, with the grant re-checked after the read; friend-canary.int.test.ts runs a third mode with every category shown; visibility.int.test.ts proves the settings are the acting account's own; mobile-api.int.test.ts covers the four endpoints."
 
 ## 15. Testing (beyond §14)
 
-**Shared unit:** `showcase.test.ts` (`pickRecentBests` order, ties, cap 4, dedupe by latest date; `bestsWindow` edges; `blockWeek` before start, week 1, mid, clamp; `categoryFromPath` round trip and rejection of unbuilt categories; `isShowcaseEmpty`); `visibility-copy.test.ts` (words pinned to design §6; every string passes `assertIphoneWords`); `owner-read-scope.test.ts` (runtime refusals; UTC fallback for an invalid zone); the enum parity test; the icon-map test.
+**Shared unit:** `showcase.test.ts` (`pickRecentBests` order, ties, cap 4, dedupe by latest date; `bestsWindow` edges; `blockWeek` before start, week 1, mid, clamp; `categoryFromPath` round trip and rejection of unknown segments; `isShowcaseEmpty`); `visibility-copy.test.ts` (words pinned to design §6; every string passes `assertIphoneWords`); `owner-read-scope.test.ts` (runtime refusals; UTC fallback for an invalid zone); the enum parity test; the icon-map test.
 
 **Server integration** (`showcase.int.test.ts`): §6.3 definitions one by one (window edges in the owner's zone, a deload-week workout, a first performance, a machine best at one gym, Wing-It counted, cardio not, today excluded); computed on read (edit a set so a best is no longer new → gone; archive the block → gone).
 
-**Web:** `VisibilitySection` (radiogroup keys, optimistic change, row disabled while pending, rollback and banner, read-failed state shows no control), `ShowcaseSection` (each built category alone, all, none), `PersonProfile` (section only for friends; the shown-because note replaces the privacy line; blocked without bio), `WhatFriendsSee` (shown, nothing, error).
+**Web:** `VisibilitySection` (radiogroup keys, optimistic change, row disabled while pending, rollback and banner, read-failed state shows no control), `ShowcaseSection` (each category alone, all, none), `PersonProfile` (section only for friends; the shown-because note replaces the privacy line; blocked without bio), `WhatFriendsSee` (shown, nothing, error).
 
 **iPhone:** `visibility.test.tsx` (segments, optimistic save, rollback, announcement, ordered writes under the mutation scope), `showcase.test.tsx` (section requested only for friends; error line; blocked without bio), invalidation pins, the purchase-word scan.
 
@@ -533,18 +526,18 @@ No new owned model. `coverage.ts`'s header gains: "Overload 2.0 C (Granular Soci
 
 ## 16. Slicing and gates (reviewable PRs into `staging`)
 
-**Gate 0 — the owner's answers (blocking).** PR 1 does not start until the owner has answered OD-C-1, OD-C-2 and OD-C-3 in writing (or amended architecture §7.4). The answers are recorded as Resolved Decisions in this spec by a docs commit, which sets the built categories, the migration's columns, the DTO keys, the copy and the preview frames. If the owner declines both OD-C-2 and OD-C-3, C ships the baseline category alone. If the owner declines the baseline too, C ships only the block and suspension fix and its copy.
+**Gate 0 — the owner's answers: answered 2026-12-14** (README OD-16; RD-C-64). All three categories are approved, the current block as its week only; §7.4 is amended in the program folder. PR 1 may start.
 
 | PR | Content | Tests | Clients | Gate |
 |---|---|---|---|---|
-| 1. Mechanism, approved categories, migration, server, API, block fix, `CLAUDE.md` and skill amendments | §6 (columns for built categories only), §7, §8, §9, the `resolvePerson` fix; then §20 and §21 as its last commit | §14 (all), §15 shared unit and server integration | API | **Security review 1**; then the §20/§21 commit; then `9z` applied to `overload-dev` (after the RD-C-62 check); then merge |
+| 1. Mechanism, the three categories, migration, server, API, block fix, `CLAUDE.md` and skill amendments | §6, §7, §8, §9, the `resolvePerson` fix; then §20 and §21 as its last commit | §14 (all), §15 shared unit and server integration | API | **Security review 1**; then the §20/§21 commit; then `9z` applied to `overload-dev` (after the RD-C-62 check); then merge |
 | 2. Web | §10, copy on web surfaces | Web component tests, gallery baselines | Web | Independent review; `overload-visual-review` |
 | 3. iPhone | §11 | iPhone tests, words scan | iPhone | Independent review; staging OTA |
 | 4. Guidance and closeout | Help (design §17), tour words, release notes, the privacy-policy wording (staging, owner approval pending), coverage header | Help, tour, release-note and privacy-policy tests | Both | **Security review 2** before merge |
 
-**Order:** Gate 0, then PR 1; PRs 2 and 3 are independent; PR 4 last.
+**Order:** PR 1 (Gate 0 is answered); PRs 2 and 3 are independent; PR 4 last.
 
-**Security review 1** (a separate reviewer given the code, not this spec's conclusions, plus this checklist): every row of §13's threat model has a defence in code and a passing test; `friendShowcase` → `showcaseFacts` is the only path to another account's facts; the owner scope is read-only at runtime and in types; the grant is re-checked; not-found sameness by byte comparison, malformed usernames included; the `resolvePerson` change; only approved categories exist; the migration is additive with `only_me` defaults; RLS unchanged; no Pro reach; no id from input; logs carry no personal data. Findings are fixed in PR 1; only then does PR 1 add the §20/§21 commit, and only then is `9z` applied.
+**Security review 1** (a separate reviewer given the code, not this spec's conclusions, plus this checklist): every row of §13's threat model has a defence in code and a passing test; `friendShowcase` → `showcaseFacts` is the only path to another account's facts; the owner scope is read-only at runtime and in types; the grant is re-checked; not-found sameness by byte comparison, malformed usernames included; the `resolvePerson` change; only the three approved categories exist and no block name is read into an answer; the migration is additive with `only_me` defaults; RLS unchanged; no Pro reach; no id from input; logs carry no personal data. Findings are fixed in PR 1; only then does PR 1 add the §20/§21 commit, and only then is `9z` applied.
 
 **Security review 2:** the same checklist against the merged phase on staging; it **re-confirms the §20 and §21 text** against the code, plus: no UI reads a field outside the DTOs; no screen reveals another person's settings; copy says only what is true. **If review 2's fixes touch PR 1's code, review 2 is re-run** on the result (RD-C-63).
 
@@ -557,13 +550,13 @@ From `docs/pitches/overload-2-0/o2-00-design-governance/assets/reference/`, plus
 - binding: `p3s-friend-*`, `p3s-settings-*`, `p3s-states-*` frames 1–7;
 - layout only (content per design §14): `p3s-friendOptIn-*`, `p3s-states-*` frame 8.
 
-The preview draws every candidate category (current block as week only, plus one frame of option (c)) so the owner can judge them; frames for categories the owner declines are removed from the preview by the Gate 0 docs commit. **Baselines:** the A1 gallery baselines regenerate in PR 2; PR 4's new Help article changes the eight `help-home-*` and eight gallery baselines again (as B RD-B-140). Signed-in pages are reviewed on `overload-dev` with two befriended dev test accounts at 390, 820 and 1440 px in both themes. iPhone screenshots come from the simulator where possible; otherwise unverified.
+The preview draws the three approved categories, the current block as its week only (OD-16). **Baselines:** the A1 gallery baselines regenerate in PR 2; PR 4's new Help article changes the eight `help-home-*` and eight gallery baselines again (as B RD-B-140). Signed-in pages are reviewed on `overload-dev` with two befriended dev test accounts at 390, 820 and 1440 px in both themes. iPhone screenshots come from the simulator where possible; otherwise unverified.
 
 ## 18. Acceptance criteria
 
-1. **Gate 0.** The owner's answers to OD-C-1–3 are recorded before PR 1; only approved categories exist in code, schema and DTOs.
-2. **Default.** Every account starts with every built category Only me.
-3. **Settings.** Profile & privacy shows one row per built category with Only me | Friends controls that save at once, never overtake each other, roll back on failure, and never render in a guessed state.
+1. **Owner decisions.** Exactly the three OD-16 categories exist in code, schema and DTOs; no block name field exists.
+2. **Default.** Every account starts with all three categories Only me.
+3. **Settings.** Profile & privacy shows one row per category with Only me | Friends controls that save at once, never overtake each other, roll back on failure, and never render in a guessed state.
 4. **Friends only.** Only an accepted, unblocked, active friend receives a category; every other relationship gets `{}` or the identical not-found answer (§14.1).
 5. **Fields.** A friend receives only §6.3's values, computed up to the owner's yesterday (§14.2, §14.4).
 6. **Read-only owner scope.** Every training read for another account goes through an `OwnerReadScope` that refuses writes at runtime; the grant is checked before and after.
@@ -580,11 +573,11 @@ The preview draws every candidate category (current block as week only, plus one
 
 ## 19. Explicit non-goals
 
-Everything in pitch §4; any category the owner did not approve; any field in `ShowcaseDto` beyond §7.3; any change to `ProfileDto`; a Public value; a per-friend audience; a stored or cached showcase; a feed or notification of a friend's activity; a change to search, friend, invitation or sharing rules other than §8.5.
+Everything in pitch §4; the block's name; any field in `ShowcaseDto` beyond §7.3; any change to `ProfileDto`; a Public value; a per-friend audience; a stored or cached showcase; a feed or notification of a friend's activity; a change to search, friend, invitation or sharing rules other than §8.5.
 
 ## 20. The `CLAUDE.md` amendment (README RD-9; applied as PR 1's last commit, after security review 1; re-confirmed by review 2)
 
-Six replacements, verbatim. **The category list in (c) is written for the categories the owner approved at Gate 0**: include the bracketed clauses only for an approved category, and delete the brackets. Nothing else in `CLAUDE.md` changes.
+Six replacements, verbatim. The category list in (d) is exactly the three categories of README OD-16. Nothing else in `CLAUDE.md` changes.
 
 **(a) Opening paragraph.** Replace
 
@@ -616,7 +609,7 @@ with
 
 with
 
-> Friendship grants nothing by itself; there is no feed, following, messaging, or view of anyone's training beyond the showcase. Overload 2.0 C (Granular Social Privacy, migration 9z) lets a lifter show accepted friends, and only them, these things, each its own choice and Only me by default: the names of library lifts with a new best set in the 30 days before today (never weights, reps or dates)[; the number of workouts finished before today][; the active block's week, as "Week N of M"][ and its name as typed]. They are computed on every read and never stored. Nothing else is shown: no weights, reps, e1RM, dates, gyms, goals, sessions, exercise lists, custom exercise names or Pro values[, and nothing else about a block], and never to requesters, strangers, blocked or blocking accounts. There is no Public visibility. `friendShowcase` (`src/lib/data/social-access.ts`) is the only code that decides it; `showcaseFacts` through an `OwnerReadScope` is the only code that reads it. An account the viewer blocked always reads as blocked, whatever it has done since.
+> Friendship grants nothing by itself; there is no feed, following, messaging, or view of anyone's training beyond the showcase. Overload 2.0 C (Granular Social Privacy, migration 9z) lets a lifter show accepted friends, and only them, these things, each its own choice and Only me by default: the names of library lifts with a new best set in the 30 days before today (never weights, reps or dates); the number of workouts finished before today; and the active block's week, as "Week N of M" (never its name). They are computed on every read and never stored. Nothing else is shown: no weights, reps, e1RM, dates, gyms, goals, block names, sessions, exercise lists, custom exercise names or Pro values, and never to requesters, strangers, blocked or blocking accounts. There is no Public visibility. `friendShowcase` (`src/lib/data/social-access.ts`) is the only code that decides it; `showcaseFacts` through an `OwnerReadScope` is the only code that reads it. An account the viewer blocked always reads as blocked, whatever it has done since.
 
 **(e) Stop condition 1.** Replace
 
@@ -636,9 +629,9 @@ add
 
 ## 21. The `overload-design-system` amendment (applied with §20 in PR 1)
 
-In "Social surfaces and privacy design" (category clauses as approved at Gate 0):
+In "Social surfaces and privacy design" (the three categories of README OD-16):
 
-- Rule 1, second bullet: "It never shows workouts, records, plans, gyms, goals, counts or dates" gains ", except the showcase categories its owner chose: library lift names with a new best set in the 30 days before today[, the count of workouts finished before today][, the active block's week][ and name]".
+- Rule 1, second bullet: "It never shows workouts, records, plans, gyms, goals, counts or dates" gains ", except the showcase categories its owner chose: library lift names with a new best set in the 30 days before today, the count of workouts finished before today, and the active block's week (never its name)".
 - Rule 1, third bullet: replace "Until Phase C's privacy spec and security review amend this rule, nothing more is shown. Even then (architecture §7.4), …" with "Phase C (O2-C) adds only those categories, each opt-in and Only me by default, to accepted friends only. Nothing else, ever, without a new privacy spec and security review."
 - Rule 3: replace "Only me / Friends / Public; the default is Only me." with "Only me / Friends; the default is Only me. Public is not built (O2-C RD-C-11)."
 - Rule 4 gains: "An account you blocked always reads as blocked, whatever it has done since (O2-C RD-C-22)."
@@ -647,15 +640,15 @@ In "Social surfaces and privacy design" (category clauses as approved at Gate 0)
 
 | # | Decision | Rationale and authority |
 |---|---|---|
-| RD-C-1 | **Candidate categories:** New best sets (`recent_bests`, baseline), Workout count (`workout_count`, OD-C-2), Current block (`current_block`, OD-C-3), each its own choice. Which are built is decided at Gate 0 (RD-C-46). | Brief §7 read through §7.4; architecture §7.3 Tier 3 names best sets, workout count and current block name as candidates. |
-| RD-C-2 | **New best sets with numbers are not built (OD-C-1).** "315 × 5" conflicts with §7.4's "never per-set weights". If the owner amends §7.4, numbers come as a spec amendment with a new field, both reviews and the lb/kg rules. | Architecture §7.4 (approved, binding); brief "Do not implement public sharing of detailed training data merely because a UI preview depicts it". |
+| RD-C-1 | **Categories:** New best sets (`recent_bests`), Workout count (`workout_count`), Current block week (`current_block`), each its own choice; all three approved by the owner (OD-16, RD-C-64). | Brief §7 read through §7.4; architecture §7.3 Tier 3 names best sets, workout count and current block name as candidates. |
+| RD-C-2 | **New best sets never show numbers** (owner OD-C-1: names only, 2026-12-14). "315 × 5" stays forbidden by §7.4's "never per-set weights". | Architecture §7.4 (approved, binding); brief "Do not implement public sharing of detailed training data merely because a UI preview depicts it". |
 | RD-C-3 | **No list of completed workouts.** Session names are plan content and dates reveal a schedule. | §7.4; design-system social rule 1. |
 | RD-C-4 | **No block archives or past blocks.** | §7.4 ("never … plans"). |
 | RD-C-5 | **No goals reached count, goals or achievements.** | §7.4 ("never … goals"). |
 | RD-C-6 | **No friends-related information** (friend count, lists, mutual friends): third parties chose nothing; a count invites comparison. | First invariant; §7.3 lists the friend count as its own decision. |
 | RD-C-7 | **New best sets content:** up to four **library** lift names with a new best set in the 30 days before today in the owner's zone, newest first; no weight, reps, e1RM, date or gym; custom exercises excluded (free text can name a gym or a person); detection is the shipped Free records rule. | §7.4; architecture §9 (new best set is Free); A4 (one formula); design-system rule 5. |
-| RD-C-8 | **Current block content, if OD-C-3 is approved:** the active, started block's week ("Week N of M", B's clamp) by default; its name only under option (c) (RD-C-50). Never sessions, split, schedule, deloads or dates. | §7.3 Tier 3; §7.4; security review B3. |
-| RD-C-9 | **Workout count, if OD-C-2 is approved:** workouts finished before today, all time; no rolling window (a window shows when someone stopped). | B RD-B-4 definition; least exposure; RD-C-51. |
+| RD-C-8 | **Current block content:** the active, started block's week ("Week N of M", B's clamp) only. Never its name, sessions, split, schedule, deloads or dates (owner OD-C-3 b). | §7.3 Tier 3; §7.4 as amended by OD-16; security review B3. |
+| RD-C-9 | **Workout count** (owner OD-C-2): workouts finished before today, all time; no rolling window (a window shows when someone stopped). | B RD-B-4 definition; least exposure; RD-C-51. |
 | RD-C-10 | **Omission rule:** a category is in the answer only when shown and non-empty, so off and empty give the **same answer**. Their timing may differ (RD-C-52). | Design principle 5; social rule 3. |
 | RD-C-11 | **No Public.** The enum has `only_me` and `friends`. The shipped search switch remains the only "anyone" lever, for the shipped profile fields. | §7.4; §7.3 ("public profiles: not recommended"); CLAUDE.md product boundaries; README RD-9. |
 | RD-C-12 | **One audience, Friends.** No per-friend lists. | Smallest safe set. |
@@ -677,26 +670,26 @@ In "Social surfaces and privacy design" (category clauses as approved at Gate 0)
 | RD-C-28 | **What friends see on You,** after the tabs, before the owner note (desktop side column). | Task brief; design principle 4. |
 | RD-C-29 | **Board deviations** as design §14. | §7.4; OD-9; OD-15; B RD-B-21. |
 | RD-C-30 | **Copy rewritten** as §7.1, in the PR that ships each surface. | `overload-help-content`. |
-| RD-C-31 | **Help:** new article `show-to-friends`; updates to five articles (design §17), naming only built categories. | `overload-help-content`. |
+| RD-C-31 | **Help:** new article `show-to-friends`; updates to five articles (design §17), naming the three categories and that a block's name is never shown. | `overload-help-content`. |
 | RD-C-32 | **Tour:** no new step; the `friends` step body changes. | `overload-onboarding`. |
 | RD-C-33 | **Release note** "Choose what friends see", not significant; B's provisional entry reworded; both re-dated at Production. | Design §17; B RD-B-137. |
 | RD-C-34 | **Privacy policy:** propose "No other Overload account can see your data, except what you choose to show: your username, display name and bio, the workouts you send, and anything you turn on under Shown to friends, which only your friends see." On staging in PR 4; owner approval before Production (RD-C-57). | The policy must stay accurate; legal wording is the owner's. |
-| RD-C-35 | **The `CLAUDE.md` and design-system amendments land as PR 1's last commit**, after security review 1 and before `9z` is applied, written for the categories approved at Gate 0; review 2 re-confirms them. (Replaces "PR 4, after review 2": the code that needs the exception arrives in PR 1, so the rule must change with it.) | README RD-9; security review B2. |
-| RD-C-36 | **Gate 0, four PRs, two security reviews** as §16. | Task brief; security review B1; B §16. |
+| RD-C-35 | **The `CLAUDE.md` and design-system amendments land as PR 1's last commit**, after security review 1 and before `9z` is applied, listing the three OD-16 categories; review 2 re-confirms them. (Replaces "PR 4, after review 2": the code that needs the exception arrives in PR 1, so the rule must change with it.) | README RD-9; security review B2. |
+| RD-C-36 | **Gate 0 (answered 2026-12-14), four PRs, two security reviews** as §16. | Task brief; security review B1; B §16. |
 | RD-C-37 | **The check-then-read window is closed by a second check** (RD-C-59). A grant that ends and is restored entirely between the two checks is the only residue; it can only expose data the viewer was entitled to at both checks. | Proportionate; security review N2. |
 | RD-C-38 | **iPhone caching:** `["showcase", username]` and `["my-showcase"]` with `staleTime: 0`; relationship writes clear `["showcase"]`; training and block writes mark `["my-showcase"]`. | B RD-B-52. |
 | RD-C-39 | **No new throttle; timing residue accepted.** E4 is friend-only and bounded, and the pipeline's 120-a-minute limit applies. Counts and windows end at the owner's yesterday (RD-C-51), so today's training is never visible; the residue is that a friend who checks daily learns on which past days the count rose, and a late-logged or edited past workout can change an answer during a day. | Security review S1; proportionate. |
 | RD-C-40 | **No admin view** of visibility or showcases. | CLAUDE.md admin boundary. |
-| RD-C-41 | **Stop-condition check, corrected:** C **narrows two invariants by design**. The first invariant's scoped-access rule and stop condition 1 gain one sanctioned exception (the showcase read, §20(b), (e)), which README RD-9 requires to be written into this spec and applied only after review. No other invariant (logged history, baselines, RLS, signup, admin, Pro, secrets) is touched. Three brief items conflict with §7.4 and are owner gates, not run decisions (RD-C-46, RD-C-47). | CLAUDE.md stop conditions 1–2; README RD-9; security review B1, B2. |
+| RD-C-41 | **Stop-condition check, corrected:** C **narrows two invariants by design**. The first invariant's scoped-access rule and stop condition 1 gain one sanctioned exception (the showcase read, §20(b), (e)), which README RD-9 requires to be written into this spec and applied only after review. No other invariant (logged history, baselines, RLS, signup, admin, Pro, secrets) is touched. Three brief items conflicted with §7.4; the owner resolved them and amended §7.4 (OD-16, RD-C-64). | CLAUDE.md stop conditions 1–2; README RD-9; security review B1, B2. |
 | RD-C-42 | **OTA-safe:** JavaScript only on iPhone; `eye` added to the icon map. | Design-system native-build rules. |
 | RD-C-43 | **Old builds** never call the new endpoints; the only observable API change is RD-C-22's, a shape every build handles. Their bundled words are a Production gate (RD-C-57). | Mobile rules. |
 | RD-C-44 | **A viewer must be active**; a suspended owner reads not found. | Shipped suspension rules; §7.4. |
 | RD-C-45 | **Names are shown as typed**; never a first or last name. | B RD-B-21; §7.4. |
-| RD-C-46 | **Each category beyond the baseline is an owner gate.** OD-C-1 (bests with numbers), OD-C-2 (workout count) and OD-C-3 (current block: none, week, or week and name) are answered in writing, by amending §7.4 or by accepting this spec's reading. A category is built and exposed only once approved. **Lift names for new best sets are the baseline**: §7.4 does not forbid them (§3). | Security review B1; architecture §7.4 (binding); CLAUDE.md stop condition 2. |
-| RD-C-47 | **Three §7.4 conflicts are recorded, not resolved by the run:** (1) weights on bests vs "never per-set weights"; (2) the workout count vs "Counts on your own profile are yours alone" and §7.1's "counts … never"; (3) the current block vs "never … plans". v0.1's design §2 narrowed "plans" to "a plan's insides" without saying so; that narrowing is withdrawn. §7.1's table describes the state before C, and lift names meet no §7.4 prohibition, so the baseline is not a conflict. | Security review B1; §7.1, §7.4. |
-| RD-C-48 | **PR 1 waits for Gate 0** and builds the mechanism plus approved categories only; the migration adds columns only for built categories; an unapproved category has no column, key, copy or code. | Security review B1. |
+| RD-C-46 | **Resolved by RD-C-64.** *Was:* **Each category beyond the baseline is an owner gate.** OD-C-1 (bests with numbers), OD-C-2 (workout count) and OD-C-3 (current block: none, week, or week and name) are answered in writing, by amending §7.4 or by accepting this spec's reading. A category is built and exposed only once approved. **Lift names for new best sets are the baseline**: §7.4 does not forbid them (§3). | Security review B1; architecture §7.4 (binding); CLAUDE.md stop condition 2. |
+| RD-C-47 | **Resolved by the owner (OD-16, RD-C-64).** *Was:* **Three §7.4 conflicts are recorded, not resolved by the run:** (1) weights on bests vs "never per-set weights"; (2) the workout count vs "Counts on your own profile are yours alone" and §7.1's "counts … never"; (3) the current block vs "never … plans". v0.1's design §2 narrowed "plans" to "a plan's insides" without saying so; that narrowing is withdrawn. §7.1's table describes the state before C, and lift names meet no §7.4 prohibition, so the baseline is not a conflict. | Security review B1; §7.1, §7.4. |
+| RD-C-48 | **Gate 0 answered (RD-C-64); PR 1 may start.** *Was:* **PR 1 waits for Gate 0** and builds the mechanism plus approved categories only; the migration adds columns only for built categories; an unapproved category has no column, key, copy or code. | Security review B1. |
 | RD-C-49 | **The `CLAUDE.md` amendment is extended** to the first invariant's scoped-access bullet, stop condition 1 and testing priority 1 (§20(b), (e), (f)), each naming `friendShowcase` → `showcaseFacts` as the single path; (a) and (c) say "the Overload 2.0 C showcase (the categories listed)". | Security review B2, S5. |
-| RD-C-50 | **The block shows its week only by default** ("Week 3 of 6"). The name is free text that can name a gym or a person, and activating a new block would publish its name with no fresh consent. Showing the name is OD-C-3 option (c); if chosen, the row says "Its name, exactly as you typed it" and "When you start a new block, its name shows instead", and the risk stays recorded here. | Security review B3; design-system rule 5. |
+| RD-C-50 | **The block shows its week only** ("Week 3 of 6"). The name is free text that can name a gym or a person, and activating a new block would publish its name with no fresh consent. The owner chose OD-C-3 (b), so option (c) is withdrawn (RD-C-65). | Security review B3; design-system rule 5. |
 | RD-C-51 | **Counts and windows end at the owner's yesterday:** the workout count counts `scheduledFor < today`; recent bests use `[today − 30, today − 1]`; today's training is never visible. | Security review S1. |
 | RD-C-52 | **Off versus on-but-empty timing is accepted:** the off path runs no training query and may answer faster. Friends only, and they learn only that a category is on and empty. A test pins that denied and all-off paths query no training table and build no scope. | Security review S2. |
 | RD-C-53 | **`OwnerReadScope`:** a distinct type (not `Account`) whose client is scoped to the owner and refuses, at runtime, every non-read operation, every other model, raw queries and transactions. Built by `ownerReadScope` (social-access only) and `selfReadScope` (the own preview only), with the time zone validated. `newBestSetsFor` gains a read-only core `newBestSetsWith`, which the guard keeps free of writes and of `getExerciseListCalls`. | Security review S3, N4; first invariant. |
@@ -710,29 +703,27 @@ In "Social surfaces and privacy design" (category clauses as approved at Gate 0)
 | RD-C-61 | **The owner's time zone is validated** with `isValidTimeZone`; an invalid stored value falls back to UTC. | Security review N4. |
 | RD-C-62 | **Out-of-order migrations on `overload-dev`:** before applying `9z`, PR 1 proves on the embedded database that a later-added `9y` is applied by `migrate deploy` and that `migrate status` is clean; otherwise the run stops and reports. | Security review N5; CLAUDE.md migration ordering. |
 | RD-C-63 | **If security review 2's fixes touch PR 1's code, review 2 is re-run.** | Security review N8. |
+| RD-C-64 | **Owner decisions, 2026-12-14 (README OD-16):** OD-C-1 lift names only, never a weight, reps or date, and the owner confirms this is within §7.4 as written; OD-C-2 yes, the all-time finished-workout count to yesterday, opt-in, friends only; OD-C-3 (b), the active block's week only. `phase-3-architecture.md` §7.4 is amended in the program folder for (2) and (3) only ("amended by OD-16 (2026-12-14)"), and the rest of §7.4 stands. Gate 0 is closed: the three categories are built in PR 1. | Owner decision dialog, relayed by the coordinator; README OD-16. |
+| RD-C-65 | **No block name anywhere.** Option (c) is dropped from the spec, design, pitch, preview and runbook: no `name` in `ShowcaseDto`, no name in the projection, no row copy about it. A later wish to show it is a new spec with both reviews and an owner decision. | OD-16 (OD-C-3 b); RD-C-50. |
 
 ## Open Questions
 
-The three owner decisions below are open and **block PR 1** (Gate 0). Nothing else is open.
+None. The owner answered OD-C-1 to OD-C-3 on 2026-12-14 (OD-16, RD-C-64).
 
 **Owner notes:**
 
-- **Decisions for you before implementation (Gate 0):**
-  - **OD-C-1 — Best sets with numbers.** May friends ever see a best set's weight × reps (for example "315 × 5")? This conflicts with architecture §7.4 ("never per-set weights"). *Recommended: no for now.* The baseline (lift names only, no numbers) ships either way unless you decline it too. If yes, amend §7.4 first; numbers come as a spec amendment with both reviews.
-  - **OD-C-2 — Workout count.** May friends see how many workouts you've finished (all time, counted to yesterday)? This conflicts with §7.4 ("Counts on your own profile are yours alone") and §7.1 ("counts … never"). Answer yes (amend §7.4, or accept in writing that an explicit per-category opt-in satisfies it) or no.
-  - **OD-C-3 — Current block.** This conflicts with §7.4 ("never … plans"). Choose (a) not built; (b) the week only, "Week 3 of 6" (*recommended if you want it*); or (c) the week and the block's name as typed, which is free text that can name a gym or a person and is published again each time you start a new block.
-  - **Baseline check:** confirm the reading that library lift names with a new best (no numbers, no dates) meet §7.4; or decline them, and C ships only the block fix.
+- **Your decisions (2026-12-14, README OD-16):** OD-C-1 lift names only, no numbers or dates (within §7.4 as written); OD-C-2 yes, the workout count to yesterday; OD-C-3 (b), the block's week only. §7.4 is amended for the count and the week only.
 - **Decisions made on your behalf:** no Public (RD-C-11); one audience (RD-C-12); columns on `profiles` and migration `9z`, no backfill (RD-C-13 to RD-C-15); separate endpoints (RD-C-19, RD-C-20); immediate save (RD-C-25); the block and suspension fix with no bio (RD-C-22); counts to yesterday (RD-C-51); the timing residue accepted (RD-C-39, RD-C-52); the read-only owner scope (RD-C-53); `privacy_chosen_at` stays 27C's (RD-C-60).
 - **Production gates (RD-C-57):** (1) old-build words: builds 1.0.0 (3)–(5) do not bundle the "shares nothing about your training" lines (they are Overload 2.0 staging-only; checked with `git grep`), but no Production build or OTA may ship B's or A5's friend words without C's rewrite. Before release, re-check each installed runtime's source commit and publish an OTA per affected runtime, ship a new build, or accept in writing; (2) the privacy policy: the live `/privacy` sentence "No other Overload account can see your data" becomes untrue, so approve RD-C-34's wording; (3) your App Store Connect privacy answers.
 - **Migration:** `9z` goes to `overload-dev` in PR 1, after review 1 and the out-of-order check. **Production is not authorized**; the runbook lists your steps.
 - **Migration naming after `9z`:** the next migration needs a prefix that sorts after `9z` (for example `9za_…`); decide the convention before it is written.
-- **Upstream amendments (not edited by a run):** `phase-3-architecture.md` §7.1, §7.2 and §7.4 per your OD-C answers, and §12 question 8; `docs/planning/prd.md` and `architecture.md` (the showcase and `ProfileVisibility`); `docs/planning/pitch-roadmap.md` (the Overload 2.0 row). `CLAUDE.md` and `overload-design-system` are amended by PR 1 with §20 and §21's text.
-- **Linear:** no issues (free-plan limit). The milestone tracks Gate 0, the docs PR and the four implementation PRs.
+- **Upstream amendments:** `phase-3-architecture.md` §7.4 is amended by OD-16 (done in the docs PR; §7.1's table, §7.2 and §12 question 8 still describe the state before C and may be updated to match); not edited by a run: `docs/planning/prd.md` and `architecture.md` (the showcase and `ProfileVisibility`); `docs/planning/pitch-roadmap.md` (the Overload 2.0 row). `CLAUDE.md` and `overload-design-system` are amended by PR 1 with §20 and §21's text.
+- **Linear:** no issues (free-plan limit). The milestone tracks the docs PR (Gate 0 answered) and the four implementation PRs.
 - **Device checks** (unverified until you run them on the staging OTA): VoiceOver and Dynamic Type on the segmented controls and a friend's section, the save announcement and haptics, the blocked state after the other account blocks back.
 
 ## Future considerations
 
-- Weights on best sets, if you amend §7.4.
+- Weights on best sets would need §7.4 amended again (you chose names only).
 - A friend count, as its own category.
 - Per-friend audiences, if lifters ask.
 - Progress cards already let a lifter share a specific number deliberately, outside the app.

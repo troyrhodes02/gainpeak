@@ -53,7 +53,8 @@ Each slice is its own pitch folder with design, preview (if it has UI), spec, ru
 | A5 | Done on staging (#495–#501), OTAs up to 95913804; owner device checks pending; Production not approved |
 | A6 | Done on staging (#502–#509, iPhone via staging OTAs); owner device and browser checks pending; Production not approved |
 | B | Done on staging (#510–#517, iPhone via staging OTAs df71b23c, 92e8097e and 8ddd687b); owner device and browser checks pending; Production not approved |
-| C to D | Not started |
+| C | Docs in review (#519); owner decisions recorded as OD-16 (2026-12-14); implementation not started; Production not approved |
+| D | Not started |
 
 ## Binding decisions
 
@@ -78,6 +79,7 @@ These come from the program brief and the owner's approval of Phase 3. They are 
 | OD-13 | **Increments:** steppers use increments suited to the equipment rather than one universal 5 lb step. Typing any valid value always works. The engine's recommendation step is unchanged. |
 | OD-14 | No rest timer, no AI coach. Production, `main`, Production OTA and TestFlight are not authorized. Staging web, staging OTA and new staging development builds are. |
 | OD-15 | **No glow (2026-12-08, OVE-347).** Buttons are solid Overload blue with no halo, glow or blurred shadow, on both clients and in both themes. The `glow.primary` and `glow.current` tokens are withdrawn. Elevation is neutral and only for surfaces (cards, the tab bar, sheets, dialogs). A pressed `Button` moves its fill away from its label. A disabled or loading filled `Button` (primary, secondary, destructive) is `surfaceInset` with `textSecondary` (A1-16) on both clients. Small controls that are not `Button` (icon buttons, steppers, chips) keep their quieter disabled fade. The blue itself is unchanged. |
+| OD-16 | **Granular social privacy, Phase C (2026-12-14).** Three categories, each opt-in, Only me by default, and shown only to accepted friends: (1) **new best sets**: the names of library lifts with a new best set, never a weight, reps or date (OD-C-1; this is within §7.4 as written); (2) **workout count**: all-time finished workouts, counted to yesterday (OD-C-2); (3) **current block**: its week only, "Week 3 of 6", never its name, sessions or exercises (OD-C-3 option b). (2) and (3) narrowly amend [phase-3-architecture.md](phase-3-architecture.md) §7.4; the rest of §7.4 stands. There is no Public. See [o2-c-granular-privacy/spec.md](o2-c-granular-privacy/spec.md) RD-C-64. |
 
 ### Run decisions (RD)
 

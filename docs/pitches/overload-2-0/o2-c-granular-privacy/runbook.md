@@ -4,18 +4,17 @@ What the owner does outside the codebase. Nothing here is done by a run. **Produ
 
 Spec: [spec.md](spec.md) (§6.1 the migration, §16 the gates, §20 the `CLAUDE.md` amendment, Owner notes).
 
-## 0. Gate 0: your answers (before any implementation)
+## 0. Gate 0: your answers (answered 2026-12-14)
 
-PR 1 does not start until you answer these in writing (spec Owner notes, RD-C-46). Each is a conflict with architecture §7.4, so either amend §7.4 or accept the spec's reading explicitly.
+You answered through the decision dialog; they are binding as README OD-16 and spec RD-C-64.
 
-| # | Question | Options |
+| # | Question | Your answer |
 |---|---|---|
-| OD-C-1 | May friends see a best set's weight × reps? | No (recommended for now) · Yes, after you amend §7.4 ("never per-set weights") |
-| OD-C-2 | May friends see your workout count (all time, counted to yesterday)? | No · Yes (amend §7.4's "Counts on your own profile are yours alone", or accept in writing that a per-category opt-in satisfies it) |
-| OD-C-3 | May friends see your current block? | (a) No · (b) the week only, "Week 3 of 6" · (c) the week and the block's name as typed (free text; a new block's name is shown without asking again) |
-| Baseline | Library lift names with a new best set, no numbers or dates | Confirm, or decline (C then ships only the block fix) |
+| OD-C-1 | May friends see a best set's weight × reps? | No. Lift names only, no weight, reps or date; within §7.4 as written |
+| OD-C-2 | May friends see your workout count? | Yes: the all-time finished-workout count, counted to yesterday, opt-in and friends only. Amends §7.4 for this one count |
+| OD-C-3 | May friends see your current block? | (b) The week only, "Week 3 of 6". Never its name, sessions or exercises. Narrowly amends §7.4 |
 
-A docs commit records your answers as Resolved Decisions and removes every declined category from the spec, design, preview and migration before PR 1 starts.
+`phase-3-architecture.md` §7.4 carries the amendment ("amended by OD-16 (2026-12-14)"). Implementation may start.
 
 ## 1. Staging (overload-dev): done by the run, listed for your record
 
@@ -27,27 +26,26 @@ A docs commit records your answers as Resolved Decisions and removes every decli
 
 **On `overload-dev`, `9z` is applied before `9y_weight_units` exists** (A4c is in review and not applied anywhere). That is expected: `9z` does not depend on `9y`. When A4c later lands, its `9y` is applied after `9z` there; step 3 proves Prisma accepts it.
 
-Check after step 4 (optional, read-only, in the `overload-dev` SQL editor; list only the columns that were built):
+Check after step 4 (optional, read-only, in the `overload-dev` SQL editor):
 
 ```sql
--- Every profile starts at only_me for every built category.
-select recent_bests_visibility, count(*) from profiles group by 1;
--- and, only if built: workout_count_visibility, current_block_visibility
+-- Every profile starts at only_me for all three categories.
+select recent_bests_visibility, workout_count_visibility, current_block_visibility, count(*)
+from profiles group by 1, 2, 3;
 
 -- RLS is still on for profiles (no new table was created).
 select relrowsecurity from pg_class where relname = 'profiles';
 ```
 
-Expected: one row `only_me | <all profiles>` per built column, and `true`.
+Expected: one row `only_me | only_me | only_me | <all profiles>`, and `true`.
 
 ## 2. Your staging checks (unverified until you run them)
 
-With two `overload-dev` accounts made by `npm run dev:test-account`, befriended in the app (A and B), on the staging web and the staging OTA. Skip the steps for categories you declined.
-
+With two `overload-dev` accounts made by `npm run dev:test-account`, befriended in the app (A and B), on the staging web and the staging OTA. 
 1. **Default.** On B, open A's profile: no "Shown by" section; the privacy line reads "…and only what each person chooses to show them."
 2. **Turn one on.** On A, Settings → Profile & privacy → Shown to friends → New best sets → Friends. "Saved" appears. On B, refresh A's profile: "Shown by {A}" shows lift names with "New best set", and no numbers or dates. On A, You → What friends see shows the same.
 3. **Today doesn't show.** On A, finish a workout with a new best on a lift not yet shown. On B: that lift and the extra workout do not appear until A's next day.
-4. **Everything on.** On A, set every row to Friends. On B: up to four lift names; if built, "Week N of M" (no block name unless you chose OD-C-3 c) and the workout count. Nothing else (no weights, dates, gyms, goals, sessions).
+4. **Everything on.** On A, set every row to Friends. On B: up to four lift names, "Week N of M" with no block name anywhere, and the workout count. Nothing else (no weights, dates, gyms, goals, sessions).
 5. **Not a friend.** Make a third account C that sends A a request (or that A finds by search). C opens A's profile: no section, whatever A chose.
 6. **Unfriend and block.** B removes A: B's view of A loses the section at once. A blocks B: B reads "We couldn't find that person."
 7. **Block fix.** A blocks C; C then blocks A back. On A, Friends → Blocked accounts shows C, and C's profile reads "You blocked this account." with Unblock and no bio, exactly as before C blocked back.
@@ -64,8 +62,8 @@ Each must be settled before C goes to Production (spec RD-C-57):
    - if any runtime does carry such a line, publish a Production OTA with C's words to **each** affected runtime, ship a new build, or accept in writing that it shows outdated words until updated.
 2. **Privacy policy.** The live `/privacy` page says "No other Overload account can see your data", which stops being true once a friend can see a category. Approve the wording in spec RD-C-34 (or your own) and release it with C.
 3. **App Store privacy answers.** Review your App Store Connect privacy "nutrition label": showing training information to other users of the app may change your answers.
-4. **Upstream docs** in the spec's Owner notes (architecture §7.1, §7.2, §7.4 per your Gate 0 answers; prd; architecture; pitch-roadmap).
-5. **Best-set weights** are not part of this release under any answer to OD-C-1.
+4. **Upstream docs** in the spec's Owner notes (§7.4 is already amended by OD-16; §7.1's table, §7.2 and §12 question 8 may be brought in line; prd; architecture; pitch-roadmap).
+5. **Best-set weights and block names** are not part of this release (OD-16).
 
 ## 4. Production migration (future; a human step, from this runbook only)
 
@@ -74,19 +72,18 @@ Each must be settled before C goes to Production (spec RD-C-57):
 1. **Confirm the release branch** contains the approved C commits and that `prisma/migrations/` holds, in order, `9x_planned_added_exercises`, `9y_weight_units` (if A4c is approved for the same release) and `9z_profile_visibility`, and nothing unapproved between them. If an approved migration can't ship without an unapproved one, stop (CLAUDE.md). If A4c is not in the release, `9z` ships without `9y`, and `9y` is applied after it later, as on `overload-dev` (step 3 of §1 proved that works).
 2. **Take a backup** of the Production database immediately before (Supabase dashboard → Database → Backups, or `pg_dump` with the Production `DIRECT_URL` from your own secure store). Note its time.
 3. **Apply** with the shipped Production migration procedure (`prisma migrate deploy` against the Production `DIRECT_URL`), from your own machine. Expect the migrations above to report as applied, then `prisma migrate status` to report no pending or failed migration.
-4. **Verify** (read-only, Production SQL editor): the two queries in §1 — every built column `only_me`, and `relrowsecurity = true` for `profiles`.
+4. **Verify** (read-only, Production SQL editor): the two queries in §1 — all three columns `only_me`, and `relrowsecurity = true` for `profiles`.
 5. **Then** merge and deploy the release PR (never before the migration: the web code selects the new columns).
 6. **Smoke test** with two Production accounts you own: steps 1, 2 and 8 of §2.
 
-**Rollback** (only if the release must be withdrawn, and only after the web code that reads the columns is rolled back; drop only the columns that were built):
+**Rollback** (only if the release must be withdrawn, and only after the web code that reads the columns is rolled back):
 
 ```sql
 -- Removes Overload 2.0 C's settings. Lifters' choices are lost; no training data is touched.
 alter table "profiles"
-  drop column "recent_bests_visibility"
-  -- , drop column "workout_count_visibility"   (if built)
-  -- , drop column "current_block_visibility"   (if built)
-  ;
+  drop column "recent_bests_visibility",
+  drop column "workout_count_visibility",
+  drop column "current_block_visibility";
 drop type "ProfileVisibility";
 delete from "_prisma_migrations" where migration_name = '9z_profile_visibility';
 ```

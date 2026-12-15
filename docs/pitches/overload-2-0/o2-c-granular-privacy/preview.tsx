@@ -13,16 +13,15 @@
 //   list and a friend's profile with "Shown by" in the right pane; your
 //   profile with WHAT FRIENDS SEE in the side column.
 //
-// OWNER GATE (spec §16 Gate 0, RD-C-46): New best sets (lift names only) is the
-// baseline. Workout count (OD-C-2) and Current block (OD-C-3) are drawn so the
-// owner can judge them; each is built only if approved, and the Gate 0 docs
-// commit removes the frames and copy of any category the owner declines.
+// Owner decisions (README OD-16, 2026-12-14; spec RD-C-64): exactly three
+// categories. New best sets are lift names only; the workout count is all
+// time, to yesterday; the current block is its week only, never its name.
 //
-// Decisions carried (spec.md Resolved Decisions): RD-C-1 candidate categories;
+// Decisions carried (spec.md Resolved Decisions): RD-C-1 the three categories;
 // RD-C-2 / RD-C-7 new best sets are library lift names only, never a weight,
-// reps or date; RD-C-8 / RD-C-50 current block is its week only by default
-// (name only under OD-C-3 option c); RD-C-9 / RD-C-51 workout count is all
-// time, counted to the owner's yesterday; RD-C-54 a row is disabled while its
+// reps or date; RD-C-8 / RD-C-50 / RD-C-65 current block is its week only,
+// never its name; RD-C-9 / RD-C-51 workout count is all time, counted to the
+// owner's yesterday; RD-C-54 a row is disabled while its
 // save is pending; RD-C-56 no copy says "plans are never shown"; RD-C-10 an off category and an empty one read the same; RD-C-11
 // no Public; RD-C-22 an account you blocked always reads as blocked, with no
 // bio; RD-C-25 each row saves at once; RD-C-26 Only me | Friends segmented
@@ -168,15 +167,12 @@ const COPY = {
       title: "New best sets",
       help: "Lifts where you set a new best set in the 30 days before today. Lift names only, never weights or reps.",
     },
-    // OD-C-3 (b), the default if approved. Option (c) would read:
-    // title "Current block", help "Its name, exactly as you typed it, and its
-    // week, like "Week 3 of 6". When you start a new block, its name shows
-    // instead. Never its sessions or exercises."
+    // OD-C-3 (b): the week only, never the name (OD-16).
     current_block: {
       title: "Current block week",
       help: 'Which week of your active block you\'re in, like "Week 3 of 6". Never its name, sessions or exercises.',
     },
-    // OD-C-2, only if approved.
+    // OD-C-2: all time, counted to yesterday (OD-16).
     workout_count: {
       title: "Workout count",
       help: "How many workouts you've finished, as one number. Today's workouts count from tomorrow.",
@@ -197,7 +193,6 @@ const COPY = {
   last30: "In the 30 days before today",
   blockWeek: (w: number, of: number) => `Week ${w} of ${of}`,
   currentBlock: "Current block",
-  currentBlockSub: (w: number, of: number) => `Current block · week ${w} of ${of}`, // option (c) only
   workoutCount: (n: number) => (n === 1 ? "1 workout" : `${n} workouts`),
   workoutCountSub: "Finished before today",
   shownBecause: (n: string) => [
@@ -240,11 +235,11 @@ const ME = {
 };
 
 // ShowcaseDto exactly as the server projects it (spec §7.3): library lift
-// names; and only if approved, a week and a count. `name` exists only under
-// OD-C-3 option (c). No weight, reps, date, gym, id or Pro value exists.
+// names, a block's week and a count. No block name, weight, reps, date, gym,
+// id or Pro value exists in the type.
 type Showcase = {
   recentBests?: { exerciseName: string }[];
-  currentBlock?: { week: number; weeks: number; name?: string };
+  currentBlock?: { week: number; weeks: number };
   workoutCount?: number;
 };
 
@@ -253,8 +248,6 @@ const JORDAN_SHOWS: Showcase = {
   currentBlock: { week: 3, weeks: 8 },
   workoutCount: 142,
 };
-// OD-C-3 option (c) only: the block's name as typed.
-const JORDAN_SHOWS_NAMED: Showcase = { ...JORDAN_SHOWS, currentBlock: { name: "Meet Prep", week: 3, weeks: 8 } };
 const MY_SHOWS: Showcase = {
   recentBests: [{ exerciseName: "Romanian Deadlift" }, { exerciseName: "Barbell Bench Press" }, { exerciseName: "Overhead Press" }],
   currentBlock: { week: 4, weeks: 6 },
@@ -918,11 +911,7 @@ function Showcase({ t, s, columns = 2 }: { t: Th; s: Showcase; columns?: number 
   const rows: ReactNode[] = [];
   if (s.currentBlock)
     rows.push(
-      s.currentBlock.name ? (
-        <Row key="b" t={t} first={rows.length === 0} icon={Layers} title={s.currentBlock.name} sub={COPY.currentBlockSub(s.currentBlock.week, s.currentBlock.weeks)} />
-      ) : (
-        <Row key="b" t={t} first={rows.length === 0} icon={Layers} title={<span style={NUM}>{COPY.blockWeek(s.currentBlock.week, s.currentBlock.weeks)}</span>} sub={COPY.currentBlock} />
-      ),
+      <Row key="b" t={t} first={rows.length === 0} icon={Layers} title={<span style={NUM}>{COPY.blockWeek(s.currentBlock.week, s.currentBlock.weeks)}</span>} sub={COPY.currentBlock} />,
     );
   if (s.workoutCount)
     rows.push(<Row key="w" t={t} first={rows.length === 0} icon={CalendarCheck} title={<span style={NUM}>{COPY.workoutCount(s.workoutCount)}</span>} sub={COPY.workoutCountSub} />);
@@ -1247,15 +1236,15 @@ export default function GranularPrivacyPreview() {
       <header>
         <h1 style={{ fontSize: 30, fontWeight: 600, margin: 0 }}>Overload 2.0 · C — Granular Social Privacy</h1>
         <p style={{ fontSize: 15, color: "#566074", maxWidth: 1100 }}>
-          Things a lifter may show friends, one at a time, Only me by default: new best sets (library lift names only) is the baseline.
-          The current block's week (OD-C-3) and the workout count (OD-C-2) are owner gates: drawn here for judgement, built only if
-          approved. Only accepted friends ever receive them. No weights, reps, dates, gyms or goals. No Public.
+          Three things a lifter may show friends, one at a time, Only me by default (owner decision OD-16): new best sets (library lift
+          names only), the current block's week (never its name) and the workout count to yesterday. Only accepted friends ever receive
+          them. No weights, reps, dates, gyms, goals or block names. No Public.
         </p>
       </header>
 
       <Section
         title="S1 · Profile & privacy — Shown to friends (iPhone)"
-        note="Frame 7's screen with frame 8's section. Rows for Current block week and Workout count exist only if the owner approves OD-C-3 and OD-C-2. Each Only me | Friends control saves at once (try it), and a row is disabled until its own save settles. The selected segment is never accent-filled: a privacy choice is not a call to action. A new account starts with every row at Only me."
+        note="Frame 7's screen with frame 8's section, cut to the three approved categories. Each Only me | Friends control saves at once (try it), and a row is disabled until its own save settles. The selected segment is never accent-filled: a privacy choice is not a call to action. A new account starts with every row at Only me."
       >
         <Phone t={L} label="New account, everything Only me · light">
           <PrivacyScreen t={L} initial={ALL_OFF} />
@@ -1282,19 +1271,16 @@ export default function GranularPrivacyPreview() {
 
       <Section
         title="P1 · A friend's profile — Shown by {name}"
-        note="p3s-friend-* with the layout of p3s-friendOptIn-*, lift names with 'New best set' (no weight, reps or date); if approved, the current block's week (no name) and the workout count to yesterday. The shown-because note replaces the privacy line. Rows open nothing. Send a workout is solid, no glow."
+        note="p3s-friend-* with the layout of p3s-friendOptIn-*, lift names with 'New best set' (no weight, reps or date), the current block's week (no name) and the workout count to yesterday. The shown-because note replaces the privacy line. Rows open nothing. Send a workout is solid, no glow."
       >
-        <Phone t={D} label="Friend who shows every candidate category · dark">
+        <Phone t={D} label="Friend who shows all three · dark">
           <PersonProfile t={D} rel="friends" name={JORDAN.displayName} username={JORDAN.username} bio={JORDAN.bio} shows={JORDAN_SHOWS} />
         </Phone>
-        <Phone t={L} label="Friend who shows every candidate category · light">
+        <Phone t={L} label="Friend who shows all three · light">
           <PersonProfile t={L} rel="friends" name={JORDAN.displayName} username={JORDAN.username} bio={JORDAN.bio} shows={JORDAN_SHOWS} />
         </Phone>
         <Phone t={L} label="Friend who shows nothing (off and empty read the same) · light">
           <PersonProfile t={L} rel="friends" name="Priya" username="priya_lifts" shows={{}} />
-        </Phone>
-        <Phone t={D} label="OD-C-3 option (c) only: block name as typed · dark">
-          <PersonProfile t={D} rel="friends" name={JORDAN.displayName} username={JORDAN.username} bio={JORDAN.bio} shows={JORDAN_SHOWS_NAMED} />
         </Phone>
         <Phone t={D} label="Section failed to load · dark">
           <PersonProfile t={D} rel="friends" name={JORDAN.displayName} username={JORDAN.username} bio={JORDAN.bio} failed />

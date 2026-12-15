@@ -1,10 +1,10 @@
 # Overload 2.0 · C — Granular Social Privacy (design)
 
-**Version:** 0.2 (draft, 2026-12-14; security review of #519 applied)
+**Version:** 0.3 (draft, 2026-12-14; security review of #519 applied; owner decisions OD-16 recorded)
 **Pitch source:** [pitch.md](pitch.md) (the owner's brief §7 "Additional social privacy features" and Phase C).
 **Focus:**
 
-- opt-in categories a lifter may show to friends, each Only me by default: **New best sets** (lift names only) is the baseline; **Workout count** and **Current block** are drawn here so the owner can judge them, and are built only if the owner approves them (spec OD-C-2, OD-C-3, Gate 0);
+- three opt-in categories a lifter may show to friends, each Only me by default, as the owner approved them (README OD-16, 2026-12-14): **New best sets** (lift names only), **Workout count** (to yesterday) and **Current block** (its week only);
 - the controls for them in Settings → Profile & privacy;
 - what a friend sees on your profile, and the exact preview of it on your own;
 - the relationship states that must stay indistinguishable, including the block and suspension fix;
@@ -25,13 +25,13 @@
 
 ## 1. Vision
 
-You decide, one thing at a time, whether your friends may see that you have been training. Turn on New best sets and a friend opening your profile sees "Romanian Deadlift" and "Barbell Bench Press" under "Shown by Sam Rivera", with no numbers. If the owner approves Current block (OD-C-3), turning it on shows "Week 4 of 6", without the block's name. Nobody who is not your friend ever sees any of it, and your own profile shows you exactly what your friends see, so nothing is a surprise.
+You decide, one thing at a time, whether your friends may see that you have been training. Turn on New best sets and a friend opening your profile sees "Romanian Deadlift" and "Barbell Bench Press" under "Shown by Sam Rivera", with no numbers. Turn on Current block and they see "Week 4 of 6", never the block's name; turn on Workout count and they see "86 workouts". Nobody who is not your friend ever sees any of it, and your own profile shows you exactly what your friends see, so nothing is a surprise.
 
 ## 2. Design principles
 
 1. **Off until you say so.** Every category starts at Only me, for new and existing accounts alike. Nothing is backfilled and nothing is suggested by a banner or a nudge.
 2. **Friends, and only friends.** Requesters, people you asked, strangers who can find you, blocked and blocking accounts never see a category, whatever you chose.
-3. **Show what, not how much.** Library lift names; and only if the owner approves them, a count and a block's week. Never a weight, reps, a date, a gym or a goal (architecture §7.4). Architecture §7.4 also says "never … plans" and "Counts on your own profile are yours alone": a block's week is plan information and the workout count is a count, so those two categories conflict with §7.4 and are owner gates (spec RD-C-47, OD-C-2, OD-C-3), not something this design may narrow away. (v0.1 read "plans" as "a plan's insides"; that reading is withdrawn.)
+3. **Show what, not how much.** Library lift names, one count and a block's week. Never a weight, reps, a date, a gym, a goal, a block's name or any other plan content (architecture §7.4). §7.4 says "never … plans" and "Counts on your own profile are yours alone"; the owner amended it narrowly for the workout count and the block's week (OD-16, 2026-12-14), and the rest of it stands. (v0.1 read "plans" as "a plan's insides"; that reading is withdrawn.)
 4. **What you see is what they get.** The You preview is the friend view: the same server projection, the same component.
 5. **Hidden looks like missing; off looks like empty.** A category that is off and one that has nothing to show read the same. Missing, hidden, suspended and blocking accounts read the same. An account you blocked always reads as blocked.
 6. **Say it plainly where it changes.** Every line that promised "friends never see your training" is rewritten to say what is true now, on both clients and in Help.
@@ -40,7 +40,7 @@ You decide, one thing at a time, whether your friends may see that you have been
 
 | Area | Today (27B, 27C, B) | C |
 |---|---|---|
-| Profile & privacy (web `/settings/privacy`, iPhone `more/profile-social`) | Display name, bio, "People can find me by username", "Who can send me workouts" (Anyone · Friends only · Nobody), Save; intro "…Never your training." | A **SHOWN TO FRIENDS** card after the search switch: one row per built category (New best sets, plus Workout count and Current block week if approved), each Only me \| Friends, saved at once; a footer note; the intro rewritten (§6.1) |
+| Profile & privacy (web `/settings/privacy`, iPhone `more/profile-social`) | Display name, bio, "People can find me by username", "Who can send me workouts" (Anyone · Friends only · Nobody), Save; intro "…Never your training." | A **SHOWN TO FRIENDS** card after the search switch: three rows (New best sets, Current block week, Workout count), each Only me \| Friends, saved at once; a footer note; the intro rewritten (§6.1) |
 | A friend's profile | Name, handle, relationship, bio, controls, Send a workout, Between you, the privacy line "…never shown, even to friends." | **SHOWN BY {NAME}** above Between you when the friend shows something; the privacy line rewritten; a "shown because" note when something is shown (§6.2) |
 | Any other relationship | As B | Unchanged, except the incoming-request note (§6.4) |
 | You (your profile) | Owner note "Only you see Highlights, Blocks and Workouts. Friends see your name, username and bio." | **WHAT FRIENDS SEE** card above the owner note (§6.3); owner note's second sentence rewritten |
@@ -67,9 +67,9 @@ Settings → Profile & privacy (web /settings/privacy · iPhone more/profile-soc
 ├── PROFILE: Display name · Bio                       (shipped form, Save)
 ├── SEARCH: People can find me by username            (shipped form, Save)
 ├── SHOWN TO FRIENDS                                  (new; each row saves at once)
-│   ├── New best sets          [Only me | Friends]   (baseline)
-│   ├── Current block week     [Only me | Friends]   (OD-C-3 only)
-│   ├── Workout count          [Only me | Friends]   (OD-C-2 only)
+│   ├── New best sets          [Only me | Friends]
+│   ├── Current block week     [Only me | Friends]
+│   ├── Workout count          [Only me | Friends]
 │   └── footer note · "See what friends see" → You
 ├── WHO CAN SEND ME WORKOUTS (shipped form, Save)
 └── Blocked accounts · N
@@ -102,12 +102,11 @@ You (your profile)
 
 | Row | Title | Description (exactly what a friend would see) |
 |---|---|---|
-| `recent_bests` (baseline) | New best sets | Lifts where you set a new best set in the 30 days before today. Lift names only, never weights or reps. |
-| `current_block` (OD-C-3 b, default) | Current block week | Which week of your active block you're in, like "Week 3 of 6". Never its name, sessions or exercises. |
-| `current_block` (OD-C-3 c only) | Current block | Its name, exactly as you typed it, and its week, like "Week 3 of 6". When you start a new block, its name shows instead. Never its sessions or exercises. |
-| `workout_count` (OD-C-2) | Workout count | How many workouts you've finished, as one number. Today's workouts count from tomorrow. |
+| `recent_bests` | New best sets | Lifts where you set a new best set in the 30 days before today. Lift names only, never weights or reps. |
+| `current_block` | Current block week | Which week of your active block you're in, like "Week 3 of 6". Never its name, sessions or exercises. |
+| `workout_count` | Workout count | How many workouts you've finished, as one number. Today's workouts count from tomorrow. |
 
-A row for a category the owner did not approve does not exist (spec RD-C-48). Counts and windows end at the owner's yesterday, so nothing logged today is ever shown (spec RD-C-51).
+The owner approved exactly these three (README OD-16). Counts and windows end at the owner's yesterday, so nothing logged today is ever shown (spec RD-C-51).
 
 Each row: title, description, then the segmented control **Only me | Friends** (accessible name "{Title}, shown to"; values "Only me", "Friends"). Phone: the control is full width under the description. Desktop (≥ 1024): title and description left, the control 240 px on the right.
 
@@ -118,7 +117,7 @@ Each row: title, description, then the segmented control **Only me | Friends** (
 - Choosing a segment saves that one category at once (`PUT /me/visibility/{category}`, or the web action). The segment moves immediately; while the write is in flight that control is disabled and its label reads "Saving…" (`caption`, `textSecondary`) under the row; success shows "Saved" for 2 s (web `role="status"`; iPhone an accessibility announcement, light haptic). Failure moves the segment back and shows a destructive banner at the top of the section: "Couldn't save. Try again." (warning haptic).
 - Two rows can be changed in quick succession; each is its own write. One row's writes never overtake each other: on the web the row's control is disabled until its save settles; on iPhone the row's mutations run in order under one mutation scope (spec RD-C-54).
 - No confirmation dialog: the choice is limited to friends, says exactly what is shown, and reverses with one tap (RD-C-25).
-- **Loading:** one row skeleton per built category in shape, the controls as `surfaceInset` bars.
+- **Loading:** three row skeletons in shape, the controls as `surfaceInset` bars.
 - **Read failure** (`GET /me/visibility`): the section shows "Couldn't load what you show friends." with Retry, never a control in a guessed state (fail closed: nothing can be turned on from an unknown state).
 - **No username:** the section still works (a friend needs your username to befriend you, so it matters only once you have friends); no extra line.
 
@@ -132,8 +131,8 @@ Each row: title, description, then the segmented control **Only me | Friends** (
 
 1. Section label "SHOWN BY {NAME}" (the display name as written, or `@username`; never shortened, B RD-B-21).
 2. **New best sets** (when present): tiles, two columns on phone, four across on desktop, one column at accessibility sizes. Each tile: a caption line "{trophy} New best set" in `recordText`, then the lift name in `headline` (two lines, then truncated with the full name in the label). No number, no date. Under the tiles, `caption` `textSecondary`: "In the 30 days before today".
-3. **Current block** (OD-C-3, when present): a row, layers tile, title "Week 4 of 6", subtitle "Current block". Under option (c) only: title the block name as typed, subtitle "Current block · week 4 of 6".
-4. **Workout count** (OD-C-2, when present): a row, calendar-check tile, title "86 workouts" ("1 workout"), subtitle "Finished before today".
+3. **Current block** (when present): a row, layers tile, title "Week 4 of 6", subtitle "Current block". Never the block's name (OD-16).
+4. **Workout count** (when present): a row, calendar-check tile, title "86 workouts" ("1 workout"), subtitle "Finished before today".
 5. **The shown-because note** (eye icon): "**Shown because {Name} chose to show it to friends.** Nothing else about their training is shown."
 
 Rows have no chevron and open nothing: the friend's exercise pages, block and workouts are theirs alone.
@@ -213,7 +212,7 @@ At accessibility text sizes (iPhone) or 200 % zoom (web): tiles one column; the 
 
 - **Segmented control:** "New best sets, shown to: Only me, selected" / "Friends". After a save, "New best sets: shown to friends. Saved." is announced once (iPhone) or written to the status region (web).
 - **New best tile:** one element: "New best set: Romanian Deadlift, in the 30 days before today". The trophy glyph is hidden.
-- **Current block row** (OD-C-3): "Current block: week 4 of 6" (option c: "Current block: Strength Block 2, week 4 of 6"). **Workout count row** (OD-C-2): "86 workouts finished".
+- **Current block row:** "Current block: week 4 of 6". **Workout count row:** "86 workouts finished".
 - **Notes:** `note` region (web); icon hidden; never announced on load (iPhone).
 - **Targets:** each segment ≥ 44 high; links ≥ 44 hit area.
 - **Reduce Motion:** the segment moves without the slide. **Reduce Transparency:** no glass in these sections. **Increase Contrast:** A6's derived palette; the selected segment's ring uses `edgeStrong` at the high-contrast value.
@@ -221,12 +220,12 @@ At accessibility text sizes (iPhone) or 200 % zoom (web): tiles one column; the 
 ## 11. Privacy and data sensitivity
 
 - Each category is read on the server for one viewer, after the server has checked, on that request, that the viewer and owner are active accepted friends with no block either way and that the owner chose Friends for it. Nothing is cached across requests or stored.
-- A friend receives library lift names; and only for approved categories, a week number and a count. Custom exercise names are never shown, and by default neither is the block's name: both are free text that can name a gym or a person (RD-C-7, RD-C-50). If the owner chooses OD-C-3 (c), the row says the name is shown exactly as typed and that a new block's name replaces it.
+- A friend receives library lift names, a week number and a count only. Custom exercise names and the block's name are never shown: both are free text that can name a gym or a person (RD-C-7, RD-C-50, RD-C-65).
 - Each friend view is read through a read-only scope of the owner's rows, with the friendship checked before and after the read (spec RD-C-53, RD-C-59).
 - No screen of yours learns another person's settings except by seeing what they chose to show you.
 - The You preview reads your own settings and your own rows.
 - First and last names never appear; gyms never appear; nothing is shown to the admin area.
-- Your export includes your choices (in the profile section); deleting your account deletes them with your profile.
+- Your export includes your three choices (in the profile section); deleting your account deletes them with your profile.
 
 ## 12. Both themes
 
@@ -260,8 +259,8 @@ Every surface is specified in light and dark through tokens. The preview draws e
 
 1. **No weights on a friend's best sets.** The board's tiles read "315 × 5", "225 × 3". §7.4 forbids per-set weights to friends; the tiles show the lift name and "New best set" only (RD-C-2, RD-C-7).
 2. **Best sets are not picked per lift.** Frame 8's "Best sets · Pick which lifts" becomes "New best sets": the lifts with a new best in the 30 days before today, chosen by a fixed rule (RD-C-7). A per-lift picker would be a list of exercises the owner trains, which the rule avoids.
-3. **"11 workouts · In the last 30 days" becomes the all-time count to yesterday** ("86 workouts · Finished before today"), only if OD-C-2 is approved; a rolling window would reveal when someone stopped training (RD-C-9, RD-C-51).
-4. **"Meet Prep · Current block · week 3 of 8" becomes "Week 3 of 8 · Current block"**, only if OD-C-3 is approved; the name appears only under option (c) (RD-C-50).
+3. **"11 workouts · In the last 30 days" becomes the all-time count to yesterday** ("86 workouts · Finished before today"); a rolling window would reveal when someone stopped training (RD-C-9, RD-C-51).
+4. **"Meet Prep · Current block · week 3 of 8" becomes "Week 3 of 8 · Current block"**, without the name (OD-16, RD-C-50).
 5. **No "Proposed · opt-in" chip, no dashed border,** and the note reads "Shown because {Name} chose to show it to friends. Nothing else about their training is shown." (the board's "Each item is its own switch, off by default. Not built today." described the proposal, not the product).
 6. **Switches become Only me | Friends segmented controls,** in OD-9's words, and they save at once (RD-C-25, RD-C-26).
 7. **No Profile photo row** (frame 8): photos are not approved (OD-9).
@@ -272,7 +271,7 @@ None changes an OD-2 detail.
 
 ## 15. Out of scope
 
-Everything in pitch §4, and any category the owner does not approve at Gate 0: weights on bests, workout lists, archives, goals, friend counts or lists, Public, per-friend audiences, photos, feeds and notifications.
+Everything in pitch §4: weights on bests, the block's name, workout lists, archives, goals, friend counts or lists, Public, per-friend audiences, photos, feeds and notifications.
 
 ## 16. Plan placement and client scope
 
@@ -286,14 +285,14 @@ Everything in pitch §4, and any category the owner does not approve at Gate 0: 
 ## 17. User guidance
 
 - **Help** (`overload-help-content`):
-  - new article `show-to-friends` ("Choose what friends see"), topic Friends and sharing, after `what-friends-can-see`: each built category and exactly what it shows, Only me by default, only friends, nothing beyond what each row says, how to check What friends see; deep links Profile & privacy and You;
+  - new article `show-to-friends` ("Choose what friends see"), topic Friends and sharing, after `what-friends-can-see`: the three categories and exactly what each shows (the block's week, never its name), Only me by default, only friends, nothing beyond what each row says, how to check What friends see; deep links Profile & privacy and You;
   - `what-friends-can-see`: rewritten for the new rule ("Friends see your username, display name and bio, and only what you choose to show them under Shown to friends.");
   - `add-friends`: summary "…being friends shows them only what you choose.";
   - `your-profile`: the callout gains "What friends see shows exactly what your friends see.";
   - `profile-privacy`: a step for Shown to friends;
   - `what-overload-keeps`: "Friends see only your username, display name and bio, and anything you choose to show them, and a share sends only the copy you chose."
 - **Tour** (`overload-onboarding`): no new step. The `friends` step body becomes "Find people by username and accept requests. Friends see only what you choose to show them."
-- **Release note** (not significant): "Choose what friends see" — "In Profile & privacy you can now show friends the lifts where you set a new best set (names only){, the week of your current block}{ or your workout count}, one at a time. Everything starts at Only me, only friends see what you turn on, and nothing beyond what each row says. Your profile shows exactly what friends see." (The bracketed parts only for approved categories.)" B's provisional entry drops "Friends still never see your training." for "Friends see only what you choose to show them."
+- **Release note** (not significant): "Choose what friends see" — "In Profile & privacy you can now show friends the lifts where you set a new best set (names only), the week of your current block, or your workout count, one at a time. Everything starts at Only me, only friends see what you turn on, and nothing beyond what each row says. Your profile shows exactly what friends see." B's provisional entry drops "Friends still never see your training." for "Friends see only what you choose to show them."
 
 ## 18. Mobile design
 
