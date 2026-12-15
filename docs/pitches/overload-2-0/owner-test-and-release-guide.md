@@ -105,7 +105,7 @@ There are three ways to run Overload on your iPhone. Only the first two show 2.0
 - Metro runs on the Mac at port 8081. The iPhone must be on the same Wi-Fi as the Mac.
 - Open **Overload Dev**. If it reopens the last project, shake the phone and tap **Go home** to reach the launcher.
 - Tap the listed development server, or tap **Enter URL manually** and enter `http://<your Mac's Wi-Fi address>:8081` (the 21d runbook's method).
-  - The Mac's exact address isn't recorded in the docs (not recorded; ask Claude).
+  - On 2026-12-15 the Mac's home Wi-Fi address was `192.168.1.164`, so the URL was `http://192.168.1.164:8081`. The address can change when the Mac rejoins the network. On the Mac, run `ipconfig getifaddr en0` to read it, or ask Claude to launch Overload Dev on your phone for you (it can, while the phone is connected by cable and unlocked).
 - **Check it worked:** You → gear → Settings → Diagnostics. "Running" reads "Metro (development)".
 - **While you test this way, the Mac's checkout must stay on `staging`.** Metro serves whatever is checked out.
 
@@ -825,7 +825,13 @@ Sources: A6 spec §14 and owner notes; D spec RD-D-115; [phase-3-architecture.md
   - The switch is `OVERLOAD_FREE_PRO_PERIOD` in Vercel → Settings → Environment Variables, on the Preview scope for the `staging` branch.
   - Redeploy `staging` after each change.
   - This is reversible.
-  - The docs don't give step-by-step clicks for this switch (not recorded; ask Claude).
+  - Steps:
+    1. Vercel → the `overload-training` project → Settings → Environment Variables.
+    2. Find `OVERLOAD_FREE_PRO_PERIOD`, the one scoped to **Preview (staging)**. Edit it.
+    3. To turn the period off, set any value other than `true`, for example `false`. Only exactly `true` turns it on (`apps/web/src/lib/billing/config.ts`).
+    4. Deployments → the latest `staging` deployment → ⋯ → **Redeploy**. Environment variables apply only to new deployments.
+    5. When you're done, set it back to `true` and redeploy again.
+  - Don't edit the Production-scoped copy of this variable. That changes Production.
   - While it is off, D's pricing and landing screenshot tests would match their baselines again (RD-D-115).
 - **Accounts:**
   - `--profile free` for a Free account;
@@ -906,7 +912,9 @@ Sources: [D runbook](o2-d-landing-integration/runbook.md) §3–§5 (gates G1–
   - The wording isn't decided. C's staging wording (G5, below) is one option.
 - [ ] **Set `NEXT_PUBLIC_SITE_URL` in Vercel** (D runbook §5 notes). Who: you. Reversible: yes.
   - It is unset in every Vercel environment, so `/login` and `/signup` point their social image at `http://localhost:3000/…`.
-  - The docs name the canonical origin as `https://www.overloadtraining.app/` but don't record the exact value to set per environment (not recorded; ask Claude).
+  - What to set: `NEXT_PUBLIC_SITE_URL` = `https://www.overloadtraining.app` (no trailing slash), on the **Production** environment only.
+  - Leave it unset on Preview. Preview and staging pages are protected and never unfurl publicly.
+  - Code reads it only for `metadataBase` in `apps/web/src/app/layout.tsx`. The public pages already use the canonical address.
   - It takes effect at the next deploy.
   - Alternative: ask Claude for a code fallback instead.
 - [ ] **Upstream doc amendments.** Who: you, or ask Claude in a normal session (runs don't edit `docs/planning/`). Reversible: yes.
@@ -1058,7 +1066,8 @@ A new TestFlight build is required. 2.0 added a native module and fonts, so inst
     4. check that it shows **Testing** and the group still lists its testers.
 - [ ] **12. Production OTA, if any.** Who: you, with `npm run mobile:update:production`. Reversible: hard to undo.
   - Only after the new build is with testers, and only for **its** runtime. Never publish a 2.0 bundle to an older runtime.
-  - The docs don't say whether an OTA is needed right after the build; the build already contains its code (not recorded; ask Claude).
+  - No OTA is needed right after the build: the build already contains its code.
+  - Use a Production OTA only for a later fix to that same build.
 
 ### 5.7 Release B and the sync
 
@@ -1178,9 +1187,5 @@ On Production, `9x` follows `9w_privacy_defaults` (A3b runbook §3).
 
 ### 6.6 Not recorded in the docs (ask Claude)
 
-- Your Mac's Wi-Fi address for connecting Overload Dev to Metro.
-- Step-by-step clicks for switching the free-Pro period off and on for staging.
-- The exact `NEXT_PUBLIC_SITE_URL` value for each Vercel environment.
 - When and how to set up the A3b old-build check (it needs `9x` and the 2.0 web on Production).
-- Where the marketing version is changed for the 2.0 build (OQ-D-9 c).
-- Whether a Production OTA is needed right after the 2.0 TestFlight build.
+- Where the marketing version is changed for the 2.0 build (OQ-D-9 c). Answer: it's a code change, `PRODUCTION_VERSION` in `apps/mobile/app.config.ts` (now `"1.0.0"`). Ask Claude to make it on the release branch. It is a native build input, so it ships in the new build only, never by OTA.
