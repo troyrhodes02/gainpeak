@@ -16,6 +16,7 @@ import {
 } from "../../scripts/marketing-shots/og-compose";
 
 import {
+  PUBLIC_SITE_ORIGIN,
   SOCIAL_IMAGE,
   canonicalUrl,
   publicPageMetadata,
@@ -162,11 +163,15 @@ describe("og-template.html and its composition (RD-D-58)", () => {
 describe("every public page names the social image (RD-D-112)", () => {
   it("SOCIAL_IMAGE is the served file at its real size", () => {
     expect(SOCIAL_IMAGE).toEqual({
-      url: "/opengraph-image.png",
+      // Absolute on the canonical origin: never resolved against a
+      // metadataBase that may be localhost.
+      url: `${PUBLIC_SITE_ORIGIN}/opengraph-image.png`,
       width: 1200,
       height: 630,
       alt: "Overload's Today screen from a demo account, beside the Overload logo.",
     });
+    expect(PUBLIC_SITE_ORIGIN).toMatch(/^https:\/\/[^/]+$/);
+    expect(SOCIAL_IMAGE.url).not.toMatch(/localhost/);
     expect(fs.existsSync(path.join(APP, "opengraph-image.png"))).toBe(true);
   });
 
@@ -178,7 +183,7 @@ describe("every public page names the social image (RD-D-112)", () => {
     });
     expect(metadata.openGraph?.images).toEqual([
       {
-        url: "/opengraph-image.png",
+        url: `${PUBLIC_SITE_ORIGIN}/opengraph-image.png`,
         width: 1200,
         height: 630,
         alt: SOCIAL_IMAGE.alt,
