@@ -1,3 +1,4 @@
+import { preload } from "react-dom";
 import {
   SHOTS,
   type ShotForm,
@@ -17,12 +18,13 @@ import { cn } from "@/lib/utils";
  * - Desktop: the radius-20 Layered card.
  *
  * ONE <picture> per frame: a dark <source> and the light <img>, each with its
- * own dimensions, so exactly one file downloads and the box is reserved before
- * it arrives. Public pages follow the system appearance, which is what the
+ * own dimensions, so one file per visible frame downloads and the box is
+ * reserved before it arrives. Public pages follow the system appearance, which is what the
  * media query reads. Card elevation only: no tilt, no glare, no glow.
  */
 
 const DARK = "(prefers-color-scheme: dark)";
+const LIGHT = "(prefers-color-scheme: light)";
 
 function Picture({
   sources,
@@ -43,13 +45,16 @@ function Picture({
         height={dark.height}
       />
       {/* Static, pre-sized captures: a plain img with explicit dimensions —
-          no image service is needed for a handful of files. */}
+          no image service is needed for a handful of files. Always lazy: a
+          frame hidden at this width (display: none) then never downloads,
+          and the hero's visible frame is preloaded per width and scheme
+          (ScreenshotPair, RD-D-92). */}
       <img
         src={light.src}
         width={light.width}
         height={light.height}
         alt={alt}
-        loading={priority ? "eager" : "lazy"}
+        loading="lazy"
         fetchPriority={priority ? "high" : undefined}
         decoding="async"
         className="block h-auto w-full"
@@ -58,8 +63,12 @@ function Picture({
   );
 }
 
-/** The shipped pending frame's words and label, at the form's size. */
-function Pending({ form }: { form: ShotForm }) {
+/**
+ * The shipped pending frame's words and label, at the form's size. Under a
+ * pair's phone frame (`underlay`), the words sit in the left part of the
+ * desktop frame that stays visible (RD-D-91).
+ */
+function Pending({ form, underlay }: { form: ShotForm; underlay?: boolean }) {
   return (
     <div
       role="img"
@@ -67,6 +76,7 @@ function Pending({ form }: { form: ShotForm }) {
       className={cn(
         "flex items-center justify-center p-6 text-center text-sm text-text-secondary",
         form === "phone" ? "aspect-[390/844]" : "aspect-[1440/900]",
+        underlay && "pr-[40%]",
       )}
     >
       Screenshot coming — captured from demo data before launch.
@@ -79,13 +89,17 @@ export function ScreenshotFrame({
   form,
   alt,
   priority,
+  underlay,
   className,
 }: {
   shot: ShotId;
   form: ShotForm;
   /** Replaces the manifest's alt (the second image of a pair). */
   alt?: string;
+  /** Fetched at high priority (the hero's largest visible frame). */
   priority?: boolean;
+  /** A desktop frame partly covered by a pair's phone frame. */
+  underlay?: boolean;
   className?: string;
 }) {
   const entry = SHOTS[shot];
@@ -93,7 +107,7 @@ export function ScreenshotFrame({
   const content = sources ? (
     <Picture sources={sources} alt={alt ?? entry.alt} priority={priority} />
   ) : (
-    <Pending form={form} />
+    <Pending form={form} underlay={underlay} />
   );
 
   if (form === "phone") {
@@ -125,15 +139,38 @@ export function ScreenshotFrame({
 
 const PAIR_BREAKPOINT = {
   // Tailwind needs whole class names, so each breakpoint spells them out.
-  md: { single: "md:hidden", pair: "hidden md:block" },
-  lg: { single: "lg:hidden", pair: "hidden lg:block" },
+  md: { single: "md:hidden", pair: "hidden md:block", minWidth: 768 },
+  lg: { single: "lg:hidden", pair: "hidden lg:block", minWidth: 1024 },
 } as const;
+
+/**
+ * Preloads the frame a visitor sees first, at high priority, for exactly the
+ * width and scheme it shows at (RD-D-92): the phone capture below `from`, the
+ * desktop capture from it. Every <img> stays lazy, so the form CSS hides never
+ * downloads; the preload makes the visible one start at once.
+ */
+function preloadVisible(shot: ShotId, form: ShotForm, width: string) {
+  const sources = SHOTS[shot][form];
+  if (!sources) return;
+  for (const [scheme, image] of [
+    [LIGHT, sources.light],
+    [DARK, sources.dark],
+  ] as const) {
+    preload(image.src, {
+      as: "image",
+      fetchPriority: "high",
+      media: `${width} and ${scheme}`,
+    });
+  }
+}
 
 /**
  * A desktop capture with a phone capture over its lower right corner (design
  * §5.1, §5.4, §10). Below `from`, only the phone capture shows, centered and
  * at most 300 px wide. Each image is described on its own (design §12): when
- * both forms show the same screen, the phone image says so.
+ * both forms show the same screen, the phone image says so. With `priority`
+ * (the hero), the visible frame is preloaded per width: the phone below
+ * `from`, the desktop from it.
  */
 export function ScreenshotPair({
   desktop,
@@ -147,6 +184,10 @@ export function ScreenshotPair({
   priority?: boolean;
 }) {
   const bp = PAIR_BREAKPOINT[from];
+  if (priority) {
+    preloadVisible(phone, "phone", `(max-width: ${bp.minWidth - 1}px)`);
+    preloadVisible(desktop, "desktop", `(min-width: ${bp.minWidth}px)`);
+  }
   const phoneAlt =
     desktop === phone
       ? `${SHOTS[phone].alt} The same screen at phone width.`
@@ -158,7 +199,12 @@ export function ScreenshotPair({
       </div>
       <div className={cn("relative w-full pb-18 lg:pb-14", bp.pair)}>
         <div className="w-full lg:w-[92%]">
-          <ScreenshotFrame shot={desktop} form="desktop" />
+          <ScreenshotFrame
+            shot={desktop}
+            form="desktop"
+            priority={priority}
+            underlay
+          />
         </div>
         <div className="absolute right-0 bottom-0 w-[36%]">
           <ScreenshotFrame shot={phone} form="phone" alt={phoneAlt} />

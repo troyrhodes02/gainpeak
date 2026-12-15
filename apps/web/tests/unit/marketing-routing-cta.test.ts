@@ -427,6 +427,35 @@ describe("header-compact placement (RD-D-67)", () => {
     expect(resolveCta(base).primary.label).toBe("Create an account");
   });
 
+  it("below 360 px the header shows the mark alone, so 320 px never scrolls sideways (RD-D-93)", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const src = fs.readFileSync(
+      path.resolve(
+        __dirname,
+        "..",
+        "..",
+        "src/components/marketing/marketing-frame.tsx",
+      ),
+      "utf8",
+    );
+    expect(src).toContain('<OverloadLockup className="max-[359px]:hidden" />');
+    expect(src).toContain(
+      '<OverloadLockup markOnly className="hidden max-[359px]:inline-flex" />',
+    );
+    // The mark alone is named for assistive technology.
+    const lockup = fs.readFileSync(
+      path.resolve(
+        __dirname,
+        "..",
+        "..",
+        "src/components/brand/overload-lockup.tsx",
+      ),
+      "utf8",
+    );
+    expect(lockup).toContain('alt={markOnly ? "Overload" : ""}');
+  });
+
   it("the public header has no menu button or sheet (RD-D-9)", async () => {
     const fs = await import("node:fs");
     const path = await import("node:path");

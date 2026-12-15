@@ -7,7 +7,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import type { MarketingContext } from "@/lib/marketing/cta";
+import { resolveCta, type MarketingContext } from "@/lib/marketing/cta";
 
 const mockContext = jest.fn<Promise<MarketingContext>, []>();
 jest.mock("@/lib/marketing/context", () => ({
@@ -71,7 +71,7 @@ const UNSHIPPED_PATTERNS = [
 
 /** The visible labels of every link and button. */
 const actions = (html: string) =>
-  [...html.matchAll(/<(a|button)[^>]*>([\s\S]*?)<\/>/g)].map((m) =>
+  [...html.matchAll(/<(a|button)\b[^>]*>([\s\S]*?)<\/\1>/g)].map((m) =>
     text(m[2]).trim(),
   );
 
@@ -313,6 +313,51 @@ describe("landing (Overload 2.0 D, design §5; spec §8.3, §8.4, §11.1)", () =
     );
   });
 
+  it("the Pro plan heading reads Pro once; its chip is hidden from assistive technology (RD-D-94)", async () => {
+    const html = await page("welcome", off());
+    const h3s = [...html.matchAll(/<h3[^>]*>([\s\S]*?)<\/h3>/g)].map(
+      (m) => m[1],
+    );
+    const pro = h3s.find((h) => text(h).trim().startsWith("Pro"));
+    expect(pro).toBeDefined();
+    // The visible-to-AT text: drop everything inside aria-hidden.
+    const spoken = text(
+      pro!.replace(/<span aria-hidden="true"[\s\S]*?<\/span><\/span>/g, ""),
+    ).trim();
+    expect(spoken).toBe("Pro");
+    // The section label's chip stays readable ("The call", Pro).
+    const label = html.slice(
+      html.indexOf(">The call<"),
+      html.indexOf('id="call"'),
+    );
+    expect(label).toContain(">Pro<");
+    expect(label).not.toContain('aria-hidden="true" class="inline-flex"');
+  });
+
+  it("the reveal is design §11's: 8 px with the standard preset, and nothing under Reduce Motion (RD-D-98)", () => {
+    const src = fs.readFileSync(
+      path.join(REPO_ROOT, "src/components/marketing/reveal.tsx"),
+      "utf8",
+    );
+    expect(src).toContain("duration-200 ease-standard");
+    expect(src).toContain("translate-y-2 opacity-0");
+    expect(src).not.toMatch(/duration-700|translate-y-5|ease-out/);
+    expect(src).toContain(
+      "motion-reduce:translate-y-0 motion-reduce:opacity-100 motion-reduce:transition-none",
+    );
+  });
+
+  it("hero actions stack full width below 640 px and sit side by side from it (RD-D-97)", async () => {
+    const html = await page("welcome", off({ signupMode: "public" }));
+    // The calls to action stream in after the shell, so read the whole page:
+    // the hero and the closing card each hold two actions.
+    expect(
+      (html.match(/class="flex w-full flex-wrap gap-3 sm:w-auto/g) ?? [])
+        .length,
+    ).toBe(2);
+    expect((html.match(/w-full sm:w-auto md:h-12/g) ?? []).length).toBe(4);
+  });
+
   it("masks the server-resolved parts for the baselines (RD-D-37)", async () => {
     const html = await page("welcome", off());
     // Two calls to action (hero, closing) and the Pro availability line.
@@ -340,10 +385,11 @@ describe("pricing (design Screen 2)", () => {
     expect(t).toContain("Not on sale yet");
     expect(t).toContain("Pro subscriptions aren't on sale yet");
     // No ACTION toward paying: no link or button labelled for it. (Plan
-    // descriptions like "unless you subscribe" are words, not actions.)
-    expect(actions(html).join(" | ")).not.toMatch(
-      /subscribe|buy|pay|checkout/i,
-    );
+    // descriptions like "unless you subscribe" are words, not actions.) The
+    // page's actions are really read: the Free card's action is among them.
+    const labels = actions(html);
+    expect(labels).toContain(resolveCta(ctx).primary.label);
+    expect(labels.join(" | ")).not.toMatch(/subscribe|buy|pay|checkout/i);
     expect(html).not.toContain('href="/settings/billing"');
   });
 

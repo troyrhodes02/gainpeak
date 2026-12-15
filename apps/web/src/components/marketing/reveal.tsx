@@ -4,8 +4,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * A one-time entrance reveal: the wrapped content fades and lifts into place the
- * first time it scrolls into view, then stays. No replay on scroll-past, no
+ * A one-time entrance reveal: the wrapped content fades and rises 8 px into
+ * place, with the `standard` motion preset, the first time it scrolls into
+ * view, then stays. No replay on scroll-past, no
  * dependency — a single Intersection Observer and a CSS transition.
  *
  * `prefers-reduced-motion` is honored: reduced-motion visitors get the content
@@ -50,9 +51,11 @@ export function Reveal({
       ref={ref}
       data-shown={shown}
       className={cn(
-        "transition duration-700 ease-out will-change-transform",
+        // The `standard` preset (200 ms, ease-standard) and an 8 px rise
+        // (Overload 2.0 D design §11; RD-D-98).
+        "transition duration-200 ease-standard will-change-transform",
         "motion-reduce:translate-y-0 motion-reduce:opacity-100 motion-reduce:transition-none motion-reduce:duration-0",
-        shown ? "translate-y-0 opacity-100" : "translate-y-5 opacity-0",
+        shown ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0",
         delayClass,
         className,
       )}

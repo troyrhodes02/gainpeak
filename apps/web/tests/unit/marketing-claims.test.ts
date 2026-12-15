@@ -58,9 +58,13 @@ describe("the claim ledger (spec §7)", () => {
 
   it("records the spec's dependencies and fallbacks", () => {
     const row = (id: string) => CLAIM_LEDGER.find((r) => r.id === id)!;
+    // RD-D-63: C2, C3, C4 and C7 are inseparable from A1 to A3.
     for (const id of ["C2", "C3", "C4", "C7"]) {
       expect(row(id).dependency).toBe("2.0");
-      expect(row(id).fallback?.kind).toBe("inseparable");
+      expect(row(id).fallback).toEqual({
+        kind: "inseparable",
+        slices: ["A1", "A2", "A3"],
+      });
     }
     expect(row("C8")).toEqual({
       id: "C8",

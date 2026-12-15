@@ -49,13 +49,13 @@ export const CLAIM_LEDGER: readonly ClaimRow[] = [
   {
     id: "C3",
     dependency: "2.0",
-    fallback: { kind: "inseparable", slices: ["A3"] },
+    fallback: { kind: "inseparable", slices: ["A1", "A2", "A3"] },
   },
   // Today: the Progress Spotlight, best set on Free, trend and call with Pro.
   {
     id: "C4",
     dependency: "2.0",
-    fallback: { kind: "inseparable", slices: ["A3", "A6"] },
+    fallback: { kind: "inseparable", slices: ["A1", "A2", "A3"] },
   },
   // The call: the weight to try and the sets that earned it; hold and deload explained.
   { id: "C5", dependency: "shipped", fallback: null },
@@ -65,7 +65,7 @@ export const CLAIM_LEDGER: readonly ClaimRow[] = [
   {
     id: "C7",
     dependency: "2.0",
-    fallback: { kind: "inseparable", slices: ["A3"] },
+    fallback: { kind: "inseparable", slices: ["A1", "A2", "A3"] },
   },
   // The log: add an exercise to today's workout without changing the plan (A3b).
   { id: "C8", dependency: "2.0 + 9x", fallback: { kind: "remove" } },

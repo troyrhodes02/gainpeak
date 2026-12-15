@@ -65,11 +65,18 @@ const BODY = "text-[17px] leading-[26px] text-text-secondary";
 const TITLE =
   "text-[28px] leading-[34px] font-semibold tracking-[-0.02em] text-foreground";
 
-function ProChip() {
+/**
+ * The Pro chip. Beside a section label it is read ("The call, Pro"); inside
+ * the Pro plan's heading it repeats the heading's word, so it is hidden from
+ * assistive technology there and the heading reads "Pro" once (RD-D-94).
+ */
+function ProChip({ decorative = false }: { decorative?: boolean }) {
   return (
-    <Tag tone="accent" icon={<Sparkles aria-hidden strokeWidth={2} />}>
-      Pro
-    </Tag>
+    <span aria-hidden={decorative || undefined} className="inline-flex">
+      <Tag tone="accent" icon={<Sparkles aria-hidden strokeWidth={2} />}>
+        Pro
+      </Tag>
+    </span>
   );
 }
 
@@ -329,7 +336,7 @@ export default function LandingPage() {
               <div className="layered-card h-full rounded-card p-6 ring-1 ring-accent-edge">
                 <h3 className="flex items-center gap-2 text-[22px] leading-7 font-semibold tracking-[-0.02em]">
                   Pro
-                  <ProChip />
+                  <ProChip decorative />
                 </h3>
                 <ProAvailability
                   notOnSale={

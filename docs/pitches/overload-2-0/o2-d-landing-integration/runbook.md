@@ -121,7 +121,7 @@ Follow `docs/pipeline/production-promotion-prompt.md` and CLAUDE.md "Production 
   > **Overload 2.0** — A new look on the web and iPhone, with five tabs everywhere: Today, History, Plan, Goals and You. Today shows your block and the workout that's up, you log each set inside the exercise card, and Help & guides answers questions in your own words. You can also choose, one item at a time, what friends see.
 - **OQ-D-3:** a public TestFlight link and a "Get the iPhone beta" button? Default: no.
 - **OQ-D-4:** build A4c before the release, or waive it in writing (G2).
-- **OQ-D-5:** approve or edit the landing words.
+- **OQ-D-5:** approve or edit the landing words. Note: the hero body's "then makes the call for every lift" doesn't say the call is Pro; the Plans section and the closing card do (spec OQ-D-5).
 - **OQ-D-6:** keep the in-app BLIZZY reminder for campaign accounts (default) or remove it.
 - **OQ-D-7:** strip the EXIF and XMP metadata from `apps/mobile/assets/icon.png` and `splash-icon.png` in a small staging PR before the 2.0 TestFlight build? Default: yes, as a follow-up after D. They are native build inputs, so the change ships only in a build, never by OTA.
 
