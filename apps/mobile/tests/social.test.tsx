@@ -234,8 +234,10 @@ describe("N4 Person", () => {
     );
     expect(await screen.findByText("Push / Pull / Legs.")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Add friend" }));
+    // Overload 2.0 B (design §6.9): an outgoing request is "Requested ▾",
+    // whose menu holds Cancel request and Block.
     expect(
-      await screen.findByRole("button", { name: "Cancel request" }),
+      await screen.findByRole("button", { name: "Requested" }),
     ).toBeTruthy();
   });
 

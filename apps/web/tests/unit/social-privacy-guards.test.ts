@@ -250,10 +250,29 @@ describe("no UI reads another person's sharing choice (RD-B-42)", () => {
     ...walk(path.join(SRC, "app/(app)/people")),
     ...walk(path.join(SRC, "components/social")),
     ...walk(path.join(MOBILE_SRC, "social")),
+    // Overload 2.0 B PR 6: the iPhone's profile and social routes.
+    ...walk(path.join(MOBILE_SRC, "profile")),
+    ...walk(path.join(MOBILE_SRC, "app/send-to")),
+    ...walk(path.join(MOBILE_SRC, "app/(tabs)/more/person")),
+    ...[
+      "app/share-send.tsx",
+      "app/(tabs)/more/friends.tsx",
+      "app/(tabs)/more/people.tsx",
+      "app/(tabs)/more/blocked.tsx",
+    ].map((f) => path.join(MOBILE_SRC, f)),
   ];
 
   it("finds the UI directories", () => {
     expect(uiFiles.length).toBeGreaterThan(5);
+    for (const f of uiFiles)
+      expect({ f, exists: fs.existsSync(f) }).toEqual({ f, exists: true });
+    expect(uiFiles.map(rel)).toEqual(
+      expect.arrayContaining([
+        "../mobile/src/social/PersonScreen.tsx",
+        "../mobile/src/social/SendPickerScreen.tsx",
+        "../mobile/src/app/send-to/[username].tsx",
+      ]),
+    );
   });
 
   it("never reads canSend", () => {
@@ -261,6 +280,45 @@ describe("no UI reads another person's sharing choice (RD-B-42)", () => {
       .filter((f) => /\bcanSend\b/.test(code(f)))
       .map(rel);
     expect(offenders).toEqual([]);
+  });
+
+  it("on the iPhone, nothing anywhere in apps/mobile/src reads canSend (PR 6)", () => {
+    // The feedback form has its own, unrelated canSend(draft): allowed by
+    // name, and only while it imports nothing social.
+    const FEEDBACK = new Set([
+      "../mobile/src/account/feedback-model.ts",
+      "../mobile/src/account/FeedbackScreen.tsx",
+    ]);
+    const mobile = walk(MOBILE_SRC);
+    expect(mobile.length).toBeGreaterThan(50);
+    const offenders = mobile
+      .filter((f) => /\bcanSend\b/.test(code(f)))
+      .map(rel)
+      .filter((f) => !FEEDBACK.has(f));
+    expect(offenders).toEqual([]);
+    for (const f of FEEDBACK) {
+      const src = code(path.join(ROOT, f));
+      expect({
+        f,
+        social: /contracts\/social|api\/social|\/social\//.test(src),
+      }).toEqual({ f, social: false });
+      expect(src).toMatch(/canSend\(d(raft)?\b/);
+    }
+  });
+
+  it("in packages/shared, canSend is only ProfileDto's field (PR 6 review)", () => {
+    // No shared helper, selector or word may read it for a UI to draw.
+    const shared = walk(
+      path.resolve(ROOT, "..", "..", "packages", "shared", "src"),
+    );
+    expect(shared.length).toBeGreaterThan(20);
+    const hits = shared.filter((f) => /\bcanSend\b/.test(code(f))).map(rel);
+    expect(hits).toEqual(["../../packages/shared/src/contracts/social.ts"]);
+    const contract = code(
+      path.resolve(ROOT, "..", "..", "packages/shared/src/contracts/social.ts"),
+    );
+    expect(contract.match(/\bcanSend\b/g)).toEqual(["canSend"]);
+    expect(contract).toMatch(/^\s*canSend: boolean;$/m);
   });
 
   it("references no field outside ProfileDto and PersonDto for another person", () => {

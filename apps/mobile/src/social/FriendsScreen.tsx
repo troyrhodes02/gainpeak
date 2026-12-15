@@ -1,68 +1,52 @@
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
-import { PullRefresh } from "../ui/PullRefresh";
 import { Stack, router } from "expo-router";
-import { SOCIAL_COPY } from "@overload/shared/social/copy";
 import type { PersonDto } from "@overload/shared/contracts/social";
-import { ApiError } from "../api/errors";
-import {
-  useFriends,
-  useRelationship,
-  type RelationshipOp,
-} from "../api/social";
+import { icons } from "@overload/shared/design/icons";
+import { PROFILE_COPY, personName } from "@overload/shared/profile/copy";
+import { SOCIAL_COPY } from "@overload/shared/social/copy";
+import { useFriends, useMySocial } from "../api/social";
+import { CallsFailedLine } from "../insights/CallsFailedLine";
+import { ProfileNote } from "../profile/Notes";
+import { ProfileRow } from "../profile/ProfileRow";
+import { readFailed } from "../profile/profile-model";
 import { Banner } from "../ui/Banner";
 import { Button } from "../ui/Button";
-import { GroupedList, ListRow } from "../ui/GroupedList";
-import { haptic } from "../ui/haptics";
-import { LoadErrorState } from "../ui/LoadErrorState";
+import { GroupedList, IconTile } from "../ui/GroupedList";
+import { HeaderCapsule } from "../ui/HeaderCapsule";
+import { PullRefresh } from "../ui/PullRefresh";
 import { SkeletonCard } from "../ui/Skeleton";
 import { Text } from "../ui/Text";
+import { useAnnounce } from "../ui/announce";
 import { useTheme } from "../ui/ThemeProvider";
 import { headerActions } from "../ui/stackOptions";
-import { personHref } from "../sharing/share-model";
-
-const name = (p: PersonDto) => p.displayName ?? `@${p.username}`;
+import {
+  DeclineButton,
+  PERSON_ROW_INSET,
+  PersonRow,
+  Pill,
+  SearchBox,
+} from "./PersonRow";
+import { usePersonActions } from "./RelationshipControl";
+import { matchesFriend, personHref, SOCIAL_HREF } from "./social-model";
 
 /**
- * N5 Friends (Pitch 27B design §4): requests both ways with their actions
- * inline, friends (each opens the profile), and blocked people with Unblock.
+ * F1 Friends (Overload 2.0 B, spec §11; design §6.6, §6.9, §8; RD-B-31;
+ * `p3s-friends-*`, `p3s-states-*` frame 5): the account's own requests,
+ * sent requests and friends from the shipped `GET /friends`, filtered on
+ * the device as you type (no request). REQUESTS have Accept and ×
+ * (Decline), SENT has Cancel, FRIENDS open the profile; Blocked accounts
+ * closes the list. Every write is the shipped relationship write. With
+ * nobody at all, the empty state, and a note when you are hidden from
+ * search (your own setting). The header's add button opens Find people.
  */
 export function FriendsScreen() {
   const { colors, spacing } = useTheme();
   const query = useFriends();
-  const rel = useRelationship();
+  const social = useMySocial();
   const [failure, setFailure] = useState<string | null>(null);
   const d = query.data;
-
-  function run(op: RelationshipOp, username: string) {
-    setFailure(null);
-    rel
-      .mutateAsync({ op, username })
-      .then(() => void haptic.light())
-      .catch((e: unknown) => {
-        void haptic.warning();
-        setFailure(
-          e instanceof ApiError ? e.message : "Couldn't do that. Try again.",
-        );
-      });
-  }
-
-  const inline = (
-    label: string,
-    op: RelationshipOp,
-    username: string,
-    variant: "text" | "destructive-text" = "text",
-  ) => (
-    <Button
-      key={op}
-      label={label}
-      variant={variant}
-      disabled={rel.isPending}
-      // Review NB5: each inline action names its person for VoiceOver.
-      accessibilityLabel={`${label} @${username}`}
-      onPress={() => run(op, username)}
-    />
-  );
+  const hidden = social.data ? !social.data.discoverable : false;
 
   return (
     <>
@@ -71,11 +55,12 @@ export function FriendsScreen() {
           title: SOCIAL_COPY.friends,
           ...headerActions({
             right: (
-              <Button
-                label="+"
-                variant="text"
-                accessibilityLabel={SOCIAL_COPY.findPeople}
-                onPress={() => router.push("/more/people")}
+              <HeaderCapsule
+                testID="find-people"
+                icon={icons.addFriend.sf as never}
+                label={SOCIAL_COPY.findPeople}
+                showLabel={false}
+                onPress={() => router.push(SOCIAL_HREF.findPeople)}
               />
             ),
           }),
@@ -83,95 +68,264 @@ export function FriendsScreen() {
       />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         style={{ backgroundColor: colors.background }}
         contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}
-        refreshControl={<PullRefresh onRefresh={() => query.refetch()} />}
+        refreshControl={
+          <PullRefresh
+            onRefresh={() => Promise.all([query.refetch(), social.refetch()])}
+          />
+        }
       >
         {failure ? <Banner message={failure} /> : null}
-        {!d ? (
-          query.isError ? (
-            <LoadErrorState
-              error={query.error}
-              subject="Your friends"
-              request="GET /friends"
-              onRetry={() => void query.refetch()}
-              retrying={query.isFetching}
-            />
-          ) : (
-            <SkeletonCard rows={4} />
-          )
+        {d ? (
+          <FriendsList
+            friends={d.friends}
+            incoming={d.incoming}
+            outgoing={d.outgoing}
+            blockedCount={d.blocked.length}
+            hidden={hidden}
+            onFailure={setFailure}
+          />
+        ) : readFailed(query) ? (
+          <CallsFailedLine
+            testID="friends-failed"
+            message={PROFILE_COPY.friendsFailed}
+            retrying={query.isFetching}
+            onRetry={() => void query.refetch()}
+          />
         ) : (
-          <>
-            {d.incoming.length + d.outgoing.length > 0 ? (
-              <View style={{ gap: spacing.sm }}>
-                <Text size="xs" weight="medium" tone="muted">
-                  {SOCIAL_COPY.requests.toUpperCase()}
-                </Text>
-                {d.incoming.map((p) => (
-                  <View key={p.username} style={{ gap: spacing.xxs }}>
-                    <Text weight="medium">{name(p)}</Text>
-                    <Text size="sm" tone="muted">
-                      @{p.username} · Wants to be friends
-                    </Text>
-                    <View style={{ flexDirection: "row", gap: spacing.md }}>
-                      {inline(SOCIAL_COPY.accept, "accept", p.username)}
-                      {inline(SOCIAL_COPY.decline, "decline", p.username)}
-                    </View>
-                  </View>
-                ))}
-                {d.outgoing.map((p) => (
-                  <View key={p.username} style={{ gap: spacing.xxs }}>
-                    <Text weight="medium">{name(p)}</Text>
-                    <Text size="sm" tone="muted">
-                      @{p.username} · Friend request sent
-                    </Text>
-                    <View style={{ flexDirection: "row" }}>
-                      {inline(SOCIAL_COPY.cancelRequest, "end", p.username)}
-                    </View>
-                  </View>
-                ))}
-              </View>
-            ) : null}
-            {d.friends.length > 0 ? (
-              <GroupedList header={SOCIAL_COPY.friends}>
-                {d.friends.map((p) => (
-                  <ListRow
-                    key={p.username}
-                    title={name(p)}
-                    subtitle={`@${p.username}`}
-                    accessory="chevron"
-                    onPress={() => router.push(personHref(p.username))}
-                  />
-                ))}
-              </GroupedList>
-            ) : (
-              <Text size="sm" tone="muted">
-                {SOCIAL_COPY.noFriends}
-              </Text>
-            )}
-            {d.blocked.length > 0 ? (
-              <View style={{ gap: spacing.sm }}>
-                <Text size="xs" weight="medium" tone="muted">
-                  {SOCIAL_COPY.blocked.toUpperCase()}
-                </Text>
-                {d.blocked.map((p) => (
-                  <View
-                    key={p.username}
-                    style={{
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: spacing.md,
-                    }}
-                  >
-                    <Text style={{ flex: 1 }}>@{p.username}</Text>
-                    {inline(SOCIAL_COPY.unblock, "unblock", p.username)}
-                  </View>
-                ))}
-              </View>
-            ) : null}
-          </>
+          <SkeletonCard rows={4} />
         )}
       </ScrollView>
     </>
+  );
+}
+
+function FriendsList({
+  friends,
+  incoming,
+  outgoing,
+  blockedCount,
+  hidden,
+  onFailure,
+}: {
+  friends: PersonDto[];
+  incoming: PersonDto[];
+  outgoing: PersonDto[];
+  blockedCount: number;
+  hidden: boolean;
+  onFailure: (m: string | null) => void;
+}) {
+  const { spacing } = useTheme();
+  const [q, setQ] = useState("");
+  const total = incoming.length + outgoing.length + friends.length;
+
+  const blockedRow =
+    blockedCount > 0 || total > 0 ? (
+      <GroupedList>
+        <ProfileRow
+          testID="blocked-accounts"
+          iconTile={icons.blockedPerson.sf}
+          title={PROFILE_COPY.blockedAccounts}
+          trailing={
+            <Text variant="body" tone="muted">
+              {String(blockedCount)}
+            </Text>
+          }
+          accessibilityLabel={`${PROFILE_COPY.blockedAccounts}, ${blockedCount}`}
+          onPress={() => router.push(SOCIAL_HREF.blocked)}
+        />
+      </GroupedList>
+    ) : null;
+
+  const shownIncoming = incoming.filter((p) => matchesFriend(p, q));
+  const shownOutgoing = outgoing.filter((p) => matchesFriend(p, q));
+  const shownFriends = friends.filter((p) => matchesFriend(p, q));
+  const none =
+    total > 0 &&
+    shownIncoming.length + shownOutgoing.length + shownFriends.length === 0;
+  const noMatch = none ? PROFILE_COPY.noFriendsMatch(q.trim()) : null;
+  // A line that appears as you type is spoken once it settles (A6).
+  useAnnounce(noMatch, { settleMs: 600 });
+
+  if (total === 0) {
+    return (
+      <View testID="friends-list" style={{ gap: spacing.lg }}>
+        <FriendsEmpty hidden={hidden} />
+        {blockedRow}
+      </View>
+    );
+  }
+
+  return (
+    <View testID="friends-list" style={{ gap: spacing.lg }}>
+      <SearchBox
+        label={PROFILE_COPY.searchFriends}
+        placeholder={PROFILE_COPY.searchFriends}
+        value={q}
+        onChangeText={setQ}
+      />
+      {noMatch ? (
+        <Text
+          testID="no-friends-match"
+          variant="callout"
+          tone="muted"
+          style={{ paddingHorizontal: spacing.xs }}
+        >
+          {noMatch}
+        </Text>
+      ) : null}
+      {shownIncoming.length > 0 ? (
+        <GroupedList
+          header={PROFILE_COPY.withCount(
+            PROFILE_COPY.requests,
+            incoming.length,
+          )}
+        >
+          {shownIncoming.map((p) => (
+            <PersonRow
+              key={p.username}
+              testID={`request-${p.username}`}
+              person={p}
+              subtitle={`@${p.username}`}
+              dividerInset={PERSON_ROW_INSET}
+              onPress={() => router.push(personHref(p.username))}
+              trailing={<RequestActions person={p} onFailure={onFailure} />}
+            />
+          ))}
+        </GroupedList>
+      ) : null}
+      {shownOutgoing.length > 0 ? (
+        <GroupedList header={PROFILE_COPY.sentSection}>
+          {shownOutgoing.map((p) => (
+            <PersonRow
+              key={p.username}
+              testID={`sent-${p.username}`}
+              person={p}
+              subtitle={PROFILE_COPY.sentSubtitle(p.username)}
+              dividerInset={PERSON_ROW_INSET}
+              onPress={() => router.push(personHref(p.username))}
+              trailing={<CancelRequest person={p} onFailure={onFailure} />}
+            />
+          ))}
+        </GroupedList>
+      ) : null}
+      {shownFriends.length > 0 ? (
+        <GroupedList
+          header={PROFILE_COPY.withCount(
+            PROFILE_COPY.friendsSection,
+            friends.length,
+          )}
+        >
+          {shownFriends.map((p) => (
+            <PersonRow
+              key={p.username}
+              testID={`friend-${p.username}`}
+              person={p}
+              subtitle={`@${p.username}`}
+              dividerInset={PERSON_ROW_INSET}
+              onPress={() => router.push(personHref(p.username))}
+            />
+          ))}
+        </GroupedList>
+      ) : null}
+      {blockedRow}
+    </View>
+  );
+}
+
+/** A request's Accept (accent-soft pill) and × (Decline, asks nothing). */
+function RequestActions({
+  person,
+  onFailure,
+}: {
+  person: PersonDto;
+  onFailure: (m: string | null) => void;
+}) {
+  const { run, busy } = usePersonActions(person.username, onFailure);
+  const name = personName(person);
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center" }}>
+      <Pill
+        label={SOCIAL_COPY.accept}
+        accessibilityLabel={`${SOCIAL_COPY.accept} ${name}`}
+        disabled={busy}
+        onPress={() => void run("accept")}
+      />
+      <DeclineButton
+        label={PROFILE_COPY.declineLabel(name)}
+        disabled={busy}
+        onPress={() => void run("decline")}
+      />
+    </View>
+  );
+}
+
+/** A sent request's Cancel (the shipped write, asks nothing). */
+function CancelRequest({
+  person,
+  onFailure,
+}: {
+  person: PersonDto;
+  onFailure: (m: string | null) => void;
+}) {
+  const { run, busy } = usePersonActions(person.username, onFailure);
+  return (
+    <Pill
+      tone="secondary"
+      label={PROFILE_COPY.cancel}
+      accessibilityLabel={PROFILE_COPY.cancelLabel(personName(person))}
+      disabled={busy}
+      onPress={() => void run("end")}
+    />
+  );
+}
+
+/**
+ * No friends yet (design §6.6, §6.9; `p3s-states-*` frame 5; Pitch 27C
+ * RD-15): one plain sentence and Find people; when you are hidden from
+ * search, a note saying so with the way to change it. The note is about
+ * your own setting only.
+ */
+function FriendsEmpty({ hidden }: { hidden: boolean }) {
+  const { spacing } = useTheme();
+  return (
+    <View testID="friends-empty" style={{ gap: spacing.xl }}>
+      <View
+        style={{
+          alignItems: "center",
+          gap: spacing.md,
+          paddingTop: spacing.xxxl,
+          paddingHorizontal: spacing.md,
+        }}
+      >
+        <IconTile name={icons.addFriend.sf} />
+        <Text variant="headline" align="center" accessibilityRole="header">
+          {PROFILE_COPY.noFriendsTitle}
+        </Text>
+        <Text variant="callout" tone="muted" align="center">
+          {PROFILE_COPY.noFriendsBody}
+        </Text>
+        <Button
+          label={SOCIAL_COPY.findPeople}
+          icon={icons.addFriend.sf as never}
+          size="md"
+          onPress={() => router.push(SOCIAL_HREF.findPeople)}
+        />
+      </View>
+      {hidden ? (
+        <ProfileNote
+          testID="hidden-notice"
+          icon={icons.ownerOnly.sf}
+          rest={PROFILE_COPY.hiddenNotice}
+          action={{
+            label: PROFILE_COPY.hiddenLink,
+            onPress: () => router.push(SOCIAL_HREF.profilePrivacy),
+          }}
+        />
+      ) : null}
+    </View>
   );
 }

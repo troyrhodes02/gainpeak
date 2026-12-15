@@ -132,6 +132,9 @@ export function RootNavigator({
         {/* Pitch 27B: Send in Overload (a modal over the share modal), and
             one invitation with its imports, pushed over the tabs. */}
         <Stack.Screen name="share-send" options={modalHeader} />
+        {/* Overload 2.0 B: Send a workout from a person's profile, a sheet
+            whose confirmation is Send in Overload over it (RD-B-119). */}
+        <Stack.Screen name="send-to/[username]" options={modalHeader} />
         {/* Pitch 28: a progress card (a modal; the set flow picks a set first). */}
         {/* Pitch 28 R4 (RD-66): the card composer covers the screen, so no
             sheet can be dragged, bounced, or swiped away while a photo is
