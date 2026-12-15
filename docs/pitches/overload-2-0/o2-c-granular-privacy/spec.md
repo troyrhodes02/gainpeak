@@ -1,7 +1,7 @@
 # Overload 2.0 · C — Granular Social Privacy (spec)
 
-**Version:** 0.4 (draft, 2026-12-14; security review and re-review of #519 applied; owner decisions OD-16 recorded)
-**Status:** Docs only (pitch, design, preview, spec, runbook). No implementation, no migration applied. **The owner answered OD-C-1 to OD-C-3 on 2026-12-14** (README OD-16; RD-C-64), so Gate 0 is closed and PR 1 may start. An independent security review must pass before `9z` touches `overload-dev`, and a second, whole-phase review re-confirms it before Production can be considered.
+**Version:** 1.0 (2026-12-15)
+**Status:** Merged into `staging`: docs (#519) and implementation PRs 1 to 3 (#520 to #522); PR 4 (guidance and closeout) is the last, and waits for **security review 2** before it merges (§16). `9z` is applied to `overload-dev` only. The iPhone reached staging through OTA d77f3a12. The owner answered OD-C-1 to OD-C-3 on 2026-12-14 (README OD-16; RD-C-64), and security review 1 passed on PR 1. Owner device and browser checks are pending (owner notes, "Closeout"). Production promotion is part of Overload 2.0 and needs separate owner approval.
 **Linear:** milestone "Overload 2.0 — C Granular Social Privacy" (id `1d1d608b-c078-4c05-a2a0-79e8ed1fc461`) in project Overload V1. The workspace is at its free-plan issue limit, so no issue exists; the milestone description tracks progress and commits cite "(O2-C)".
 **Pitch:** [pitch.md](pitch.md). **Design:** [design.md](design.md). **UI preview:** [preview.tsx](preview.tsx) (the visual contract; read it before any UI ticket). **Runbook:** [runbook.md](runbook.md).
 **Program:**
@@ -753,6 +753,16 @@ In "Social surfaces and privacy design" (the three categories of README OD-16):
 | RD-C-108 | **(PR 3 review) Loading control bars are `surfaceInset`.** `Skeleton` gains an optional `tone="inset"` (default unchanged, `muted`). Shown to friends' loading rows use it, as design §6.1 asks. No other caller changes. | Design §6.1. |
 | RD-C-109 | **(PR 3 review) Touch areas are the control's own frame.** `SectionLabel`'s action drops `hitSlop` for a 10-point left padding (the row's right edge is the parent's, where slop takes no touch). `SegmentedControl` moves the track's 2-point inset into each segment's Pressable, which is 44 points tall around the unchanged 40-point face (`segment-face-{value}`), so the look is unchanged and every point answers a tap. The contrast test reads the selected background from the face. | A6 RD-A6-32; review nits. |
 | RD-C-110 | **(PR 3 review, second simulator finding) You's programmatic scrolls reach what the lifter can reach by hand.**<br>**Cause.** Fabric's `scrollTo` clamps the offset to `[−contentInset, contentSize − bounds + contentInset]` (RN 0.88, `RCTScrollViewComponentView.mm` `scrollTo:y:animated:`). It reads the scroll view's own `contentInset`, which `contentInsetAdjustmentBehavior="automatic"` leaves at 0, because UIKit adds the safe area and the tab bar as `adjustedContentInset`. So any jump near the end stopped about 83 points (bottom safe area plus tab bar) short of the hand-scroll end. The last cards were left under the tab bar wherever the target was. The native clamp can also apply before a new content size is mounted.<br>**Fix.** You's ScrollView sets `scrollToOverflowEnabled`. A new `scrollWithin` helper clamps each programmatic scroll (the What friends see jump and the Workouts count) to `[0, content − layout + bottom safe area + TAB_BAR_HEIGHT]`, which is the hand-scroll range the tour's `scrollBy` already uses. While a jump is settling, a new content size clamps it again.<br>**Unchanged.** The padding mechanism matches the other tab roots (`TabScreen`: automatic insets plus `paddingBottom: spacing.xxl`), so it is not changed. The friend profile has no programmatic scroll and is not affected. | Review follow-up; RD-C-105; Pitch 21k RD-14. |
+| RD-C-111 | **(PR 4) Help follows design §17:** a new `show-to-friends` article ("Choose what friends see") in Friends and sharing, after `what-friends-can-see`, naming the three rows and exactly what each shows, Only me by default, friends only, no public setting, no numbers, no custom exercise, no block name, and workouts finished before today. `add-friends`, `what-friends-can-see`, `your-profile`, `profile-privacy` and `what-overload-keeps` are rewritten with design §17's words where it gives them, each linking to `show-to-friends`. `find-your-way-around` also gains "and what friends see" in its You line, the one other article that described your profile. The catalogue now holds 64 articles (62 on iPhone); Friends and sharing reads 9. | `overload-help-content` ("describe exactly what friends can see under the current rules"); design §17; RD-C-31, RD-C-56. |
+| RD-C-112 | **(PR 4) Help's numbers come from the showcase rules.** Two placeholders are added, `showcaseBestsDays` and `showcaseBestsMax`, filled from `SHOWCASE_BESTS_WINDOW_DAYS` and `SHOWCASE_BESTS_MAX`, so the article can't drift from the server. The block's example is in words ("such as week three of six"), because the literal-number guard refuses a typed week number. | `overload-help-content` ("Numbers come from code"); A5 RD-A5-46. |
+| RD-C-113 | **(PR 4) Search.** "can friends see my best sets" moves from `your-profile` (B RD-B-142) to `show-to-friends`, whose answer is now "only if you show them". `show-to-friends` carries six questions and the synonyms shown to friends, only me, visibility, showcase, workout count, current block, new best sets and opt in. A shared synonym group is not added: a see/show group would re-rank many other articles. The shipped friend, profile and privacy questions keep their articles. All of this is pinned on both platforms. | A5 spec §8.4; B RD-B-142. |
+| RD-C-114 | **(PR 4) A Help destination `shownToFriends`** ("Choose what friends see", the shipped link's words). On the web it is `/settings/privacy#shown-to-friends`, and on iPhone `/more/profile-social?section=shown-to-friends`, the links You's Change already uses (RD-C-89, RD-C-98). What friends see is reached through the shipped `you` destination, with no section. On the web, one link can't name the copy shown at each width (RD-C-89). On the iPhone, whether a Help push to the You stack's root delivers `?section=` is a device check. So the article names the card in words. | Design §17 ("deep links Profile & privacy and You"); RD-C-89, RD-C-98. |
+| RD-C-115 | **(PR 4) No new contextual "?".** Profile & privacy's shipped "?" (`settings.privacy` → `profile-privacy`) now covers Shown to friends with a paragraph and a Related link to `show-to-friends`. A second "?" would be a UI change on both clients, outside PR 4's guidance scope. | `overload-help-content` step 4; spec §16 PR 4. |
+| RD-C-116 | **(PR 4) Tour: only the `friends` step's body changes,** to design §17's words. It is recorded as a "Tour steps changed" table in design §17 (B's convention, read by `tour-registry.test.ts`). Its anchors (web `you-friends`, iPhone `more-friends`) and the iPhone's spoken label are unchanged. The `you-profile` step ("Only you see your highlights, blocks and workouts.") is kept: it matches the owner note §7.1 keeps. | `overload-onboarding` (no step for a copy change; update stale words); RD-C-32. |
+| RD-C-117 | **(PR 4) What's New.** A new "Choose what friends see" entry uses design §17's words verbatim. It is not significant and is internal. Its date is provisional: 2026-12-15, id `2026-12-15-choose-what-friends-see`, re-dated with the other 2.0 entries at Production. B's entry's last sentence is reworded in place to "Friends see only what you choose to show them."; it was never published to Production. | RD-C-33; B RD-B-137; release-notes `entries.ts` rules. |
+| RD-C-118 | **(PR 4, the owner's run rule) `/privacy` is not changed.** RD-C-34 put the proposed wording on staging in PR 4. The owner's instructions for this run say the live policy text changes only with owner approval before Production, so the page stays as it is, and the proposed sentence is in the runbook (§3) and the owner notes. Until it is approved, the staging page's "No other Overload account can see your data" is inaccurate for an account that shows friends a category. RD-C-57's gate (2) is unchanged. | Owner's run instructions (2026-12-15), over RD-C-34's "on staging in PR 4". |
+| RD-C-119 | **(PR 4) A guidance guard,** `showcase-guidance.test.ts`. It scans every Help article on both platforms, every tour body (web and native) and every release note. It fails on any claim that friends see nothing of your training, and on any claim that friends or anyone see more than C allows. It pins `show-to-friends`' facts and its links from the five friend and privacy articles. | Task: "no help article may claim friends can see more than the spec allows, or that friends see nothing". |
+| RD-C-120 | **(PR 4) Baselines.** Friends and sharing now reads "9 articles" in the topic grid. That changes all eight `help-public.spec.ts` `help-home-*` baselines and all eight `design-system.spec.ts` `gallery-*` baselines, as spec §17 planned (B RD-B-140). The owner regenerates them from the Vercel preview. `help-topic` (Progress) and `help-article` (`why-deload`) are unchanged. | Spec §17; B RD-B-140. |
 
 ## Open Questions
 
@@ -769,6 +779,72 @@ None. The owner answered OD-C-1 to OD-C-3 on 2026-12-14 (OD-16, RD-C-64).
 - **Linear:** no issues (free-plan limit). The milestone tracks the docs PR (Gate 0 answered) and the four implementation PRs.
 - **Follow-up, not in C (security review 1, S1):** "`account.db` relation traversal to other accounts' profile fields". `scopeArgs` ANDs the owner into the top-level `where` only, so a nested `select`/`include`/relation filter from an owned row could reach a related profile's fields (for example through friendships or invitations). No shipped query does this, and C's `OwnerReadScope` refuses it (RD-C-75), but the scoped client itself should refuse relations into another account's rows. A separate ticket and its own review; `scope.ts` is not changed in C.
 - **Device checks** (unverified until you run them on the staging OTA): VoiceOver and Dynamic Type on the segmented controls and a friend's section, the save announcement and haptics, the blocked state after the other account blocks back.
+- **PR 4 (guidance and closeout):**
+  - Help: the new `show-to-friends` article and five rewritten articles, plus one line in `find-your-way-around` (RD-C-111 to RD-C-115).
+  - Tour: the `friends` step's words (RD-C-116).
+  - What's New: a provisional "Choose what friends see" entry, and B's entry reworded (RD-C-117).
+  - A guidance guard (RD-C-119).
+  - `/privacy` is unchanged, at your instruction (RD-C-118).
+  - No API, server, migration, dependency, native, `app.config.ts` or `tokens.ts` change, so it is OTA-safe.
+- **Closeout: every pending owner check.** None of these was run by a PR; each is unverified until you run it.
+  - **Security review 2 (spec §16), before PR 4 merges:**
+    - the §16 checklist against the merged phase on staging;
+    - a re-confirmation of the §20 (`CLAUDE.md`) and §21 (`overload-design-system`) text against the code;
+    - no UI reads a field outside the DTOs;
+    - no screen reveals another person's settings;
+    - copy says only what is true. That now includes PR 4's Help, tour and What's New words.
+    
+    If its fixes touch PR 1's code, review 2 is re-run (RD-C-63).
+  - **Baselines to regenerate from PR 4's Vercel preview (RD-C-120):**
+    - all eight `help-public.spec.ts` `help-home-{390,768,1024,1440}-{light,dark}.png`;
+    - all eight `design-system.spec.ts` `gallery-{390,768,1024,1440}-{light,dark}.png`.
+    
+    Friends and sharing now reads "9 articles". PR 2's gallery change (RD-C-87) is in the same eight gallery files; regenerate them once if PR 2's were not yet regenerated.
+  - **Web, PR 2 (staging, two befriended dev accounts A and B; 390, 820 and 1440 px, light and dark):**
+    - Profile & privacy → Shown to friends sits between the search switch and Who can send you workouts, with three rows at Only me. Each row saves at once (Saving…, then Saved), survives a reload, and is reachable by Tab and the arrow keys.
+    - A's showcase on B's view of A's profile: lift names only, "Week N of M" and the count, then the shown-because note, with no block name, numbers or dates.
+    - With every row Only me, B's view of A is identical to a friend with nothing to show.
+    - What friends see on You sits under the tabs below 1024 px and in the side column from 1024 px. Change and Choose what friends see open the section.
+    - A third account C sees no showcase.
+    - The gallery's Shown to friends (C) section looks right in both themes.
+  - **iPhone, PR 3 (staging OTA d77f3a12):** PR 3's seven checks:
+    - Saving…, Saved, the haptics and the spoken sentence;
+    - the rollback and banner with the network off;
+    - "See what friends see" and "Change": whether `dismissTo` carries `?section=` on a device;
+    - the friend's section and its refresh;
+    - unfriend, and block without a bio;
+    - Dynamic Type, Bold Text, Increase Contrast, Reduce Motion and both themes;
+    - no username.
+
+    Also run the runbook §2 checks, including "Today doesn't show".
+  - **PR 4, both clients:**
+    - Help → Friends and sharing lists "Choose what friends see" between "What friends can see" and "What your profile shows".
+    - Its "Choose what friends see" link opens Profile & privacy at Shown to friends (web anchor; iPhone `?section=`, a device check). "Open You" opens You.
+    - Searching "can friends see my best sets" or "hide my training from friends" lands on it.
+    - Take a tour → Share with a friend → Friends reads "…Friends see only what you choose to show them."
+    - What's New lists "Choose what friends see" with no dialog.
+  - **Unverified for all of phase C:**
+    - No local `next build` was run for any C PR; the staging deploy is the build check.
+    - No simulator or device check was run by PR 4.
+    - The integration suite ran on PR 1 (151 suites, 2,586 tests), on PR 2's first commit, and not after. PR 3 and PR 4 change no server code.
+- **Closeout: Production gates** (RD-C-57; runbook §3). Each must be settled before C reaches Production:
+  1. **`9z`:** applied to `overload-dev` only. Production is a human step from runbook §4, after a backup, in migration order with `9x` and, if approved for the same release, `9y`.
+  2. **The privacy policy:** not changed by any run (RD-C-118). Approve this sentence, proposed in RD-C-34, or your own, for "Who we share it with", and release it with C, moving `PRIVACY_POLICY_UPDATED_ON`: "No other Overload account can see your data, except what you choose to show: your username, display name and bio, the workouts you send, and anything you turn on under Shown to friends, which only your friends see."
+  3. **App Store privacy answers:** review App Store Connect's privacy label, because showing training information to other users of the app may change it.
+  4. **Installed-build wording:**
+     - No Production build or OTA may ship B's or A5's friend words without C's rewrite, including PR 4's Help, tour and What's New words.
+     - Before release, re-run the `git grep` in runbook §3 against the commit each installed runtime was built from.
+     - Then publish an OTA per affected runtime, ship a new build, or accept the outdated words in writing.
+  5. **Re-dating:** the "Choose what friends see" and B release notes, with the other 2.0 entries (runbook §5).
+- **Closeout: follow-ups.**
+  - **`account.db` relation traversal (security review 1, S1):** `scopeArgs` ANDs the owner into the top-level `where` only. A nested `select`, `include` or relation filter from an owned row could reach a related profile's fields, for example through friendships or invitations.
+    - No shipped query does this, and `OwnerReadScope` refuses it (RD-C-75).
+    - The scoped client itself should refuse relations into another account's rows. That is a separate ticket and its own review; `scope.ts` is not changed in C.
+  - **Upstream amendments, not edited by a run:**
+    - `phase-3-architecture.md` §7.1's table, §7.2 and §12 question 8;
+    - `docs/planning/prd.md` and `architecture.md` (the showcase and `ProfileVisibility`);
+    - `docs/planning/pitch-roadmap.md` (the Overload 2.0 row).
+  - **Migration naming after `9z`:** decide the prefix convention (for example `9za_…`) before the next migration is written.
 
 ## Future considerations
 

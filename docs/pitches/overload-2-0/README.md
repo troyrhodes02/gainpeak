@@ -53,7 +53,7 @@ Each slice is its own pitch folder with design, preview (if it has UI), spec, ru
 | A5 | Done on staging (#495–#501), OTAs up to 95913804; owner device checks pending; Production not approved |
 | A6 | Done on staging (#502–#509, iPhone via staging OTAs); owner device and browser checks pending; Production not approved |
 | B | Done on staging (#510–#517, iPhone via staging OTAs df71b23c, 92e8097e and 8ddd687b); owner device and browser checks pending; Production not approved |
-| C | Docs in review (#519); owner decisions recorded as OD-16 (2026-12-14); implementation not started; Production not approved |
+| C | Done on staging: docs (#519), server, API and `9z` (#520; 9z applied to overload-dev only), web (#521), iPhone (#522, staging OTA d77f3a12), guidance and closeout (PR 4, after security review 2); owner device and browser checks pending; Production not approved (gates: 9z, privacy policy, App Store privacy answers, installed-build words) |
 | D | Not started |
 
 ## Binding decisions
