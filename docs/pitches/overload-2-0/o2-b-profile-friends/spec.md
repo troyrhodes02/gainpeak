@@ -1,7 +1,7 @@
 # Overload 2.0 · B — Profile & Friends (spec)
 
 **Version:** 1.0 (2026-12-14)
-**Status:** Merging into `staging`: docs (#510) and implementation PRs 1 to 6 (#511 to #516) are merged, and PR 7 (#517, guidance and closeout) is in review; the iPhone through staging OTAs df71b23c, 92e8097e, and PR 7's OTA pending. Owner device and browser checks are pending (owner notes, "Closeout"). Production promotion is part of Overload 2.0 and needs separate owner approval.
+**Status:** Merged into `staging`: docs (#510) and implementation PRs 1 to 7 (#511 to #517); the iPhone through staging OTAs df71b23c, 92e8097e and 8ddd687b. Owner device and browser checks are pending (owner notes, "Closeout"). Production promotion is part of Overload 2.0 and needs separate owner approval.
 **Linear:** milestone "Overload 2.0 — B Profile & Friends" in project Overload V1. The workspace is at its free-plan issue limit, so no issue exists; the milestone description tracks progress and commits cite "(O2-B)".
 **Pitch:** [pitch.md](pitch.md). **Design:** [design.md](design.md). **UI preview:** [preview.tsx](preview.tsx) (the visual contract; read it before any UI ticket).
 **Program:**

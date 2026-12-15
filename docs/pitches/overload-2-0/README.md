@@ -52,7 +52,7 @@ Each slice is its own pitch folder with design, preview (if it has UI), spec, ru
 | A4 | Done on `staging`: History and Exercises (#486), Plan and training resources (#487), Goals (#488), Settings and Plan & access/Billing (#490), progress cards and sharing (#491), guidance (#492), gallery baselines (#493); latest staging OTA 5adbf8ad. Owner device checks pending. |
 | A5 | Done on staging (#495–#501), OTAs up to 95913804; owner device checks pending; Production not approved |
 | A6 | Done on staging (#502–#509, iPhone via staging OTAs); owner device and browser checks pending; Production not approved |
-| B | Done on staging (#510–#517, iPhone via staging OTAs df71b23c, 92e8097e and PR 7's OTA pending); owner device and browser checks pending; Production not approved |
+| B | Done on staging (#510–#517, iPhone via staging OTAs df71b23c, 92e8097e and 8ddd687b); owner device and browser checks pending; Production not approved |
 | C to D | Not started |
 
 ## Binding decisions
