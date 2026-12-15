@@ -268,6 +268,19 @@ export const MOBILE_ENDPOINTS: readonly MobileEndpoint[] = [
     route: "api/mobile/v1/me/profile-summary",
     auth: "account",
   },
+  // Overload 2.0 C: Granular Social Privacy (spec §9.1 E1–E4).
+  { method: "GET", route: "api/mobile/v1/me/visibility", auth: "account" },
+  {
+    method: "PUT",
+    route: "api/mobile/v1/me/visibility/[category]",
+    auth: "account",
+  },
+  { method: "GET", route: "api/mobile/v1/me/showcase", auth: "account" },
+  {
+    method: "GET",
+    route: "api/mobile/v1/people/[username]/showcase",
+    auth: "account",
+  },
   { method: "GET", route: "api/mobile/v1/invitations", auth: "account" },
   { method: "POST", route: "api/mobile/v1/invitations", auth: "account" },
   { method: "GET", route: "api/mobile/v1/invitations/[id]", auth: "account" },

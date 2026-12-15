@@ -2,7 +2,7 @@ import "server-only";
 import { readWorkingWeights } from "@/lib/gyms/baselines";
 import { planSnapshot } from "@/lib/logging/snapshot";
 import type { Account } from "@/lib/data/account";
-import type { AccountTx } from "@/lib/data/account-db";
+import type { AccountClient, AccountTx } from "@/lib/data/account-db";
 import type { RequestEntitlement } from "@/lib/entitlements/resolve";
 import { isGymVariable } from "@overload/shared/exercises/gym-variable";
 import { requiresExternalWeight } from "@overload/shared/exercises/loading-mode";
@@ -268,6 +268,17 @@ export async function listLoggedExercises(
 export type NewBestSetFact = NewBestSetDto;
 
 /**
+ * Overload 2.0 C (spec §8.2; RD-C-53): the reads `newBestSetsWith` makes,
+ * and nothing else. A structural, read-only type: the acting account's
+ * scoped client, a scoped transaction and the showcase's owner read scope
+ * (`OwnerReadDb`) all satisfy it, and none of its callers can write through
+ * it.
+ */
+export type NewBestReadDb = {
+  readonly loggedExercise: Pick<AccountClient["loggedExercise"], "findMany">;
+};
+
+/**
  * The new best sets of the given workouts (spec §6.4): for each FINISHED
  * workout, every exercise whose best working set there beats every earlier
  * finished performance's best set, in the same scope (the gym for a machine
@@ -284,14 +295,48 @@ export async function newBestSetsFor(
   loggedSessionIds: readonly string[],
   tx?: AccountTx,
 ): Promise<Map<string, Map<string, NewBestSetFact>>> {
-  const db = tx ?? account.db;
+  return newBestSetsWith(tx ?? account.db, loggedSessionIds);
+}
+
+/**
+ * The read-only core of `newBestSetsFor` (Overload 2.0 C, spec §8.2), on any
+ * `NewBestReadDb`. It only reads, and calls only pure judgements
+ * (`strengthFactsOf`, `newBestOf`, `recordPopulation`, `bestRecordSet`); it
+ * resolves no entitlement and reads no call (guard: social-privacy-guards).
+ *
+ * `finishedBefore` (the showcase only, RD-C-51): when given, a workout counts,
+ * both as a target and as an earlier performance it is compared against, only
+ * when it was finished before that instant (`completedAt`, or `performedOn`
+ * when `completedAt` is null), so a workout finished later can neither add nor
+ * remove a best. `performedBefore` (RD-C-67) bounds the `performedOn`
+ * fallback separately and defaults to `finishedBefore`. Without them (every
+ * shipped caller) the comparison population is every finished workout,
+ * exactly as before.
+ */
+export async function newBestSetsWith(
+  db: NewBestReadDb,
+  loggedSessionIds: readonly string[],
+  opts: { finishedBefore?: Date; performedBefore?: Date } = {},
+): Promise<Map<string, Map<string, NewBestSetFact>>> {
   const out = new Map<string, Map<string, NewBestSetFact>>();
   if (loggedSessionIds.length === 0) return out;
+  const cutoff = opts.finishedBefore;
+  const finishedBefore = cutoff
+    ? {
+        OR: [
+          { completedAt: { lt: cutoff } },
+          {
+            completedAt: null,
+            performedOn: { lt: opts.performedBefore ?? cutoff },
+          },
+        ],
+      }
+    : {};
 
   const targets = await db.loggedExercise.findMany({
     where: {
       loggedSessionId: { in: [...loggedSessionIds] },
-      loggedSession: { status: "complete" },
+      loggedSession: { status: "complete", ...finishedBefore },
       sets: { some: {} },
     },
     select: { ...factSelect, exercise: { select: { equipmentType: true } } },
@@ -304,7 +349,11 @@ export async function newBestSetsFor(
   const history = await db.loggedExercise.findMany({
     where: {
       exerciseId: { in: [...new Set(targets.map((t) => t.exerciseId))] },
-      loggedSession: { status: "complete", scheduledFor: { lte: latestDate } },
+      loggedSession: {
+        status: "complete",
+        scheduledFor: { lte: latestDate },
+        ...finishedBefore,
+      },
       sets: { some: {} },
     },
     select: factSelect,
