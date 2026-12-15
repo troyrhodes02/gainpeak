@@ -282,6 +282,13 @@ Other rules that exist today:
 - First and last names never appear on social surfaces. Display name and username only.
 - Counts on your own profile are yours alone.
 
+**Amended by OD-16 (2026-12-14).** Two narrow exceptions, both opt-in per item, Only me by default and shown only to accepted friends (Phase C):
+
+- **The workout count:** the number of workouts finished before today, all time, as one number. It is the only count a friend can see; every other count on your profile stays yours alone.
+- **The current block's week:** "Week N of M" for the active block. Never its name, sessions, exercises, split, schedule, deloads or dates; no other plan information is shown.
+
+The names of library lifts with a new best set (no weight, reps or date) were confirmed by the owner as within this section as written. Everything else above is unchanged: no per-set weights, gyms, goals or other plan contents are ever shown, and nothing reaches non-friends.
+
 ## 8. Help & Learning Center
 
 - **Placement (recommended):**
