@@ -70,6 +70,7 @@ import {
 import { addDays } from "@overload/shared/plan/calendar";
 import type { ProfileCountsDto } from "@overload/shared/contracts/profile";
 import { getTestPrisma } from "../support/db";
+import { releaseRunDay } from "../support/clock";
 import { MOBILE_ENDPOINTS } from "../../support/mobile-endpoints";
 import { outcome } from "./support";
 import { today } from "./fixtures";
@@ -91,6 +92,10 @@ type Handler = (
   request: Request,
   route: { params: Promise<unknown> },
 ) => Promise<Response>;
+
+afterEach(() => {
+  releaseRunDay();
+});
 
 const PINNED_ENV = { MOBILE_MIN_APP_VERSION: "1.2.0" } as const;
 const ORIGINAL_ENV = process.env.MOBILE_MIN_APP_VERSION;

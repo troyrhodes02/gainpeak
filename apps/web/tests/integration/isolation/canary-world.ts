@@ -33,7 +33,7 @@ import { addDays } from "@overload/shared/plan/calendar";
 import { SHOWCASE_CATEGORIES } from "@overload/shared/profile/showcase";
 import { setVisibility } from "@/lib/profile/showcase";
 import { createTestAccount } from "../support/accounts";
-import { pinDateTo } from "../support/clock";
+import { pinDateTo, pinRunDay, resumeRunDay } from "../support/clock";
 import { getTestPrisma } from "../support/db";
 import { activePlan, library, today, todayWeekday, type Lib } from "./fixtures";
 
@@ -192,7 +192,7 @@ async function ownerTraining(a: Account, lib: Lib, showcase: boolean) {
       );
       await completeWorkoutAndReconcile(a, { loggedSessionId });
     } finally {
-      if (showcase) jest.useRealTimers();
+      if (showcase) resumeRunDay();
     }
   }
 
@@ -269,6 +269,9 @@ export async function canaryWorld(opts: {
   aDiscoverable: boolean;
   showcase?: boolean;
 }) {
+  // Review N6: the third mode's expectations (week, count) are day-relative,
+  // so it pins the run's UTC day; the two shipped modes keep the real clock.
+  if (opts.showcase) pinRunDay();
   const lib = await library();
   // Letters only, so no username or name can hold a canary's digits.
   const tag = randomUUID()

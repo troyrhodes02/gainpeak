@@ -1,4 +1,5 @@
 import "server-only";
+import { Prisma } from "@prisma/client";
 import { isValidTimeZone } from "@overload/shared/plan/calendar";
 import type { Account } from "./account";
 import { createAccountClient, type AccountClient } from "./account-db";
@@ -19,6 +20,15 @@ import { createAccountClient, type AccountClient } from "./account-db";
  *    $executeRaw, their Unsafe forms, $transaction, $extends) throws
  *    OwnerScopeViolation. `OwnerReadDb` is the matching structural type, so
  *    a write does not type-check either.
+ *  - Every argument is walked before it reaches the client (security review
+ *    1, S1): a relation in `select`, `include`, `_count`, `where` (at any
+ *    depth, through AND/OR/NOT and some/every/none/is/isNot), `orderBy` or
+ *    `cursor` may only reach the training models the showcase reads
+ *    (OWNER_READ_RELATION_TARGETS). A `profile` relation, or any other model,
+ *    in any position throws OwnerScopeViolation, so the account-scoped
+ *    client's top-level owner filter can't be stepped around through a
+ *    relation to another account's profile, friendships or invitations.
+ *    Unknown argument keys throw too.
  *  - It is not an `Account`, so no write function (they all take an Account)
  *    accepts it.
  *
@@ -66,6 +76,171 @@ export type OwnerReadScope = {
 const MODELS: ReadonlySet<string> = new Set(OWNER_READ_MODELS);
 const OPERATIONS: ReadonlySet<string> = new Set(OWNER_READ_OPERATIONS);
 
+/* --------------------------------------------- relation walk (review S1) */
+
+/**
+ * The only models a relation may reach from an owner read: what the
+ * showcase's own queries traverse (`factSelect`, `newBestSetsWith`, the
+ * recent-bests lift read). Never Profile, Gym, Goal, Session, a social table
+ * or anything else.
+ */
+export const OWNER_READ_RELATION_TARGETS = [
+  "LoggedSession",
+  "LoggedExercise",
+  "LoggedSet",
+  "Exercise",
+  "Mesocycle",
+] as const;
+const TARGETS: ReadonlySet<string> = new Set(OWNER_READ_RELATION_TARGETS);
+
+/** For each model, its relation fields and the model each one reaches. */
+const RELATIONS = new Map<string, Map<string, string>>(
+  Prisma.dmmf.datamodel.models.map((m) => [
+    m.name,
+    new Map(
+      m.fields
+        .filter((f) => f.kind === "object")
+        .map((f) => [f.name, f.type as string]),
+    ),
+  ]),
+);
+
+/** The argument keys a read may carry, at the top and inside a relation. */
+const ARG_KEYS: ReadonlySet<string> = new Set([
+  "where",
+  "select",
+  "include",
+  "omit",
+  "orderBy",
+  "cursor",
+  "take",
+  "skip",
+  "distinct",
+]);
+const LOGICAL_KEYS: ReadonlySet<string> = new Set(["AND", "OR", "NOT"]);
+const RELATION_FILTER_KEYS: ReadonlySet<string> = new Set([
+  "some",
+  "every",
+  "none",
+  "is",
+  "isNot",
+]);
+
+const isPlainObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+const asArray = (v: unknown): unknown[] => (Array.isArray(v) ? v : [v]);
+
+/** The model `model.field` reaches, refused unless it is a training target; null for a scalar. */
+function relationTarget(model: string, field: string): string | null {
+  const target = RELATIONS.get(model)?.get(field);
+  if (target === undefined) return null;
+  // The library Exercise is shared: a relation out of it reaches every
+  // account's rows (scope.ts refuses it too), and the showcase never needs one.
+  if (model === "Exercise" || !TARGETS.has(target)) {
+    throw new OwnerScopeViolation(`the relation ${model}.${field}`);
+  }
+  return target;
+}
+
+function walkArgs(model: string, args: unknown): void {
+  if (args === undefined) return;
+  if (!isPlainObject(args)) {
+    throw new OwnerScopeViolation(`non-object arguments on ${model}`);
+  }
+  for (const key of Object.keys(args)) {
+    if (!ARG_KEYS.has(key)) {
+      throw new OwnerScopeViolation(`the argument ${key} on ${model}`);
+    }
+  }
+  walkSelection(model, args.select);
+  walkSelection(model, args.include);
+  walkWhere(model, args.where);
+  walkWhere(model, args.cursor);
+  walkOrderBy(model, args.orderBy);
+}
+
+function walkSelection(model: string, selection: unknown): void {
+  if (selection === undefined) return;
+  if (!isPlainObject(selection)) {
+    throw new OwnerScopeViolation(`a non-object selection on ${model}`);
+  }
+  for (const [key, value] of Object.entries(selection)) {
+    if (key === "_count") {
+      walkCount(model, value);
+      continue;
+    }
+    const target = relationTarget(model, key);
+    if (target && isPlainObject(value)) walkArgs(target, value);
+  }
+}
+
+function walkCount(model: string, value: unknown): void {
+  if (value === false || value === undefined) return;
+  if (!isPlainObject(value) || !isPlainObject(value.select)) {
+    // `_count: true` counts EVERY relation: each must be a permitted target.
+    for (const field of RELATIONS.get(model)?.keys() ?? []) {
+      relationTarget(model, field);
+    }
+    return;
+  }
+  for (const [field, spec] of Object.entries(value.select)) {
+    const target = relationTarget(model, field);
+    if (!target) throw new OwnerScopeViolation(`counting ${model}.${field}`);
+    if (isPlainObject(spec)) walkWhere(target, spec.where);
+  }
+}
+
+function walkWhere(model: string, where: unknown): void {
+  if (where === undefined || where === null) return;
+  for (const clause of asArray(where)) {
+    if (!isPlainObject(clause)) continue;
+    for (const [key, value] of Object.entries(clause)) {
+      if (LOGICAL_KEYS.has(key)) {
+        walkWhere(model, value);
+        continue;
+      }
+      const target = relationTarget(model, key);
+      if (!target || !isPlainObject(value)) continue; // a scalar, or `rel: null`
+      const keys = Object.keys(value);
+      if (keys.length > 0 && keys.every((k) => RELATION_FILTER_KEYS.has(k))) {
+        for (const k of keys) walkWhere(target, value[k]);
+      } else {
+        walkWhere(target, value); // a direct to-one filter
+      }
+    }
+  }
+}
+
+function walkOrderBy(model: string, orderBy: unknown): void {
+  if (orderBy === undefined) return;
+  for (const clause of asArray(orderBy)) {
+    if (!isPlainObject(clause)) continue;
+    for (const [key, value] of Object.entries(clause)) {
+      const target = relationTarget(model, key);
+      if (target && isPlainObject(value) && !("_count" in value)) {
+        walkOrderBy(target, value);
+      }
+    }
+  }
+}
+
+/** `loggedSession` → `LoggedSession`. */
+const dmmfName = (model: OwnerReadModel): string =>
+  model.charAt(0).toUpperCase() + model.slice(1);
+
+/**
+ * Throws OwnerScopeViolation unless every relation `args` reaches is a
+ * training target (review S1). Exported for its unit tests.
+ */
+export function assertOwnerReadArgs(
+  model: OwnerReadModel,
+  args: unknown,
+): void {
+  const name = dmmfName(model);
+  if (!RELATIONS.has(name)) throw new OwnerScopeViolation(`the model ${name}`);
+  walkArgs(name, args);
+}
+
 /**
  * A property that is not allowed throws; a symbol (inspection) or `then`
  * (so a scope is never mistaken for a promise) reads as absent.
@@ -79,7 +254,11 @@ function readOnlyDelegate(model: OwnerReadModel, delegate: object): object {
   const allowed: Record<string, unknown> = {};
   for (const op of OWNER_READ_OPERATIONS) {
     const fn = (delegate as Record<string, (args?: unknown) => unknown>)[op];
-    allowed[op] = (args?: unknown) => fn.call(delegate, args);
+    allowed[op] = (args?: unknown) => {
+      // Before the client is reached: a refused relation never runs a query.
+      assertOwnerReadArgs(model, args);
+      return fn.call(delegate, args);
+    };
   }
   return new Proxy(Object.freeze(allowed), {
     get: (target, prop) =>

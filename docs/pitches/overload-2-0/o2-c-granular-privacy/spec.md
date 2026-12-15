@@ -444,8 +444,8 @@ All in `apps/web/tests/integration/isolation/` unless noted; they run with `npm 
 
 - B gets exactly the categories set to `friends` that have content, with §6.3's values; nothing else; identical in both discoverability states.
 - C, D, E (A discoverable) and X get `{}` with 200 or 404 identical to a missing username, exactly as `GET /people/{A}` answers them.
-- E with A private, F, G, a missing username → not found. S as viewer → 403 (pipeline).
-- H and F's view of A: not found; A's view of F and H: `{}` (blocked), 200.
+- E with A private, F (whom A blocked), a missing username → not found. S as viewer → 403 (pipeline), and `friendShowcase(S, A)` is null.
+- G (who blocked A) and H (A and H blocked each other) read A as blocked: 200 `{}` (RD-C-22, RD-C-68). F's view of A, and A's view of G: not found. A's view of F and H: `{}` (blocked), 200.
 - A's own E4: `{}` (self); A's E3 equals what B receives.
 - A suspended: B gets 404, identical to missing. N: every viewer gets not found.
 - **Malformed usernames** (N6): for `@A`, `A` in another case, a name with invalid characters, an empty and an over-long one, E4's status and body equal `GET /people/{x}`'s byte for byte.
@@ -596,7 +596,7 @@ with
 
 with
 
-> Lib functions take the acting `Account` (from `requireAccount()` in `src/lib/data/account.ts`), never a bare `userId`. One narrow exception reads another account's rows: the Overload 2.0 C showcase. `friendShowcase` in `src/lib/data/social-access.ts` decides the grant (accepted friends, both active, no block either way, the category set to Friends) before and after the read, and the only read is `showcaseFacts` (`src/lib/profile/showcase.ts`) through an `OwnerReadScope` (`src/lib/data/owner-read-scope.ts`): a client scoped to the owner that refuses every write, raw query and transaction. No other code reads another account's training rows; the Pitch 27 and 27B readers (`workout-share-access.ts`, `social-access.ts`) read only share snapshots, profile fields and relationship rows; nothing writes another account's rows.
+> Lib functions take the acting `Account` (from `requireAccount()` in `src/lib/data/account.ts`), never a bare `userId`. One narrow exception reads another account's rows: the Overload 2.0 C showcase. `friendShowcase` in `src/lib/data/social-access.ts` decides the grant (accepted friends, both active, both with a username, no block either way, the category set to Friends) before and after the read, and the only read is `showcaseFacts` (`src/lib/profile/showcase.ts`) through an `OwnerReadScope` (`src/lib/data/owner-read-scope.ts`): a client scoped to the owner that refuses every write, raw query and transaction, and any relation outside the five training models it reads. No other code reads another account's training rows; the Pitch 27 and 27B readers (`workout-share-access.ts`, `social-access.ts`) read only share snapshots, profile fields and relationship rows; nothing writes another account's rows.
 
 **(c) Product boundaries, "No social network", first sentence.** Replace
 
@@ -717,6 +717,9 @@ In "Social surfaces and privacy design" (the three categories of README OD-16):
 | RD-C-72 | **(PR 1) `setVisibilityAction` ships in PR 1 with no caller.** It is the web write PR 2 binds, guarded now (`requireAccount()` first) so its auth shape is reviewed with the server in security review 1. | §8.7; §14.4. |
 | RD-C-73 | **(PR 1) Two unit suites (`accounts-deletion`, `data-export`) mock `@/lib/db`.** `social-access.ts` now imports the owner read scope, which reaches `account-db.ts`; those suites never use a database. No assertion changed. | Existing pattern (14 unit suites mock it). |
 | RD-C-74 | **(PR 1) RD-C-62's out-of-order check is written, not yet run** (`profile-visibility-migration.int.test.ts`, "RD-C-62"), because PR 1 runs no command that writes to a database. It runs with the integration suite on the embedded throwaway Postgres before `9z` is applied to `overload-dev`; if Prisma refuses, `9z` is renamed, never forced. | Owner's run rules; RD-C-62. |
+| RD-C-75 | **(Review 1, S1) The owner read scope walks every argument before the client.** Relations in `select`, `include`, `_count`, `where` (through AND/OR/NOT and some/every/none/is/isNot), `orderBy` and `cursor` may reach only LoggedSession, LoggedExercise, LoggedSet, Exercise and Mesocycle (from `Prisma.dmmf`); none may leave the shared Exercise; an unknown argument key is refused. Anything else, a `profile` relation in any position included, throws `OwnerScopeViolation` before a query runs. The same gap in `account.db` is a follow-up (Owner notes). | Security review 1 S1; scope.ts's walker pattern. |
+| RD-C-76 | **(Review 1, N3, N5) The grant also requires the viewer's username, and `friendShowcase` refuses a suspended viewer as not found** (null) before resolving anyone. A viewer without a username still resolves people exactly as `GET /people` does (RD-C-71), and gets `{}` from the grant. | Review 1 N3, N5. |
+| RD-C-77 | **(Review 1, N6; integration run 1) Day-relative showcase tests pin the run's UTC day** (`pinRunDay` in `tests/integration/support/clock.ts`), and the test world's missing username is `nobody_<tag>`: run 1's failures were the test's own `zz_<tag>` naming Z, not a leak. | Integration run 1. |
 
 ## Open Questions
 
@@ -731,6 +734,7 @@ None. The owner answered OD-C-1 to OD-C-3 on 2026-12-14 (OD-16, RD-C-64).
 - **Migration naming after `9z`:** the next migration needs a prefix that sorts after `9z` (for example `9za_…`); decide the convention before it is written.
 - **Upstream amendments:** `phase-3-architecture.md` §7.4 is amended by OD-16 (done in the docs PR; §7.1's table, §7.2 and §12 question 8 still describe the state before C and may be updated to match); not edited by a run: `docs/planning/prd.md` and `architecture.md` (the showcase and `ProfileVisibility`); `docs/planning/pitch-roadmap.md` (the Overload 2.0 row). `CLAUDE.md` and `overload-design-system` are amended by PR 1 with §20 and §21's text.
 - **Linear:** no issues (free-plan limit). The milestone tracks the docs PR (Gate 0 answered) and the four implementation PRs.
+- **Follow-up, not in C (security review 1, S1):** "`account.db` relation traversal to other accounts' profile fields". `scopeArgs` ANDs the owner into the top-level `where` only, so a nested `select`/`include`/relation filter from an owned row could reach a related profile's fields (for example through friendships or invitations). No shipped query does this, and C's `OwnerReadScope` refuses it (RD-C-75), but the scoped client itself should refuse relations into another account's rows. A separate ticket and its own review; `scope.ts` is not changed in C.
 - **Device checks** (unverified until you run them on the staging OTA): VoiceOver and Dynamic Type on the segmented controls and a friend's section, the save announcement and haptics, the blocked state after the other account blocks back.
 
 ## Future considerations

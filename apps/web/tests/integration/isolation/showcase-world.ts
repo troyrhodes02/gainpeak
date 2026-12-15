@@ -28,7 +28,7 @@ import {
   type ShowcaseCategory,
 } from "@overload/shared/profile/showcase";
 import { createTestAccount } from "../support/accounts";
-import { pinDateTo } from "../support/clock";
+import { pinDateTo, pinRunDay, resumeRunDay } from "../support/clock";
 import { getTestPrisma } from "../support/db";
 import { library, type Lib } from "./fixtures";
 
@@ -38,7 +38,9 @@ import { library, type Lib } from "./fixtures";
  * FINISHED at a chosen instant (the clock is pinned while it is logged and
  * completed, then released), so "finished before today" is tested on real
  * rows. A's block has a session on every weekday, so any past date can be
- * logged.
+ * logged. The clock is pinned to noon UTC of the run's day for the whole test
+ * (review N6), so a run across UTC midnight can't fail; release it with
+ * `releaseRunDay` (the suites do so in afterEach).
  */
 
 /** A lift name a friend must never receive: A's custom exercise (RD-C-7). */
@@ -182,7 +184,8 @@ export async function finishWorkout(
     await completeWorkoutAndReconcile(a, { loggedSessionId });
     return loggedSessionId;
   } finally {
-    if (finishedAt) jest.useRealTimers();
+    // Back to the run day (N6) when one is pinned, else the real clock.
+    if (finishedAt) resumeRunDay();
   }
 }
 
@@ -219,7 +222,8 @@ export const EXPECTED_ALL = {
 };
 
 export async function ownerTraining(a: Account, lib: Lib) {
-  const today = todayIso("UTC");
+  // N6: the whole world, and the reads after it, sit on one UTC day.
+  const today = pinRunDay();
   const plan = await ownerPlan(a, lib, { today });
   const at = (d: number) => addDays(today, d);
   const first = { w: 100, r: 5 };
@@ -289,6 +293,8 @@ export type Viewer = (typeof VIEWERS)[number];
  * of its own. N: an owner B befriended before N's username was cleared.
  */
 export async function showcaseWorld() {
+  // N6: pinned before anything is dated; ownerTraining re-pins the same day.
+  pinRunDay();
   const lib = await library();
   const tag = randomUUID()
     .replace(/-/g, "")

@@ -34,6 +34,8 @@ jest.mock("@/lib/data/access-token", () => ({
 
 /** Every SQL statement the application's client sent, in order. */
 const mockQueries: string[] = [];
+/** The bound parameters of each statement in `mockQueries`, same order. */
+const mockQueryParams: string[] = [];
 jest.mock("@/lib/db", () => {
   const { PrismaClient } = jest.requireActual("@prisma/client");
   const { PrismaPg } = jest.requireActual("@prisma/adapter-pg");
@@ -44,7 +46,10 @@ jest.mock("@/lib/db", () => {
     adapter: new PrismaPg({ connectionString: assertTestDatabaseUrl() }),
     log: [{ emit: "event", level: "query" }],
   });
-  client.$on("query", (e: { query: string }) => mockQueries.push(e.query));
+  client.$on("query", (e: { query: string; params: string }) => {
+    mockQueries.push(e.query);
+    mockQueryParams.push(e.params);
+  });
   return { prisma: client };
 });
 jest.mock("@/lib/data/owner-read-scope", () => {
@@ -108,7 +113,7 @@ import {
   type ShowcaseCategory,
 } from "@overload/shared/profile/showcase";
 import { addDays, isoWeekday, todayIso } from "@overload/shared/plan/calendar";
-import { pinDateTo } from "../support/clock";
+import { pinDateTo, releaseRunDay, resumeRunDay } from "../support/clock";
 import { getTestPrisma } from "../support/db";
 import { snapshotAccount } from "./support";
 import {
@@ -147,6 +152,13 @@ async function call(handler: Handler, token: string, params = {}) {
   const text = await res.text();
   return { status: res.status, text, body: text ? JSON.parse(text) : null };
 }
+
+/**
+ * A username no account holds. World usernames are `${k}${k}_${tag}` for a
+ * single letter k (so `zz_${tag}` is Z's own name: the first run's collision);
+ * "nobody_" can't be one of them.
+ */
+const missingName = (w: ShowcaseWorld) => `nobody_${w.tag}`;
 
 /** E4 and `GET /people/{username}`, as `viewer`, for `username`. */
 const e4 = (viewer: Account, username: string) =>
@@ -226,7 +238,7 @@ describe("the visibility matrix (§14.1)", () => {
   it("every combination × discoverability × viewer gets exactly its answer", async () => {
     const w = await showcaseWorld();
     const { a } = w.accounts;
-    const missingName = `zz_${w.tag}`;
+    const missing404 = missingName(w);
     for (const discoverable of [true, false]) {
       await setDiscoverable(a, discoverable);
       for (const shown of COMBINATIONS) {
@@ -245,10 +257,12 @@ describe("the visibility matrix (§14.1)", () => {
               403,
               "account_suspended",
             ]);
+            // Review N5: the library refuses a suspended viewer as well.
+            expect([...at, lib]).toEqual([...at, null]);
             continue;
           }
           if (kind === "missing") {
-            const missing = await e4(viewer, missingName);
+            const missing = await e4(viewer, missing404);
             expect([...at, res.status]).toEqual([...at, 404]);
             expect([...at, res.text]).toEqual([...at, missing.text]);
             // Exactly as GET /people/{A} answers this viewer.
@@ -286,7 +300,7 @@ describe("the visibility matrix (§14.1)", () => {
       expect([v, r.status, r.body]).toEqual([v, 200, {}]);
     }
     const g = await e4(a, w.names.g);
-    const missing = await e4(a, `zz_${w.tag}`);
+    const missing = await e4(a, missingName(w));
     expect([g.status, g.text]).toEqual([404, missing.text]);
   });
 
@@ -298,18 +312,30 @@ describe("the visibility matrix (§14.1)", () => {
       where: { userId: a.userId },
       data: { status: "suspended" },
     });
-    const missing = await e4(b, `zz_${w.tag}`);
+    const missing = await e4(b, missingName(w));
     const asB = await e4(b, w.names.a);
     expect([asB.status, asB.text]).toEqual([404, missing.text]);
     expect(await friendShowcase(b, w.names.a)).toBeNull();
     // N lost its username after B and A befriended it: its old name, and
     // every viewer, find nothing.
-    for (const v of ["a", "b"] as const) {
+    // (A is suspended above, so N is checked from B, N's friend, and E.)
+    for (const v of ["b", "e"] as const) {
       const r = await e4(w.accounts[v], w.names.n);
-      const m = await e4(w.accounts[v], `zz_${w.tag}`);
+      const m = await e4(w.accounts[v], missingName(w));
       expect([v, r.status, r.text]).toEqual([v, 404, m.text]);
       expect(await friendShowcase(w.accounts[v], w.names.n)).toBeNull();
     }
+  });
+
+  it("a suspended viewer: friendShowcase is null, E4 is 403, and nothing is read (review N5)", async () => {
+    const w = await showcaseWorld();
+    const { a, s } = w.accounts;
+    await show(a, SHOWCASE_CATEGORIES);
+    jest.mocked(ownerReadScope).mockClear();
+    expect(await friendShowcase(s, w.names.a)).toBeNull();
+    expect(jest.mocked(ownerReadScope)).not.toHaveBeenCalled();
+    const r = await e4(s, w.names.a);
+    expect([r.status, r.body.error.code]).toEqual([403, "account_suspended"]);
   });
 
   it("malformed usernames: E4's status and body equal GET /people/{x}'s byte for byte", async () => {
@@ -381,7 +407,7 @@ describe("lifecycle (§14.1)", () => {
     // Block → not found for the blocked, `{}` for the blocker.
     await block(a, w.names.z);
     const asZ = await e4(z, w.names.a);
-    const missing = await e4(z, `zz_${w.tag}`);
+    const missing = await e4(z, missingName(w));
     expect([asZ.status, asZ.text]).toEqual([404, missing.text]);
     expect(await friendShowcase(a, w.names.z)).toEqual({});
   });
@@ -450,7 +476,7 @@ describe("lifecycle (§14.1)", () => {
         }
         await completeWorkoutAndReconcile(a, { loggedSessionId });
       } finally {
-        jest.useRealTimers();
+        resumeRunDay();
       }
     };
     await logDay(
@@ -511,6 +537,7 @@ describe("nothing is read when denied (RD-C-52)", () => {
     const w = await showcaseWorld();
     await show(w.accounts.a, SHOWCASE_CATEGORIES);
     mockQueries.length = 0;
+    mockQueryParams.length = 0;
     expect(await friendShowcase(w.accounts.b, w.names.a)).toEqual(EXPECTED_ALL);
     expect(mockQueries.some((q) => TRAINING.test(q))).toBe(true);
     expect(jest.mocked(ownerReadScope)).toHaveBeenCalled();
@@ -522,6 +549,7 @@ describe("nothing is read when denied (RD-C-52)", () => {
     await show(a, SHOWCASE_CATEGORIES);
     const probe = async (label: string, viewer: Account, username: string) => {
       mockQueries.length = 0;
+      mockQueryParams.length = 0;
       jest.mocked(ownerReadScope).mockClear();
       jest.mocked(createAccountClient).mockClear();
       const out = await friendShowcase(viewer, username);
@@ -546,7 +574,7 @@ describe("nothing is read when denied (RD-C-52)", () => {
       await probe(`viewer ${v}`, w.accounts[v], w.names.a);
     }
     await probe("self", a, w.names.a);
-    await probe("missing", b, `zz_${w.tag}`);
+    await probe("missing", b, missingName(w));
     await probe("malformed", b, "a b");
     await probe("no username (N)", b, w.names.n);
     // All categories off: a failed grant.
@@ -613,25 +641,43 @@ describe("Free/Pro sameness and the third account (§14.1)", () => {
     ).toEqual(zBefore);
   });
 
-  it("a showcase read writes nothing, for either account", async () => {
+  it("a showcase read writes nothing of the owner's and no training row; only the actor's shipped activity stamp", async () => {
     const w = await showcaseWorld();
     const { a, b } = w.accounts;
     await show(a, SHOWCASE_CATEGORIES);
-    const before = [
-      await snapshotAccount(a.userId),
-      await snapshotAccount(b.userId),
-    ];
+    // B's profile row is compared without its activity stamp: the mobile
+    // pipeline's shipped `last_active_on` touch on the ACTOR's own row.
+    const withoutStamp = (snap: Record<string, unknown[]>) => ({
+      ...snap,
+      profiles: snap.profiles.map((r) => {
+        const row = { ...((r as { row: Record<string, unknown> }).row ?? {}) };
+        delete row.last_active_on;
+        delete row.updated_at;
+        return row;
+      }),
+    });
+    const aBefore = await snapshotAccount(a.userId);
+    const bBefore = withoutStamp(await snapshotAccount(b.userId));
     mockQueries.length = 0;
+    mockQueryParams.length = 0;
     await friendShowcase(b, w.names.a);
     await e4(b, w.names.a);
     await getMyShowcase(a);
-    expect(
-      mockQueries.filter((q) => /^\s*(INSERT|UPDATE|DELETE)\b/i.test(q)),
-    ).toEqual([]);
-    expect([
-      await snapshotAccount(a.userId),
-      await snapshotAccount(b.userId),
-    ]).toEqual(before);
+    const writes = mockQueries
+      .map((q, i) => ({ q, params: mockQueryParams[i] }))
+      .filter(({ q }) => /^\s*(INSERT|UPDATE|DELETE)\b/i.test(q));
+    // At most the one shipped stamp (once a day), on B's own profile only.
+    expect(writes.length).toBeLessThanOrEqual(1);
+    for (const { q, params } of writes) {
+      expect(q).toMatch(
+        /^UPDATE "public"\."profiles" SET "last_active_on" = \$1, "updated_at" = \$2 WHERE \("public"\."profiles"\."user_id" = \$3 /,
+      );
+      expect(params).toContain(b.userId);
+      expect(params).not.toContain(a.userId);
+    }
+    // The owner's rows are untouched, every table; B's are, but the stamp.
+    expect(await snapshotAccount(a.userId)).toEqual(aBefore);
+    expect(withoutStamp(await snapshotAccount(b.userId))).toEqual(bBefore);
   });
 
   it("editing a set so a best is no longer new removes it (computed on read)", async () => {
@@ -658,6 +704,10 @@ describe("Free/Pro sameness and the third account (§14.1)", () => {
       recentBests: [{ exerciseName: "Barbell Bench Press" }],
     });
   });
+});
+
+afterEach(() => {
+  releaseRunDay();
 });
 
 afterAll(async () => {

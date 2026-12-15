@@ -474,7 +474,10 @@ describe("an account you blocked always reads as blocked (O2-C RD-C-22, §14.3)"
     });
     expect((await getProfile(a, "c22_f2")).relationship).toBe("blocked");
     await unblock(a, "c22_f2");
-    await expect(getProfile(a, "c22_f2")).rejects.toEqual(await missing(a));
+    // The missing answer first: a rejection must have its handler attached
+    // before anything else is awaited (an unhandled rejection fails the test).
+    const notFound = await missing(a);
+    await expect(getProfile(a, "c22_f2")).rejects.toEqual(notFound);
   });
 
   it("a deleted account A had blocked is gone from the list and not found", async () => {
@@ -483,14 +486,20 @@ describe("an account you blocked always reads as blocked (O2-C RD-C-22, §14.3)"
     await block(a, "c22_f3");
     await deleteAccount(f, { deleteAuthUser: async () => "deleted" });
     expect((await listFriends(a)).blocked).toEqual([]);
-    await expect(getProfile(a, "c22_f3")).rejects.toEqual(await missing(a));
+    // The missing answer first: a rejection must have its handler attached
+    // before anything else is awaited (an unhandled rejection fails the test).
+    const notFound = await missing(a);
+    await expect(getProfile(a, "c22_f3")).rejects.toEqual(notFound);
   });
 
   it("the blocked side's view is unchanged: F reads A as missing", async () => {
     const a = await person("c22_a4");
     const f = await person("c22_f4");
     await block(a, "c22_f4");
-    await expect(getProfile(f, "c22_a4")).rejects.toEqual(await missing(f));
+    // The missing answer first: a rejection must have its handler attached
+    // before anything else is awaited (an unhandled rejection fails the test).
+    const notFound = await missing(f);
+    await expect(getProfile(f, "c22_a4")).rejects.toEqual(notFound);
   });
 });
 

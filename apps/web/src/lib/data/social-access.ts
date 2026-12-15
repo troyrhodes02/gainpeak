@@ -230,13 +230,21 @@ async function grantRow(
       ON f."user_low" = LEAST(o."user_id", v."user_id") AND f."user_high" = GREATEST(o."user_id", v."user_id")
     WHERE o."user_id" = ${owner}::uuid AND o."user_id" <> v."user_id"
       AND o."status"::text = 'active' AND o."username" IS NOT NULL
-      AND v."status"::text = 'active'
+      AND v."status"::text = 'active' AND v."username" IS NOT NULL
       AND f."status"::text = 'accepted'
       AND NOT EXISTS (
         SELECT 1 FROM "user_blocks" b
         WHERE (b."user_id" = v."user_id" AND b."blocked_user_id" = o."user_id")
            OR (b."user_id" = o."user_id" AND b."blocked_user_id" = v."user_id"))`;
   return rows[0] ?? null;
+}
+
+/** The viewer's own row is active (not suspended). */
+async function viewerIsActive(db: AccountDb, me: string): Promise<boolean> {
+  const rows = await db.$queryRaw<{ ok: boolean }[]>`
+    SELECT (v."status"::text = 'active') AS "ok"
+    FROM "profiles" v WHERE v."user_id" = ${me}::uuid`;
+  return rows[0]?.ok === true;
 }
 
 /** The categories a grant row shows to friends. */
@@ -272,6 +280,11 @@ export async function friendShowcase(
   // username, malformed ones included.
   const name = usernameParam(username);
   if (!name) return null;
+  // A suspended viewer is refused before anything is resolved (review N5):
+  // every route already refuses it (403); the library answers not found.
+  // (A viewer without a username still resolves people as GET /people does,
+  // so the two 404s stay identical; the grant below requires a username.)
+  if (!(await viewerIsActive(account.db, account.userId))) return null;
   const person = await resolvePerson(account, name);
   if (!person) return null;
   if (person.relationship !== "friends") return {};

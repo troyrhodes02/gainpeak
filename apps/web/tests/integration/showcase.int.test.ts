@@ -7,8 +7,9 @@
  *  - finished before today in the OWNER's zone (both sides of UTC), for the
  *    count and the bests; a missed day logged late and finished today is in
  *    neither and removes no earlier best;
- *  - `completedAt` null falls back to `performedOn` (before today counts,
- *    today does not);
+ *  - `completedAt` null falls back to `performedOn`: a past planned day
+ *    trained today does not count, one trained yesterday does, east and
+ *    west of UTC;
  *  - the bests window: 30 days before today in, 31 out;
  *  - a first performance is never a best; a machine best is judged at its
  *    own gym; a deload-week workout and a Wing-It workout count; cardio does
@@ -27,10 +28,20 @@ import {
   completeWorkoutAndReconcile,
   logSetAndReconcile,
 } from "@/lib/logging/workflows";
-import { addDays, isoWeekday, todayIso } from "@overload/shared/plan/calendar";
+import {
+  addDays,
+  isoWeekday,
+  parseIsoDate,
+  todayIso,
+} from "@overload/shared/plan/calendar";
 import { SHOWCASE_CATEGORIES } from "@overload/shared/profile/showcase";
 import { createTestAccount } from "./support/accounts";
-import { pinDateTo } from "./support/clock";
+import {
+  pinDateTo,
+  pinRunDay,
+  releaseRunDay,
+  resumeRunDay,
+} from "./support/clock";
 import { getTestPrisma } from "./support/db";
 import { library, type Lib } from "./isolation/fixtures";
 import {
@@ -41,17 +52,22 @@ import {
   type OwnerPlan,
 } from "./isolation/showcase-world";
 
+// Review N6: every test sits on one UTC day (noon of the run's day), so a
+// run across UTC midnight can't move "today" under it.
+beforeEach(() => {
+  pinRunDay();
+});
 afterEach(() => {
-  jest.useRealTimers();
+  releaseRunDay();
 });
 
-/** Runs `fn` with the clock pinned to `instant`, then releases it. */
+/** Runs `fn` with the clock pinned to `instant`, then returns to the run day. */
 async function at<T>(instant: Date, fn: () => Promise<T>): Promise<T> {
   pinDateTo(instant);
   try {
     return await fn();
   } finally {
-    jest.useRealTimers();
+    resumeRunDay();
   }
 }
 
@@ -212,33 +228,60 @@ describe("finished before today, in the owner's zone (RD-C-51)", () => {
     expect(await getMyShowcase(a)).toEqual(before);
   });
 
-  it("`completedAt` null falls back to `performedOn`: before today counts, today does not", async () => {
-    const a = await createTestAccount();
-    const today = todayIso("UTC");
-    const plan = await ownerPlan(a, lib, { today, startDaysAgo: 35 });
-    await show(a, ["workout_count"]);
-    const past = await finishWorkout(
-      a,
-      plan,
-      addDays(today, -5),
-      { bench: { w: 100, r: 5 } },
-      noon(addDays(today, -5)),
-    );
-    const now = await finishWorkout(
-      a,
-      plan,
-      today,
-      { bench: { w: 100, r: 5 } },
-      null,
-    );
-    expect(await getMyShowcase(a)).toEqual({ workoutCount: 1 });
-    // Legacy rows with no finish time: judged by the day trained.
-    await getTestPrisma().loggedSession.updateMany({
-      where: { id: { in: [past, now] } },
-      data: { completedAt: null },
-    });
-    expect(await getMyShowcase(a)).toEqual({ workoutCount: 1 });
-  });
+  it.each([
+    // East of UTC: today's UTC midnight is AFTER the zone's start of today.
+    ["Pacific/Auckland"],
+    // West of UTC: today's UTC midnight is BEFORE the zone's start of today,
+    // so a bound of `startOfToday` alone would let a row dated today count
+    // (RD-C-67).
+    ["America/Los_Angeles"],
+  ])(
+    "`completedAt` null falls back to `performedOn`, in %s: a past day trained today does not count, one trained yesterday does",
+    async (zone) => {
+      // 2026-12-14T20:00Z: Auckland's 12-15 09:00, Los Angeles's 12-14 12:00.
+      const now = new Date("2026-12-14T20:00:00Z");
+      const a = await createTestAccount(zone);
+      const today = await at(now, async () => todayIso(zone));
+      const plan = await at(now, () =>
+        ownerPlan(a, lib, { today, startDaysAgo: 35 }),
+      );
+      await show(a, ["workout_count"]);
+      const bench = lib.bench.id;
+      const dayOf = async (d: number) =>
+        trainAt(
+          a,
+          plan,
+          addDays(today, d),
+          { [bench]: { w: 100, r: 5 } },
+          // Noon UTC two days later: in both zones, a day the owner has seen.
+          new Date(`${addDays(today, d + 2)}T12:00:00Z`),
+        );
+      // Both planned days are in the past (scheduledFor < today).
+      const trainedToday = await dayOf(-5);
+      const trainedYesterday = await dayOf(-6);
+      // Legacy rows with no finish time: judged by the day trained, stored
+      // as that date's UTC midnight.
+      await getTestPrisma().loggedSession.update({
+        where: { id: trainedToday },
+        data: { completedAt: null, performedOn: parseIsoDate(today) as Date },
+      });
+      await getTestPrisma().loggedSession.update({
+        where: { id: trainedYesterday },
+        data: {
+          completedAt: null,
+          performedOn: parseIsoDate(addDays(today, -1)) as Date,
+        },
+      });
+      expect(await at(now, () => getMyShowcase(a))).toEqual({
+        workoutCount: 1,
+      });
+      // The next day in the owner's zone, both count.
+      const tomorrow = new Date(now.getTime() + 24 * 3600 * 1000);
+      expect(await at(tomorrow, () => getMyShowcase(a))).toEqual({
+        workoutCount: 2,
+      });
+    },
+  );
 });
 
 describe("the definitions (§6.3)", () => {

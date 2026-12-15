@@ -602,7 +602,9 @@ describe("the showcase's one cross-account path (RD-C-17, RD-C-53)", () => {
     expect(body).toMatch(
       /o\."status"::text = 'active' AND o\."username" IS NOT NULL/,
     );
-    expect(body).toMatch(/v\."status"::text = 'active'/);
+    expect(body).toMatch(
+      /v\."status"::text = 'active' AND v\."username" IS NOT NULL/,
+    );
     expect(body).toMatch(/NOT EXISTS \(\s*SELECT 1 FROM "user_blocks"/);
   });
 });
@@ -715,6 +717,11 @@ describe("the showcase's read-only reach (RD-C-53, RD-C-18)", () => {
     expect(showcase).toMatch(
       /mesocycle\.findFirst\(\{\s*where: \{ status: "active" \},\s*select: \{ startDate: true, lengthWeeks: true \},\s*\}\)/,
     );
+    // Security review 1, S1: the facts' queries never name a profile or
+    // use `include` (the runtime walk refuses both as well).
+    const facts = showcase.slice(showcase.indexOf("function finishedBefore("));
+    expect(facts.length).toBeGreaterThan(100);
+    expect(facts).not.toMatch(/\bprofile\b|\binclude\b/);
     // No weight, rep, gym, goal or session name is selected anywhere.
     expect(showcase).not.toMatch(
       /\b(weightLbs|reps|rir|gym|gymId|goal|sessionId|session:|sets:)\b/,
