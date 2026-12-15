@@ -1,6 +1,6 @@
 ---
 version: 0.1.0
-status: draft (pending preview.tsx; see Open Questions)
+status: on staging (README A4b row; reconciled by O2-D PR 4)
 author: Claude (unattended planning run)
 last_updated: 2026-12-07
 pitch_reference: pitch.md
@@ -13,7 +13,7 @@ linear_issue: none yet (milestone "Overload 2.0 — A4b Native Plan Builder")
 
 # Overload 2.0 A4b — Native Plan Builder — Spec
 
-> **Status (2026-12-08): approved by the owner (OVE-345).** The upstream amendments are made (CLAUDE.md, the PRD, the pitch and mobile roadmaps, the architecture docs and the `overload-cross-platform` skill). The preview (`preview.tsx`) is in and this spec is reconciled with it (RD-18 to RD-36). Implementation is next: server and API (PR 1), then the iPhone screens (PR 2).
+> **Status (README A4b row; reconciled by O2-D PR 4, RD-D-69): on `staging` since 2026-12-08.** Approved by the owner (OVE-345); preview and spec (#478), server and mobile API E1–E15 (#479, OVE-350), iPhone screens (#481, OVE-351), guidance (#484, OVE-353); latest staging OTA 0555505a (runtime 0b2196ff). No migration. Owner device check pending; Production not approved.
 
 ## 1. Summary
 

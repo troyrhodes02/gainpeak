@@ -1,7 +1,7 @@
 # Overload 2.0 · A4 — Supporting screens (spec)
 
 **Version:** 0.1 (draft, 2026-12-09)
-**Status:** In review (docs only; nothing is built).
+**Status:** Done on `staging` (README A4 row): History and Exercises (#486), Plan and training resources (#487), Goals (#488), Settings and Plan & access/Billing (#490), progress cards and sharing (#491), guidance (#492), gallery baselines (#493); latest staging OTA 5adbf8ad. Owner device checks pending. Production promotion is part of Overload 2.0 and needs separate owner approval. (Status line reconciled by O2-D PR 4, RD-D-69.)
 **Pitch:** [pitch.md](pitch.md). **Design:** [design.md](design.md). **UI preview:** [preview.tsx](preview.tsx) (the visual contract; read it before any UI ticket).
 **Program:** [../README.md](../README.md) (OD-2, OD-3, OD-5, OD-11, OD-15), [../phase-3-architecture.md](../phase-3-architecture.md) §3 to §9 and §13, the A1 contract [../o2-00-design-governance/design.md](../o2-00-design-governance/design.md).
 **Client scope:** both (web phone, tablet and desktop; iPhone).

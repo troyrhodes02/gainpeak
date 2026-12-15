@@ -1,7 +1,7 @@
 # Overload 2.0 · D — Landing & Integration (spec)
 
 **Version:** 0.2 (draft, 2026-12-15; review fixes of #525 recorded as RD-D-49 to RD-D-72 and amendments)
-**Status:** Docs only (this PR). Implementation is four PRs into `staging` (§15). Production promotion is part of Overload 2.0 and needs separate owner approval.
+**Status:** Done on `staging`: docs (#525) and implementation PRs 1 to 3 (#526 to #528; the Help sentence by staging OTA bf83cea2); PR 4, the regression run and the Closeout, is in review. Owner device and browser checks are pending (Closeout item 12). Production promotion is part of Overload 2.0 and is not authorized.
 **Linear:** milestone "Overload 2.0 — D Landing & Integration" (id `32e35df8-2205-4bb1-b3de-d899b20c44a3`) in project Overload V1. The workspace is at its free-plan issue limit, so no issue exists; the milestone description tracks progress and commits cite "(O2-D)".
 **Pitch:** [pitch.md](pitch.md). **Design:** [design.md](design.md). **UI preview:** [preview.tsx](preview.tsx) (the landing's visual contract; read it before any UI work). **Runbook:** [runbook.md](runbook.md).
 **Program:**
@@ -743,10 +743,14 @@ PR 2 may merge before PR 3: the landing then shows labelled pending frames on st
 | RD-D-112 | **Every public page names the social image** (closes OQ-D-8). `publicPageMetadata` adds `images: [SOCIAL_IMAGE]` to its `openGraph`; `SOCIAL_IMAGE` in `lib/marketing/site.ts` holds the URL `${PUBLIC_SITE_ORIGIN}/opengraph-image.png`, 1200 × 630 and the alt text, which a test keeps equal to `opengraph-image.alt.txt`. The code has no `twitter` card, so none is added (X falls back to `og:image`). The URL is absolute on the canonical origin, like `og:url`, not the relative `/opengraph-image.png`: the first preview of this change emitted `http://localhost:3000/opengraph-image.png`, because the root layout's `metadataBase` falls back to localhost and `NEXT_PUBLIC_SITE_URL` is set in no Vercel environment (names checked with `vercel env ls`). A preview therefore names Production's image, as its canonical and `og:url` already name Production. Amends §9.6 ("`publicPageMetadata` unchanged"). Tests: the helper's `openGraph.images`, and every `(marketing)` page's metadata goes through the helper with no `openGraph` of its own. | Owner decision via the PR 3 review, 2026-12-15; §9.6. |
 | RD-D-113 | **Review hardening of the capture tools.** (1) One route handler per context, `previewRouteHandler` in `guard.ts`: it aborts the toolbar (`TOOLBAR_URL`) and adds the Trusted Sources header to the preview host only. Two handlers did not work, because Playwright runs the newest handler first and `route.continue()` ends the chain, so the toolbar block never ran. A unit test drives the handler with a fake route, and a live probe on the staging alias saw the toolbar request aborted. (2) The email exception is exactly `supportEmail()`, not the whole product domain (amends RD-D-102). (3) `--commit` is checked against the commit `vercel inspect` reports, when it reports one (today it reports none, and the run says so). (4) `pageStrings` also reads field values (except passwords) and placeholders. (5) `--setup` turns Jordan's find-me setting off in a `finally`. (6) `image-metadata.test.ts` also refuses `tIME`, any byte after `IEND`, a WebP `C2PA` chunk and any byte after the RIFF size. (7) The OG crop starts at 500 px, so no sidebar hairline shows. (8) The alt-text test refuses "Sam Rivera" and "Jordan Lee" again. | PR 3 review, 2026-12-15; RD-D-54, RD-D-55, RD-D-56. |
 | RD-D-114 | **Today's phone capture keeps the floating tab bar clear of the workout button.** The tab bar is shipped UI and stays. The phone is scrolled to the Strength Block card's top (16 px margin), which puts the workout card's button wholly above the bar, and the script refuses if it would not. The retake shows the real state that day: the `workout` capture had started Upper A, so Today says "Upper A is still open" with Resume workout and 1 of 12 sets. `today` (phone and desktop, so the hero pair agrees), `spotlight` and the social image were retaken from the same deployment on the same day, and their alt text says what they show (amends RD-D-105's Today words; the Lat Pulldown waits for the gym's weight, so the alt says three lifts have a call). The phone frame no longer shows the greeting; the desktop frame does. | PR 3 review, 2026-12-15 (coordinator and reviewer visual finding); RD-D-54. |
+| RD-D-115 | **R8 on the staging branch deployment is "passed except `public-pages` pricing and landing", never "passed".** The `public-pages` baselines stay as captured from PR previews (free-Pro period off, §11.3) and are compared against PR previews, not against the staging branch deployment while OVE-266's free-Pro period is on there; the trial steps, the Free card line, the FAQ answers and the masked availability block's height are server-resolved and differ. Follow-up: make those visual tests state-independent (mask every free-Pro-dependent block at a fixed height, or render a pinned state); Production's own switch changes the pages the same way. | Coordinator decision, PR 4 (2026-12-15); RD-D-36, RD-D-37; CLAUDE.md verification honesty. |
+| RD-D-116 | **G11's version-gate finding is recorded, not fixed in D.** Builds 1.0.0 (2) to (5) all send `X-Overload-App-Version: 1.0.0` (the build number is display-only), so the "minimum 1.0.0 (3)" of A3b RD-A3b-8, §13 step 7 and runbook §4 step 5 cannot be set: 1.0.0 is a no-op and anything higher blocks every installed build. The owner decides OQ-D-9 before release A. Every other G11 check passed (Closeout item 12). | PR 4 code comparison (`app.config.ts` and `config/env.ts` at `b23beaa`, `c2f3eb6`, `dccf057`, `2f48887`, `e617f30`; `lib/api/mobile/version.ts`); stop condition 2 avoided: D's own runbook gains a note, no planning doc changes. |
+| RD-D-117 | **R7 is the Vercel build, R9 is not run, R6 runs alone.** The owner's rule forbids a local `next build`, so R7 records the PR's and staging's Vercel deployments (`check-client-bundle.mjs` is therefore not run); `npm run test:e2e` starts with `npm run build` (`playwright.config.ts` `webServer`), so R9 is reported as not run. R1 to R4 are re-run on the PR's final head after the RD-D-61 reword. | Owner run rules; §12.1 "a check that was not run is reported as not run". |
+| RD-D-118 | **PR 4 reconciles four Status lines with the README:** A4 (built, #486 to #493), A4b (spec front matter and status note: on staging, #478 to #484), A5 (PR 7 merged, #501) and D's own. No other text in an earlier slice's documents changes. **No staging OTA for the RD-D-61 reword:** the iPhone reads note text from `GET /release-notes`, which the web deploy serves; the bundled `entries.ts` only supplies the cutover id, which is unchanged. | RD-D-69; README status table; `apps/mobile/src/api/account.ts` E4. |
 
 ## Open Questions
 
-Each is also in the owner notes (runbook §5). None blocks PR 1 to PR 4: each has a default.
+Each is also in the owner notes (runbook §5). None blocks PR 1 to PR 4: each has a default. OQ-D-9 is added by PR 4.
 
 - **OQ-D-1 — Landing photos.** Delete the six `public/images/landing/*.webp` (about 14 MB) and their README now that nothing references them? Default: keep them in the repository, unreferenced.
 - **OQ-D-2 — A public 2.0 release note.** Publish one `audience: "public"` entry on release day so `/changelog` is no longer empty? Default: no. A draft is in runbook §4.
@@ -756,6 +760,7 @@ Each is also in the owner notes (runbook §5). None blocks PR 1 to PR 4: each ha
 - **OQ-D-6 — The BLIZZY reminder.** Keep the in-app reminder for campaign accounts (default), or remove it now?
 - **OQ-D-7 — iPhone asset metadata.** `apps/mobile/assets/icon.png` carries `eXIf` and XMP (`iTXt`), and `splash-icon.png` carries `eXIf`. Strip them (chunk removal, pixels unchanged) in a small staging PR before the 2.0 TestFlight build, which needs a new native build anyway (RD-D-43)? Default: yes, as a follow-up after D; never by OTA, because they are native build inputs.
 - **OQ-D-8 — Closed by RD-D-112.** No public page emitted `og:image`, because each page's `openGraph` replaced the root's file-convention image. The owner chose to fix it in PR 3: `publicPageMetadata` now names the image.
+- **OQ-D-9 — The minimum-version gate (G11, RD-D-116).** Every installed build reports 1.0.0, so the release cannot raise the minimum to "1.0.0 (3)". Options: (a) expire build 1.0.0 (2) in TestFlight before release A; (b) accept in writing that a build (2) still on its embedded bundle (no update `3a091d71` applied) shows an added exercise with a made-up 1–N target; (c) give the 2.0 TestFlight build a new marketing version (for example 1.1.0) so later minimum raises can target it. Default: (a) and (c).
 
 ## Owner notes: upstream amendments
 
@@ -775,7 +780,283 @@ Runs don't edit `docs/planning/`. For the owner:
 
 ## Closeout
 
-Written by PR 4 (§12.3); empty until then.
+Written by PR 4 (§12.3) on 2026-12-15, on `staging` `1fc57a7b` (D PR 3, #528) plus PR 4's own changes (docs, and the Help & guides note's interim words with their test). It answers program brief §13 in order and reports nothing it did not check. Owner checks stay unverified until the owner runs them.
+
+### 1. Design skills and `CLAUDE.md` guidance
+
+- **Phase 0 (#462):** the `overload-design-system`, `overload-visual-review` and `overload-help-content` skills were added. `overload-ui-design`, `overload-mobile-ui`, `overload-cross-platform`, `overload-design-doc`, `overload-onboarding`, `overload-spec`, `overload-ticket-worker` and `overload-review-audit` were updated. `CLAUDE.md` gained the Layered and Overload 2.0 rules. The README holds the binding decisions (OD-1 to OD-16, RD-1 to RD-10).
+- **Later amendments:**
+  - #475 (OD-15): no glow.
+  - #476 (OVE-348): the iPhone plan builder.
+  - C PR 1 (#520): the `CLAUDE.md` social boundary for the showcase (C spec §20) and the `overload-design-system` social rules (§21). Security review 1 confirmed both, and review 2 re-confirmed them.
+  - C PR 4 (#523): one more `CLAUDE.md` line.
+- `CLAUDE.md` needs no change for D. Its status paragraph changes at release (upstream amendments, below).
+
+### 2. Layered tokens and component inventory
+
+- **Tokens:** A1 (#463) put the Layered tokens (color, type, space, radius, elevation, motion and the icon map) in `packages/shared/src/design`. They are the single visual source for both clients. Geist is used on both, and `react-native-svg` was added on iPhone (README RD-2, RD-4).
+- **Primitives:** web primitives are in `components/layered/*`, and native ones in `apps/mobile/src/ui`.
+- **Enforcement:**
+  - `design-tokens`, `layered-design-system`, `contrast-mode` and `button-no-glow` (web);
+  - `layered-primitives`, `button-no-shadow-guard` and `button-contrast` (iPhone);
+  - the component gallery baselines (`design-system.spec.ts`, regenerated after A4 in #493 and since).
+- R8 passed the gallery at all 8 projects (item 11).
+
+### 3. Navigation and screen redesigns
+
+- **A2 (#464):** five destinations everywhere (Today, History, Plan, Goals, You), phone-web tabs, the desktop sidebar and the tablet rail.
+- **A3 (#465 to #469, #483):** Today with the block card, the workout card and the Progress Spotlight, and the workout screen.
+- **A4 (#486 to #493):** History with Exercises, Plan and training resources, Goals, Settings and Plan & access, and progress cards.
+- **Board comparisons:** each slice compared its screens with its named boards through `overload-visual-review` in its own PRs. The web gallery and public baselines are the standing automated comparison. Screens on a device remain owner checks (item 12).
+
+### 4. Workout improvements and planned-workout Add exercise
+
+- **A3:** the inline set editor inside the exercise card, equipment-sized steppers (OD-13), swipe, the circular progress, Up next and the web summary.
+- **A3b (#470, #472, #473; migration `9x`):** add an exercise to a planned workout, for that workout only. `Session` and `SessionExercise` are never written. The added exercise is open-ended, with no target and no call, and it carries the Added tag. Edit workout can add one too. R6 ran `planned-add-exercise.int` and the logging isolation suites (item 11).
+
+### 5. Profile, Friends and granular privacy
+
+- **B (#510 to #518):**
+  - You opens on the lifter's own profile: counts, Highlights, Blocks, Workouts and achievements. This data is owner-only.
+  - Friends and requests are consolidated.
+  - A friend's profile shows profile fields and what was shared between you, nothing else.
+- **C (#519 to #524; migration `9z`):**
+  - Three opt-in categories, each Only me by default and shown only to accepted friends (OD-16): new-best lift names, the workout count, and the active block's week. They are read through `friendShowcase` and `showcaseFacts`, via an `OwnerReadScope`.
+  - Security review 1 (PR 1) and security review 2 (the whole phase, on `6a34e410`) both passed.
+  - There is no Public visibility.
+- **Status:** both are done on staging, and their device and browser checks are pending (item 12).
+
+### 6. Help Center and onboarding
+
+- **A5 (#494 to #501):**
+  - the shared help catalogue and natural-language search;
+  - the in-app Help & guides and the public `/help`;
+  - contextual "?" sheets, including the one beside a call in a workout;
+  - short replayable tours on both clients;
+  - the one-time "Overload 2.0 is here" invitation.
+- Every later slice added or updated its articles and tour words through its guidance ticket: A6 PR 7, B PR 7, C PR 4, and D PR 2's `iphone-and-web` sentence.
+- **PR 4:** the Help & guides note's interim words (RD-D-61). The body now reads "Help & guides is on the web: open ? on You to search in your own words, follow short guides with links into the app, or replay a short tour. It comes to iPhone with the next TestFlight build." `help-invitation.test.ts` pins it.
+- **What's New:** the six other provisional 2.0 notes are held for release B (runbook §4).
+
+### 7. Free/Pro verification
+
+- **A6 (#502 to #509):**
+  - one shared Free list and one shared Pro list (`proFeatures`);
+  - unified Pro notes and locks;
+  - both clients fail closed when the plan can't be checked;
+  - no purchase words on iPhone.
+- **Automated checks:**
+  - `entitlement-states`, `entitlement-copy` and `plan-check` (web unit);
+  - `fail-closed`, `iphone-words` and `gate` (iPhone);
+  - `fail-closed.int`, `free-pro-period.int` and `billing-gating.int` (integration).
+  - R4 and R6 ran all of these.
+- **The landing:** the Free card is exactly `FREE_FEATURES` (10 lines). The Pro card is "Everything in Free" plus `proFeatures({ client: "web", planImport: false })`. There is no price on `/`. With billing off, the page says only "Pro subscriptions aren't on sale yet." (`marketing-pages`, `billing-features`).
+- Server enforcement is unchanged (OD-11).
+
+### 8. Landing-page updates
+
+- **D PR 1 (#526):**
+  - BLIZZY is gone from every public surface. The guard allowlists eight files by exact path.
+  - The admin labels are neutral.
+  - The enum, migration `9k`, the data, the discount and the in-app reminder for campaign accounts are kept.
+  - A username change to any name signup reserves is refused (RD-D-52, RD-D-75).
+- **D PR 2 (#527):**
+  - The eleven-section Layered landing, the compact phone header with no menu, and the changelog empty state.
+  - The claim ledger C1 to C25 with typed fallbacks (`CLAIM_LEDGER`, `marketing-claims`).
+  - The iPhone private-beta wording and the privacy line.
+  - Six typed Help links.
+  - The `iphone-and-web` Help sentence. Its staging OTA is `bf83cea2`.
+- **D PR 3 (#528):**
+  - Two `overload-dev` demo accounts, `overload_demo_sam` and `overload_demo_jordan`.
+  - A capture script with a host allowlist, confirmed by `vercel inspect`.
+  - 18 WebP web captures with provenance and no metadata.
+  - A 1200 × 630 OG image built on the `OverloadLockup` composition. Every public page names it (RD-D-112).
+  - C2PA chunks stripped from seven shipped PNGs, pixels unchanged.
+  - Landing baselines.
+- **Unverified:** the OG link-preview unfurl stays unverified until Production (RD-D-68; runbook §4 step 9).
+
+### 9. Migration requirements
+
+- **`9x_planned_added_exercises` (A3b):** applied to `overload-dev` only.
+- **`9y_weight_units` (A4c):** **not built.** The A4c spec is a draft under review (OVE-346), and no migration exists.
+- **`9z_profile_visibility` (C):** applied to `overload-dev` only.
+- **D:** adds none.
+- **Order caveat:** Prisma applies pending migrations in name order. If A4c ships after 2.0, `9z` goes first and `9y` is applied later. `migrate deploy` applies an unapplied earlier-named migration; C proved this on the embedded test database only (C RD-C-62).
+- **Production:** a backup is taken immediately before migrating, and a human applies the migrations (runbook §4 step 6). The next migration after `9z` needs a prefix that sorts after it (C owner notes).
+
+### 10. Staging web deployment and iPhone build and OTA details
+
+- **Staging web:** Vercel deployment `GQUnz8H8h4qZt9djP73bKTGBBkkE` of `1fc57a7b`, state success (the GitHub `Vercel` status). The staging alias serves it as `overload-training-97o8vf77e…vercel.app` (the R8 run). It runs against the `overload-dev` Supabase project.
+- **iPhone:** staging development build 0.1.0 (4) (A1), runtime `0b2196ff5ede4b68a0e0ba9201ef3ad4da939731`. No slice after A1 changed the runtime.
+- **Latest staging OTA group per slice:**
+
+  | Slice | OTA | Source |
+  |---|---|---|
+  | A2 | `68ea6b4a` | README |
+  | A3 Spotlight | `01264651` | README |
+  | A3b | `55bb9f51` | README |
+  | A4b | `0555505a` | README |
+  | A4 | `5adbf8ad` | README |
+  | A5 | up to `95913804` | README |
+  | A6 | up to `3bfaec80` | #509's description; the README A6 row names none |
+  | B | `df71b23c`, `92e8097e`, `8ddd687b` | |
+  | C | `d77f3a12`, `e2c5d206` | |
+  | D PR 2 | `bf83cea2` | |
+
+- **PR 4 needs no OTA:**
+  - The note reword changes `packages/shared/src/release-notes/entries.ts`. The iPhone reads release-note text from `GET /release-notes`, which the web deploy serves, so the staging app shows the new words once this PR is deployed.
+  - The bundled copy of `entries.ts` is only used for the invitation's cutover date (`OVERLOAD_2_NOTE_ID`, unchanged).
+  - `fingerprint-inputs.test.ts` passed in R4 on this PR's head, and no fingerprint input changed.
+  - The next staging OTA carries the bundled copy along with everything else.
+- **Production builds:** no Production build, OTA or TestFlight step was taken.
+
+### 11. Test results, independent reviews, accessibility
+
+**§12.1 on this PR's head** (`staging` `1fc57a7b` plus PR 4's docs and the RD-D-61 reword):
+
+| # | Check | Result |
+|---|---|---|
+| R1 | `npm run format:check` | Passed: "All matched files use Prettier code style!" |
+| R2 | `npm run lint` | Passed: 0 errors, 2 warnings. Both predate PR 4: an unused `_last` in `apps/web/src/lib/logging/history-week.ts` and an unused `eslint-disable` in `packages/shared/src/social/validate.ts` |
+| R3 | `npm run typecheck` | Passed: web, mobile and shared |
+| R4 | root `npm test` | Passed. iPhone: 100 suites, 1,779 tests. Web and shared: 278 suites, 5,358 tests. `verify:workspaces`: 23 of 23 |
+| R5 | iPhone alone | Not needed: R4's iPhone run did not time out |
+| R6 | `npm run test:integration`, run alone on the embedded Postgres | Passed: **151 suites, 2,590 tests**, in 10 min 9 s, on `1fc57a7b` with PR 4's two code-tree changes (the note and its test). It ran alone, with nothing else running beside it. It covers the isolation suite, the mobile API registry, logging integrity, A3b, A4b, B, C and D PR 1's rename refusal |
+| R7 | Build | **The local `next build` was not run** (owner rule: no local build). The Vercel build stands in. Staging `1fc57a7b` is deployment `GQUnz8H8h4qZt9djP73bKTGBBkkE`, success. This PR's preview: __R7PR__ (`gh pr view --json statusCheckRollup`). `check-client-bundle.mjs` runs only in a local build, so it was not run |
+| R8 | Visual | Run by the main session on 2026-12-15 against the staging deployment of `1fc57a7b` (`overload-training-97o8vf77e…vercel.app`, Ready): `public-pages`, `help-public`, `design-system` (gallery) and `keyboard` at 8 projects, no snapshot update. **62 passed, 63 skipped (the keyboard spec's project skips), 11 failed.** Every failure is in `public-pages.spec.ts`: `pricing` at all 8 projects and `landing` at three (390 light, 390 dark and one more narrow project). `help-public`, the gallery and `keyboard` all passed. Cause: the deployment's state, not a code defect: the staging branch deployment has OVE-266's free-Pro period on, the PR previews the baselines came from do not, so the trial steps, the Free card line, the FAQ answers and the masked availability block's height differ (RD-D-115). **Recorded as passed except `public-pages` pricing and landing, explained by the OVE-266 state; not recorded as passed** |
+| R9 | `npm run test:e2e` | **Not run.** `playwright.config.ts`'s `webServer` runs `npm run build && npm run start`, which is a local `next build` (owner rule). Auth redirects and public routing keep their unit coverage, which R4 ran (`auth.test.ts`, `public-accounts-routes.test.ts`, `mobile-api-proxy.test.ts`, `marketing-routing-cta.test.ts`) |
+
+- **Earlier gaps R6 closes:** B's closeout recorded that its full integration suite ran only on #512. C's ran on PRs 1, 2 and 4. R6 is the first full integration run across A1 to D together.
+- **Independent reviews:**
+  - Every slice PR had an independent reviewer agent (README RD-10). Their findings are recorded as Resolved Decisions in each spec: for example, A5 RD-A5-38 onward; A6 RD-A6-41 to 52; D RD-D-49 to 72 (#525), RD-D-78 (#526), RD-D-91 to 99 (#527) and RD-D-113 to 114 (#528).
+  - C passed security reviews 1 and 2.
+  - PR 4's own review is the reviewer's read of this Closeout against the evidence (§15).
+- **Accessibility:**
+  - Web: the keyboard visual spec passed in R8, and `web-accessibility-guards`, `contrast-mode` and `layered-design-system` (focus, contrast, Reduce Motion and the Reduce Transparency guard) passed in R4.
+  - iPhone: `iphone-a11y` passed in R4.
+  - VoiceOver, Dynamic Type, Reduce Motion and Increase Contrast on a device are owner checks (item 12).
+- **§12.2 regression checklist:** every named test file exists:
+  - web unit, from `design-tokens` to `social-privacy-guards`, plus D's `marketing-*`, `image-metadata`, `og-image`, `blizzy-removed` and `admin-overview-labels`;
+  - every iPhone test named there, including `fingerprint-inputs`;
+  - every integration suite named there, including `isolation/profile.int`, `mobile-account-settings.int`, `friend-showcase.int`, `visibility.int` and `profile-visibility-migration.int`;
+  - the four visual specs.
+- **One count differs:** §12.2 says A5 has "`help-*` (web, 20 suites)". There are **16** `help-*.test.*` files under `apps/web/tests/unit`. All ran in R4.
+
+### 12. Remaining device-only acceptance steps (unverified until the owner runs them)
+
+- **D:**
+  - The landing on a real iPhone (Safari) and a desktop browser, light and dark (runbook §2 items 1 to 4).
+  - The OG file on the staging preview (§2 item 6).
+  - The admin labels (§2 item 7).
+  - Optionally, the username refusal (§2 item 9).
+  - The OG unfurl at Production (§4 step 9).
+- **A1:** Geist and the tokens on a device in both appearances, and Reduce Transparency solid glass.
+- **A2:** five tabs on iPhone and phone web; the rail at 768; back and deep links on a device.
+- **A3:** the inline editor, steppers, swipe, haptics and the keyboard on a device (A3 runbook).
+- **A3b:**
+  - A3b runbook §2.
+  - **Before release:** runbook §3 step 2, how installed builds 1.0.0 (3) to (5) show a planned workout with an added exercise. G11 below makes this check more important.
+- **A4b:** building and editing a block on a device.
+- **A4:** History, Plan, Goals, Settings and cards on a device.
+- **A5:** the Help sheet over a workout, the tours, and the 2.0 invitation, once.
+- **A6:** VoiceOver, Dynamic Type, Reduce Motion and Increase Contrast on a device, and a keyboard pass on desktop browsers.
+- **B:** profile and friends with two accounts on a device and in a browser (B Closeout list).
+- **C:** C runbook §2 with two accounts and every category, plus the C Closeout's iPhone PR 3 and PR 4 checks.
+- **Mobile API compatibility (G11):** the code comparison is below. Its device follow-up is the A3b check above.
+
+**G11, the mobile API compatibility check** (§14, RD-D-62). This is a code comparison, not a device run.
+
+- **What each build runs:**
+
+  | Build | Embedded JavaScript | Runtime | Production update | Status |
+  |---|---|---|---|---|
+  | 1.0.0 (2) | `b23beaa` | `920ec3f2` | `3a091d71` (from `dccf057`); after it applies, the build runs `dccf057` | |
+  | 1.0.0 (3) | `c2f3eb6` | `920ec3f2` | Same update, so it runs `dccf057` | |
+  | 1.0.0 (4) | `2f48887` | `ce409536` | None | |
+  | 1.0.0 (5) | `e617f30` | `bf0aa15a` | None | Uploaded; available once the owner's App Store Connect steps and #460 are done |
+
+  Sources: the release records in `docs/releases/`.
+- **Method:**
+  - `git diff e617f30..1fc57a7b` over `apps/web/src/app/api/mobile`, `apps/web/src/lib/api/mobile`, `packages/shared/src/contracts`, `packages/shared/src/enums.ts`, and the logging and profile writers behind the changed endpoints. `main` `e617f30` is the API every installed build was checked against at its own release.
+  - Then `git grep` of each source's `apps/mobile/src` at `b23beaa`, `dccf057`, `c2f3eb6`, `2f48887` and `e617f30`, for each new path, method and field.
+- **(a) Fields:**
+  - No route was removed.
+  - No contract field was removed, renamed or retyped. The seven deleted lines are comments, plus `TourStateDto`, which became an object with the same `autoStart` and an optional `overload2Invitation`.
+  - Every other change is an optional field or a new type:
+    - `recent`, `spotlight`, `plannedSets`, `setsDone`, `lastTrained`, `equipmentType`, `added`, `newBestSet`, `planned`, `openEnded`;
+    - `rowFacts`, `workingSetCount`, `plannedSetCount`;
+    - `blockName`, `deloadWeeks`, `nextDeload`.
+  - `exerciseHistoryHref` moved to `/history/exercises/{id}` (A4 §6.5). No build reads `historyHref`: zero matches at all five commits.
+- **(b) Enums:**
+  - The one new enum, `ProfileVisibility` (`only_me`, `friends`), appears only in the new `/me/visibility` endpoints.
+  - `LoggedExerciseCall` (with `hold_flat`) is only in the new `/history/exercises`.
+  - `AchievementDto` is only in the new `/me/profile-summary`.
+  - No value was added to a union in an existing response.
+- **(c) Requests:**
+  - **One tightening:** `PUT /me/profile` refuses a username *change* to a reserved name. B RD-B-93 added `find` and `blocked`; D RD-D-52 and RD-D-75 added every name `isReservedUsername` reserves. The refusal uses the shipped `validation_error` with a `username` detail. Every build maps it to the field (`fieldErrorsFrom` in `account/ProfileScreen.tsx` at `b23beaa`, `dccf057`, `2f48887` and `e617f30`).
+  - **Everything else widens what is accepted:**
+    - add-exercise and its candidates now answer a planned workout (A3b);
+    - Edit workout accepts adds on a planned workout;
+    - a resumed or gym-changed planned workout stores its gym on the workout row, with the same request and the same answer.
+  - `PATCH /me/social` still ignores unknown keys (C §9.3).
+- **(d) New endpoints:** builds (2) to (5) call none of these:
+  - `GET /history/exercises`
+  - `GET /me/profile-summary`
+  - `GET /me/showcase`
+  - `GET /me/visibility` and `PUT /me/visibility/{category}`
+  - `GET /people/{username}/showcase`
+  - `POST /mesocycles`
+  - `PUT /mesocycles/{id}/details`
+  - planned cardio `POST`, `PUT` and `DELETE`
+  - sessions `POST`, `PATCH` and `DELETE`
+  - session `PUT …/day` and `POST …/duplicate`
+  - planned exercise `POST`, `PATCH`, `DELETE`, `PUT …/exercise` and `PUT …/order`
+
+  The paths the builds do use are unchanged reads: `GET /mesocycles`, `GET /mesocycles/{id}/sessions/{id}` and `GET /people/{username}`. They also use the shipped block `POST /mesocycles/{id}/duplicate`.
+- **What an old build can observe:**
+  1. **A3b's added exercise in a planned workout.** The card has `openEnded: true` and `added: true`. Build (2)'s embedded bundle `b23beaa` has no `openEnded` handling (0 references) and would show a made-up 1–N target (A3b RD-A3b-8). `dccf057`, `c2f3eb6`, `2f48887` and `e617f30` render open-ended cards (13 references), but they predate A3, so how they show one in a *planned* workout is the A3b device check.
+  2. **C RD-C-22's blocked answer** on `GET /people/{username}`. Every build with Friends (`dccf057` onward) already handles that shape.
+  3. **More release notes** if notes are published. They are held per RD-D-61.
+- **Finding: the minimum-version raise to 1.0.0 (3) can't be expressed** (RD-D-116):
+  - Every build sends `X-Overload-App-Version: 1.0.0`. `APP_VERSION` is `expoConfig.version`, which is `PRODUCTION_VERSION = "1.0.0"` in `app.config.ts` at all five commits and on staging.
+  - The build number is display-only, and the gate compares MAJOR.MINOR.PATCH.
+  - So `MOBILE_MIN_APP_VERSION=1.0.0` changes nothing, and any higher value sends every installed build, (2) to (5), to the update screen.
+  - As written, A3b runbook §3 step 1, spec §13 step 7 and runbook §4 step 5 cannot keep build (2) out.
+  - **The exposure is narrow:** build (2) runs `dccf057`, which renders open-ended cards, once update `3a091d71` has applied. Only a build (2) still running its embedded bundle is affected.
+  - The owner decides OQ-D-9.
+- **Result:** fields, enums, requests and new endpoints are compatible with builds (2) to (5). Two things remain open: the version-gate finding (OQ-D-9) and the A3b device check for builds (3) to (5). The release PR records the final check again (G11).
+
+### 13. Unresolved risks and follow-ups
+
+- **A4c (G2, OQ-D-4):** `CLAUDE.md` requires it before 2.0 reaches Production. It is not built and `9y` does not exist. Either it is built, or the owner waives it in writing.
+- **G11 version gate (OQ-D-9, RD-D-116):** expire build 1.0.0 (2) in TestFlight, or accept the residual in writing. Give the 2.0 TestFlight build a new marketing version (for example 1.1.0) so later minimum raises can target it.
+- **R8 and the free-Pro period (RD-D-115):**
+  - The `public-pages` pricing and landing baselines differ on the staging branch deployment while OVE-266's free-Pro period is on there. Follow-up: make those visual tests independent of the deployment's state. Either mask every block that depends on the free-Pro period (trial steps, the Free card line, the FAQ answers) at a fixed height, or render them from a pinned state in the visual run.
+  - Production's own free-Pro switch changes these pages the same way.
+- **The `/login` and `/signup` social image (predates D):** they emit `og:image` and `twitter:image` as `http://localhost:3000/…`. The root layout's `metadataBase` falls back to localhost, and `NEXT_PUBLIC_SITE_URL` is unset in every Vercel environment. The fix is either the owner setting `NEXT_PUBLIC_SITE_URL`, or a follow-up that makes the layout fall back to the canonical origin. §9.6 keeps the layout unchanged, so it is not in D.
+- **Accepted from PR 3:**
+  - The `spotlight` shot opens on the Wing-It card above the Spotlight, not the workout card.
+  - The hero reads "Upper A is still open", because the demo workout stays in progress (RD-D-107, RD-D-114). A recapture on a fresh day needs new demo handles (§9.1 "Taken handles").
+- **Timing channels (G7, C RD-C-39):** the owner must accept them in writing.
+- **`account.db` relation traversal (C security review 1, S1):** `scopeArgs` scopes only the top-level `where`. No shipped query traverses to another account's rows, and `OwnerReadScope` refuses it. The scoped client itself should refuse it: a separate ticket and review.
+- **The 27B-era Production `/privacy` text (G5, RD-D-72):** inaccurate since 2026-11-29. Correct it in a separately approved release. C's wording goes live with 2.0.
+- **#460 and build 1.0.0 (5) (G13, RD-D-60, RD-D-70):** #460 is still open (draft). Release step 1 depends on it.
+- **iPhone asset metadata (OQ-D-7):** `apps/mobile/assets/icon.png` and `splash-icon.png` carry EXIF and XMP. Strip them in a staging PR before the 2.0 TestFlight build. They are native inputs, so the change never ships by OTA.
+- **Installed-build words (G4, C RD-C-57):** re-run the `git grep` against each installed runtime's commit before release.
+- **The 2.0 invitation between releases A and B (RD-A5-39):** a tour finished on an old build spends the web's invitation. This is accepted.
+- **Open owner decisions (G8, G9):**
+  - axe in CI (A6), and the set-editor underline token (A6);
+  - `find` and `blocked` usernames on dev and Production (B);
+  - star or favorite (B);
+  - the B and C copy, and B RD-B-131's Block word;
+  - OQ-D-1 to OQ-D-7, plus OQ-D-9.
+- **Upstream amendments** (runs don't edit `docs/planning/`):
+  - `docs/planning/pitch-roadmap.md`: the Overload 2.0 rows, including D (README RD-1).
+  - `docs/planning/prd.md`: the landing's description (the iPhone beta and the privacy line), plus C's showcase and `ProfileVisibility` in the PRD and `architecture.md`.
+  - `phase-3-architecture.md` §7.1, §7.2 and §12 question 8 (C).
+  - `CLAUDE.md`'s status paragraph at release. It should say that 2.0 is released and that slices 21a to 21l and 2.0 are on Production, and drop "being built on staging only".
+
+Production promotion is not authorized; see runbook §3.
 
 ## Future considerations
 
