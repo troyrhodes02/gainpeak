@@ -30,7 +30,10 @@ import {
 } from "@/lib/social/friends";
 import { sendInvitation } from "@/lib/social/invitations";
 import { addDays } from "@overload/shared/plan/calendar";
+import { SHOWCASE_CATEGORIES } from "@overload/shared/profile/showcase";
+import { setVisibility } from "@/lib/profile/showcase";
 import { createTestAccount } from "../support/accounts";
+import { pinDateTo } from "../support/clock";
 import { getTestPrisma } from "../support/db";
 import { activePlan, library, today, todayWeekday, type Lib } from "./fixtures";
 
@@ -41,6 +44,13 @@ import { activePlan, library, today, todayWeekday, type Lib } from "./fixtures";
  * someone A asked (D), a stranger (E), someone A blocked (F) and someone who
  * blocked A (G). The relationships are made while A is discoverable, then A's
  * discoverability is set as the run asks.
+ *
+ * Overload 2.0 C (spec §14.2): H (A and H blocked each other), X (a friend of
+ * B only) and S (A's friend, suspended) stand around A too. With
+ * `showcase: true` (the third mode) A shows all three categories to friends,
+ * the two planned workouts are finished on their own days (so they are
+ * "finished before today", RD-C-51), and the second one's chest press
+ * (library, machine) is a new best by one rep.
  */
 
 /** The weight and reps of every set and goal A logs. */
@@ -59,13 +69,25 @@ export const TEMPLATE_TITLE = "Between Us Template";
 export const BLOCK_TITLE = "Between Us Block";
 
 export type CanaryWorld = Awaited<ReturnType<typeof canaryWorld>>;
-export type Identity = "b" | "c" | "d" | "e" | "f" | "g";
-export const IDENTITIES: readonly Identity[] = ["b", "c", "d", "e", "f", "g"];
+export type Identity = "b" | "c" | "d" | "e" | "f" | "g" | "h" | "x";
+export const IDENTITIES: readonly Identity[] = [
+  "b",
+  "c",
+  "d",
+  "e",
+  "f",
+  "g",
+  "h",
+  "x",
+];
+/** The chest press's reps in the second planned workout of the third mode. */
+export const SHOWCASE_BEST_REPS = CANARY_REPS + 1;
 
 async function logAll(
   account: Account,
   loggedSessionId: string,
   setsPerExercise = 3,
+  repsFor: (exerciseId: string) => number = () => CANARY_REPS,
 ) {
   const les = await getTestPrisma().loggedExercise.findMany({
     where: { loggedSessionId },
@@ -77,14 +99,14 @@ async function logAll(
         loggedExerciseId: le.id,
         setNumber: n,
         weightLbs: CANARY_WEIGHT,
-        reps: CANARY_REPS,
+        reps: repsFor(le.exerciseId),
       });
     }
   }
 }
 
 /** A's training: a canary in every table. */
-async function ownerTraining(a: Account, lib: Lib) {
+async function ownerTraining(a: Account, lib: Lib, showcase: boolean) {
   const gym = await createGym(a, { name: "Canary Gym" });
   const press = await createCustomExercise(a, {
     name: "Canary Press",
@@ -154,13 +176,24 @@ async function ownerTraining(a: Account, lib: Lib) {
   await setExerciseFavorite(a, { exerciseId: lib.bench.id, isFavorite: true });
 
   for (const weeksAgo of [2, 1]) {
-    const { loggedSessionId } = await startOrResumeWorkout(a, {
-      sessionId: session.id,
-      scheduledFor: addDays(today(), -7 * weeksAgo),
-      gymId: gym.id,
-    });
-    await logAll(a, loggedSessionId);
-    await completeWorkoutAndReconcile(a, { loggedSessionId });
+    const day = addDays(today(), -7 * weeksAgo);
+    // Third mode: finished on its own day (noon UTC), not today.
+    if (showcase) pinDateTo(new Date(`${day}T12:00:00.000Z`));
+    try {
+      const { loggedSessionId } = await startOrResumeWorkout(a, {
+        sessionId: session.id,
+        scheduledFor: day,
+        gymId: gym.id,
+      });
+      await logAll(a, loggedSessionId, 3, (exerciseId) =>
+        showcase && weeksAgo === 1 && exerciseId === lib.chestPress.id
+          ? SHOWCASE_BEST_REPS
+          : CANARY_REPS,
+      );
+      await completeWorkoutAndReconcile(a, { loggedSessionId });
+    } finally {
+      if (showcase) jest.useRealTimers();
+    }
   }
 
   // A Wing-It workout, named by the shipped rule.
@@ -232,14 +265,17 @@ async function ownerIds(a: Account) {
   };
 }
 
-export async function canaryWorld(opts: { aDiscoverable: boolean }) {
+export async function canaryWorld(opts: {
+  aDiscoverable: boolean;
+  showcase?: boolean;
+}) {
   const lib = await library();
   // Letters only, so no username or name can hold a canary's digits.
   const tag = randomUUID()
     .replace(/-/g, "")
     .slice(0, 8)
     .replace(/[0-9]/g, (d) => "ghijklmnop"[Number(d)]);
-  const ids = ["a", "b", "c", "d", "e", "f", "g"] as const;
+  const ids = ["a", "b", "c", "d", "e", "f", "g", "h", "x", "s"] as const;
   const accounts = {} as Record<(typeof ids)[number], Account>;
   const names = {} as Record<(typeof ids)[number], string>;
   for (const k of ids) {
@@ -257,9 +293,9 @@ export async function canaryWorld(opts: { aDiscoverable: boolean }) {
       },
     });
   }
-  const { a, b, c, g } = accounts;
+  const { a, b, c, g, h, x, s } = accounts;
 
-  const training = await ownerTraining(a, lib);
+  const training = await ownerTraining(a, lib, opts.showcase === true);
   // B's own training has a different shape (and no canary).
   const bPlan = await activePlan(b, lib, "Bravo");
 
@@ -308,6 +344,25 @@ export async function canaryWorld(opts: { aDiscoverable: boolean }) {
   await sendFriendRequest(a, names.d);
   await block(a, names.f);
   await block(g, names.a);
+  // Overload 2.0 C: H and A blocked each other (H's side written directly:
+  // once A blocked H, A no longer resolves for H); X is B's friend only; S is
+  // A's friend, then suspended.
+  await block(a, names.h);
+  await getTestPrisma().userBlock.create({
+    data: { userId: h.userId, blockedUserId: a.userId },
+  });
+  await sendFriendRequest(b, names.x);
+  await acceptFriendRequest(x, names.b);
+  await sendFriendRequest(s, names.a);
+  await acceptFriendRequest(a, names.s);
+  await getTestPrisma().profile.update({
+    where: { userId: s.userId },
+    data: { status: "suspended" },
+  });
+  if (opts.showcase) {
+    for (const category of SHOWCASE_CATEGORIES)
+      await setVisibility(a, category, "friends");
+  }
 
   await getTestPrisma().profile.update({
     where: { userId: a.userId },

@@ -59,6 +59,14 @@
  * Send a workout from a profile always sends as the session's account and
  * reaches only the sender's own sources; mobile-api.int.test.ts covers
  * GET /me/profile-summary.
+ * Overload 2.0 C (Granular Social Privacy): no new owned model; Profile gains
+ * three visibility columns (9z). friend-showcase.int.test.ts proves only an
+ * accepted, unblocked, active friend receives a category, only when its
+ * owner chose Friends, only the allowed fields, read through a read-only
+ * owner scope, with the grant re-checked after the read;
+ * friend-canary.int.test.ts runs a third mode with every category shown;
+ * visibility.int.test.ts proves the settings are the acting account's own;
+ * mobile-api.int.test.ts covers the four endpoints.
  */
 export const ISOLATION_COVERAGE: Record<string, string[]> = {
   // Friends & Workout Sharing (Pitch 27): sharing.int.test.ts proves another

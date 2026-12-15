@@ -308,6 +308,14 @@ it("A's export contains rows for every owned model, and only A's", async () => {
 
   // The profile and the per-account singletons are A's.
   expect((exportA.profile as { userId: string }).userId).toBe(a.userId);
+  // Overload 2.0 C (spec §6.4): the three visibility choices travel with the
+  // profile row (Only me by default); no showcase is exported (derived).
+  expect(exportA.profile).toMatchObject({
+    recentBestsVisibility: "only_me",
+    workoutCountVisibility: "only_me",
+    currentBlockVisibility: "only_me",
+  });
+  expect(Object.keys(exportA)).not.toContain("showcase");
   expect((exportA.tourProgress as { userId: string }).userId).toBe(a.userId);
   expect((exportA.releaseSeen as { userId: string }).userId).toBe(a.userId);
 

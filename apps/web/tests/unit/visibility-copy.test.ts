@@ -1,0 +1,114 @@
+/**
+ * Overload 2.0 C (spec §7.1, §15; design §6; RD-C-56, RD-C-65): the words,
+ * pinned to the design, and every one free of iPhone purchase words (A6).
+ * No line promises more privacy than the showcase gives, and none describes
+ * a block's name, a weight, reps or a date as shown.
+ */
+import { assertIphoneWords } from "@overload/shared/billing/iphone-words";
+import { SHOWCASE_CATEGORIES } from "@overload/shared/profile/showcase";
+import { VISIBILITY_COPY } from "@overload/shared/profile/visibility-copy";
+
+/** Every string the copy holds, functions called with sample arguments. */
+function allStrings(value: unknown): string[] {
+  if (typeof value === "string") return [value];
+  if (typeof value === "function") {
+    const out = (value as (...a: unknown[]) => unknown)("Jordan Lee", 6);
+    return allStrings(out);
+  }
+  if (Array.isArray(value)) return value.flatMap(allStrings);
+  if (value && typeof value === "object")
+    return Object.values(value).flatMap(allStrings);
+  return [];
+}
+
+describe("VISIBILITY_COPY is design §6's words", () => {
+  it("one row per approved category, with exactly what a friend sees", () => {
+    expect(Object.keys(VISIBILITY_COPY.rows).sort()).toEqual(
+      [...SHOWCASE_CATEGORIES].sort(),
+    );
+    expect(VISIBILITY_COPY.rows).toEqual({
+      recent_bests: {
+        title: "New best sets",
+        help: "Lifts where you set a new best set in the 30 days before today. Lift names only, never weights or reps.",
+      },
+      workout_count: {
+        title: "Workout count",
+        help: "How many workouts you've finished, as one number. A workout you finish today counts from tomorrow.",
+      },
+      current_block: {
+        title: "Current block week",
+        help: "Which week of your active block you're in, like “Week 3 of 6”. Never its name, sessions or exercises.",
+      },
+    });
+    expect(VISIBILITY_COPY.rowOrder).toEqual([
+      "recent_bests",
+      "current_block",
+      "workout_count",
+    ]);
+  });
+
+  it("the controls, states and footer", () => {
+    expect(VISIBILITY_COPY.sectionLabel).toBe("Shown to friends");
+    expect([VISIBILITY_COPY.onlyMe, VISIBILITY_COPY.friends]).toEqual([
+      "Only me",
+      "Friends",
+    ]);
+    expect(VISIBILITY_COPY.controlLabel("New best sets")).toBe(
+      "New best sets, shown to",
+    );
+    expect(VISIBILITY_COPY.saving).toBe("Saving…");
+    expect(VISIBILITY_COPY.saved).toBe("Saved");
+    expect(VISIBILITY_COPY.saveFailed).toBe("Couldn't save. Try again.");
+    expect(VISIBILITY_COPY.loadFailed).toBe(
+      "Couldn't load what you show friends.",
+    );
+    expect(VISIBILITY_COPY.footer).toEqual({
+      strong: "Only me until you change it.",
+      rest: "Only your friends see what you turn on, never anyone else, and nothing beyond what each row says.",
+    });
+    expect(VISIBILITY_COPY.seeWhatFriendsSee).toBe("See what friends see");
+  });
+
+  it("a friend's section and the shown-because note", () => {
+    expect(VISIBILITY_COPY.shownBy("Jordan Lee")).toBe("Shown by Jordan Lee");
+    expect(VISIBILITY_COPY.blockWeek(4, 6)).toBe("Week 4 of 6");
+    expect(VISIBILITY_COPY.workoutCount(1)).toBe("1 workout");
+    expect(VISIBILITY_COPY.workoutCount(86)).toBe("86 workouts");
+    expect(VISIBILITY_COPY.finishedBeforeToday).toBe("Finished before today");
+    expect(VISIBILITY_COPY.bestsWindow).toBe("In the 30 days before today");
+    expect(VISIBILITY_COPY.shownBecause("Jordan Lee")).toEqual({
+      strong: "Shown because Jordan Lee chose to show it to friends.",
+      rest: "Nothing else about their training is shown.",
+    });
+    expect(VISIBILITY_COPY.friendLoadFailed("Jordan Lee")).toBe(
+      "Couldn't load what Jordan Lee shows friends.",
+    );
+  });
+
+  it("What friends see on your own profile", () => {
+    expect(VISIBILITY_COPY.whatFriendsSee).toBe("What friends see");
+    expect(VISIBILITY_COPY.nothingShown).toEqual({
+      strong: "Friends see your name, username and bio.",
+      rest: "Nothing about your training is shown.",
+    });
+    expect(VISIBILITY_COPY.previewLoadFailed).toBe(
+      "Couldn't load what friends see.",
+    );
+  });
+
+  it("no line says the training is never shown to friends (RD-C-56)", () => {
+    for (const s of allStrings(VISIBILITY_COPY)) {
+      expect(s).not.toMatch(
+        /never shown, even to friends|shares nothing about your training|Training always stays private/i,
+      );
+      // Nothing describes a block's name, a weight or a date as shown.
+      expect(s).not.toMatch(/block name|its name is shown|\blbs?\b|\bkg\b/i);
+    }
+  });
+
+  it("every string passes the iPhone purchase-word guard (A6)", () => {
+    const strings = allStrings(VISIBILITY_COPY);
+    expect(strings.length).toBeGreaterThan(25);
+    for (const s of strings) expect(() => assertIphoneWords(s)).not.toThrow();
+  });
+});
