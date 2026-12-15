@@ -81,7 +81,8 @@ export type WorkoutMonth = {
  * RD-B-76): each loaded month, newest first, as "December · 4 workouts" with
  * Calendar (History's calendar at that month) over a grid of tiles (three
  * columns on a phone, five from 768 px, two at 200 % zoom), or "No workouts
- * finished in December yet." for a month with none. "Show November" loads
+ * finished in December yet." for this month with none ("No workouts finished
+ * in October." for an earlier one, RD-B-118). "Show November" loads
  * the earlier month below while there is one within the twelve-month cap.
  * With nothing ever finished (`neverFinished`, decided by the page from the
  * profile summary's count, RD-B-81): "Finished workouts show here." and Go
@@ -120,9 +121,12 @@ export function WorkoutsPanel({
       {months.map((m) => {
         const name = profileMonthName(m.month, todayIso);
         if (m.workouts.length === 0) {
+          // "yet" only for this month; a past month is over (RD-B-118).
           return (
             <p key={m.month} className="text-sm leading-5 text-text-secondary">
-              {PROFILE_COPY.monthEmpty(name)}
+              {m.month === todayIso.slice(0, 7)
+                ? PROFILE_COPY.monthEmpty(name)
+                : PROFILE_COPY.monthEmptyPast(name)}
             </p>
           );
         }

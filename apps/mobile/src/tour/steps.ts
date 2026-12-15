@@ -141,13 +141,16 @@ const PLACEMENT: Record<TourStepId, NativePlacement | null> = {
   }),
   // Plan import is web-only (CLAUDE.md mobile rules): nothing to point at.
   "plan-import": null,
+  // Overload 2.0 B: the anchor is your profile's `@username` heading ("You"
+  // with no username), and the row reads "Friends" or "Friend requests"
+  // (RD-B-20).
   "you-profile": anchored("more", YOU, {
     anchor: "more-header",
-    label: "the You title",
+    label: "the profile heading",
   }),
   friends: anchored("more", YOU, {
     anchor: "more-friends",
-    label: "the Friends and requests row",
+    label: "the Friends row",
   }),
   shared: anchored("more", YOU, {
     anchor: "more-shared",

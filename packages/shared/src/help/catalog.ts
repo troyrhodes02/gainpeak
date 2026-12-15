@@ -1,6 +1,6 @@
 /**
  * The Help catalogue (Overload 2.0 A5, spec §7.2, §8.3, §9; RD-A5-1, RD-A5-2,
- * RD-A5-43). The 62 articles in topic order, the per-platform views every
+ * RD-A5-43). The 63 articles in topic order, the per-platform views every
  * client reads (an article absent on a platform is out of its catalogue,
  * search, topic counts, Related lists and contexts), the suggested
  * questions, and `validateHelpCatalog`, which a unit test runs.

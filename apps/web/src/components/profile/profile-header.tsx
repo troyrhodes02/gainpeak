@@ -201,10 +201,13 @@ export function ProfileHeader({
   const Heading = headingLevel === 1 ? "h1" : "h3";
   const name = profileName(me);
   const hidden = !me.discoverable;
-  // The handle line is left out when the name already is the handle and the
-  // profile is findable (design §6.1).
-  const showHandleLine =
-    me.username !== null && (me.displayName !== null || hidden);
+  // The handle is never shown twice (RD-B-116, as the iPhone): under a
+  // display name the line carries the handle; when the name already is the
+  // handle, a hidden profile's line reads "Private profile" alone and a
+  // findable one has no line.
+  const showHandleLine = me.username !== null && me.displayName !== null;
+  const showPrivateOnly =
+    me.username !== null && me.displayName === null && hidden;
   // A failed summary has one line with Retry, under the name at every
   // width (RD-B-82); the counts' places stay empty, never zeros.
   const failed = countsFailed ? (
@@ -246,6 +249,17 @@ export function ProfileHeader({
                 {hidden ? <HiddenLock /> : null}
               </p>
             </>
+          ) : null}
+          {showPrivateOnly ? (
+            <p
+              data-testid="private-profile-line"
+              className="text-sm leading-5 text-text-secondary"
+            >
+              <span aria-hidden>{PROFILE_COPY.privateProfile}</span>
+              <span className="sr-only">
+                {PROFILE_COPY.privateProfileLabel}
+              </span>
+            </p>
           ) : null}
           {me.username === null ? (
             <Link

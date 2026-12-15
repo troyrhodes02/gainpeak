@@ -28,7 +28,7 @@ import {
   INCOMING_SHARE_LABEL,
   SOCIAL_COPY,
 } from "@overload/shared/social/copy";
-import { YOU_COPY } from "@overload/shared/social/you";
+import { PROFILE_COPY } from "@overload/shared/profile/copy";
 import {
   TOUR_CONTENT,
   TOUR_NATIVE_BODIES,
@@ -112,7 +112,13 @@ function childrenOf(platform: HelpPlatform): Record<string, string[]> {
       PLAN_LIBRARY_COPY.title,
     ],
     History: HISTORY_SEGMENTS.map((s) => s.label),
-    You: [YOU_COPY.friendsRow, SOCIAL_COPY.sharedWithMe],
+    // Overload 2.0 B: the Friends row reads "Friend requests" while some
+    // wait (RD-B-20).
+    You: [
+      PROFILE_COPY.friendsRow,
+      PROFILE_COPY.friendRequests,
+      SOCIAL_COPY.sharedWithMe,
+    ],
   };
 }
 
@@ -176,6 +182,41 @@ describe("every “Screen → Row” in Help names a row that screen shows", () 
   });
 });
 
+describe("Overload 2.0 B: Help names the profile-first You (RD-B-110, design §17)", () => {
+  it("no article names A2's “Friends and requests” row, on either platform", () => {
+    for (const platform of PLATFORMS) {
+      for (const article of articlesFor(platform)) {
+        const t = visibleTexts(article, platform).join("\n");
+        expect([
+          article.id,
+          platform,
+          t.includes("Friends and requests"),
+        ]).toEqual([article.id, platform, false]);
+      }
+    }
+  });
+
+  it("your-profile opens You, and the sharing articles point at it", () => {
+    for (const platform of PLATFORMS) {
+      const a = helpArticle("your-profile", platform)!;
+      expect(a.topic).toBe("sharing");
+      expect(a.deepLinks[0].destination).toBe("you");
+      expect(text("your-profile", platform)).toContain(
+        "Your counts, best sets, blocks and workouts are never shown to anyone else.",
+      );
+      expect(helpArticle("what-friends-can-see", platform)!.related).toContain(
+        "your-profile",
+      );
+      expect(text("what-friends-can-see", platform)).toContain(
+        "Your own profile shows your counts, best sets, blocks and workouts to you alone. Friends never see them.",
+      );
+      expect(text("share-a-workout", platform)).toContain(
+        "You can also send from a friend's profile: tap Send a workout.",
+      );
+    }
+  });
+});
+
 describe("controls named from shared copy use its exact words", () => {
   const planned = workoutActions(
     { sets: [], skipped: false, openEnded: false },
@@ -235,24 +276,48 @@ describe("controls named from shared copy use its exact words", () => {
       ],
     ],
     // Friends, sharing and privacy.
+    // Overload 2.0 B (RD-B-20, RD-B-110): You's Find friends and Friends
+    // row, Find people's Add, and the profile's menus.
     [
       "add-friends",
-      [YOU_COPY.friendsRow, SOCIAL_COPY.addFriend, SOCIAL_COPY.requests],
+      [
+        PROFILE_COPY.findFriends,
+        SOCIAL_COPY.friends,
+        SOCIAL_COPY.findPeople,
+        PROFILE_COPY.add,
+        SOCIAL_COPY.addFriend,
+        SOCIAL_COPY.requests,
+        PROFILE_COPY.friendRequests,
+      ],
     ],
     [
       "block-someone",
       [
         SOCIAL_COPY.removeFriend,
-        YOU_COPY.friendsRow,
-        SOCIAL_COPY.blocked,
+        PROFILE_COPY.friendsMenu,
+        PROFILE_COPY.requestedMenu,
+        PROFILE_COPY.blockedAccounts,
+        SOCIAL_COPY.friends,
         SOCIAL_COPY.unblock,
+      ],
+    ],
+    [
+      "your-profile",
+      [
+        PROFILE_COPY.tabs.highlights,
+        PROFILE_COPY.tabs.blocks,
+        PROFILE_COPY.tabs.workouts,
+        PROFILE_COPY.calendar,
       ],
     ],
     [
       "open-a-shared-workout",
       [SOCIAL_COPY.sharedWithMe, PLAN_ROOT_COPY.openShared],
     ],
-    ["share-a-workout", [CARD_COPY.shareIcon, CARD_COPY.menuStructure]],
+    [
+      "share-a-workout",
+      [CARD_COPY.shareIcon, CARD_COPY.menuStructure, SOCIAL_COPY.sendWorkout],
+    ],
     [
       "make-a-progress-card",
       [CARD_COPY.menuSetCard, CARD_COPY.shareAchievement],

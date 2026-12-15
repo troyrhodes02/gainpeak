@@ -35,6 +35,25 @@ import type { ReleaseNoteEntry } from "./types";
  */
 export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
   {
+    // Overload 2.0 B Profile & Friends (O2-B, PR 7, overload-onboarding), web
+    // and iPhone: You opens on your own profile (counts, Highlights, Blocks
+    // and Workouts, seen only by you), Friends is one list with requests,
+    // and a friend's profile shows Between you and Send a workout. Copy is
+    // B design §17, verbatim. Not significant (RD-B-35): the A5 "Overload
+    // 2.0 is here" invitation is the 2.0 announcement, so no dialog competes
+    // with it. No new tour step: the `you-profile` step's body gains one
+    // sentence. It reaches iPhone through GET /release-notes, so it passes
+    // the iPhone purchase-word guard. PROVISIONAL date: written 2026-12-14
+    // at staging delivery; re-date it (and its id) to the day it reaches
+    // Production with Overload 2.0 (spec §12).
+    id: "2026-12-14-your-profile-and-friends",
+    date: "2026-12-14",
+    title: "Your profile, and friends in one place",
+    body: "You now opens on your profile: your workouts, friends and goals reached, your best sets, blocks and workouts, all seen only by you. Friends shows requests and friends together, and a friend's profile shows what you've shared with each other. Friends still never see your training.",
+    significant: false,
+    audience: "internal",
+  },
+  {
     // Overload 2.0 A6 Entitlement & Accessibility (OVE-368, PR 7,
     // overload-onboarding), web and iPhone: one form and one set of words for
     // the Pro notes and locks, the "Couldn't check your plan." line instead

@@ -589,6 +589,39 @@ describe("ProfileTopBar and ProfileHeader (design §6.1, §6.2, §6.11, §10)", 
     expect($("h1")!.textContent).toBe("@sam_lifts");
     expect(text()).not.toContain("Private profile");
     expect(text().match(/@sam_lifts/g)).toHaveLength(1);
+    expect(testId("private-profile-line")).toBeNull();
+  });
+
+  it("a hidden account with no display name shows only Private profile under the name, never the handle twice (RD-B-116)", () => {
+    render(
+      <ProfileHeader
+        me={{ ...ME, displayName: null, discoverable: false }}
+        counts={SUMMARY.counts}
+      />,
+    );
+    expect($("h1")!.textContent).toBe("@sam_lifts");
+    // The handle appears once, as the name, at every width.
+    expect(text().match(/@sam_lifts/g)).toHaveLength(1);
+    expect(text()).not.toContain("@sam_lifts · Private profile");
+    const line = testId("private-profile-line")!;
+    expect(line.tagName).toBe("P");
+    // Seen as "Private profile", spoken as "Private profile, hidden from search".
+    const shown = Array.from(line.querySelectorAll("[aria-hidden]")).map(
+      (el) => el.textContent,
+    );
+    expect(shown).toEqual([PROFILE_COPY.privateProfile]);
+    expect(line.querySelector(".sr-only")!.textContent).toBe(
+      PROFILE_COPY.privateProfileLabel,
+    );
+    // One line, not a phone line and a desktop line.
+    expect($$('[data-testid="private-profile-line"]')).toHaveLength(1);
+    expect(line.className).not.toMatch(/\bmd:hidden\b|\bhidden\b/);
+  });
+
+  it("with a display name the handle line stays, with Private profile when hidden", () => {
+    render(<ProfileHeader me={ME} counts={SUMMARY.counts} />);
+    expect(text()).toContain("@sam_lifts · Private profile");
+    expect(testId("private-profile-line")).toBeNull();
   });
 });
 
@@ -1032,8 +1065,36 @@ describe("Workouts (design §6.5, §10; RD-B-12, RD-B-47)", () => {
         showHref={(m) => m}
       />,
     );
-    expect(text()).toContain("No workouts finished in December 2025 yet.");
+    expect(text()).toContain("No workouts finished in December 2025.");
+    expect(text()).not.toContain("yet");
     expect(linkTo("2025-11")[0].textContent).toBe("Show November 2025");
+  });
+
+  it("only this month says yet; an earlier empty month is over (RD-B-118)", () => {
+    render(
+      <WorkoutsPanel
+        months={[
+          { month: "2026-12", workouts: [] },
+          { month: "2026-11", workouts: [] },
+          { month: "2026-10", workouts: [] },
+        ]}
+        prevMonth="2026-09"
+        neverFinished={false}
+        todayIso={TODAY}
+        showHref={(m) => m}
+      />,
+    );
+    const lines = $$("p").map((p) => p.textContent);
+    expect(lines).toEqual([
+      PROFILE_COPY.monthEmpty("December"),
+      PROFILE_COPY.monthEmptyPast("November"),
+      PROFILE_COPY.monthEmptyPast("October"),
+    ]);
+    expect(lines).toEqual([
+      "No workouts finished in December yet.",
+      "No workouts finished in November.",
+      "No workouts finished in October.",
+    ]);
   });
 
   it("nothing ever finished: Finished workouts show here. with Go to Today", () => {
@@ -1293,7 +1354,9 @@ describe("the You page (spec §10.1; design §6.1–§6.5, §6.11, §8)", () => 
     const log = jest.spyOn(console, "error").mockImplementation(() => {});
     await renderPage({ tab: "workouts" });
     expect(text()).toContain("No workouts finished in December yet.");
-    expect(text()).toContain("No workouts finished in November yet.");
+    // A past month is over: no "yet" (RD-B-118).
+    expect(text()).toContain("No workouts finished in November.");
+    expect(text()).not.toContain("No workouts finished in November yet.");
     expect(text()).toContain("Show October");
     log.mockRestore();
   });

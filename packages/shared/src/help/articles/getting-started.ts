@@ -105,7 +105,7 @@ export const GETTING_STARTED_ARTICLES: readonly HelpArticle[] = [
       ),
       p("**Goals**: your active goals, Goal history and New goal."),
       p(
-        "**You**: your profile, friends, what's been shared with you, Help & guides (the ?) and Settings (the gear).",
+        "**You**: your profile (your counts, best sets, blocks and workouts, seen only by you), friends, what's been shared with you, Help & guides (the ?) and Settings (the gear).",
       ),
       p(
         "On the desktop, Help & guides and What's New also sit at the bottom of the sidebar, above your account and its Settings gear.",
@@ -120,7 +120,8 @@ export const GETTING_STARTED_ARTICLES: readonly HelpArticle[] = [
       "where-did-my-settings-go",
     ],
     audience: "all",
-    lastReviewed: REVIEWED,
+    // Overload 2.0 B (design §17): You's line names your profile's parts.
+    lastReviewed: "2026-12-14",
   },
   {
     id: "where-did-exercises-and-gyms-go",
