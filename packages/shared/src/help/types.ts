@@ -74,6 +74,7 @@ export type HelpDestinationId =
   | "settings"
   | "accountDetails"
   | "profilePrivacy"
+  | "shownToFriends"
   | "planAccess"
   | "whatsNew"
   | "exportData"

@@ -29,6 +29,7 @@ import {
   SOCIAL_COPY,
 } from "@overload/shared/social/copy";
 import { PROFILE_COPY } from "@overload/shared/profile/copy";
+import { VISIBILITY_COPY } from "@overload/shared/profile/visibility-copy";
 import {
   TOUR_CONTENT,
   TOUR_NATIVE_BODIES,
@@ -201,13 +202,18 @@ describe("Overload 2.0 B: Help names the profile-first You (RD-B-110, design §1
       const a = helpArticle("your-profile", platform)!;
       expect(a.topic).toBe("sharing");
       expect(a.deepLinks[0].destination).toBe("you");
+      // Overload 2.0 C (design §17): friends also see what you turn on under
+      // Shown to friends, and What friends see shows exactly that.
       expect(text("your-profile", platform)).toContain(
-        "Your counts, best sets, blocks and workouts are never shown to anyone else.",
+        "Friends also see anything you turn on under Shown to friends, and nothing else. What friends see shows exactly what your friends see.",
+      );
+      expect(text("your-profile", platform)).not.toMatch(
+        /never shown to anyone else/,
       );
       // Who sees the public fields, without implying a legal name or that
       // only friends can open a profile (RD-B-143).
       expect(text("your-profile", platform)).toContain(
-        "People who can open your profile see only your username, display name and bio.",
+        "People who can open your profile see your username, display name and bio.",
       );
       expect(text("your-profile", platform)).not.toMatch(
         /Friends see your name|first name|last name/,
@@ -216,7 +222,7 @@ describe("Overload 2.0 B: Help names the profile-first You (RD-B-110, design §1
         "your-profile",
       );
       expect(text("what-friends-can-see", platform)).toContain(
-        "Your own profile shows your counts, best sets, blocks and workouts to you alone. Friends never see them.",
+        "Your own profile shows your counts, best sets, blocks and workouts to you. What friends see, on You, shows exactly what your friends see.",
       );
       expect(text("share-a-workout", platform)).toContain(
         "You can also send from a friend's profile: tap Send a workout.",
@@ -316,6 +322,9 @@ describe("controls named from shared copy use its exact words", () => {
         PROFILE_COPY.tabs.blocks,
         PROFILE_COPY.tabs.workouts,
         PROFILE_COPY.calendar,
+        // Overload 2.0 C (design §17).
+        VISIBILITY_COPY.whatFriendsSee,
+        VISIBILITY_COPY.change,
       ],
     ],
     [
@@ -336,7 +345,27 @@ describe("controls named from shared copy use its exact words", () => {
         SOCIAL_COPY.discoverable,
         SOCIAL_COPY.incomingShares,
         ...Object.values(INCOMING_SHARE_LABEL),
+        VISIBILITY_COPY.sectionLabel,
+        VISIBILITY_COPY.onlyMe,
+        VISIBILITY_COPY.friends,
       ],
+    ],
+    // Overload 2.0 C (design §17, RD-C-31): Shown to friends' section, rows
+    // and choices, and You's What friends see with its Change link.
+    [
+      "show-to-friends",
+      [
+        VISIBILITY_COPY.sectionLabel,
+        ...VISIBILITY_COPY.rowOrder.map((c) => VISIBILITY_COPY.rows[c].title),
+        VISIBILITY_COPY.onlyMe,
+        VISIBILITY_COPY.friends,
+        VISIBILITY_COPY.whatFriendsSee,
+        VISIBILITY_COPY.change,
+      ],
+    ],
+    [
+      "what-friends-can-see",
+      [VISIBILITY_COPY.sectionLabel, VISIBILITY_COPY.whatFriendsSee],
     ],
   ];
 

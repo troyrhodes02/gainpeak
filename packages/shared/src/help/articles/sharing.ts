@@ -8,12 +8,23 @@ import { REVIEWED, callout, h, p, steps } from "./blocks";
  */
 const PROFILE_REVIEWED = "2026-12-14";
 
+/**
+ * Overload 2.0 C (design §17, RD-C-31, RD-C-111): the articles re-checked
+ * against Shown to friends. Friends see a person's username, display name
+ * and bio, and only the categories that person set to Friends: the names of
+ * library lifts with a new best set in the days before today, the count of
+ * workouts finished before today, and the active block's week (never its
+ * name). Only me is the default, there is no Public, and no number, date,
+ * gym, goal or block name is ever shown.
+ */
+const SHOWCASE_REVIEWED = "2026-12-15";
+
 export const SHARING_ARTICLES: readonly HelpArticle[] = [
   {
     id: "add-friends",
     title: "Find and add friends",
     summary:
-      "Find people by username and send a friend request; being friends shares nothing about your training.",
+      "Find people by username and send a friend request; being friends shows them only what you choose.",
     topic: "sharing",
     questions: [
       "add a friend",
@@ -32,20 +43,25 @@ export const SHARING_ARTICLES: readonly HelpArticle[] = [
         "You can find only people who chose to be findable by username, and the same goes for you: until you turn it on in Profile & privacy, you're hidden from search.",
       ),
       p(
-        "Friends can send you workouts if your settings allow it, but being friends never shows anyone your training.",
+        "Friends can send you workouts if your settings allow it. Of your training, friends see only what you choose to show them under **Shown to friends**, and everything there starts at **Only me**.",
       ),
     ],
     deepLinks: [{ destination: "friends" }],
     tour: "share-friend",
-    related: ["what-friends-can-see", "profile-privacy", "share-a-workout"],
+    related: [
+      "what-friends-can-see",
+      "show-to-friends",
+      "profile-privacy",
+      "share-a-workout",
+    ],
     audience: "all",
-    lastReviewed: PROFILE_REVIEWED,
+    lastReviewed: SHOWCASE_REVIEWED,
   },
   {
     id: "what-friends-can-see",
     title: "What friends can see",
     summary:
-      "Friends see your username, display name and bio, and nothing about your training.",
+      "Friends see your username, display name and bio, and only what you choose to show them under Shown to friends.",
     topic: "sharing",
     questions: [
       "what can my friends see",
@@ -59,39 +75,98 @@ export const SHARING_ARTICLES: readonly HelpArticle[] = [
         "Your profile shows only what you wrote for it: your **username**, an optional **display name** and an optional **bio**. Your first and last name are never shown.",
       ),
       p(
-        "Being friends shares nothing about your training: no plan, no workouts, no weights, no goals and no history. There is no feed.",
+        "Friends see your username, display name and bio, and only what you choose to show them under **Shown to friends**. Each choice starts at **Only me**.",
       ),
       p(
-        "Your own profile shows your counts, best sets, blocks and workouts to you alone. Friends never see them.",
+        "You can show friends up to three things: the names of lifts where you set a new best set, how many workouts you've finished, and which week of your current block you're in. Never a weight, reps, a date, a gym, a goal, a block's name, sessions or exercises, or what was in a workout. There is no feed.",
+      ),
+      p(
+        "Your own profile shows your counts, best sets, blocks and workouts to you. **What friends see**, on **You**, shows exactly what your friends see.",
       ),
       p(
         "Only what you choose to send leaves your account: a workout's or block's structure, or a progress card.",
       ),
       p(
-        "Who can find you, and who can send you workouts, are your choices in Settings → Profile & privacy.",
+        "Who can find you, who can send you workouts, and what friends see are your choices in Settings → Profile & privacy.",
       ),
     ],
-    deepLinks: [{ destination: "profilePrivacy" }],
+    deepLinks: [{ destination: "shownToFriends" }],
     related: [
+      "show-to-friends",
       "your-profile",
       "profile-privacy",
-      "share-a-workout",
       "block-someone",
     ],
     audience: "all",
-    lastReviewed: PROFILE_REVIEWED,
+    lastReviewed: SHOWCASE_REVIEWED,
+  },
+  {
+    id: "show-to-friends",
+    title: "Choose what friends see",
+    summary:
+      "Shown to friends, in Profile & privacy, lets you show friends your new best sets, your workout count or your current block's week, each starting at Only me.",
+    topic: "sharing",
+    questions: [
+      "can friends see my best sets",
+      "show my progress to friends",
+      "let friends see my workout count",
+      "can friends see my training block",
+      "hide my training from friends",
+      "what does shown to friends mean",
+    ],
+    synonyms: [
+      "shown to friends",
+      "only me",
+      "visibility",
+      "showcase",
+      "workout count",
+      "current block",
+      "new best sets",
+      "opt in",
+    ],
+    body: [
+      p(
+        "**Shown to friends**, in Settings → Profile & privacy, has three rows. Each is **Only me** or **Friends**, starts at Only me, and saves as soon as you choose.",
+      ),
+      p(
+        "**New best sets:** the names of up to {{showcaseBestsMax}} lifts where you set a new best set in the {{showcaseBestsDays}} days before today. Lift names only, never weights or reps, and never an exercise you added yourself.",
+      ),
+      p(
+        "**Current block week:** which week of your active block you're in, such as week three of six. Never its name, sessions or exercises.",
+      ),
+      p("**Workout count:** how many workouts you've finished, as one number."),
+      p(
+        "New best sets and the workout count use only workouts finished before today, so a workout you finish today shows from tomorrow.",
+      ),
+      callout(
+        "Friend requests, strangers and blocked accounts never see any of it, and there is no public setting. Nothing else about your training is shown.",
+        { lead: "Only friends, and only what each row says." },
+      ),
+      h("Check what friends see"),
+      p(
+        "On **You**, **What friends see** shows exactly what your friends see, or says that nothing about your training is shown. **Change** opens Shown to friends.",
+      ),
+    ],
+    deepLinks: [{ destination: "shownToFriends" }, { destination: "you" }],
+    related: [
+      "what-friends-can-see",
+      "your-profile",
+      "profile-privacy",
+      "new-best-set",
+    ],
+    audience: "all",
+    lastReviewed: SHOWCASE_REVIEWED,
   },
   {
     id: "your-profile",
     title: "What your profile shows",
     summary:
-      "You opens on your profile: your counts, best sets, achievements, blocks and workouts, which only you see.",
+      "You opens on your profile: your counts, best sets, achievements, blocks and workouts, which only you see, and What friends see.",
     topic: "sharing",
     questions: [
       "what does my profile show",
       "what are highlights",
       "where are my achievements",
-      "can friends see my best sets",
       "who sees my profile counts",
       "where are my finished workouts on my profile",
     ],
@@ -120,15 +195,23 @@ export const SHARING_ARTICLES: readonly HelpArticle[] = [
       p(
         "**Workouts:** your finished workouts month by month, each with its sets against the plan. **Calendar** opens History at that month.",
       ),
+      p(
+        "**What friends see:** exactly what your friends see of your training, if anything. **Change** opens Shown to friends in Profile & privacy.",
+      ),
       callout(
-        "People who can open your profile see only your username, display name and bio. Your counts, best sets, blocks and workouts are never shown to anyone else.",
+        "People who can open your profile see your username, display name and bio. Friends also see anything you turn on under Shown to friends, and nothing else. What friends see shows exactly what your friends see.",
         { lead: "Only you see this." },
       ),
     ],
-    deepLinks: [{ destination: "you" }],
-    related: ["what-friends-can-see", "new-best-set", "goal-reached"],
+    deepLinks: [{ destination: "you" }, { destination: "shownToFriends" }],
+    related: [
+      "what-friends-can-see",
+      "show-to-friends",
+      "new-best-set",
+      "goal-reached",
+    ],
     audience: "all",
-    lastReviewed: PROFILE_REVIEWED,
+    lastReviewed: SHOWCASE_REVIEWED,
   },
   {
     id: "share-a-workout",

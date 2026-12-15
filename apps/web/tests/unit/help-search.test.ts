@@ -207,7 +207,9 @@ describe("self-retrieval", () => {
 });
 
 describe("Overload 2.0 B: your profile is found in a lifter's words (RD-B-142)", () => {
-  it.each(["what does my profile show", "can friends see my best sets"])(
+  // "can friends see my best sets" moved to show-to-friends in Overload 2.0
+  // C (RD-C-113): the answer is now "only if you show them".
+  it.each(["what does my profile show"])(
     "%s lands on your-profile on both platforms",
     (q) => {
       expect(best(q)).toBe("your-profile");
@@ -230,5 +232,40 @@ describe("Overload 2.0 B: your profile is found in a lifter's words (RD-B-142)",
     expect(best("what do friends see on my profile", ios)).toBe(
       "what-friends-can-see",
     );
+  });
+});
+
+describe("Overload 2.0 C: choosing what friends see is found in a lifter's words (RD-C-113)", () => {
+  it.each([
+    "can friends see my best sets",
+    "show my progress to friends",
+    "let friends see my workout count",
+    "can friends see my training block",
+    "hide my training from friends",
+    "what does shown to friends mean",
+    "shown to friends",
+    "friend visibility",
+  ])("%s lands on show-to-friends on both platforms", (q) => {
+    expect(best(q)).toBe("show-to-friends");
+    expect(best(q, ios)).toBe("show-to-friends");
+  });
+
+  it.each(["showcase", "visibility", "opt in", "only me"])(
+    "%s finds show-to-friends first on both platforms",
+    (q) => {
+      expect(ids(q)[0]).toBe("show-to-friends");
+      expect(ids(q, ios)[0]).toBe("show-to-friends");
+    },
+  );
+
+  it("the shipped friend and profile questions keep their articles", () => {
+    for (const index of [web, ios]) {
+      expect(best("what do friends see on my profile", index)).toBe(
+        "what-friends-can-see",
+      );
+      expect(best("what does my profile show", index)).toBe("your-profile");
+      expect(best("who can find me", index)).toBe("profile-privacy");
+      expect(best("add a friend", index)).toBe("add-friends");
+    }
   });
 });

@@ -35,6 +35,10 @@ import {
   STALL_WINDOW_SESSIONS,
 } from "@overload/shared/progression/config";
 import { estimateOneRepMax } from "@overload/shared/progression/e1rm";
+import {
+  SHOWCASE_BESTS_MAX,
+  SHOWCASE_BESTS_WINDOW_DAYS,
+} from "@overload/shared/profile/showcase";
 
 /**
  * Overload 2.0 A5 (spec §8.2, §15 `help-values.test.ts`; RD-A5-3, RD-A5-46,
@@ -52,7 +56,8 @@ describe("placeholders equal their sources", () => {
     expect([...HELP_VALUE_NAMES].sort()).toEqual(
       Object.keys(HELP_VALUES).sort(),
     );
-    expect(HELP_VALUE_NAMES).toHaveLength(22);
+    // 22 from A5, and Overload 2.0 C's two New best sets values (RD-C-112).
+    expect(HELP_VALUE_NAMES).toHaveLength(24);
   });
 
   it.each<[string, string]>([
@@ -78,6 +83,8 @@ describe("placeholders equal their sources", () => {
     ["smallLoadStepOptionsLb", list("band")],
     ["repsStep", REPS_STEP_LABEL],
     ["e1rmFormula", E1RM_FORMULA_WORDS],
+    ["showcaseBestsDays", String(SHOWCASE_BESTS_WINDOW_DAYS)],
+    ["showcaseBestsMax", String(SHOWCASE_BESTS_MAX)],
   ])("%s", (name, expected) => {
     expect(HELP_VALUES[name as keyof typeof HELP_VALUES]).toBe(expected);
   });
@@ -110,6 +117,24 @@ describe("placeholders equal their sources", () => {
     expect(real).toContain(`+${PROGRESS_INCREMENT_LBS} lb`);
     expect(swapped).toContain("+7.5 lb");
     expect(swapped).toContain("1! or 2! lb");
+  });
+
+  it("Choose what friends see takes New best sets' window and cap from the showcase rules (Overload 2.0 C)", () => {
+    const values = buildHelpValues({
+      ...HELP_VALUE_SOURCES,
+      showcaseBestsDays: 14,
+      showcaseBestsMax: 6,
+    });
+    const a = HELP_ARTICLES.find((x) => x.id === "show-to-friends")!;
+    const texts = a.body.flatMap((b) => (b.type === "p" ? [b.text] : []));
+    const real = texts.map((t) => plainHelpText(t)).join(" ");
+    const swapped = texts.map((t) => plainHelpText(t, values)).join(" ");
+    expect(real).toContain(
+      `up to ${SHOWCASE_BESTS_MAX} lifts where you set a new best set in the ${SHOWCASE_BESTS_WINDOW_DAYS} days before today`,
+    );
+    expect(swapped).toContain(
+      "up to 6 lifts where you set a new best set in the 14 days before today",
+    );
   });
 });
 

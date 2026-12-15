@@ -22,6 +22,7 @@ import {
   PRIVACY_POLICY_URL,
 } from "@overload/shared/legal/privacy";
 import { PUBLIC_SITE_ORIGIN } from "@overload/shared/site/origin";
+import { SHOWN_TO_FRIENDS_HREF } from "@/components/profile/showcase-links";
 
 /**
  * Overload 2.0 A5 (spec §8.5, §15 `help-destinations.test.ts`; RD-A5-44,
@@ -167,6 +168,33 @@ describe("route destinations (spec §8.5)", () => {
         ]);
       }
     }
+  });
+});
+
+describe("Shown to friends (Overload 2.0 C, design §17)", () => {
+  it("opens Profile & privacy at Shown to friends with the links You already uses", () => {
+    const d = HELP_DESTINATIONS.shownToFriends;
+    expect(d).toMatchObject({
+      kind: "route",
+      label: "Choose what friends see",
+    });
+    // The web's anchor is the one You's Change link targets (RD-C-89).
+    expect(d.web).toBe(SHOWN_TO_FRIENDS_HREF);
+    // The iPhone's `?section=` is pinned to its constant in the mobile suite.
+    expect(d.ios).toBe("/more/profile-social?section=shown-to-friends");
+    for (const pl of ["web", "ios"] as const) {
+      expect(resolveDestination("shownToFriends", pl)?.label).toBe(
+        "Choose what friends see",
+      );
+    }
+  });
+
+  it("show-to-friends links Shown to friends first, then You", () => {
+    const a = HELP_ARTICLES.find((x) => x.id === "show-to-friends")!;
+    expect(a.deepLinks.map((l) => l.destination)).toEqual([
+      "shownToFriends",
+      "you",
+    ]);
   });
 });
 
