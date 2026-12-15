@@ -82,6 +82,24 @@ it("the Overload 2.0 A6 entry is the guidance words, newer than A5, and not sign
   expect(() => assertIphoneWords(`${title}\n${body}`)).not.toThrow();
 });
 
+it("the Overload 2.0 B entry is the design's words, newer than A6, and not significant (O2-B, RD-B-35)", () => {
+  // Found by id, not position, like the A4 and A6 entries above.
+  const at = (id: string) => RELEASE_NOTES.findIndex((e) => e.id === id);
+  const b = at("2026-12-14-your-profile-and-friends");
+  expect(RELEASE_NOTES[b]).toEqual({
+    id: "2026-12-14-your-profile-and-friends",
+    date: "2026-12-14",
+    title: "Your profile, and friends in one place",
+    body: "You now opens on your profile: your workouts, friends and goals reached, your best sets, blocks and workouts, all seen only by you. Friends shows requests and friends together, and a friend's profile shows what you've shared with each other. Friends still never see your training.",
+    significant: false,
+    audience: "internal",
+  });
+  expect(b).toBeLessThan(at("2026-12-10-clearer-free-and-pro"));
+  // The iPhone shows it (GET /release-notes): no purchase word.
+  const { title, body } = RELEASE_NOTES[b];
+  expect(() => assertIphoneWords(`${title}\n${body}`)).not.toThrow();
+});
+
 it("every release note passes the iPhone purchase-word guard", () => {
   // Every entry reaches the iPhone's What's New through GET /release-notes
   // (A6 PR 7, RD-A6-125). 2026-11-04-public-changelog was corrected in place.

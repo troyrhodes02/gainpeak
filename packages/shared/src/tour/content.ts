@@ -110,10 +110,11 @@ export const TOUR_CONTENT = [
     title: "Import an existing plan",
     body: "Already have a plan written down? Import it — paste it or upload a photo, review what we read, and nothing saves until you confirm.",
   },
+  // Overload 2.0 B (design §17, RD-B-35): You opens on your own profile.
   {
     id: "you-profile",
     title: "You",
-    body: "Your profile, your friends and everything shared with you live here.",
+    body: "Your profile, friends and everything shared with you live here. Only you see your highlights, blocks and workouts.",
   },
   {
     id: "friends",

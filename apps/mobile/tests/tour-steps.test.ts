@@ -4,6 +4,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { assertIphoneWords } from "@overload/shared/billing/iphone-words";
 import {
   TOUR_CONTENT,
   TOUR_LOGGING_NO_START_BODY,
@@ -171,6 +172,42 @@ describe("the native tours (A5 spec §12.1)", () => {
       { anchor: "more-settings", label: "the Settings button" },
     ]);
     expect([settings.tab, settings.where]).toEqual(["more", "You"]);
+  });
+
+  it("You's profile and Friends steps name the profile's controls (Overload 2.0 B, RD-B-20)", () => {
+    const steps = nativeTourSteps("share-friend");
+    const you = steps.find((s) => s.id === "you-profile")!;
+    expect(you.body).toBe(
+      "Your profile, friends and everything shared with you live here. Only you see your highlights, blocks and workouts.",
+    );
+    expect(you.targets).toEqual([
+      { anchor: "more-header", label: "the profile heading" },
+    ]);
+    const friends = steps.find((s) => s.id === "friends")!;
+    expect(friends.targets).toEqual([
+      {
+        anchor: "more-friends",
+        label: "the Friends row (Friend requests when some wait)",
+      },
+    ]);
+    // The A2 words for the old You title and the old row are gone.
+    for (const s of steps)
+      for (const t of s.targets)
+        expect(t.label).not.toMatch(/You title|Friends and requests/);
+  });
+
+  it("every native tour word passes the iPhone purchase-word guard (A6 §7.3)", () => {
+    for (const id of TOUR_IDS) {
+      for (const step of nativeTourSteps(id)) {
+        const words = [
+          step.title,
+          step.body,
+          step.where,
+          ...step.targets.map((t) => t.label),
+        ].join("\n");
+        expect(() => assertIphoneWords(words)).not.toThrow();
+      }
+    }
   });
 });
 

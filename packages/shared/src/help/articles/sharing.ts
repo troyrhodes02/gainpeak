@@ -2,6 +2,12 @@
 import type { HelpArticle } from "../types";
 import { REVIEWED, callout, h, p, steps } from "./blocks";
 
+/**
+ * Overload 2.0 B (design §17, RD-B-36): the articles re-checked against the
+ * profile-first You, Friends and a friend's profile.
+ */
+const PROFILE_REVIEWED = "2026-12-14";
+
 export const SHARING_ARTICLES: readonly HelpArticle[] = [
   {
     id: "add-friends",
@@ -18,9 +24,9 @@ export const SHARING_ARTICLES: readonly HelpArticle[] = [
     synonyms: ["friend request", "username", "people", "search people"],
     body: [
       steps([
-        "Open **You** and choose **Friends and requests**.",
-        "Search a username (on iPhone, tap **+** first), open the person, and tap **Add friend**.",
-        "When they accept, you're friends. Requests to you wait under **Requests** for you to accept or decline.",
+        "Open **You** and choose **Find friends**. **Find people**, the add button at the top of **Friends**, opens the same search.",
+        "Search a username and tap **Add**, or open the person and tap **Add friend**.",
+        "When they accept, you're friends. Requests to you wait in **Friends** under **Requests** for you to accept or decline, and on **You** the row reads **Friend requests**.",
       ]),
       p(
         "You can find only people who chose to be findable by username, and the same goes for you: until you turn it on in Profile & privacy, you're hidden from search.",
@@ -33,7 +39,7 @@ export const SHARING_ARTICLES: readonly HelpArticle[] = [
     tour: "share-friend",
     related: ["what-friends-can-see", "profile-privacy", "share-a-workout"],
     audience: "all",
-    lastReviewed: REVIEWED,
+    lastReviewed: PROFILE_REVIEWED,
   },
   {
     id: "what-friends-can-see",
@@ -45,7 +51,7 @@ export const SHARING_ARTICLES: readonly HelpArticle[] = [
       "what can my friends see",
       "can friends see my workouts",
       "is my training hidden from friends",
-      "what does my profile show",
+      "what do friends see on my profile",
     ],
     synonyms: ["visible", "bio", "display name", "friends see"],
     body: [
@@ -56,6 +62,9 @@ export const SHARING_ARTICLES: readonly HelpArticle[] = [
         "Being friends shares nothing about your training: no plan, no workouts, no weights, no goals and no history. There is no feed.",
       ),
       p(
+        "Your own profile shows your counts, best sets, blocks and workouts to you alone. Friends never see them.",
+      ),
+      p(
         "Only what you choose to send leaves your account: a workout's or block's structure, or a progress card.",
       ),
       p(
@@ -63,9 +72,63 @@ export const SHARING_ARTICLES: readonly HelpArticle[] = [
       ),
     ],
     deepLinks: [{ destination: "profilePrivacy" }],
-    related: ["profile-privacy", "share-a-workout", "block-someone"],
+    related: [
+      "your-profile",
+      "profile-privacy",
+      "share-a-workout",
+      "block-someone",
+    ],
     audience: "all",
-    lastReviewed: REVIEWED,
+    lastReviewed: PROFILE_REVIEWED,
+  },
+  {
+    id: "your-profile",
+    title: "What your profile shows",
+    summary:
+      "You opens on your profile: your counts, best sets, achievements, blocks and workouts, which only you see.",
+    topic: "sharing",
+    questions: [
+      "what does my profile show",
+      "what are highlights",
+      "where are my achievements",
+      "can friends see my best sets",
+      "who sees my profile counts",
+      "where are my finished workouts on my profile",
+    ],
+    synonyms: [
+      "profile",
+      "highlights",
+      "achievements",
+      "milestones",
+      "counts",
+      "best sets",
+      "stats",
+      "badges",
+      "trophies",
+    ],
+    body: [
+      p(
+        "**You** opens on your profile. Everything on it comes from what you logged, and only you see it.",
+      ),
+      p(
+        "**Counts:** your finished workouts, your friends and the goals you've reached. Each one opens its list.",
+      ),
+      p(
+        "**Highlights:** best sets from your lifts, new bests first, then your achievements: your first workout, workout milestones, each goal you reached and each block you finished.",
+      ),
+      p("**Blocks:** your active block, your drafts and your earlier blocks."),
+      p(
+        "**Workouts:** your finished workouts month by month, each with its sets against the plan. **Calendar** opens History at that month.",
+      ),
+      callout(
+        "People who can open your profile see only your username, display name and bio. Your counts, best sets, blocks and workouts are never shown to anyone else.",
+        { lead: "Only you see this." },
+      ),
+    ],
+    deepLinks: [{ destination: "you" }],
+    related: ["what-friends-can-see", "new-best-set", "goal-reached"],
+    audience: "all",
+    lastReviewed: PROFILE_REVIEWED,
   },
   {
     id: "share-a-workout",
@@ -97,6 +160,7 @@ export const SHARING_ARTICLES: readonly HelpArticle[] = [
       p(
         "From History, open a finished workout, tap the **Share** icon and choose **Share workout structure**. From Plan, share a planned workout or your block. Send it to a person by username, or make a private link or code.",
       ),
+      p("You can also send from a friend's profile: tap **Send a workout**."),
       p(
         "A link can be stopped at any time, and anyone who already added it keeps their copy. The other person reviews what you sent and adds their own copy, which never changes yours.",
       ),
@@ -108,7 +172,7 @@ export const SHARING_ARTICLES: readonly HelpArticle[] = [
       "make-a-progress-card",
     ],
     audience: "all",
-    lastReviewed: REVIEWED,
+    lastReviewed: PROFILE_REVIEWED,
   },
   {
     id: "open-a-shared-workout",
@@ -229,12 +293,15 @@ export const SHARING_ARTICLES: readonly HelpArticle[] = [
         "**Block** ends your friendship and any requests, withdraws workouts waiting between you, and hides you from each other. A blocked person can never send you anything.",
       ),
       p(
-        "In **Friends and requests**, **Blocked** lists the people you've blocked, and **Unblock** undoes it.",
+        "Both are on the person's profile: for a friend, the **Friends** menu under their name holds **Remove friend** and **Block**; for anyone else, **Block** is in the **Requested** menu or the **···** menu.",
+      ),
+      p(
+        "**Blocked accounts**, at the end of **Friends**, lists the people you've blocked, and **Unblock** undoes it.",
       ),
     ],
     deepLinks: [{ destination: "friends" }],
     related: ["add-friends", "profile-privacy", "what-friends-can-see"],
     audience: "all",
-    lastReviewed: REVIEWED,
+    lastReviewed: PROFILE_REVIEWED,
   },
 ];

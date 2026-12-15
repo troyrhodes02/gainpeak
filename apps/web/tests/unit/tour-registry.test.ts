@@ -397,6 +397,46 @@ describe("copy is the design doc's, verbatim (R32)", () => {
       return { id: cols[0].replace(/`/g, ""), title: cols[1], body: cols[2] };
     });
 
+  // Overload 2.0 B (design §17, RD-B-35, RD-B-134): a later 2.0 phase
+  // records a changed step under "**Tour steps changed**" as
+  // | Step | Before | After |. Its After words replace A5's row, and its
+  // Before must be A5's words, so a change is always made against what
+  // shipped.
+  const b = fs.readFileSync(
+    path.join(
+      MONOREPO_ROOT,
+      "docs/pitches/overload-2-0/o2-b-profile-friends/design.md",
+    ),
+    "utf8",
+  );
+  const bSection = b.slice(
+    b.indexOf("**Tour steps changed**"),
+    b.indexOf("## 18."),
+  );
+  const unquote = (c: string) => c.replace(/^"|"$/g, "");
+  const bChanged = bSection
+    .split("\n")
+    .filter((l) => /^\s*\| `[a-z-]+` \|/.test(l))
+    .map((l) => {
+      const cols = l
+        .trim()
+        .split("|")
+        .slice(1, -1)
+        .map((c) => c.trim());
+      return {
+        id: cols[0].replace(/`/g, ""),
+        before: unquote(cols[1]),
+        after: unquote(cols[2]),
+      };
+    });
+
+  it("B design §17 changes only the you-profile step, from A5's words", () => {
+    expect(bChanged.map((r) => r.id)).toEqual(["you-profile"]);
+    for (const r of bChanged) {
+      expect(r.before).toBe(a5Rows.find((x) => x.id === r.id)!.body);
+    }
+  });
+
   it("design §23 lists every step, and only the steps", () => {
     expect(a5Rows.map((r) => r.id).sort()).toEqual(
       TOUR_STEPS.map((s) => s.id).sort(),
@@ -408,6 +448,12 @@ describe("copy is the design doc's, verbatim (R32)", () => {
     (_id, step) => {
       const row = a5Rows.find((r) => r.id === step.id)!;
       expect(row.title).toBe(step.title);
+      const later = bChanged.find((r) => r.id === step.id);
+      if (later) {
+        expect(step.body).toBe(later.after);
+        expect(step.targets.every((t) => t.body === undefined)).toBe(true);
+        return;
+      }
       if (!row.body.startsWith("(")) {
         expect(step.body).toBe(row.body);
         expect(step.targets.every((t) => t.body === undefined)).toBe(true);

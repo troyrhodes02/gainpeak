@@ -21,7 +21,7 @@ import { readingMinutes, updatedLabel } from "@overload/shared/help/reading";
 /**
  * Overload 2.0 A5 (spec §8.3, §9, §15 `help-catalog.test.ts`; RD-A5-2,
  * RD-A5-24, RD-A5-43, RD-A5-69): the catalogue is valid, holds exactly the
- * 62 articles of spec §9 in the eight topics, and an iPhone reader never sees a price, a
+ * 62 articles of spec §9 (63 with Overload 2.0 B's `your-profile`) in the eight topics, and an iPhone reader never sees a price, a
  * purchase word or a purchase link.
  */
 
@@ -83,6 +83,8 @@ const SPEC_ARTICLES: Record<string, [string, string][]> = {
   sharing: [
     ["add-friends", "Find and add friends"],
     ["what-friends-can-see", "What friends can see"],
+    // Overload 2.0 B (design §17, RD-B-36).
+    ["your-profile", "What your profile shows"],
     ["share-a-workout", "Share a workout or a block"],
     ["open-a-shared-workout", "Open a shared workout, link or code"],
     ["make-a-progress-card", "Make a progress card"],
@@ -226,9 +228,9 @@ describe("the catalogue's shape (spec §9)", () => {
     ]);
   });
 
-  it("holds the 62 articles of spec §9, in order, with their titles", () => {
+  it("holds the 62 articles of spec §9 and B's your-profile, in order, with their titles", () => {
     const expected = Object.values(SPEC_ARTICLES).flat();
-    expect(HELP_ARTICLES).toHaveLength(62);
+    expect(HELP_ARTICLES).toHaveLength(63);
     expect(HELP_ARTICLES.map((a) => [a.id, a.title])).toEqual(expected);
     for (const [topic, list] of Object.entries(SPEC_ARTICLES)) {
       expect(articlesInTopic(topic as never, "web").map((a) => a.id)).toEqual(
@@ -244,13 +246,13 @@ describe("the catalogue's shape (spec §9)", () => {
     }
   });
 
-  it("counts per platform: 62 on the web, 60 on iPhone; Account and Pro 8 and 6", () => {
+  it("counts per platform: 63 on the web, 61 on iPhone; Account and Pro 8 and 6", () => {
     const counts = (pl: "web" | "ios") =>
       HELP_TOPICS.map((t) => articlesInTopic(t.id, pl).length);
-    expect(counts("web")).toEqual([6, 12, 9, 10, 6, 7, 8, 4]);
-    expect(counts("ios")).toEqual([6, 12, 9, 10, 6, 7, 6, 4]);
-    expect(articlesFor("web")).toHaveLength(62);
-    expect(articlesFor("ios")).toHaveLength(60);
+    expect(counts("web")).toEqual([6, 12, 9, 10, 6, 8, 8, 4]);
+    expect(counts("ios")).toEqual([6, 12, 9, 10, 6, 8, 6, 4]);
+    expect(articlesFor("web")).toHaveLength(63);
+    expect(articlesFor("ios")).toHaveLength(61);
   });
 
   it("includes every article an earlier slice deferred to A5 (A2, A3b, A4b, A4)", () => {
