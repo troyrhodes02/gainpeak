@@ -46,7 +46,7 @@ Every gate must be settled before the coordinated release starts.
 | G6 | **App Store privacy answers** reviewed in App Store Connect (friends may see opt-in training information). | C runbook §3 item 3 |
 | G7 | **Residual timing channels** (C RD-C-39) accepted in writing, or a change requested. | C runbook §3 item 6 |
 | G8 | **Open owner decisions** from earlier slices: axe in CI (A6), the set-editor underline token (A6), `find` and `blocked` usernames on dev and Production (B), star or favorite (B), the B and C copy. | Each spec's Open Questions |
-| G9 | **D's own decisions:** OQ-D-1 to OQ-D-8 (§5). | spec |
+| G9 | **D's own decisions:** OQ-D-1 to OQ-D-7 (§5; OQ-D-8 is closed). | spec |
 | G10 | **The migration plan:** `9x`, then `9y` if A4c ships, then `9z`, with a backup immediately before (§4 step 6). | A3b runbook §3; C runbook §4 |
 | G11 | **Mobile API backward compatibility.** Every endpoint added or changed in A3b, A4b, B and C has been checked against the commits of builds 1.0.0 (2), (3), (4) and (5). The check covers fields, enum values, request shapes and new endpoints, and the result is written in the release PR. A run can prepare this before the release PR; it is a code comparison, not a device test. Any break is fixed additively or covered by the minimum-version raise (§4 step 5). | CLAUDE.md "Production promotion"; spec §14, RD-D-62 |
 | G12 | **Demo handles are not held on Production.** Read-only, in the Production SQL editor: `select count(*) from profiles where username in ('overload_demo_sam','overload_demo_jordan');` must be `0`. Optionally, see how many existing names PR 1's rule now reserves: `select count(*) from profiles where replace(username,'_','') like 'overload%' or replace(username,'_','') like 'admin%';`. Those accounts keep their names. If the first count is not 0, stop: the captures must be retaken with other `overload_demo_…` handles. Run the first query again after release A deploys (§4 step 9). | spec RD-D-53 |
@@ -124,7 +124,7 @@ Follow `docs/pipeline/production-promotion-prompt.md` and CLAUDE.md "Production 
 - **OQ-D-5:** approve or edit the landing words. Note: the hero body's "then makes the call for every lift" doesn't say the call is Pro; the Plans section and the closing card do (spec OQ-D-5).
 - **OQ-D-6:** keep the in-app BLIZZY reminder for campaign accounts (default) or remove it.
 - **OQ-D-7:** strip the EXIF and XMP metadata from `apps/mobile/assets/icon.png` and `splash-icon.png` in a small staging PR before the 2.0 TestFlight build? Default: yes, as a follow-up after D. They are native build inputs, so the change ships only in a build, never by OTA.
-- **OQ-D-8 (found by PR 3):** no public page emits `og:image`, on staging or on Production today. Each public page's `publicPageMetadata` sets its own `openGraph` object without `images`, which replaces the root's file-convention image, so the new `opengraph-image.png` is served (`/opengraph-image.png`, 1200 × 630) but no page points to it. Fix it by adding the image (and its alt) to `publicPageMetadata`'s `openGraph`? Default: yes, in a small follow-up PR on staging; D left it, because the spec keeps `publicPageMetadata` unchanged (§9.6). Until then, link previews show no image.
+- **OQ-D-8 (found by PR 3): closed.** No public page emitted `og:image`. You chose to fix it in PR 3 (spec RD-D-112): every public page now names `/opengraph-image.png` with its alt text. The link-preview check stays unverified until Production (§4).
 
 **Notes:**
 

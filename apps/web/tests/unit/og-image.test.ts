@@ -15,6 +15,12 @@ import {
   lockupScale,
 } from "../../scripts/marketing-shots/og-compose";
 
+import {
+  SOCIAL_IMAGE,
+  canonicalUrl,
+  publicPageMetadata,
+} from "@/lib/marketing/site";
+
 const WEB = path.resolve(__dirname, "..", "..");
 const APP = path.join(WEB, "src", "app");
 const SCRIPTS = path.join(WEB, "scripts", "marketing-shots");
@@ -33,10 +39,11 @@ describe("opengraph-image.png", () => {
     expect([OG_WIDTH, OG_HEIGHT]).toEqual([1200, 630]);
   });
 
-  it("has alt text that says it is a demo account", () => {
+  it("has alt text that says it is a demo account, the same as SOCIAL_IMAGE's", () => {
     const alt = fs
       .readFileSync(path.join(APP, "opengraph-image.alt.txt"), "utf8")
       .trim();
+    expect(alt).toBe(SOCIAL_IMAGE.alt);
     expect(alt).toBe(
       "Overload's Today screen from a demo account, beside the Overload logo.",
     );
@@ -57,10 +64,34 @@ describe("og-template.html and its composition (RD-D-58)", () => {
     "utf8",
   );
 
-  it("uses the mark, never the black logo or the glow icon", () => {
-    expect(template).toContain("overload-mark.png");
-    expect(template).not.toContain("overload-logo.png");
-    expect(template).not.toContain("overload-icon-glow.png");
+  it("captures the shipped lockup (the mark), never the black logo or the glow icon", () => {
+    // og.ts captures the marketing header's home link's first child, which
+    // is the OverloadLockup, whose image is the mark.
+    const og = fs.readFileSync(path.join(SCRIPTS, "og.ts"), "utf8");
+    expect(og).toContain(`page.locator('header a[href="/"] > span').first()`);
+    const frame = fs.readFileSync(
+      path.join(WEB, "src", "components", "marketing", "marketing-frame.tsx"),
+      "utf8",
+    );
+    const header = frame.slice(frame.indexOf("<header"));
+    expect(header.indexOf('<Link href="/"')).toBeGreaterThan(0);
+    expect(header.indexOf("<OverloadLockup")).toBeGreaterThan(
+      header.indexOf('<Link href="/"'),
+    );
+    expect(header.indexOf("<OverloadLockup")).toBeLessThan(
+      header.indexOf("</Link>"),
+    );
+    const lockup = fs.readFileSync(
+      path.join(WEB, "src", "components", "brand", "overload-lockup.tsx"),
+      "utf8",
+    );
+    expect(lockup).toMatch(
+      /<span[^>]*>\s*<Image\s+src="\/brand\/overload-mark\.png"/,
+    );
+    for (const source of [template, og]) {
+      expect(source).not.toContain("overload-logo.png");
+      expect(source).not.toContain("overload-icon-glow.png");
+    }
     expect(template).not.toMatch(/text-shadow|drop-shadow/i);
   });
 
@@ -125,5 +156,65 @@ describe("og-template.html and its composition (RD-D-58)", () => {
     const hairline = rule("header");
     expect(hairline).toContain("border-bottom-color: transparent !important");
     expect(hairline).toContain("border-bottom-width: 0 !important");
+  });
+});
+
+describe("every public page names the social image (RD-D-112)", () => {
+  it("SOCIAL_IMAGE is the served file at its real size", () => {
+    expect(SOCIAL_IMAGE).toEqual({
+      url: "/opengraph-image.png",
+      width: 1200,
+      height: 630,
+      alt: "Overload's Today screen from a demo account, beside the Overload logo.",
+    });
+    expect(fs.existsSync(path.join(APP, "opengraph-image.png"))).toBe(true);
+  });
+
+  it("publicPageMetadata puts it in openGraph with its alt text", () => {
+    const metadata = publicPageMetadata({
+      path: "/pricing",
+      title: "Pricing",
+      description: "Free and Pro.",
+    });
+    expect(metadata.openGraph?.images).toEqual([
+      {
+        url: "/opengraph-image.png",
+        width: 1200,
+        height: 630,
+        alt: SOCIAL_IMAGE.alt,
+      },
+    ]);
+    // The rest of the page's own card is unchanged.
+    expect(metadata.openGraph).toMatchObject({
+      title: "Pricing",
+      description: "Free and Pro.",
+      url: canonicalUrl("/pricing"),
+      siteName: "Overload",
+      type: "website",
+    });
+  });
+
+  it("every public page's metadata goes through publicPageMetadata", () => {
+    const marketing = path.join(APP, "(marketing)");
+    const pages: string[] = [];
+    const walk = (dir: string) => {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const p = path.join(dir, e.name);
+        if (e.isDirectory()) walk(p);
+        else if (e.name === "page.tsx") pages.push(p);
+      }
+    };
+    walk(marketing);
+    expect(pages.length).toBeGreaterThanOrEqual(5);
+    for (const page of pages) {
+      const src = fs.readFileSync(page, "utf8");
+      if (!/export (const metadata|async function generateMetadata)/.test(src))
+        continue;
+      expect([
+        path.relative(WEB, page),
+        src.includes("publicPageMetadata"),
+      ]).toEqual([path.relative(WEB, page), true]);
+      expect(src).not.toMatch(/openGraph\s*:/);
+    }
   });
 });

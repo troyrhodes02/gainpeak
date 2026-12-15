@@ -105,7 +105,9 @@ describe("screenshot manifest (spec §9.5)", () => {
   it("alt text describes the screen and names no person, email, Staging or Tester", () => {
     for (const shot of Object.values(SHOTS)) {
       expect(shot.alt.length).toBeGreaterThan(20);
-      expect(shot.alt).not.toMatch(/staging|tester|@|overload_demo|o2-d-demo/i);
+      expect(shot.alt).not.toMatch(
+        /staging|tester|@|overload_demo|o2-d-demo|sam rivera|jordan lee/i,
+      );
       const ios = [shot.phone, shot.desktop].some(
         (f) => f?.provenance.client === "ios",
       );

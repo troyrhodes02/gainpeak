@@ -41,7 +41,9 @@ import {
   assertGreeting,
   checkAccounts,
   checkBaseUrl,
+  checkCommit,
   confirmDeployment,
+  previewRouteHandler,
   type RunCommand,
   type ShotArgs,
 } from "./guard";
@@ -179,22 +181,9 @@ async function newContext(
     colorScheme: scheme,
     reducedMotion: "reduce",
   });
-  const host = new URL(origin).host;
-  // The Vercel toolbar is never captured.
-  await context.route(/vercel\.live|_vercel\/toolbar|feedback\.js/, (r) =>
-    r.abort(),
-  );
-  // The Trusted Sources header goes to the preview host only.
-  await context.route("**/*", (route) => {
-    const request = route.request();
-    if (new URL(request.url()).host !== host) return route.continue();
-    return route.continue({
-      headers: {
-        ...request.headers(),
-        "x-vercel-trusted-oidc-idp-token": token,
-      },
-    });
-  });
+  // One handler: the toolbar is aborted, the Trusted Sources header goes to
+  // the preview host only (RD-D-113).
+  await context.route("**/*", previewRouteHandler(new URL(origin).host, token));
   return context;
 }
 
@@ -245,11 +234,22 @@ async function settle(page: Page) {
   });
 }
 
-/** Everything a viewer or a screen reader could read on the page (RD-D-54). */
+/**
+ * Everything a viewer or a screen reader could read on the page (RD-D-54):
+ * its text, the values typed into fields (innerText leaves them out), and
+ * every placeholder, alt, aria-label and title.
+ */
 async function pageStrings(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const out = [document.body.innerText, document.title];
-    for (const attr of ["alt", "aria-label", "title"]) {
+    for (const field of document.querySelectorAll<
+      HTMLInputElement | HTMLTextAreaElement
+    >("input, textarea")) {
+      if (field.type !== "password" && field.type !== "hidden") {
+        out.push(field.value);
+      }
+    }
+    for (const attr of ["alt", "aria-label", "title", "placeholder"]) {
       for (const el of document.querySelectorAll(`[${attr}]`)) {
         out.push(el.getAttribute(attr) ?? "");
       }
@@ -350,17 +350,22 @@ async function setup(
 
   console.log("setup: names, display names and bio");
   await setNames(sam.page, origin, DEMO_PROFILE, null);
-  await setNames(jordan.page, origin, FRIEND_PROFILE, true);
+  // Jordan is findable only for the request: whatever happens in between,
+  // the setting is turned off again (spec §9.1).
+  try {
+    await setNames(jordan.page, origin, FRIEND_PROFILE, true);
 
-  console.log("setup: friend request and acceptance");
-  await sam.page.goto(`${origin}/people/${FRIEND_PROFILE.username}`);
-  await settle(sam.page);
-  await clickIfPresent(sam.page, "Add friend");
-  await jordan.page.goto(`${origin}/people/${DEMO_PROFILE.username}`);
-  await settle(jordan.page);
-  if (!(await clickIfPresent(jordan.page, "Accept request")))
-    await clickIfPresent(jordan.page, "Accept");
-  await setDiscoverable(jordan.page, origin, false);
+    console.log("setup: friend request and acceptance");
+    await sam.page.goto(`${origin}/people/${FRIEND_PROFILE.username}`);
+    await settle(sam.page);
+    await clickIfPresent(sam.page, "Add friend");
+    await jordan.page.goto(`${origin}/people/${DEMO_PROFILE.username}`);
+    await settle(jordan.page);
+    if (!(await clickIfPresent(jordan.page, "Accept request")))
+      await clickIfPresent(jordan.page, "Accept");
+  } finally {
+    await setDiscoverable(jordan.page, origin, false);
+  }
 
   console.log("setup: Sam's goal");
   await setGoal(sam.page, origin);
@@ -370,6 +375,59 @@ async function setup(
 }
 
 // ── Captures (spec §9.2 states) ──
+
+/** Scroll the phone's Today so its workout button clears the tab bar (RD-D-114). */
+async function clearOfTabBar(page: Page) {
+  const scrolled = await page.evaluate(() => {
+    // The phone's floating tab bar: the visible Primary nav in the lower
+    // half of the viewport (the desktop sidebar's is not drawn here).
+    const bar = [
+      ...document.querySelectorAll('nav[aria-label="Primary"] ul'),
+    ].find((el) => {
+      const r = el.getBoundingClientRect();
+      return r.height > 0 && r.top > window.innerHeight / 2;
+    });
+    const button = [...document.querySelectorAll("a, button")].find((el) =>
+      /^(Start|Resume) workout$/.test((el.textContent ?? "").trim()),
+    );
+    // The block card: the smallest element holding both its "Week N of M"
+    // header and its deload line.
+    const block = [...document.querySelectorAll("main *")]
+      .filter((el) => {
+        const text = el.textContent ?? "";
+        return (
+          /Week \d+ of \d+/.test(text) &&
+          /Deload/.test(text) &&
+          el.getBoundingClientRect().height > 100
+        );
+      })
+      .sort(
+        (a, b) =>
+          a.getBoundingClientRect().height - b.getBoundingClientRect().height,
+      )[0];
+    if (!bar || !button || !block) return null;
+    const barTop = bar.getBoundingClientRect().top;
+    const buttonBottom = button.getBoundingClientRect().bottom;
+    const need = buttonBottom - (barTop - 16);
+    // Scroll to the block card's top (16 px margin) when that clears the
+    // button; otherwise exactly as far as the button needs.
+    const toBlock = block.getBoundingClientRect().top - 16;
+    const by = Math.max(0, need <= toBlock ? toBlock : need);
+    window.scrollTo(0, by);
+    const after = button.getBoundingClientRect();
+    return {
+      by,
+      clear:
+        after.top >= 0 && after.bottom <= bar.getBoundingClientRect().top - 8,
+    };
+  });
+  if (!scrolled?.clear) {
+    throw new CaptureRefused(
+      "Refusing: Today's workout button would sit under the tab bar.",
+    );
+  }
+  await page.waitForTimeout(300);
+}
 
 type Capture = { shot: string; form: Form; scheme: Scheme; route: string };
 
@@ -403,7 +461,14 @@ async function captureViews(
       : await page.locator("h1").first().innerText(),
     DEMO_PROFILE.firstName,
   );
-  if (want("today")) await shoot(page, out, at("today", "/"), done);
+  if (want("today")) {
+    // The phone's floating tab bar is shipped UI and stays; Today is scrolled
+    // so the workout card's button sits wholly above it, with the Strength
+    // Block card at the top of the frame (RD-D-114).
+    if (form === "phone") await clearOfTabBar(page);
+    await shoot(page, out, at("today", "/"), done);
+    await page.evaluate(() => window.scrollTo(0, 0));
+  }
 
   if (want("spotlight")) {
     const label = page.getByText(/^progress spotlight$/i).first();
@@ -550,7 +615,7 @@ async function main() {
   for (const p of plan) console.log(`  ${p}`);
   const { account, friend } = checkAccounts(args);
   if (!args.linkedDir) throw new CaptureRefused("Refusing: name --linked-dir.");
-  if (!args.commit || !/^[0-9a-f]{7,40}$/.test(args.commit)) {
+  if (!args.commit) {
     throw new CaptureRefused("Refusing: name the deployment's --commit.");
   }
   const deployment = await confirmDeployment(
@@ -559,6 +624,11 @@ async function main() {
     runCommand,
   );
   console.log(`Deployment ${deployment.id} (${deployment.target}, READY).`);
+  console.log(
+    checkCommit(deployment, args.commit) === "matched"
+      ? `Commit ${args.commit} matches the deployment.`
+      : `vercel inspect reports no commit; --commit ${args.commit} is the operator's.`,
+  );
 
   const out =
     args.out ??

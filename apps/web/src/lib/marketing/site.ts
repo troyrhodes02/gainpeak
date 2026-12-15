@@ -50,6 +50,20 @@ export function canonicalUrl(path: string): string {
     : `${PUBLIC_SITE_ORIGIN}${path}`;
 }
 
+/**
+ * The social image (Overload 2.0 D, RD-D-112): `src/app/opengraph-image.png`,
+ * served at `/opengraph-image.png`. Its alt text is the same string as
+ * `opengraph-image.alt.txt` (a unit test keeps them equal). Every public page
+ * names it, because a page's own `openGraph` replaces the root's
+ * file-convention image rather than merging with it.
+ */
+export const SOCIAL_IMAGE = {
+  url: "/opengraph-image.png",
+  width: 1200,
+  height: 630,
+  alt: "Overload's Today screen from a demo account, beside the Overload logo.",
+} as const;
+
 /** Metadata for one public page: title, description, canonical, social card. */
 export function publicPageMetadata(input: {
   path: string;
@@ -68,6 +82,7 @@ export function publicPageMetadata(input: {
       url,
       siteName: "Overload",
       type: "website",
+      images: [{ ...SOCIAL_IMAGE }],
     },
     robots: input.index === false ? { index: false, follow: true } : undefined,
   };

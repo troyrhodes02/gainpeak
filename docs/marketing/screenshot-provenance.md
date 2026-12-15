@@ -9,7 +9,7 @@
 | --- | --- |
 | Environment | The **staging** Vercel deployment `dpl_GryEFogh23kNngKwiC8PeXC1XpNa` (staging commit `6e8492d0`), reached through the staging branch alias. It runs against the `overload-dev` Supabase project. **Never Production.** The capture script accepts only the staging alias or a non-`main` branch alias, and confirms with `vercel inspect` that the deployment is READY and not Production (RD-D-56). |
 | Accounts | Two `overload-dev` demo accounts made by `npm run dev:test-account` (profile `standard`, comp Pro) on the capture day: **Sam Rivera** (`overload_demo_sam`), whose screens are captured, and **Jordan Lee** (`overload_demo_jordan`), Sam's one friend. Both handles start with `overload`, which signup and a username change refuse, so no real account can hold them (RD-D-52). Their names, display names, bio, friendship and Sam's one goal were entered through the app's own screens as each account (`--setup`), never by SQL. |
-| Capture | `apps/web/scripts/marketing-shots/cli.ts` (Playwright, Chrome, device scale 2, reduced motion, light and dark). Phone 390 × 844 and desktop 1440 × 900, viewport captures. The workout is captured last, because starting it changes Today. |
+| Capture | `apps/web/scripts/marketing-shots/cli.ts` (Playwright, Chrome, device scale 2, reduced motion, light and dark). Phone 390 × 844 and desktop 1440 × 900, viewport captures. The workout is captured last, because starting it changes Today. After review, `today` and `spotlight` were retaken the same day from the same deployment, so they show Upper A in progress (RD-D-114). |
 | Files | `apps/web/public/marketing/screens/o2/*.webp` (18 files, WebP quality 90 through `sharp`, no metadata), listed with this provenance in `apps/web/src/lib/marketing/screenshots.ts`. Unit tests check each file's format, size, budget and chunks. |
 | Social image | `apps/web/src/app/opengraph-image.png`, composed by `apps/web/scripts/marketing-shots/og.ts` from the dark tokens, an element capture of the shipped `OverloadLockup` and the dark desktop Today capture. |
 
@@ -17,8 +17,8 @@
 
 | Shot | Forms | Route and state |
 | --- | --- | --- |
-| `today` | phone, desktop | `/`: Upper A ready to start, week 4 of 6 of Strength Block 2 |
-| `spotlight` | phone | `/`, scrolled to the Progress Spotlight |
+| `today` | phone, desktop | `/`: Upper A in progress (Resume workout), week 4 of 6 of Strength Block 2. The phone is scrolled so the button sits above the tab bar (RD-D-114) |
+| `spotlight` | phone | `/`, scrolled to the Progress Spotlight (Upper A in progress) |
 | `exercise` | phone, desktop | `/history/exercises/<Barbell Bench Press id>` |
 | `history` | desktop | `/history/<most recent finished workout id>` |
 | `profile` | phone | `/you` |

@@ -12,14 +12,20 @@ import {
   PRODUCTION_HOSTS,
   STAGING_HOST,
   VERCEL_SCOPE,
+  TOOLBAR_URL,
+  allowedEmail,
   assertCapturable,
   assertGreeting,
   checkAccounts,
   checkBaseUrl,
+  checkCommit,
   confirmDeployment,
   forbiddenIn,
   parseInspect,
+  previewRouteHandler,
+  type RouteLike,
 } from "../../scripts/marketing-shots/guard";
+import { supportEmail } from "@/lib/accounts/support-email";
 
 const SCRIPTS = path.resolve(
   __dirname,
@@ -106,7 +112,24 @@ describe("vercel inspect confirmation (RD-D-56)", () => {
       id: "dpl_abc123",
       target: "preview",
       url: preview.url,
+      commit: null,
     });
+  });
+
+  it("reads the commit when vercel inspect reports one", () => {
+    const sha = "6e8492d0ef300d8c793ce838d0bb7a5c5fcd1be2";
+    expect(
+      parseInspect(
+        JSON.stringify({ ...preview, meta: { githubCommitSha: sha } }),
+      ).commit,
+    ).toBe(sha);
+    expect(
+      parseInspect(JSON.stringify({ ...preview, gitSource: { sha } })).commit,
+    ).toBe(sha);
+    expect(
+      parseInspect(JSON.stringify({ ...preview, meta: { githubCommitSha: 7 } }))
+        .commit,
+    ).toBeNull();
   });
 
   it.each([
@@ -167,6 +190,92 @@ describe("vercel inspect confirmation (RD-D-56)", () => {
   });
 });
 
+describe("--commit against vercel inspect (RD-D-113)", () => {
+  const sha = "6e8492d0ef300d8c793ce838d0bb7a5c5fcd1be2";
+  const deployment = (commit: string | null) => ({
+    id: "dpl_x",
+    target: "preview",
+    url: "u",
+    commit,
+  });
+
+  it("matches the full or the short form either way round", () => {
+    expect(checkCommit(deployment(sha), sha)).toBe("matched");
+    expect(checkCommit(deployment(sha), sha.slice(0, 8))).toBe("matched");
+    expect(checkCommit(deployment(sha.slice(0, 7)), sha)).toBe("matched");
+    expect(checkCommit(deployment(sha), sha.toUpperCase())).toBe("matched");
+  });
+
+  it("refuses a different commit", () => {
+    expect(() => checkCommit(deployment(sha), "1f85b058")).toThrow(
+      CaptureRefused,
+    );
+  });
+
+  it("says when vercel inspect reports none", () => {
+    expect(checkCommit(deployment(null), sha)).toBe("unreported");
+  });
+
+  it.each([[""], ["abc"], ["not-a-sha"], ["g".repeat(40)]])(
+    "refuses a malformed --commit %p",
+    (commit) => {
+      expect(() => checkCommit(deployment(sha), commit)).toThrow(
+        CaptureRefused,
+      );
+    },
+  );
+});
+
+describe("the capture contexts' single route handler (RD-D-113)", () => {
+  const HOST = STAGING_HOST;
+  type Call = ["abort"] | ["continue", Record<string, string> | undefined];
+  const fakeRoute = (url: string, calls: Call[]): RouteLike => ({
+    request: () => ({ url: () => url, headers: () => ({ accept: "*/*" }) }),
+    abort: async () => {
+      calls.push(["abort"]);
+    },
+    continue: async (options) => {
+      calls.push(["continue", options?.headers]);
+    },
+  });
+  const run = async (url: string) => {
+    const calls: Call[] = [];
+    await previewRouteHandler(HOST, "secret-token")(fakeRoute(url, calls));
+    return calls;
+  };
+
+  it.each([
+    "https://vercel.live/_next-live/feedback/feedback.js",
+    "https://vercel.live/api/toolbar",
+    `https://${HOST}/_vercel/toolbar/init.js`,
+    `https://${HOST}/static/feedback.js`,
+  ])("aborts the toolbar: %s", async (url) => {
+    expect(await run(url)).toEqual([["abort"]]);
+  });
+
+  it("adds the Trusted Sources header to the preview host only", async () => {
+    expect(await run(`https://${HOST}/today`)).toEqual([
+      [
+        "continue",
+        { accept: "*/*", "x-vercel-trusted-oidc-idp-token": "secret-token" },
+      ],
+    ]);
+    expect(await run("https://fonts.example.org/geist.woff2")).toEqual([
+      ["continue", undefined],
+    ]);
+  });
+
+  it("both scripts install it as their only route", () => {
+    for (const name of ["cli.ts", "og.ts"]) {
+      const source = fs.readFileSync(path.join(SCRIPTS, name), "utf8");
+      expect([name, source.match(/\.route\(/g)?.length]).toEqual([name, 1]);
+      expect(source).toContain("previewRouteHandler(");
+      expect(source).not.toContain("route.continue(");
+    }
+    expect(TOOLBAR_URL.test("https://example.org/app.js")).toBe(false);
+  });
+});
+
 describe("account guard", () => {
   const base = { setup: false, execute: true };
 
@@ -221,10 +330,24 @@ describe("assertCapturable (RD-D-54)", () => {
         "Jordan Lee",
         "An iPhone app is in a private beta for invited testers.",
         "Today · Overload",
-        // The product's own support address is not a person's (RD-D-102).
-        "Write to support@overloadtraining.app",
+        // The app's own support address is not a person's (RD-D-102).
+        `Write to ${supportEmail()}`,
+        "Weight in pounds",
       ]),
     ).not.toThrow();
+  });
+
+  it("allows exactly supportEmail(), not its whole domain (RD-D-113)", () => {
+    expect(allowedEmail()).toBe(supportEmail().toLowerCase());
+    const allowed = "support@overloadtraining.app";
+    expect(forbiddenIn([`Write to ${allowed}`], allowed)).toEqual([]);
+    expect(
+      forbiddenIn(["Write to SUPPORT@overloadtraining.app"], allowed),
+    ).toEqual([]);
+    expect(forbiddenIn(["owner@overloadtraining.app"], allowed)).toEqual([
+      "an email",
+    ]);
+    expect(forbiddenIn([allowed], "help@other.example")).toEqual(["an email"]);
   });
 
   it.each([

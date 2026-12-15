@@ -90,7 +90,7 @@ function captured(shot: ShotId, form: ShotForm, route: string): ShotSources {
 export const SHOTS: Record<ShotId, Shot> = {
   today: {
     id: "today",
-    alt: "Overload's Today screen for a demo account: Strength Block 2 at week 4 of 6, and Upper A ready to start with a call for each lift.",
+    alt: "Overload's Today screen for a demo account: Strength Block 2 at week 4 of 6, and Upper A in progress with Resume workout, a call for three of its lifts, and the fourth waiting for the gym's weight.",
     phone: captured("today", "phone", "/"),
     desktop: captured("today", "desktop", "/"),
   },
@@ -102,7 +102,7 @@ export const SHOTS: Record<ShotId, Shot> = {
   },
   exercise: {
     id: "exercise",
-    alt: "Barbell Bench Press in History for a demo account: the next-time call to try 185 lb, with the sets that earned it, and the record tiles.",
+    alt: "Barbell Bench Press in History for a demo account: a progress call to try 185 lb next time with its reason (8 reps on every set, two sessions in a row), and the record tiles; the wide screen adds the exercise list and the estimated 1RM trend.",
     phone: captured(
       "exercise",
       "phone",

@@ -15,6 +15,7 @@
  * - Nothing is captured while the page shows "Staging", "Tester", an email
  *   or the password folder (`assertCapturable`).
  */
+import { supportEmail } from "../../src/lib/accounts/support-email";
 import { isQaTestEmail } from "../qa-fixture/rules";
 
 export class CaptureRefused extends Error {
@@ -96,7 +97,25 @@ export function checkBaseUrl(raw: string): string {
   return url.origin;
 }
 
-export type InspectedDeployment = { id: string; target: string; url: string };
+export type InspectedDeployment = {
+  id: string;
+  target: string;
+  url: string;
+  /** The git commit, when `vercel inspect` reports one (it may not). */
+  commit: string | null;
+};
+
+/** The commit `vercel inspect`'s JSON names, under any field it uses. */
+function inspectedCommit(d: Record<string, unknown>): string | null {
+  const meta = (d.meta ?? {}) as Record<string, unknown>;
+  const git = (d.gitSource ?? {}) as Record<string, unknown>;
+  for (const value of [meta.githubCommitSha, meta.gitCommitSha, git.sha]) {
+    if (typeof value === "string" && /^[0-9a-f]{7,40}$/i.test(value)) {
+      return value.toLowerCase();
+    }
+  }
+  return null;
+}
 
 /**
  * Read `vercel inspect <url> --format=json`. Refuses anything it cannot
@@ -131,7 +150,30 @@ export function parseInspect(stdout: string): InspectedDeployment {
   if (typeof url !== "string" || url.length === 0) {
     throw new CaptureRefused("Refusing: the deployment names no URL.");
   }
-  return { id, target, url };
+  return { id, target, url, commit: inspectedCommit(d) };
+}
+
+/**
+ * `--commit` against the commit `vercel inspect` reports (RD-D-113). When it
+ * reports one, the two must agree (either may be the short form); when it
+ * reports none, the operator's `--commit` stands and the run says so.
+ */
+export function checkCommit(
+  deployment: InspectedDeployment,
+  commit: string,
+): "matched" | "unreported" {
+  if (!/^[0-9a-f]{7,40}$/i.test(commit)) {
+    throw new CaptureRefused("Refusing: name the deployment's --commit.");
+  }
+  if (deployment.commit === null) return "unreported";
+  const a = commit.toLowerCase();
+  const b = deployment.commit;
+  if (!(a.startsWith(b) || b.startsWith(a))) {
+    throw new CaptureRefused(
+      "Refusing: --commit is not the commit `vercel inspect` reports.",
+    );
+  }
+  return "matched";
 }
 
 export type CommandResult = { code: number | null; stdout: string };
@@ -163,6 +205,40 @@ export async function confirmDeployment(
     throw new CaptureRefused("Refusing: `vercel inspect` failed.");
   }
   return parseInspect(result.stdout);
+}
+
+/**
+ * The Vercel toolbar and its feedback script are never captured (RD-D-113).
+ * One route handler decides every request, because Playwright runs route
+ * handlers newest first and `route.continue()` ends the chain: a separate
+ * toolbar handler registered before a header handler never runs.
+ */
+export const TOOLBAR_URL = /vercel\.live|_vercel\/toolbar|feedback\.js/;
+
+/** The parts of a Playwright `Route` the handler uses (structural, for tests). */
+export type RouteLike = {
+  request(): { url(): string; headers(): Record<string, string> };
+  abort(): Promise<void>;
+  continue(options?: { headers?: Record<string, string> }): Promise<void>;
+};
+
+/**
+ * The single route handler for a capture context: abort the toolbar, add the
+ * Trusted Sources header to the preview host only, pass everything else.
+ */
+export function previewRouteHandler(host: string, token: string) {
+  return (route: RouteLike): Promise<void> => {
+    const request = route.request();
+    const url = request.url();
+    if (TOOLBAR_URL.test(url)) return route.abort();
+    if (new URL(url).host !== host) return route.continue();
+    return route.continue({
+      headers: {
+        ...request.headers(),
+        "x-vercel-trusted-oidc-idp-token": token,
+      },
+    });
+  };
 }
 
 /** The two demo accounts (spec §9.1). */
@@ -219,30 +295,36 @@ const FORBIDDEN: readonly { label: string; pattern: RegExp }[] = [
 const EMAIL = /[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+/gi;
 
 /**
- * The product's own public contact domain (RD-D-102): Help & guides shows
- * the support address, which is Overload's, not a person's.
+ * The one email a capture may show (RD-D-102, pinned by RD-D-113): exactly
+ * the app's support address, `supportEmail()`, which Help & guides shows and
+ * which is Overload's, not a person's. Any other address refuses, including
+ * another one on the product's domain.
  */
-export const PRODUCT_EMAIL_DOMAIN = "overloadtraining.app";
+export function allowedEmail(): string {
+  return supportEmail().toLowerCase();
+}
 
-function personalEmails(s: string): string[] {
-  return (s.match(EMAIL) ?? []).filter(
-    (e) => !e.toLowerCase().endsWith(`@${PRODUCT_EMAIL_DOMAIN}`),
-  );
+function personalEmails(s: string, allowed: string): string[] {
+  return (s.match(EMAIL) ?? []).filter((e) => e.toLowerCase() !== allowed);
 }
 
 /** The forbidden label each string hits, or [] when the capture may go ahead. */
-export function forbiddenIn(strings: readonly string[]): string[] {
+export function forbiddenIn(
+  strings: readonly string[],
+  allowed: string = allowedEmail(),
+): string[] {
   const hits = new Set<string>();
   for (const s of strings) {
     for (const { label, pattern } of FORBIDDEN) {
       if (pattern.test(s)) hits.add(label);
     }
-    if (personalEmails(s).length > 0) hits.add("an email");
+    if (personalEmails(s, allowed.toLowerCase()).length > 0)
+      hits.add("an email");
   }
   return [...hits];
 }
 
-/** Throw before a capture whose page text, alt, aria-label, title or document title holds forbidden text. */
+/** Throw before a capture whose page text, input values, placeholders, alt, aria-label, title or document title holds forbidden text. */
 export function assertCapturable(strings: readonly string[]): void {
   const hits = forbiddenIn(strings);
   if (hits.length > 0) {

@@ -1,8 +1,9 @@
 /**
  * Overload 2.0 D (spec §9.7; RD-D-55): no web image carries metadata. Every
  * `.png` and `.webp` under apps/web/public and apps/web/src/app is read by
- * its chunks: a PNG may carry no `eXIf`, `tEXt`, `iTXt`, `zTXt` or `caBX`
- * (C2PA) chunk, and a WebP no `EXIF` or `XMP ` chunk. This covers the 18
+ * its chunks: a PNG may carry no `eXIf`, `tEXt`, `iTXt`, `zTXt`, `tIME` or
+ * `caBX` (C2PA) chunk and no byte after `IEND`, and a WebP no `EXIF`, `XMP `
+ * or `C2PA` chunk and no byte after its RIFF size (RD-D-113). This covers the 18
  * landing screens, the social image and every shipped web image.
  *
  * The parser here is deliberately independent of the strip tool
@@ -19,8 +20,8 @@ import {
 
 const WEB = path.resolve(__dirname, "..", "..");
 const ROOTS = ["public", path.join("src", "app")];
-const PNG_FORBIDDEN = ["eXIf", "tEXt", "iTXt", "zTXt", "caBX"];
-const WEBP_FORBIDDEN = ["EXIF", "XMP "];
+const PNG_FORBIDDEN = ["eXIf", "tEXt", "iTXt", "zTXt", "tIME", "caBX"];
+const WEBP_FORBIDDEN = ["EXIF", "XMP ", "C2PA"];
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -31,16 +32,23 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-function pngTypes(bytes: Buffer): string[] {
+/** The chunk types up to and including IEND, and the bytes left after it. */
+function pngChunks(bytes: Buffer): { types: string[]; trailing: number } {
   expect(bytes.subarray(1, 4).toString("ascii")).toBe("PNG");
   const types: string[] = [];
   let offset = 8;
   while (offset + 8 <= bytes.length) {
     const length = bytes.readUInt32BE(offset);
-    types.push(bytes.toString("latin1", offset + 4, offset + 8));
+    const type = bytes.toString("latin1", offset + 4, offset + 8);
+    types.push(type);
     offset += 12 + length;
+    if (type === "IEND") break;
   }
-  return types;
+  return { types, trailing: bytes.length - offset };
+}
+
+function pngTypes(bytes: Buffer): string[] {
+  return pngChunks(bytes).types;
 }
 
 function webpTypes(bytes: Buffer): string[] {
@@ -80,10 +88,14 @@ describe("image metadata (spec §9.7)", () => {
     (_rel, file) => {
       const bytes = fs.readFileSync(file);
       if (file.toLowerCase().endsWith(".png")) {
-        const types = pngTypes(bytes);
+        const { types, trailing } = pngChunks(bytes);
         expect(types[0]).toBe("IHDR");
+        expect(types.at(-1)).toBe("IEND");
+        expect(trailing).toBe(0);
         expect(types.filter((t) => PNG_FORBIDDEN.includes(t))).toEqual([]);
       } else {
+        // The RIFF size covers the whole file: nothing hides after it.
+        expect(bytes.readUInt32LE(4) + 8).toBe(bytes.length);
         const types = webpTypes(bytes);
         expect(types.filter((t) => WEBP_FORBIDDEN.includes(t))).toEqual([]);
       }
@@ -126,5 +138,69 @@ describe("the C2PA strip copies every other chunk byte for byte", () => {
     tampered[tampered.length - 20] ^= 0xff;
     expect(onlyChunksRemoved(png, tampered, ["caBX"])).toBe(false);
     expect(onlyChunksRemoved(png, png, ["caBX"])).toBe(false);
+  });
+});
+
+describe("the metadata check itself (RD-D-113)", () => {
+  function chunk(type: string, data: Buffer): Buffer {
+    const head = Buffer.alloc(8);
+    head.writeUInt32BE(data.length, 0);
+    head.write(type, 4, "latin1");
+    return Buffer.concat([head, data, Buffer.alloc(4)]);
+  }
+  const signature = Buffer.from([
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+  ]);
+  const clean = Buffer.concat([
+    signature,
+    chunk("IHDR", Buffer.alloc(13)),
+    chunk("IDAT", Buffer.from("x")),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+
+  it("reads a clean PNG to its IEND with nothing after", () => {
+    expect(pngChunks(clean)).toEqual({
+      types: ["IHDR", "IDAT", "IEND"],
+      trailing: 0,
+    });
+  });
+
+  it("sees bytes appended after IEND", () => {
+    const appended = Buffer.concat([clean, Buffer.from("<x:xmpmeta/>")]);
+    expect(pngChunks(appended).trailing).toBe(12);
+  });
+
+  it("sees a tIME chunk", () => {
+    const timed = Buffer.concat([
+      signature,
+      chunk("IHDR", Buffer.alloc(13)),
+      chunk("tIME", Buffer.alloc(7)),
+      chunk("IDAT", Buffer.from("x")),
+      chunk("IEND", Buffer.alloc(0)),
+    ]);
+    expect(pngTypes(timed).filter((t) => PNG_FORBIDDEN.includes(t))).toEqual([
+      "tIME",
+    ]);
+  });
+
+  it("sees a WebP C2PA chunk", () => {
+    const riffChunk = (type: string, data: Buffer) => {
+      const head = Buffer.alloc(8);
+      head.write(type, 0, "latin1");
+      head.writeUInt32LE(data.length, 4);
+      return Buffer.concat([head, data]);
+    };
+    const body = Buffer.concat([
+      Buffer.from("WEBP"),
+      riffChunk("VP8 ", Buffer.alloc(10)),
+      riffChunk("C2PA", Buffer.alloc(4)),
+    ]);
+    const head = Buffer.alloc(8);
+    head.write("RIFF", 0, "latin1");
+    head.writeUInt32LE(body.length, 4);
+    const webp = Buffer.concat([head, body]);
+    expect(webpTypes(webp).filter((t) => WEBP_FORBIDDEN.includes(t))).toEqual([
+      "C2PA",
+    ]);
   });
 });

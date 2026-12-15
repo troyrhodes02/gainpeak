@@ -28,6 +28,7 @@ import {
   CaptureRefused,
   checkBaseUrl,
   confirmDeployment,
+  previewRouteHandler,
   type RunCommand,
 } from "./guard";
 import {
@@ -57,7 +58,7 @@ export const TODAY_DARK_DESKTOP = path.join(
  * the workout card (design §8).
  */
 const SHOT_SCALE = 0.5;
-const SHOT_CROP = { left: 470, top: 40 };
+const SHOT_CROP = { left: 500, top: 40 };
 
 const runCommand: RunCommand = (command, args, { cwd, timeoutMs }) =>
   new Promise((resolve, reject) => {
@@ -122,19 +123,7 @@ async function main() {
         colorScheme: "dark",
         reducedMotion: "reduce",
       });
-      await context.route(/vercel\.live|_vercel\/toolbar|feedback\.js/, (r) =>
-        r.abort(),
-      );
-      await context.route("**/*", (route) => {
-        const request = route.request();
-        if (new URL(request.url()).host !== host) return route.continue();
-        return route.continue({
-          headers: {
-            ...request.headers(),
-            "x-vercel-trusted-oidc-idp-token": token,
-          },
-        });
-      });
+      await context.route("**/*", previewRouteHandler(host, token));
       const page = await context.newPage();
       await page.goto(`${origin}/welcome`, { waitUntil: "networkidle" });
       await page.evaluate(() => document.fonts.ready);
