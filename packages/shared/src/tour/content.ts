@@ -116,10 +116,12 @@ export const TOUR_CONTENT = [
     title: "You",
     body: "Your profile, friends and everything shared with you live here. Only you see your highlights, blocks and workouts.",
   },
+  // Overload 2.0 C (design §17, RD-C-32): friends see only what each
+  // person chooses to show them under Shown to friends.
   {
     id: "friends",
     title: "Friends",
-    body: "Find people by username and accept requests. Being friends shares nothing about your training.",
+    body: "Find people by username and accept requests. Friends see only what you choose to show them.",
   },
   {
     id: "shared",

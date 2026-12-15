@@ -110,11 +110,11 @@ describe("parseVisibility (RD-C-11: no Public)", () => {
 });
 
 describe("pickRecentBests (§6.3 steps 5–7)", () => {
-  it("orders by the latest new best, newest first, then by name", () => {
+  it("returns the lifts in name order, never by how recent their best is (RD-C-121)", () => {
     expect(
       pickRecentBests([
-        { exerciseName: "Squat", dateIso: "2026-12-01" },
-        { exerciseName: "Bench Press", dateIso: "2026-12-10" },
+        { exerciseName: "Squat", dateIso: "2026-12-10" },
+        { exerciseName: "Bench Press", dateIso: "2026-12-01" },
         { exerciseName: "Deadlift", dateIso: "2026-12-05" },
       ]),
     ).toEqual([
@@ -122,9 +122,22 @@ describe("pickRecentBests (§6.3 steps 5–7)", () => {
       { exerciseName: "Deadlift" },
       { exerciseName: "Squat" },
     ]);
+    // Any order of the same dates gives the same answer.
+    const dates = ["2026-12-01", "2026-12-05", "2026-12-10"];
+    const names = ["Squat", "Bench Press", "Deadlift"];
+    for (let shift = 0; shift < 3; shift++) {
+      expect(
+        pickRecentBests(
+          names.map((exerciseName, i) => ({
+            exerciseName,
+            dateIso: dates[(i + shift) % 3],
+          })),
+        ).map((r) => r.exerciseName),
+      ).toEqual(["Bench Press", "Deadlift", "Squat"]);
+    }
   });
 
-  it("breaks a date tie by name with a locale-independent comparison", () => {
+  it("orders names with a locale-independent comparison", () => {
     expect(
       pickRecentBests([
         { exerciseName: "row", dateIso: "2026-12-10" },
@@ -141,16 +154,26 @@ describe("pickRecentBests (§6.3 steps 5–7)", () => {
         { exerciseName: "Bench Press", dateIso: "2026-12-01" },
         { exerciseName: "Squat", dateIso: "2026-12-12" },
       ]),
-    ).toEqual([{ exerciseName: "Squat" }, { exerciseName: "Bench Press" }]);
+    ).toEqual([{ exerciseName: "Bench Press" }, { exerciseName: "Squat" }]);
   });
 
-  it("caps at four, and returns names only", () => {
+  it("keeps the four newest, in name order, and returns names only", () => {
     const rows = ["A", "B", "C", "D", "E"].map((n, i) => ({
       exerciseName: n,
       dateIso: `2026-12-0${i + 1}`,
     }));
     const out = pickRecentBests(rows);
-    expect(out.map((r) => r.exerciseName)).toEqual(["E", "D", "C", "B"]);
+    // A is the oldest best, so it is the one left out.
+    expect(out.map((r) => r.exerciseName)).toEqual(["B", "C", "D", "E"]);
+    // A date tie at the cut is broken by name: the earlier name stays.
+    expect(
+      pickRecentBests(
+        ["Z", "Y", "X", "W", "V"].map((exerciseName) => ({
+          exerciseName,
+          dateIso: "2026-12-01",
+        })),
+      ).map((r) => r.exerciseName),
+    ).toEqual(["V", "W", "X", "Y"]);
     for (const r of out) expect(Object.keys(r)).toEqual(["exerciseName"]);
     expect(pickRecentBests([])).toEqual([]);
   });

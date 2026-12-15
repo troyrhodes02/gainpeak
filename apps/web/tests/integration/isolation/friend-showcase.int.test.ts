@@ -487,11 +487,13 @@ describe("lifecycle (§14.1)", () => {
       await logDay(addDays(today, -9 + i), { [ex.id]: 60 });
     }
     expect(await friendShowcase(b, w.names.a)).toEqual({
+      // The four newest, in name order (RD-C-121); the bench and the chest
+      // press (T−10) are the fifth and sixth newest.
       recentBests: [
+        { exerciseName: "Alpha Row" },
+        { exerciseName: "Beta Row" },
         { exerciseName: "Delta Row" },
         { exerciseName: "Gamma Row" },
-        { exerciseName: "Beta Row" },
-        { exerciseName: "Alpha Row" },
       ],
     });
   });

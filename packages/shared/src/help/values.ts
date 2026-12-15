@@ -18,6 +18,10 @@ import {
 } from "../logging/increments";
 import { DEFAULT_DELOAD_EVERY_WEEKS } from "../plan/validation";
 import {
+  SHOWCASE_BESTS_MAX,
+  SHOWCASE_BESTS_WINDOW_DAYS,
+} from "../profile/showcase";
+import {
   DELOAD_CONSECUTIVE_SESSIONS,
   LOAD_STEP_LBS,
   MIN_QUALIFYING_SESSIONS,
@@ -54,6 +58,8 @@ export const HELP_VALUE_NAMES = [
   "smallLoadStepOptionsLb",
   "repsStep",
   "e1rmFormula",
+  "showcaseBestsDays",
+  "showcaseBestsMax",
 ] as const;
 
 export type HelpValueName = (typeof HELP_VALUE_NAMES)[number];
@@ -76,6 +82,9 @@ export type HelpValueSources = {
   weightSteps: (equipment: EquipmentValue) => WeightSteps;
   formatStep: (step: number) => string;
   repsStepLabel: string;
+  /** Overload 2.0 C: New best sets' window and its most lift names. */
+  showcaseBestsDays: number;
+  showcaseBestsMax: number;
 };
 
 export const HELP_VALUE_SOURCES: HelpValueSources = {
@@ -93,6 +102,8 @@ export const HELP_VALUE_SOURCES: HelpValueSources = {
   weightSteps,
   formatStep,
   repsStepLabel: REPS_STEP_LABEL,
+  showcaseBestsDays: SHOWCASE_BESTS_WINDOW_DAYS,
+  showcaseBestsMax: SHOWCASE_BESTS_MAX,
 };
 
 /**
@@ -170,6 +181,8 @@ export function buildHelpValues(
     smallLoadStepOptionsLb: options("band"),
     repsStep: sources.repsStepLabel,
     e1rmFormula: E1RM_FORMULA_WORDS,
+    showcaseBestsDays: String(sources.showcaseBestsDays),
+    showcaseBestsMax: String(sources.showcaseBestsMax),
   };
 }
 

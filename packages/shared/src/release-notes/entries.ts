@@ -35,9 +35,29 @@ import type { ReleaseNoteEntry } from "./types";
  */
 export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
   {
+    // Overload 2.0 C Granular Social Privacy (O2-C, PR 4, overload-
+    // onboarding), web and iPhone: Shown to friends in Profile & privacy
+    // (New best sets as lift names only, the current block's week, the
+    // workout count; each Only me by default, friends only), a friend's
+    // "Shown by" section, and What friends see on You. Copy is C design §17,
+    // verbatim. Not significant (RD-C-33): the A5 "Overload 2.0 is here"
+    // invitation is the 2.0 announcement, so no dialog competes with it. No
+    // new tour step; the `friends` step's body changes (RD-C-32). It reaches
+    // iPhone through GET /release-notes, so it passes the iPhone
+    // purchase-word guard. PROVISIONAL date: written 2026-12-15 at staging
+    // delivery; re-date it (and its id) to the day it reaches Production
+    // with Overload 2.0 (runbook §5).
+    id: "2026-12-15-choose-what-friends-see",
+    date: "2026-12-15",
+    title: "Choose what friends see",
+    body: "In Profile & privacy you can now show friends the lifts where you set a new best set (names only), the week of your current block, or your workout count, one at a time. Everything starts at Only me, only friends see what you turn on, and nothing beyond what each row says. Your profile shows exactly what friends see.",
+    significant: false,
+    audience: "internal",
+  },
+  {
     // Overload 2.0 B Profile & Friends (O2-B, PR 7, overload-onboarding), web
-    // and iPhone: You opens on your own profile (counts, Highlights, Blocks
-    // and Workouts, seen only by you), Friends is one list with requests,
+    // and iPhone: You opens on your own profile (counts, and Highlights,
+    // Blocks and Workouts, which only you see), Friends is one list with requests,
     // and a friend's profile shows Between you and Send a workout. Copy is
     // B design §17, verbatim. Not significant (RD-B-35): the A5 "Overload
     // 2.0 is here" invitation is the 2.0 announcement, so no dialog competes
@@ -45,11 +65,14 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
     // sentence. It reaches iPhone through GET /release-notes, so it passes
     // the iPhone purchase-word guard. PROVISIONAL date: written 2026-12-14
     // at staging delivery; re-date it (and its id) to the day it reaches
-    // Production with Overload 2.0 (spec §12).
+    // Production with Overload 2.0 (spec §12). Overload 2.0 C (design §17,
+    // RD-C-33, RD-C-123) reworded it in place before it was published:
+    // only Highlights, Blocks and Workouts are yours alone, and friends see
+    // only what you choose to show them.
     id: "2026-12-14-your-profile-and-friends",
     date: "2026-12-14",
     title: "Your profile, and friends in one place",
-    body: "You now opens on your profile: your workouts, friends and goals reached, your best sets, blocks and workouts, all seen only by you. Friends shows requests and friends together, and a friend's profile shows what you've shared with each other. Friends still never see your training.",
+    body: "You now opens on your profile: your workouts, friends and goals reached, and Highlights, Blocks and Workouts, which only you see. Friends shows requests and friends together, and a friend's profile shows what you've shared with each other. Friends see only what you choose to show them.",
     significant: false,
     audience: "internal",
   },

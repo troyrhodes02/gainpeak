@@ -249,7 +249,7 @@ const JORDAN_SHOWS: Showcase = {
   workoutCount: 142,
 };
 const MY_SHOWS: Showcase = {
-  recentBests: [{ exerciseName: "Romanian Deadlift" }, { exerciseName: "Barbell Bench Press" }, { exerciseName: "Overhead Press" }],
+  recentBests: [{ exerciseName: "Barbell Bench Press" }, { exerciseName: "Overhead Press" }, { exerciseName: "Romanian Deadlift" }],
   currentBlock: { week: 4, weeks: 6 },
 };
 const MY_SETTINGS: Record<Category, Visibility> = {

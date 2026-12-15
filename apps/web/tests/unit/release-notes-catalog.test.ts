@@ -90,7 +90,10 @@ it("the Overload 2.0 B entry is the design's words, newer than A6, and not signi
     id: "2026-12-14-your-profile-and-friends",
     date: "2026-12-14",
     title: "Your profile, and friends in one place",
-    body: "You now opens on your profile: your workouts, friends and goals reached, your best sets, blocks and workouts, all seen only by you. Friends shows requests and friends together, and a friend's profile shows what you've shared with each other. Friends still never see your training.",
+    // Overload 2.0 C (design §17, RD-C-33, RD-C-123) reworded it in place
+    // before it was published: only Highlights, Blocks and Workouts are
+    // yours alone, and friends see only what you choose to show them.
+    body: "You now opens on your profile: your workouts, friends and goals reached, and Highlights, Blocks and Workouts, which only you see. Friends shows requests and friends together, and a friend's profile shows what you've shared with each other. Friends see only what you choose to show them.",
     significant: false,
     audience: "internal",
   });
@@ -98,6 +101,35 @@ it("the Overload 2.0 B entry is the design's words, newer than A6, and not signi
   // The iPhone shows it (GET /release-notes): no purchase word.
   const { title, body } = RELEASE_NOTES[b];
   expect(() => assertIphoneWords(`${title}\n${body}`)).not.toThrow();
+});
+
+it("the Overload 2.0 C entry is the design's words, newer than B, and not significant (O2-C, RD-C-33)", () => {
+  // Found by id, not position, like the entries above.
+  const at = (id: string) => RELEASE_NOTES.findIndex((e) => e.id === id);
+  const c = at("2026-12-15-choose-what-friends-see");
+  expect(RELEASE_NOTES[c]).toEqual({
+    id: "2026-12-15-choose-what-friends-see",
+    date: "2026-12-15",
+    title: "Choose what friends see",
+    body: "In Profile & privacy you can now show friends the lifts where you set a new best set (names only), the week of your current block, or your workout count, one at a time. Everything starts at Only me, only friends see what you turn on, and nothing beyond what each row says. Your profile shows exactly what friends see.",
+    significant: false,
+    audience: "internal",
+  });
+  expect(c).toBeLessThan(at("2026-12-14-your-profile-and-friends"));
+  // The iPhone shows it (GET /release-notes): no purchase word.
+  const { title, body } = RELEASE_NOTES[c];
+  expect(() => assertIphoneWords(`${title}\n${body}`)).not.toThrow();
+});
+
+it("no release note says friends never see your training (O2-C, RD-C-56)", () => {
+  for (const e of RELEASE_NOTES) {
+    expect([
+      e.id,
+      /never see your training|shares nothing about your training/i.test(
+        e.body,
+      ),
+    ]).toEqual([e.id, false]);
+  }
 });
 
 it("every release note passes the iPhone purchase-word guard", () => {

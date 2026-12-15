@@ -291,7 +291,14 @@ Everything in pitch §4: weights on bests, the block's name, workout lists, arch
   - `your-profile`: the callout gains "What friends see shows exactly what your friends see.";
   - `profile-privacy`: a step for Shown to friends;
   - `what-overload-keeps`: "Friends see only your username, display name and bio, and anything you choose to show them, and a share sends only the copy you chose."
-- **Tour** (`overload-onboarding`): no new step. The `friends` step body becomes "Find people by username and accept requests. Friends see only what you choose to show them."
+- **Tour** (`overload-onboarding`): no new step. The `friends` step body becomes "Find people by username and accept requests. Friends see only what you choose to show them." Its anchors (web `you-friends`, iPhone `more-friends`) and the iPhone's spoken label are unchanged.
+
+  **Tour steps changed**
+
+  | Step | Before | After |
+  |---|---|---|
+  | `friends` | "Find people by username and accept requests. Being friends shares nothing about your training." | "Find people by username and accept requests. Friends see only what you choose to show them." |
+
 - **Release note** (not significant): "Choose what friends see" — "In Profile & privacy you can now show friends the lifts where you set a new best set (names only), the week of your current block, or your workout count, one at a time. Everything starts at Only me, only friends see what you turn on, and nothing beyond what each row says. Your profile shows exactly what friends see." B's provisional entry drops "Friends still never see your training." for "Friends see only what you choose to show them."
 
 ## 18. Mobile design

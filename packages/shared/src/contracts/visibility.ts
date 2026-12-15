@@ -25,7 +25,7 @@ export type SetVisibilityRequestDto = { visibility: ProfileVisibilityValue };
  * review (pinned by social-privacy-guards.test.ts).
  */
 export type ShowcaseDto = {
-  /** 1–4 library lifts, newest new best first. Names only. */
+  /** 1–4 library lifts with the newest new bests, in name order (RD-C-121). Names only. */
   recentBests?: { exerciseName: string }[];
   /** Finished before the owner's today; ≥ 1. */
   workoutCount?: number;

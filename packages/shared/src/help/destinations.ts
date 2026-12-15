@@ -135,6 +135,16 @@ export const HELP_DESTINATIONS: Readonly<
     web: "/settings/privacy",
     ios: "/more/profile-social",
   },
+  // Overload 2.0 C (design §17): Profile & privacy, opened at Shown to
+  // friends, with the words of the shipped links to it. The web's anchor and
+  // the iPhone's `?section=` are the ones You's "Change" already uses
+  // (RD-C-98).
+  shownToFriends: {
+    kind: "route",
+    label: "Choose what friends see",
+    web: "/settings/privacy#shown-to-friends",
+    ios: "/more/profile-social?section=shown-to-friends",
+  },
   planAccess: {
     kind: "route",
     label: "Open Plan & Billing",

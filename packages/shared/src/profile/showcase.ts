@@ -87,9 +87,15 @@ export function isShowcaseEmpty(s: ShowcaseDto): boolean {
 
 /**
  * §6.3 steps 5–7, pure over {exerciseName, dateIso}: one entry per lift,
- * dated by its latest new best; newest first, then name (locale-independent
- * `<`); the first four, as names only.
+ * dated by its latest new best; the four newest (newest first, then name,
+ * locale-independent `<`), returned in name order, as names only. The
+ * answer's order says nothing about which lift's best is newer (security
+ * review 2 S2, RD-C-121).
  */
+function byName(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 export function pickRecentBests(
   rows: readonly { exerciseName: string; dateIso: string }[],
 ): { exerciseName: string }[] {
@@ -104,7 +110,9 @@ export function pickRecentBests(
       da !== db ? (da < db ? 1 : -1) : na < nb ? -1 : na > nb ? 1 : 0,
     )
     .slice(0, SHOWCASE_BESTS_MAX)
-    .map(([exerciseName]) => ({ exerciseName }));
+    .map(([exerciseName]) => exerciseName)
+    .sort(byName)
+    .map((exerciseName) => ({ exerciseName }));
 }
 
 /** The window [today − 30, today − 1] as ISO dates (30 whole days, ending yesterday). */

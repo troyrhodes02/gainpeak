@@ -30,6 +30,7 @@ import {
 import * as Haptics from "expo-haptics";
 import { assertIphoneWords } from "@overload/shared/billing/iphone-words";
 import type { VisibilitySettingsDto } from "@overload/shared/contracts/visibility";
+import { HELP_DESTINATIONS } from "@overload/shared/help/destinations";
 import { VISIBILITY_COPY } from "@overload/shared/profile/visibility-copy";
 import { ApiError } from "../src/api/errors";
 import {
@@ -385,6 +386,9 @@ describe("S1 Shown to friends (design §6.1)", () => {
     expect(SHOWN_TO_FRIENDS_HREF).toBe(
       "/more/profile-social?section=shown-to-friends",
     );
+    // Help's "Choose what friends see" (Overload 2.0 C PR 4, design §17)
+    // opens the same link.
+    expect(HELP_DESTINATIONS.shownToFriends.ios).toBe(SHOWN_TO_FRIENDS_HREF);
     const focus = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent");
     mockParams = { section: "shown-to-friends" };
     await renderSettings();

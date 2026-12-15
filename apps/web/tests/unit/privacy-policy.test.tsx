@@ -173,6 +173,27 @@ describe("the page", () => {
   });
 });
 
+describe("who can see your data matches Overload 2.0 C (RD-C-34, RD-C-122)", () => {
+  it("names exactly what other accounts can see, and no longer says nobody can", async () => {
+    const t = text(await renderPage());
+    expect(t).toContain(
+      "No other Overload account can see your data, except your username, display name and bio, to people who can open your profile; the workouts and blocks you choose to send; and anything you turn on under Shown to friends, which only your friends see.",
+    );
+    expect(t).not.toContain(
+      "No other Overload account can see your data. We share",
+    );
+    // What you choose to show is collected, and listed with the account.
+    expect(t).toContain(
+      "Your profile and friends: an optional display name and bio, whether people can find you by username, who can send you workouts, what you choose to show friends, and your friends and the accounts you block.",
+    );
+  });
+
+  it("moved its date with the change", async () => {
+    const mod = await import("@/app/(marketing)/privacy/page");
+    expect(mod.PRIVACY_POLICY_UPDATED_ON).toBe("2026-12-15");
+  });
+});
+
 describe("progress cards: the media claims match the app (OVE-315)", () => {
   // The iPhone app's permission strings and plugins live in app.config.ts.
   // Whatever the app can ask iOS for, the policy must describe, and the

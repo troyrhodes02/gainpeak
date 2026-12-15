@@ -51,6 +51,14 @@ With two `overload-dev` accounts made by `npm run dev:test-account`, befriended 
 7. **Block fix.** A blocks C; C then blocks A back. On A, Friends → Blocked accounts shows C, and C's profile reads "You blocked this account." with Unblock and no bio, exactly as before C blocked back.
 8. **Off again.** On A, set everything to Only me: B's view of A shows no section; A's You card reads "Friends see your name, username and bio. Nothing about your training is shown."
 9. **iPhone device checks:** VoiceOver on the segmented controls and the save announcement, Dynamic Type at accessibility sizes on a friend's section, the haptics, and tapping one row twice quickly (it ends on the last choice).
+10. **Guidance (PR 4), on both clients:**
+    - Help → Friends and sharing lists "Choose what friends see" after "What friends can see".
+    - Its "Choose what friends see" link opens Profile & privacy at Shown to friends. On iPhone this is the `?section=` link, a device check.
+    - Its "Open You" link opens You.
+    - A search for "can friends see my best sets" lands on it.
+    - Take a tour → Share with a friend: the Friends step reads "Find people by username and accept requests. Friends see only what you choose to show them."
+    - What's New lists "Choose what friends see" (no dialog), and B's entry ends "Friends see only what you choose to show them."
+11. **Baselines:** regenerate the eight `help-home-*` and eight `gallery-*` screenshots from PR 4's Vercel preview. Friends and sharing now reads "9 articles" (spec RD-C-120).
 
 ## 3. Production gates (future, separate owner approval)
 
@@ -60,10 +68,21 @@ Each must be settled before C goes to Production (spec RD-C-57):
    - no Production build or OTA may ship B's or A5's friend words without C's rewrite (ship them together);
    - before the release, re-run the check against the exact commit each installed runtime was built from (`git grep -n -i "shares nothing\|nothing about your training\|never shown, even to friends" <commit> -- apps/mobile packages`);
    - if any runtime does carry such a line, publish a Production OTA with C's words to **each** affected runtime, ship a new build, or accept in writing that it shows outdated words until updated.
-2. **Privacy policy.** The live `/privacy` page says "No other Overload account can see your data", which stops being true once a friend can see a category. Approve the wording in spec RD-C-34 (or your own) and release it with C.
+2. **Privacy policy.**
+   - **Already inaccurate on Production (spec RD-C-124).** Production's `/privacy` says "No other Overload account can see your data". That has not been true since Pitch 27 and 27B (released 2026-11-29): usernames, display names, bios, friendships and sent workout and block snapshots are visible to other accounts. C did not cause this. Correct the 27B-era part on Production now, without waiting for Overload 2.0.
+   - **C's wording is on staging (spec RD-C-122).** Security review 2 put this sentence in "Who we share it with" (`apps/web/src/app/(marketing)/privacy/page.tsx`), added one Account information line for the profile and friends data, and moved `PRIVACY_POLICY_UPDATED_ON` to 2026-12-15:
+
+     > No other Overload account can see your data, except your username, display name and bio, to people who can open your profile; the workouts and blocks you choose to send; and anything you turn on under Shown to friends, which only your friends see.
+
+   - Approve it, or your own wording, before C reaches Production. Production keeps its current text until you approve the release.
 3. **App Store privacy answers.** Review your App Store Connect privacy "nutrition label": showing training information to other users of the app may change your answers.
 4. **Upstream docs** in the spec's Owner notes (§7.4 is already amended by OD-16; §7.1's table, §7.2 and §12 question 8 may be brought in line; prd; architecture; pitch-roadmap).
 5. **Best-set weights and block names** are not part of this release (OD-16).
+6. **Residual timing channels (spec RD-C-39), accepted knowingly.** A friend who looks every day can still learn:
+   - which lift got a new best, and on which day: it appears the day after the workout, and drops off about 31 days later unless newer bests push it out first;
+   - when a block is activated, starts or is archived (the same day), and, from the weekly rollover, the weekday the block started.
+
+   The lifts are returned in name order (RD-C-121), so their order no longer says which best is newest. Accept these in writing before the release, or ask for a change.
 
 ## 4. Production migration (future; a human step, from this runbook only)
 
@@ -90,5 +109,5 @@ delete from "_prisma_migrations" where migration_name = '9z_profile_visibility';
 
 ## 5. After Production
 
-- Re-date the release notes "Choose what friends see" and B's entry with the other 2.0 entries.
+- Re-date the release notes "Choose what friends see" (`2026-12-15-choose-what-friends-see`, provisional) and B's entry with the other 2.0 entries. Change each id with its date.
 - The iPhone UI reaches lifters only through a Production OTA or a new TestFlight build, each your own step (and §3 item 1 decides which). Builds without it keep working and simply don't show the section.

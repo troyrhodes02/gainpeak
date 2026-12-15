@@ -6,12 +6,18 @@
 import type { HelpArticle } from "../types";
 import { IOS, REVIEWED, WEB, p, steps } from "./blocks";
 
+/**
+ * Overload 2.0 C (design §17, RD-C-31): re-checked against Shown to friends,
+ * which shows friends only the categories a lifter set to Friends.
+ */
+const SHOWCASE_REVIEWED = "2026-12-15";
+
 export const PRIVACY_ARTICLES: readonly HelpArticle[] = [
   {
     id: "profile-privacy",
     title: "Who can find you and send you workouts",
     summary:
-      "Settings → Profile & privacy decides whether people can find you by username and who can send you workouts.",
+      "Settings → Profile & privacy decides whether people can find you by username, who can send you workouts, and what friends see.",
     topic: "privacy",
     questions: [
       "who can find me",
@@ -21,7 +27,7 @@ export const PRIVACY_ARTICLES: readonly HelpArticle[] = [
     ],
     synonyms: ["private", "discoverable", "hidden", "findable", "incoming"],
     body: [
-      p("Two choices, both in **Settings → Profile & privacy**:"),
+      p("Your choices, all in **Settings → Profile & privacy**:"),
       p(
         "**People can find me by username.** When it's off, you're hidden from search, and only these people can open your profile: friends, anyone with a friend request waiting between you (sent or received), anyone you've sent a workout to, and anyone who blocked you, so they can undo it.",
       ),
@@ -31,18 +37,28 @@ export const PRIVACY_ARTICLES: readonly HelpArticle[] = [
       p(
         "A new profile starts private: hidden from search, with only friends able to send you workouts, until you choose otherwise.",
       ),
-      p("Neither choice shows anyone your training."),
+      p(
+        "**Shown to friends:** whether friends see your new best sets, your workout count and your current block's week, each **Only me** or **Friends**. Each starts at Only me and saves as soon as you choose.",
+      ),
+      p(
+        "Being findable and receiving workouts show no one your training. Only Shown to friends does, and only to friends.",
+      ),
     ],
     deepLinks: [{ destination: "profilePrivacy" }],
-    related: ["what-friends-can-see", "block-someone", "add-friends"],
+    related: [
+      "show-to-friends",
+      "what-friends-can-see",
+      "block-someone",
+      "add-friends",
+    ],
     audience: "all",
-    lastReviewed: REVIEWED,
+    lastReviewed: SHOWCASE_REVIEWED,
   },
   {
     id: "what-overload-keeps",
     title: "What Overload keeps, and who can see it",
     summary:
-      "Overload keeps what you enter to run your account, shows your training to no one else, and has no ads or advertising trackers.",
+      "Overload keeps what you enter to run your account, shows friends only what you choose, and has no ads or advertising trackers.",
     topic: "privacy",
     questions: [
       "what data does overload keep",
@@ -56,7 +72,7 @@ export const PRIVACY_ARTICLES: readonly HelpArticle[] = [
         "Overload keeps what you enter so your account works: your profile, plans, workouts and sets, goals, gyms, cardio, and what you choose to share.",
       ),
       p(
-        "No other account can see it. Friends see only your username, display name and bio, and a share sends only the copy you chose.",
+        "Friends see only your username, display name and bio, and anything you choose to show them, and a share sends only the copy you chose.",
       ),
       p(
         "Overload doesn't sell your information, show ads, or use advertising or analytics trackers.",
@@ -73,9 +89,10 @@ export const PRIVACY_ARTICLES: readonly HelpArticle[] = [
       "export-your-data",
       "delete-your-account",
       "what-friends-can-see",
+      "show-to-friends",
     ],
     audience: "all",
-    lastReviewed: REVIEWED,
+    lastReviewed: SHOWCASE_REVIEWED,
   },
   {
     id: "export-your-data",

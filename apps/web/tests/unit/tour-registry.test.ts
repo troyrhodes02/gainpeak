@@ -401,39 +401,63 @@ describe("copy is the design doc's, verbatim (R32)", () => {
   // records a changed step under "**Tour steps changed**" as
   // | Step | Before | After |. Its After words replace A5's row, and its
   // Before must be A5's words, so a change is always made against what
-  // shipped.
-  const b = fs.readFileSync(
-    path.join(
-      MONOREPO_ROOT,
-      "docs/pitches/overload-2-0/o2-b-profile-friends/design.md",
-    ),
-    "utf8",
-  );
-  const bSection = b.slice(
-    b.indexOf("**Tour steps changed**"),
-    b.indexOf("## 18."),
-  );
+  // shipped. Overload 2.0 C (design §17, RD-C-32) records its change the
+  // same way.
   const unquote = (c: string) => c.replace(/^"|"$/g, "");
-  const bChanged = bSection
-    .split("\n")
-    .filter((l) => /^\s*\| `[a-z-]+` \|/.test(l))
-    .map((l) => {
-      const cols = l
-        .trim()
-        .split("|")
-        .slice(1, -1)
-        .map((c) => c.trim());
-      return {
-        id: cols[0].replace(/`/g, ""),
-        before: unquote(cols[1]),
-        after: unquote(cols[2]),
-      };
-    });
+  const changedSteps = (folder: string) => {
+    const doc = fs.readFileSync(
+      path.join(
+        MONOREPO_ROOT,
+        "docs/pitches/overload-2-0",
+        folder,
+        "design.md",
+      ),
+      "utf8",
+    );
+    const section = doc.slice(
+      doc.indexOf("**Tour steps changed**"),
+      doc.indexOf("## 18."),
+    );
+    return section
+      .split("\n")
+      .filter((l) => /^\s*\| `[a-z-]+` \|/.test(l))
+      .map((l) => {
+        const cols = l
+          .trim()
+          .split("|")
+          .slice(1, -1)
+          .map((c) => c.trim());
+        return {
+          id: cols[0].replace(/`/g, ""),
+          before: unquote(cols[1]),
+          after: unquote(cols[2]),
+        };
+      });
+  };
+  const bChanged = changedSteps("o2-b-profile-friends");
+  const cChanged = changedSteps("o2-c-granular-privacy");
+  const laterChanged = [...bChanged, ...cChanged];
 
   it("B design §17 changes only the you-profile step, from A5's words", () => {
     expect(bChanged.map((r) => r.id)).toEqual(["you-profile"]);
     for (const r of bChanged) {
       expect(r.before).toBe(a5Rows.find((x) => x.id === r.id)!.body);
+    }
+  });
+
+  it("C design §17 changes only the friends step, from A5's words, and no longer says friends see nothing", () => {
+    expect(cChanged.map((r) => r.id)).toEqual(["friends"]);
+    for (const r of cChanged) {
+      expect(r.before).toBe(a5Rows.find((x) => x.id === r.id)!.body);
+    }
+    const friends = TOUR_STEPS.find((s) => s.id === "friends")!;
+    expect(friends.body).toBe(
+      "Find people by username and accept requests. Friends see only what you choose to show them.",
+    );
+    for (const step of TOUR_STEPS) {
+      expect(step.body).not.toMatch(
+        /shares nothing about your training|never see your training|nothing about your training/i,
+      );
     }
   });
 
@@ -448,7 +472,7 @@ describe("copy is the design doc's, verbatim (R32)", () => {
     (_id, step) => {
       const row = a5Rows.find((r) => r.id === step.id)!;
       expect(row.title).toBe(step.title);
-      const later = bChanged.find((r) => r.id === step.id);
+      const later = laterChanged.find((r) => r.id === step.id);
       if (later) {
         expect(step.body).toBe(later.after);
         expect(step.targets.every((t) => t.body === undefined)).toBe(true);
