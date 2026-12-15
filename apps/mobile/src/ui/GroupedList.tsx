@@ -51,16 +51,24 @@ export function GroupedList({
       ) : null}
       <Surface padded={false}>
         {rows.map((row, i) => {
-          const tiled = !!(row.props as { iconTile?: unknown }).iconTile;
+          const props = row.props as {
+            iconTile?: unknown;
+            dividerInset?: unknown;
+          };
+          const tiled = !!props.iconTile;
+          // A row with its own leading shape (a person's 40-point avatar,
+          // Overload 2.0 B) names where its text starts.
+          const inset =
+            typeof props.dividerInset === "number" ? props.dividerInset : null;
           return (
             <Fragment key={row.key ?? i}>
               {i > 0 ? (
                 <View
                   style={{
                     height: 1,
-                    marginLeft: tiled
-                      ? spacing.lg + TILE + spacing.md
-                      : spacing.lg,
+                    marginLeft:
+                      inset ??
+                      (tiled ? spacing.lg + TILE + spacing.md : spacing.lg),
                     backgroundColor: colors.edge,
                   }}
                 />

@@ -1,3 +1,4 @@
+import type { ComponentRef, Ref } from "react";
 import { Pressable, View } from "react-native";
 import type { SymbolViewProps } from "expo-symbols";
 import { Symbol } from "./Symbol";
@@ -20,6 +21,7 @@ export function HeaderCapsule({
   hint,
   onPress,
   testID,
+  ref,
 }: {
   icon: SymbolViewProps["name"];
   label: string;
@@ -28,10 +30,13 @@ export function HeaderCapsule({
   hint?: string;
   onPress: () => void;
   testID?: string;
+  /** The host view, so VoiceOver focus can return here (Overload 2.0 B). */
+  ref?: Ref<ComponentRef<typeof Pressable>>;
 }) {
   const { colors, controlHeight, spacing } = useTheme();
   return (
     <Pressable
+      ref={ref}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={hint}

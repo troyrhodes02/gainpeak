@@ -1,3 +1,4 @@
+import type { ComponentRef, Ref } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -32,6 +33,11 @@ export type ButtonProps = Omit<PressableProps, "children" | "style"> & {
    */
   icon?: SymbolViewProps["name"];
   style?: StyleProp<ViewStyle>;
+  /**
+   * The button's host view, so VoiceOver focus can return to it when a
+   * confirmation it opened closes (Overload 2.0 B, RD-B-94's iPhone form).
+   */
+  ref?: Ref<ComponentRef<typeof Pressable>>;
 };
 
 /**
@@ -124,6 +130,7 @@ export function Button({
   icon,
   disabled,
   style,
+  ref,
   ...rest
 }: ButtonProps) {
   const theme = useTheme();
@@ -136,6 +143,7 @@ export function Button({
       : theme.controlHeight.touchMin;
   return (
     <Pressable
+      ref={ref}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!isDisabled, busy: loading }}
