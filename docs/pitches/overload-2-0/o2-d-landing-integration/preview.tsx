@@ -28,6 +28,10 @@
 // RD-D-14 the privacy line; RD-D-15 no price on the landing; RD-D-16 per gym
 // has no image; RD-D-17 the Free list; RD-D-24 captions never call a web
 // capture the iPhone app; RD-D-30 admin labels. No glow (OD-15).
+// Review of #525: RD-D-49 C9 words; RD-D-50 C24 words; RD-D-51 the landing's
+// not-on-sale line; RD-D-52 demo handle overload_demo_sam; RD-D-58 the OG
+// lockup; RD-D-59 phone frames are web captures by default; RD-D-67 compact
+// header labels. canvasWash values match tokens.ts.
 //
 // Excluded from type-checking, linting, formatting checks and the production
 // build (docs/pitches/**/preview.*).
@@ -48,7 +52,7 @@ import {
 const T = {
   light: {
     canvas: "#eef1f6",
-    canvasWash: "#0159fd0a",
+    canvasWash: "#0159fd17",
     surface: "#ffffff",
     surfaceTop: "#ffffff",
     surfaceRaised: "#f4f6fa",
@@ -63,16 +67,16 @@ const T = {
     accentText: "#0050e0",
     accentSoft: "#0159fd14",
     accentEdge: "#0159fd80",
-    progressText: "#0f7a3d",
-    progressFill: "#0f7a3d1a",
-    deloadSegment: "#e8a33d",
+    progressText: "#1a7349",
+    progressFill: "#e3f3ea",
+    deloadSegment: "#d99a2b",
     glass: "#ffffffb8",
     glassSolid: "#ffffff",
     scheme: "light",
   },
   dark: {
     canvas: "#090a0d",
-    canvasWash: "#1a66ff12",
+    canvasWash: "#1a66ff1a",
     surface: "#14171d",
     surfaceTop: "#20242d",
     surfaceRaised: "#1f232b",
@@ -87,9 +91,9 @@ const T = {
     accentText: "#6a9bff",
     accentSoft: "#1a66ff29",
     accentEdge: "#6a9bff8c",
-    progressText: "#4cc38a",
-    progressFill: "#4cc38a1f",
-    deloadSegment: "#e8a33d",
+    progressText: "#73d9a6",
+    progressFill: "#173226",
+    deloadSegment: "#d99a2b",
     glass: "#1c1f26b8",
     glassSolid: "#1c1f26",
     scheme: "dark",
@@ -150,7 +154,7 @@ const COPY = {
   log: {
     label: "The log",
     title: "Every set, kept as you logged it.",
-    body: "Enter the weight and reps right in the exercise card, with last time's sets beside them. Add an exercise to today's workout without changing your plan. Fix a finished workout later from History: nothing is deleted or overwritten.",
+    body: "Enter the weight and reps right in the exercise card, with last time's sets beside them. Add an exercise to today's workout without changing your plan. Fix a finished workout later from History: nothing changes until you save, and nothing is deleted.",
     help: ["Fix a finished workout", "/help/edit-a-finished-workout"],
   },
   gyms: {
@@ -195,7 +199,7 @@ const COPY = {
     title: "On the web, and in a private iPhone beta.",
     body: [
       "Overload works in any modern browser, on your phone or at your desk. An iPhone app is in a private beta for invited testers through Apple's TestFlight. It isn't on the App Store.",
-      "One account works in both, and everything you log shows up on each. Plans and billing are managed on the website.",
+      "One account works in both, and everything you log shows up on each. Your Free or Pro plan and billing are managed on the website.",
     ],
     help: ["Use Overload on iPhone and the web", "/help/iphone-and-web"],
   },
@@ -317,7 +321,9 @@ function HelpLink({ t, link }: { t: Th; link: string[] }) {
 }
 
 function Lockup({ t }: { t: Th }) {
-  // Stand-in for the shipped OverloadLockup (never redrawn in the app).
+  // Stand-in for the shipped OverloadLockup (never redrawn in the app): the
+  // mark (overload-mark.png) and "Overload" in the text token. The OG image
+  // captures the real component (RD-D-58).
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
       <span style={{ width: 22, height: 22, borderRadius: 6, background: t.accent }} aria-hidden />
@@ -463,7 +469,7 @@ const SHOT_BODY: Record<ShotId, (t: Th) => ReactNode> = {
         <div style={{ width: 34, height: 34, borderRadius: 999, background: t.surfaceInset }} />
         <div style={{ fontSize: 9, color: t.textSecondary, ...NUM }}>86 workouts · 1 friend · 4 goals</div>
       </div>
-      <div style={{ fontSize: 11, color: t.text, fontWeight: 600 }}>Sam Rivera <span style={{ color: t.textSecondary, fontWeight: 400 }}>@sam_lifts</span></div>
+      <div style={{ fontSize: 11, color: t.text, fontWeight: 600 }}>Sam Rivera <span style={{ color: t.textSecondary, fontWeight: 400 }}>@overload_demo_sam</span></div>
       <MiniRows t={t} rows={["What friends see", "New best sets · Only me", "Workout count · Only me"]} />
     </>
   ),
@@ -579,7 +585,7 @@ function Availability({ t, avail }: { t: Th; avail: Avail }) {
       <span style={{ ...ty.callout, color: t.textSecondary }}>
         {avail === "period"
           ? "Pro is currently included for everyone at no charge."
-          : "Pro subscriptions aren't on sale yet. These are the prices when they are."}
+          : "Pro subscriptions aren't on sale yet." /* RD-D-51: landing-only; no prices here */}
       </span>
     </div>
   );
@@ -624,6 +630,7 @@ function Header({ t, l, cta }: { t: Th; l: Layout; cta: Cta }) {
           ) : (
             <>
               <Btn t={t} kind={l.phone ? "text" : "quiet"} small>Sign in</Btn>
+              {/* RD-D-67: the compact label below md ("Join" for the legacy invite mode). */}
               <Btn t={t} small>{l.phone ? "Create account" : "Create an account"}</Btn>
             </>
           )}
@@ -949,7 +956,8 @@ function ChangelogEmpty({ t }: { t: Th }) {
 
 function OgImage({ t }: { t: Th }) {
   // 1200 × 630, dark only, shown at half size. The lockup is the shipped
-  // brand image; no tagline, no glow (design §8).
+  // OverloadLockup composition (mark + word), captured, not the black logo
+  // PNG; no tagline, no glow (design §8, RD-D-58).
   return (
     <div
       style={{

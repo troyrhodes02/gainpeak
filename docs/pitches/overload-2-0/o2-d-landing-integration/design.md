@@ -1,6 +1,6 @@
 # Overload 2.0 · D — Landing & Integration (design)
 
-**Version:** 0.1 (draft, 2026-12-15)
+**Version:** 0.2 (draft, 2026-12-15; review fixes of #525, spec RD-D-49 to RD-D-72)
 **Pitch source:** [pitch.md](pitch.md) (the owner's brief §10, §11 Phase D and §13).
 **Focus:**
 
@@ -44,7 +44,7 @@ A lifter who hears about Overload opens the site on their phone between sets. In
 | Help | Footer link only | A Help link per feature section, a Help section, the footer link |
 | Header on phones | Lockup and a menu button with a sheet | Lockup, Sign in and the primary action; no menu button (§6.1) |
 | Changelog, empty | "Overload is almost here … public launch" | "No public release notes yet." (§6.3) |
-| OG image | 1536 × 1024 glowing wordmark | 1200 × 630 Layered card: the lockup and a real dark Today capture, no glow (§8) |
+| OG image | 1536 × 1024 glowing wordmark | 1200 × 630 Layered card: the shipped lockup (mark and word) and a real dark Today capture, no glow (§8) |
 | Admin overview tile | "Signed up via /blizzy" | "Creator campaign signups" (§9) |
 | Admin billing card | "Promotions" | "Promotion code", with a historical note (§9) |
 
@@ -95,7 +95,7 @@ Words are final drafts for the owner (spec RD-D-11). Each section's claim and it
 
 - Label: **THE LOG**
 - Title: "Every set, kept as you logged it."
-- Body: "Enter the weight and reps right in the exercise card, with last time's sets beside them. Add an exercise to today's workout without changing your plan. Fix a finished workout later from History: nothing is deleted or overwritten."
+- Body: "Enter the weight and reps right in the exercise card, with last time's sets beside them. Add an exercise to today's workout without changing your plan. Fix a finished workout later from History: nothing changes until you save, and nothing is deleted." (spec RD-D-49)
 - Media: `workout` (phone): the exercise card with the inline set editor open on set 2. At 1024+ `history` (desktop) sits behind it, as in the hero pair.
 - Help link: "Fix a finished workout" → `/help/edit-a-finished-workout`.
 
@@ -147,7 +147,7 @@ Words are final drafts for the owner (spec RD-D-11). Each section's claim and it
   8. Friends, shared workouts and blocks, and progress cards
   9. Export and account deletion
   10. No ads, ever
-- **Pro card:** "Pro" with the Pro chip, then the server-resolved availability line (`ProAvailability`, unchanged): during the free-Pro period the badge "Included for everyone right now" and its note; while billing is off "Not on sale yet" and its note; when on sale, nothing. Then the list: "Everything in Free" and the capability lines (`proFeatures({ client: "web", planImport: false })`):
+- **Pro card:** "Pro" with the Pro chip, then the server-resolved availability line (`ProAvailability`, unchanged): during the free-Pro period the badge "Included for everyone right now" and its note; while billing is off "Not on sale yet" and the landing-only line "Pro subscriptions aren't on sale yet." (the pricing page's "These are the prices when they are." would point at prices the landing does not show; spec RD-D-51); when on sale, nothing. Then the list: "Everything in Free" and the capability lines (`proFeatures({ client: "web", planImport: false })`):
   - Progress, hold, and deload calls, with the weight to try and the reason (`progression_insights`)
   - e1RM trend and stall detection (`e1rm_trends`)
   - Rep records and the call each past session led to (`exercise_history_intelligence`)
@@ -157,7 +157,7 @@ Words are final drafts for the owner (spec RD-D-11). Each section's claim and it
 
 - Label: **WHERE IT RUNS**
 - Title: "On the web, and in a private iPhone beta."
-- Body: "Overload works in any modern browser, on your phone or at your desk. An iPhone app is in a private beta for invited testers through Apple's TestFlight. It isn't on the App Store." / "One account works in both, and everything you log shows up on each. Plans and billing are managed on the website."
+- Body: "Overload works in any modern browser, on your phone or at your desk. An iPhone app is in a private beta for invited testers through Apple's TestFlight. It isn't on the App Store." / "One account works in both, and everything you log shows up on each. Your Free or Pro plan and billing are managed on the website." ("Plans" alone could mean training plans, which the iPhone builds; spec RD-D-50)
 - No button, no store badge, no QR code, no Android line.
 - Help link: "Use Overload on iPhone and the web" → `/help/iphone-and-web`.
 
@@ -179,7 +179,7 @@ hero · `today` · `call` · `log` · `gyms` · `friends` · `help` · `boundary
 
 - **1024+:** the shipped lockup (`OverloadLockup`, never redrawn), then Pricing · Help · Changelog text links, then on the right "Sign in" (quiet) and the primary action from `ModeCta`.
 - **768–1023:** the same, links condensed to Pricing · Help.
-- **Under 768:** the lockup, then "Sign in" (text button, 44 px target) and the primary action (small primary button). **No menu button** (spec RD-D-9); Pricing, Changelog and Help are in the footer and in the page.
+- **Under 768:** the lockup, then "Sign in" (text button, 44 px target) and the primary action (small primary button) with a short label so both fit at 390 px: "Create account" (public), "Join" (legacy invite), "Open Overload" (signed in, no Sign in); closed mode shows "Sign in" alone as the primary (spec §8.5, RD-D-67). **No menu button** (spec RD-D-9); Pricing, Changelog and Help are in the footer and in the page.
 - Glass header on scroll (`glass`, with `glassSolid` under Reduce Transparency), `edge` bottom hairline.
 
 ### 6.2 Footer
@@ -201,21 +201,23 @@ Every image is a real capture of the demo account (spec §9), in light and dark,
 | Shot | Client | Screen and state | Reference it must look like | Used in |
 |---|---|---|---|---|
 | `today` desktop | Web 1440 × 900 | Today, signed in as the demo, before the workout: brand row, greeting, block card, workout card, Spotlight and Goals in the right column | `p3w-dToday-*` | Hero |
-| `today` phone | iPhone where captured, else web 390 × 844 | Today, top of the screen | `r3c-today-*`, `p3t-today-*` | Hero |
+| `today` phone | Web 390 × 844 (an owner iPhone capture may replace it) | Today, top of the screen | `r3c-today-*`, `p3t-today-*` | Hero |
 | `spotlight` phone | Same rule | Today scrolled to the workout card and Progress Spotlight | `p3x-spotlight-*`, `p3t-todayScroll-*` | Today in one look |
 | `exercise` desktop and phone | Web 1440, web 390 | History → Exercises → Barbell Bench Press | `p3p-historyEx-*` | The call |
 | `workout` phone | Same rule as `today` phone | The workout, Barbell Bench Press, set 2 open in the inline editor | `r3c-workout-*` | The log |
 | `history` desktop | Web 1440 | History → Workouts, list and detail | `p3w-dHistory-*` | The log |
 | `profile` phone | Same rule | You: header, counts, What friends see | `p3s-me-*` | Friends |
-| `help` phone | Same rule | Help & guides: search, suggested questions, topics | `p3h-help-*` | Help |
+| `help` phone | Same rule | Help & guides inside the app (`/you/help`, signed in): search, suggested questions, topics | `p3h-help-*` | Help |
 
-- **Alt text** describes what the screen shows for the demo account ("Overload's Today screen for a demo account: Strength Block 2, week 4 of 6, and Upper A ready to start."). No captions claim a capture is the iPhone app unless it is one (spec RD-D-24).
+- **Phone frames** are web phone captures by default; the web phone layout is the same Layered screens and five tabs as the app. A real iPhone capture replaces one only if the owner supplies it (spec RD-D-59).
+- **Alt text** describes what the screen shows for the demo account ("Overload's Today screen for a demo account: Strength Block 2, week 4 of 6, and Upper A ready to start."). No captions claim a capture is the iPhone app unless it is one (spec RD-D-24). No alt text or caption names a username, an email, "Staging" or "Tester".
+- **No metadata:** every image is written without EXIF, XMP, text or C2PA chunks (spec §9.7).
 - **Theme:** the page shows the capture matching the visitor's appearance.
 
 ## 8. The social image
 
 - 1200 × 630, dark only (social cards don't follow the viewer's theme).
-- Left: the shipped lockup image at 56 px height on the `canvas`, no glow, no tagline.
+- Left: the shipped lockup, composed as `OverloadLockup` is: the mark (`overload-mark.png`) 56 px tall and the word "Overload" in Geist semibold, tight tracking, in the `text` token, on the dark `canvas`. It is captured from the shipped component, never retyped, and never the black `overload-logo.png` or the glow icon (spec RD-D-58). No glow, no tagline.
 - Right: the dark desktop Today capture, cropped to the greeting, block card and workout card, in a radius-20 frame card that bleeds off the right and bottom edges.
 - `canvasWash` behind; nothing else. No claim text in the image (§11 "no text in images"; the brand name is the logo).
 - Alt: "Overload's Today screen from a demo account, beside the Overload logo."
@@ -255,7 +257,7 @@ Every image is a real capture of the demo account (spec §9), in light and dark,
 
 ## 13. Privacy and data sensitivity
 
-- Only the dedicated demo account appears in images: fictional name "Sam Rivera", username `sam_lifts`, a fictional friend "Jordan Lee" (`jordan_lee`). No email, no Settings screen, no device status bar personal data (status bar overridden to 9:41, full battery, no carrier).
+- Only the dedicated demo account appears in images: fictional name "Sam Rivera", username `overload_demo_sam`, a fictional friend "Jordan Lee" (`overload_demo_jordan`). The `overload` prefix is reserved, so no real account can hold either handle (spec RD-D-52). No email, no Settings screen. Phone frames are web captures with no device status bar; an owner-supplied iPhone capture has its status bar set to 9:41, full battery, no carrier.
 - The page reads no account data. The CTA reads only whether an auth session exists, the signup mode and the billing state (shipped `getMarketingContext`).
 - No analytics, no third-party scripts, no tracking added.
 
@@ -287,7 +289,8 @@ Terms of service; a public 2.0 release note (owner decision, OQ-D-2); Android; v
 |---|---|---|---|---|---|
 | Landing, pricing, changelog | `billing/features.ts` Free list (words only) | none | yes | none | Public pages are web-only |
 | Admin labels | none | none | yes | none | The admin area is web-only |
-| Screenshots | none | none | captures of web | captures of iPhone (staging dev build), no code change | The app is photographed, not changed |
+| Screenshots | none | none | captures of web (every phone frame by default) | optional owner captures of the staging dev build, no code change | The app is photographed, not changed |
+| `iphone-and-web` Help sentence | `help/articles/getting-started.ts` | none | yes | yes, by staging OTA | One shared catalogue |
 
 Capability: none. Public pages are open to everyone; nothing here is gated. The Free and Pro lists describe the shipped capabilities; enforcement is unchanged on the server.
 
@@ -295,8 +298,8 @@ Capability: none. Public pages are open to everyone; nothing here is gated. The 
 
 - **Tour:** no step changes. D changes no in-app screen a lifter uses.
 - **What's New:** no entry. The landing is outside the app; the admin labels are the owner's.
-- **Help:** no article changes. The landing links to six shipped articles and the Help home, all in the web catalogue (`articlesFor("web")`; `how-calls-work` is audience "pro", which is informational only, since Help is never gated); a test pins them (spec §11).
+- **Help:** one sentence changes in `iphone-and-web` ("Your Free or Pro plan and billing are managed on the Overload website.", spec §8.8). The landing links to six shipped articles and the Help home, all in the web catalogue (`articlesFor("web")`; `how-calls-work` is audience "pro", which is informational only, since Help is never gated); a typed id union and a test pin them (spec §11).
 
 ## 20. Mobile design
 
-Not applicable: D changes no iPhone screen. The iPhone appears only in captures taken from the staging development build (spec §9.4).
+Not applicable: D changes no iPhone screen. The one shared Help sentence (§19) reaches the staging app by a staging OTA, with no layout change. Phone images are web captures unless the owner supplies iPhone ones (spec §9.4).

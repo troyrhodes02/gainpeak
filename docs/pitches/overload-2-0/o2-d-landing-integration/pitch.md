@@ -24,14 +24,14 @@ Overload 2.0 (A1 to C) is done on staging. The public face of the product and th
 
 One phase, four reviewable pull requests into `staging`, each with its own tests and an independent review:
 
-1. **BLIZZY clean-up:** neutral admin labels, stale comments, the pipeline-guide correction, and guard tests that keep public surfaces free of the code while the enum, data and discount stay.
+1. **BLIZZY clean-up:** neutral admin labels, stale comments, the pipeline-guide correction, and guard tests that keep public surfaces free of the code while the enum, data and discount stay. Also one username rule: a change to a name signup reserves is refused, so the demo handles can never belong to a real account (spec RD-D-52).
 2. **Landing redesign and copy:** the Layered landing at every width, honest claims with a claim ledger, the iPhone beta wording, Help links, the Free and Pro lists from the shared capability lines, the public header and footer, the changelog's empty state.
-3. **Screenshots, OG image and baselines:** reproducible captures of a seeded `overload-dev` demo account (web from the Vercel preview, iPhone from the simulator where reachable), the new social image, and Playwright baselines regenerated from the Vercel preview.
-4. **Regression and acceptance:** the full automated run, the owner device checklist, `acceptance.md` (the brief §13 report) and the README status.
+3. **Screenshots, OG image and baselines:** reproducible captures of a seeded `overload-dev` demo account from the Vercel preview (every phone frame a web capture unless the owner supplies iPhone ones; no Metro or simulator), images with no metadata, the new social image, and Playwright baselines regenerated from the Vercel preview.
+4. **Regression and acceptance:** the full automated run, the owner device checklist, the brief §13 report as the spec's Closeout (and PR 4's description), and the README status.
 
 If it grows, cut first:
 
-- iPhone simulator captures that need a tap (the web phone capture stands in, captioned honestly; spec RD-D-24);
+- owner-supplied iPhone captures (the web phone capture stands in, captioned honestly; spec RD-D-24, RD-D-59);
 - the second demo account that gives the profile a friend (the profile shows 0 friends);
 - the 768 px tablet arrangement of the screenshot pair (it falls back to the phone stack).
 
@@ -60,15 +60,15 @@ Cut none of these:
 - **No App Store claim, no install button.** "Get the iPhone beta" stays out until the owner decides public TestFlight wording and link (architecture §12 question 12 is answered here for the words only; spec RD-D-12).
 - **No unshipped feature advertised.** Not plan import (off in Production), not lb/kg (A4c is not built), not Android, not profile photos, not Public profiles.
 - **No terms page** (none exists; legal pages need their own decision).
-- **No in-app guidance change:** no tour step, no What's New entry (spec RD-D-39).
-- **The iPhone app is not changed and gets no OTA.**
+- **No in-app guidance change** beyond one Help sentence (`iphone-and-web`, spec RD-D-50): no tour step, no What's New entry (spec RD-D-39).
+- **The iPhone app gets no native change and no build.** Its only change is the shared Help sentence, delivered by a staging OTA.
 - **Production promotion is not started.** The runbook documents it for a later, separately approved release.
 
 ## 5. Rabbit holes
 
 - **Animated or video media.** None. Every image is a still; the page's motion is a quiet reveal that Reduce Motion removes.
 - **A device bezel drawn to look like Apple hardware.** No: a token-styled rounded frame, so no trademark artwork is reproduced.
-- **Screenshots of interaction-only iPhone states** on a simulator that cannot tap: capture what deep links reach; the rest is the owner's step or the web phone capture with an honest caption.
+- **iPhone screenshots** from a simulator or device: a run doesn't take them. Every phone frame is the web phone capture with an honest caption; real iPhone captures are an optional owner step.
 - **`next/og` rendering at request time:** not needed; the shipped static file convention stays (spec RD-D-20).
 - **Rewriting historical pitch docs** that mention BLIZZY: they are records and stay as written.
 
@@ -87,4 +87,4 @@ Cut none of these:
 - Every landing claim is in the ledger with its source and release dependency, and the marketing-truth tests pass.
 - No public surface names BLIZZY; the admin labels are neutral; the enum, data and discount are unchanged and still tested.
 - The screenshots and the OG image come from the demo account through the committed capture script, with provenance in the manifest.
-- `acceptance.md` holds the brief §13 report; the runbook holds the coordinated release steps and gates; the README's D row is updated.
+- The spec's Closeout (and PR 4's description) holds the brief §13 report; the runbook holds the coordinated release steps and gates; the README's D row is updated.
