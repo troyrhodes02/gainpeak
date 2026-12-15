@@ -206,6 +206,10 @@ import {
 } from "@/app/api/mobile/v1/me/social/route";
 import { GET as peopleRoute } from "@/app/api/mobile/v1/people/route";
 import { GET as personRoute } from "@/app/api/mobile/v1/people/[username]/route";
+import { GET as myVisibilityRoute } from "@/app/api/mobile/v1/me/visibility/route";
+import { PUT as putVisibilityRoute } from "@/app/api/mobile/v1/me/visibility/[category]/route";
+import { GET as myShowcaseRoute } from "@/app/api/mobile/v1/me/showcase/route";
+import { GET as personShowcaseRoute } from "@/app/api/mobile/v1/people/[username]/showcase/route";
 import {
   GET as friendsGet,
   POST as friendsPost,
@@ -4902,6 +4906,133 @@ const CASES: Record<string, () => void> = {
         });
         expect(blocked.status).toBe(404);
         expect(blocked.body).toEqual(missing.body);
+      });
+    });
+  },
+
+  /* ------------------- Overload 2.0 C: visibility and the showcase (§14.6) */
+
+  "GET api/mobile/v1/me/visibility": () => {
+    accountEndpointMatrix("GET /me/visibility", myVisibilityRoute as Handler);
+    describe("GET /me/visibility: isolation", () => {
+      it("answers the bearer's own three settings, never another's", async () => {
+        const { a, b } = await socialWorld();
+        await getTestPrisma().profile.update({
+          where: { userId: a.userId },
+          data: {
+            recentBestsVisibility: "friends",
+            workoutCountVisibility: "friends",
+            currentBlockVisibility: "friends",
+          },
+        });
+        const res = await call(myVisibilityRoute as Handler, {
+          token: tokenFor(b.userId),
+        });
+        expect([res.status, res.body]).toEqual([
+          200,
+          {
+            recentBests: "only_me",
+            workoutCount: "only_me",
+            currentBlock: "only_me",
+          },
+        ]);
+        await noIds(res, a.userId, b.userId);
+      });
+    });
+  },
+
+  "PUT api/mobile/v1/me/visibility/[category]": () => {
+    accountEndpointMatrix(
+      "PUT /me/visibility/{category}",
+      putVisibilityRoute as Handler,
+      {
+        method: "PUT",
+        params: { category: "workout-count" },
+        json: { visibility: "friends" },
+      },
+    );
+    describe("PUT /me/visibility/{category}: isolation", () => {
+      it("writes only the bearer's row; a body naming another account changes nothing of it", async () => {
+        const { a, b, names } = await socialWorld();
+        const before = await snapshotAccount(a.userId);
+        const res = await call(putVisibilityRoute as Handler, {
+          token: tokenFor(b.userId),
+          method: "PUT",
+          params: { category: "recent-bests" },
+          json: { visibility: "friends", userId: a.userId, username: names.a },
+        });
+        expect([res.status, res.body.recentBests]).toEqual([200, "friends"]);
+        expect(await snapshotAccount(a.userId)).toEqual(before);
+        await noIds(res, a.userId, b.userId);
+      });
+    });
+  },
+
+  "GET api/mobile/v1/me/showcase": () => {
+    accountEndpointMatrix("GET /me/showcase", myShowcaseRoute as Handler);
+    describe("GET /me/showcase: isolation", () => {
+      it("is the bearer's own preview: another account's training never reaches it", async () => {
+        const { a, b } = await socialWorld();
+        for (const acc of [a, b])
+          await getTestPrisma().profile.update({
+            where: { userId: acc.userId },
+            data: {
+              recentBestsVisibility: "friends",
+              workoutCountVisibility: "friends",
+              currentBlockVisibility: "friends",
+            },
+          });
+        // B has no finished workout and no started block: nothing of A's.
+        const asB = await call(myShowcaseRoute as Handler, {
+          token: tokenFor(b.userId),
+        });
+        expect([asB.status, asB.body]).toEqual([200, {}]);
+        await noIds(asB, a.userId, b.userId);
+      });
+    });
+  },
+
+  "GET api/mobile/v1/people/[username]/showcase": () => {
+    accountEndpointMatrix(
+      "GET /people/{username}/showcase",
+      personShowcaseRoute as Handler,
+      { params: { username: "nobody_zz" } },
+      404,
+    );
+    describe("GET /people/{username}/showcase: isolation", () => {
+      it("a blocked viewer and a requester: the profile's 404 and `{}`, nothing of A's", async () => {
+        const { a, b, d, names } = await socialWorld();
+        await getTestPrisma().profile.update({
+          where: { userId: a.userId },
+          data: {
+            recentBestsVisibility: "friends",
+            workoutCountVisibility: "friends",
+            currentBlockVisibility: "friends",
+          },
+        });
+        // A blocked D: the same 404 body as a missing username, and as
+        // GET /people/{A} gives D.
+        const blocked = await call(personShowcaseRoute as Handler, {
+          token: tokenFor(d.userId),
+          params: { username: names.a },
+        });
+        const missing = await call(personShowcaseRoute as Handler, {
+          token: tokenFor(d.userId),
+          params: { username: "nobody_zz" },
+        });
+        const profile = await call(personRoute as Handler, {
+          token: tokenFor(d.userId),
+          params: { username: names.a },
+        });
+        expect([blocked.status, blocked.text]).toEqual([404, missing.text]);
+        expect(profile.text).toBe(missing.text);
+        // A asked B (pending): related, so 200 `{}`; never A's training.
+        const asB = await call(personShowcaseRoute as Handler, {
+          token: tokenFor(b.userId),
+          params: { username: names.a },
+        });
+        expect([asB.status, asB.body]).toEqual([200, {}]);
+        await noIds(asB, a.userId, b.userId);
       });
     });
   },

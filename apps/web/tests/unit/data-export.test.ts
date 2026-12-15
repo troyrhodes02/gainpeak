@@ -1,3 +1,7 @@
+// Overload 2.0 C: deletion/export import social-access, which now reaches the
+// account-scoped client module (the showcase's owner read scope); these
+// units never touch a database.
+jest.mock("@/lib/db", () => ({ prisma: {} }));
 import type { Account } from "@/lib/data/account";
 import {
   buildAccountExport,

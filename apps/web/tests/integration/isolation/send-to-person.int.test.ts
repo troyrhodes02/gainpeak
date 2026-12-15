@@ -163,7 +163,8 @@ it("a missing, hidden, suspended or blocking recipient is one identical not foun
     data: { discoverable: false },
   });
   const h = await createTestAccount();
-  const hName = `hh_${w.names.a.slice(3)}`;
+  // "hs_" (suspended), not "hh_": the canary world now has its own H (O2-C).
+  const hName = `hs_${w.names.a.slice(3)}`;
   await getTestPrisma().profile.update({
     where: { userId: h.userId },
     data: {

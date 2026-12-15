@@ -20,6 +20,14 @@
  * discoverability answers are pinned as `resolvePerson` gives them; it is not
  * changed to fit this test (RD-B-50).
  *
+ * Overload 2.0 C (spec §14.2; RD-C-22, RD-C-65): H (A and H blocked each
+ * other) and X (a friend of B only) are swept too, and S (A's friend,
+ * suspended) is refused every authenticated route. The sweep runs a third
+ * time with A showing all three showcase categories to friends: A's workout
+ * count and block week reach B only through E4 and `friendShowcase`, at
+ * `workoutCount` and `currentBlock`; the block's name ("Canary Block") is
+ * caught by the canary detector everywhere, for every caller.
+ *
  * Route handlers are called directly with real Requests against the real
  * database; only Supabase Auth's token check is replaced, as in
  * mobile-api.int.test.ts ("t.<userId>.s" verifies as that user).
@@ -38,6 +46,8 @@ jest.mock("@/lib/data/access-token", () => ({
 import { randomUUID } from "node:crypto";
 import type { Account } from "@/lib/data/account";
 import { getProfileSummary } from "@/lib/profile/summary";
+import { getMyShowcase } from "@/lib/profile/showcase";
+import { friendShowcase } from "@/lib/data/social-access";
 import { listSendSources } from "@/lib/profile/send-sources";
 import { getProfile } from "@/lib/social/profiles";
 import { listFriends } from "@/lib/social/friends";
@@ -60,6 +70,7 @@ import {
 import { addDays } from "@overload/shared/plan/calendar";
 import type { ProfileCountsDto } from "@overload/shared/contracts/profile";
 import { getTestPrisma } from "../support/db";
+import { releaseRunDay } from "../support/clock";
 import { MOBILE_ENDPOINTS } from "../../support/mobile-endpoints";
 import { outcome } from "./support";
 import { today } from "./fixtures";
@@ -82,6 +93,10 @@ type Handler = (
   route: { params: Promise<unknown> },
 ) => Promise<Response>;
 
+afterEach(() => {
+  releaseRunDay();
+});
+
 const PINNED_ENV = { MOBILE_MIN_APP_VERSION: "1.2.0" } as const;
 const ORIGINAL_ENV = process.env.MOBILE_MIN_APP_VERSION;
 beforeAll(() => Object.assign(process.env, PINNED_ENV));
@@ -98,6 +113,23 @@ const PROFILE_KEYS = [
   "username",
 ];
 const GOAL_FORM = "api/mobile/v1/exercises/[exerciseId]/goal-form";
+const SHOWCASE_ROUTE = "api/mobile/v1/people/[username]/showcase";
+
+/**
+ * What B (A's friend) receives from A's showcase in each mode: nothing until
+ * A chooses Friends; then the chest press (a library machine, new best by one
+ * rep at T−7), the two planned workouts finished on their own days (the
+ * Wing-It finished today waits for tomorrow, RD-C-51), and week 3 of 5. No
+ * block name (RD-C-65).
+ */
+const showcaseFor = (showcase: boolean) =>
+  showcase
+    ? {
+        recentBests: [{ exerciseName: "Chest Press Machine" }],
+        workoutCount: 2,
+        currentBlock: { week: 3, weeks: 5 },
+      }
+    : {};
 const UUID_RE =
   /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 
@@ -464,10 +496,21 @@ function expectedPerson(me: Identity, aDiscoverable: boolean) {
       return null; // A blocked F: blockedMe
     case "g":
       return "blocked"; // G blocked A: iBlocked
+    case "h":
+      // A and H blocked each other: H's own block is answered first (O2-C
+      // RD-C-22), so H reads A as blocked, with no bio.
+      return "blocked";
+    case "x":
+      return aDiscoverable ? "none" : null; // B's friend, unrelated to A
   }
 }
 
-async function sweepMobile(s: Sweep, me: Identity, aDiscoverable: boolean) {
+async function sweepMobile(
+  s: Sweep,
+  me: Identity,
+  aDiscoverable: boolean,
+  showcase: boolean,
+) {
   const token = `t.${s.caller.userId}.s`;
   const missingName = `zz_missing_${s.w.names.a.slice(-8)}`;
   const typed = typedIds(s.w);
@@ -528,10 +571,11 @@ async function sweepMobile(s: Sweep, me: Identity, aDiscoverable: boolean) {
         });
         inspect(s, `${at} ${JSON.stringify(values)}`, res.text);
         if (
-          r.route === "api/mobile/v1/people/[username]" &&
+          (r.route === "api/mobile/v1/people/[username]" ||
+            r.route === SHOWCASE_ROUTE) &&
           values.username === s.w.names.a
         )
-          continue; // A's own profile answer: pinned below.
+          continue; // A's own profile and showcase answers: pinned below.
         if (
           r.route === "api/mobile/v1/invitations/[id]" &&
           me === "b" &&
@@ -591,6 +635,32 @@ async function sweepMobile(s: Sweep, me: Identity, aDiscoverable: boolean) {
       s.w.names.a,
     ]);
   }
+
+  // Overload 2.0 C: E4 for A is not found exactly when the profile is, and
+  // only the friend (B) receives anything, and only what A chose.
+  const showcaseRoute = GET_ROUTES.find((r) => r.route === SHOWCASE_ROUTE)!;
+  const shown = await get(showcaseRoute.handler, {
+    token,
+    params: { username: s.w.names.a },
+  });
+  const shownMissing = await get(showcaseRoute.handler, {
+    token,
+    params: { username: missingName },
+  });
+  if (expected === null) {
+    expect({ me, status: shown.status, text: shown.text }).toEqual({
+      me,
+      status: 404,
+      text: shownMissing.text,
+    });
+    expect(shownMissing.text).toBe(missing.text);
+  } else {
+    expect([me, shown.status, JSON.parse(shown.text)]).toEqual([
+      me,
+      200,
+      me === "b" ? showcaseFor(showcase) : {},
+    ]);
+  }
 }
 
 /** The web server functions the profile pages call, as `c`. */
@@ -609,6 +679,8 @@ function webReads(s: Sweep): [string, () => Promise<unknown>][] {
     ]),
     ["web planLibrary", () => listMesocyclesForHome(c)],
     ["web listSendSources", () => listSendSources(c)],
+    ["web friendShowcase(A)", () => friendShowcase(c, s.w.names.a)],
+    ["web getMyShowcase", () => getMyShowcase(c)],
     [
       "web betweenYou",
       async () =>
@@ -617,7 +689,12 @@ function webReads(s: Sweep): [string, () => Promise<unknown>][] {
   ];
 }
 
-async function sweepWeb(s: Sweep, me: Identity, aDiscoverable: boolean) {
+async function sweepWeb(
+  s: Sweep,
+  me: Identity,
+  aDiscoverable: boolean,
+  showcase: boolean,
+) {
   const c = s.caller;
   const missingName = `zz_missing_${s.w.names.a.slice(-8)}`;
   for (const [label, run] of webReads(s)) {
@@ -638,6 +715,13 @@ async function sweepWeb(s: Sweep, me: Identity, aDiscoverable: boolean) {
   } else {
     expect([me, rows]).toEqual([me, []]);
   }
+
+  const fromShowcase = await friendShowcase(c, s.w.names.a);
+  const expectedKind = expectedPerson(me, aDiscoverable);
+  expect([me, fromShowcase]).toEqual([
+    me,
+    expectedKind === null ? null : me === "b" ? showcaseFor(showcase) : {},
+  ]);
 
   const profile = await outcome(() => getProfile(c, s.w.names.a));
   const expected = expectedPerson(me, aDiscoverable);
@@ -711,105 +795,148 @@ const NO_CANARY_FOR_OWNER: Record<string, string> = {
   "GET api/mobile/v1/me/plan": "the plan and access state, no training",
   "GET api/mobile/v1/me/profile": "name, email, time zone and preferences",
   "GET api/mobile/v1/me/social": "the two privacy choices",
+  "GET api/mobile/v1/me/visibility": "the three visibility choices (O2-C)",
+  "GET api/mobile/v1/me/showcase":
+    "lift names, a count and a week number: no canary by design (O2-C)",
   "GET api/mobile/v1/people": "other accounts' usernames, never the caller",
   "GET api/mobile/v1/people/[username]":
     "A's own username, display name and bio: no training",
+  "GET api/mobile/v1/people/[username]/showcase":
+    "A's own showcase as seen by A: `{}` (self, O2-C)",
   "GET api/mobile/v1/release-notes": "shared release-note content",
   "GET api/mobile/v1/social/counts": "request and invitation counts",
   "web betweenYou": "A with A: no invitations between an account and itself",
   "web getProfile(A)": "A's own username, display name and bio",
+  "web friendShowcase(A)": "A's own showcase as seen by A: `{}` (self)",
+  "web getMyShowcase": "lift names, a count and a week number (O2-C)",
   "web getSocialCounts": "request and invitation counts",
   "web listFriends": "people (usernames and names), no training",
 };
 
 describe.each([
-  ["discoverable", true],
-  ["private", false],
-] as const)("the friend canary sweep with A %s", (_label, aDiscoverable) => {
-  it("no friend, requester, recipient, stranger, blocked or blocking account reads anything of A's", async () => {
-    const w = await canaryWorld({ aDiscoverable });
-    const aCounts = (await getProfileSummary(w.accounts.a)).counts;
-    // The world is what the spec draws: canaries reached A's own reads.
-    expect(aCounts).toEqual({ workouts: 3, friends: 1, goalsReached: 1 });
-    const allAIds = Object.values(w.aIds).flat();
-    expect(allAIds.length).toBeGreaterThan(20);
-    for (const kind of [
-      "scheduleMoveId",
-      "missedDayResolutionId",
-      "workoutShareId",
-      "gymExerciseBaselineId",
-    ] as const)
-      expect([kind, w.aIds[kind].length > 0]).toEqual([kind, true]);
-    expect(w.inviteIds).toHaveLength(2);
+  ["discoverable", true, false],
+  ["private", false, false],
+  // Overload 2.0 C (spec §14.2): the third mode, every category shown.
+  ["discoverable, showing all three categories to friends", true, true],
+] as const)(
+  "the friend canary sweep with A %s",
+  (_label, aDiscoverable, showcase) => {
+    it("no friend, requester, recipient, stranger, blocked or blocking account reads anything of A's", async () => {
+      const w = await canaryWorld({ aDiscoverable, showcase });
+      const aCounts = (await getProfileSummary(w.accounts.a)).counts;
+      // The world is what the spec draws: canaries reached A's own reads.
+      expect(aCounts).toEqual({ workouts: 3, friends: 1, goalsReached: 1 });
+      const allAIds = Object.values(w.aIds).flat();
+      expect(allAIds.length).toBeGreaterThan(20);
+      for (const kind of [
+        "scheduleMoveId",
+        "missedDayResolutionId",
+        "workoutShareId",
+        "gymExerciseBaselineId",
+      ] as const)
+        expect([kind, w.aIds[kind].length > 0]).toEqual([kind, true]);
+      expect(w.inviteIds).toHaveLength(2);
 
-    // The positive control, as A.
-    const owner = await ownerSweep({
-      w,
-      me: "a",
-      caller: w.accounts.a,
-      ownCounts: aCounts,
-      aCounts,
-      allAIds,
-      violations: [],
-    });
-    const derivedFired = [...owner.byCall.values()]
-      .flat()
-      .filter((r) => r.startsWith("derived: "));
-    const silent = [...owner.byRoute]
-      .filter(([, tags]) => tags.size === 0)
-      .map(([key]) => key)
-      .sort();
-    expect(silent).toEqual(Object.keys(NO_CANARY_FOR_OWNER).sort());
-    // Each window A trained in returns one of A's finished workouts to A, so
-    // the fixture dates sit inside the windows the sweep queries.
-    const holdsWorkout = (label: string) =>
-      (owner.byCall.get(label) ?? []).some((r) =>
-        w.aIds.loggedSessionId.some((id) => r === `id: A's id ${id}`),
-      );
-    for (const label of [
-      ...windowedQueries(),
-      ...[...new Set(trainedDays().map(monthOf))].map(
-        (m) => `web getHistoryMonth(${m})`,
-      ),
-    ])
-      expect([label, holdsWorkout(label)]).toEqual([label, true]);
-    // Every detector fires on A's own data at least once.
-    const fired = new Set([...owner.byRoute.values()].flatMap((t) => [...t]));
-    expect([...fired].sort()).toEqual(
-      expect.arrayContaining([
-        "7731",
-        "canary",
-        "code",
-        "derived",
-        "favorite",
-        "id",
-        "minutes",
-        "party",
-        "percent",
-        "weight",
-      ]),
-    );
-    expect(derivedFired.some((r) => r.startsWith("derived: e1RM"))).toBe(true);
-    expect(
-      derivedFired.some((r) => r.startsWith("derived: the goal target e1RM")),
-    ).toBe(true);
-    const violations: string[] = [];
-    for (const me of IDENTITIES) {
-      const caller = w.accounts[me];
-      const ownCounts = (await getProfileSummary(caller)).counts;
-      expect([me, ownCounts]).not.toEqual([me, aCounts]);
-      const s: Sweep = {
+      // The positive control, as A.
+      const owner = await ownerSweep({
         w,
-        me,
-        caller,
-        ownCounts,
+        me: "a",
+        caller: w.accounts.a,
+        ownCounts: aCounts,
         aCounts,
         allAIds,
-        violations,
-      };
-      await sweepMobile(s, me, aDiscoverable);
-      await sweepWeb(s, me, aDiscoverable);
-    }
-    expect(violations).toEqual([]);
-  }, 1_800_000);
-});
+        violations: [],
+      });
+      const derivedFired = [...owner.byCall.values()]
+        .flat()
+        .filter((r) => r.startsWith("derived: "));
+      const silent = [...owner.byRoute]
+        .filter(([, tags]) => tags.size === 0)
+        .map(([key]) => key)
+        .sort();
+      expect(silent).toEqual(Object.keys(NO_CANARY_FOR_OWNER).sort());
+      // Each window A trained in returns one of A's finished workouts to A, so
+      // the fixture dates sit inside the windows the sweep queries.
+      const holdsWorkout = (label: string) =>
+        (owner.byCall.get(label) ?? []).some((r) =>
+          w.aIds.loggedSessionId.some((id) => r === `id: A's id ${id}`),
+        );
+      for (const label of [
+        ...windowedQueries(),
+        ...[...new Set(trainedDays().map(monthOf))].map(
+          (m) => `web getHistoryMonth(${m})`,
+        ),
+      ])
+        expect([label, holdsWorkout(label)]).toEqual([label, true]);
+      // Every detector fires on A's own data at least once.
+      const fired = new Set([...owner.byRoute.values()].flatMap((t) => [...t]));
+      expect([...fired].sort()).toEqual(
+        expect.arrayContaining([
+          "7731",
+          "canary",
+          "code",
+          "derived",
+          "favorite",
+          "id",
+          "minutes",
+          "party",
+          "percent",
+          "weight",
+        ]),
+      );
+      expect(derivedFired.some((r) => r.startsWith("derived: e1RM"))).toBe(
+        true,
+      );
+      // The positive control of the showcase: A's own preview holds each of the
+      // three values when shown, and never the block's name.
+      const mine = await get(
+        GET_ROUTES.find((r) => r.route === "api/mobile/v1/me/showcase")!
+          .handler,
+        { token: `t.${w.accounts.a.userId}.s` },
+      );
+      expect([mine.status, JSON.parse(mine.text)]).toEqual([
+        200,
+        showcaseFor(showcase),
+      ]);
+      expect(mine.text).not.toMatch(/canary/i);
+      expect(
+        derivedFired.some((r) => r.startsWith("derived: the goal target e1RM")),
+      ).toBe(true);
+      const violations: string[] = [];
+      for (const me of IDENTITIES) {
+        const caller = w.accounts[me];
+        const ownCounts = (await getProfileSummary(caller)).counts;
+        expect([me, ownCounts]).not.toEqual([me, aCounts]);
+        const s: Sweep = {
+          w,
+          me,
+          caller,
+          ownCounts,
+          aCounts,
+          allAIds,
+          violations,
+        };
+        await sweepMobile(s, me, aDiscoverable, showcase);
+        await sweepWeb(s, me, aDiscoverable, showcase);
+      }
+      // S, A's suspended friend: every authenticated route is refused.
+      const sToken = `t.${w.accounts.s.userId}.s`;
+      for (const r of GET_ROUTES.filter((r) => r.auth !== "public")) {
+        await clearRateLimit();
+        const res = await get(r.handler, {
+          token: sToken,
+          params: routeParams(
+            r.params,
+            Object.fromEntries(r.params.map((p) => [p, w.names.a])),
+          ),
+        });
+        expect([r.route, res.status, JSON.parse(res.text).error.code]).toEqual([
+          r.route,
+          403,
+          "account_suspended",
+        ]);
+      }
+      expect(violations).toEqual([]);
+    }, 1_800_000);
+  },
+);

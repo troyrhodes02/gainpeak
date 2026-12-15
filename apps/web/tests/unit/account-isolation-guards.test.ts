@@ -153,6 +153,25 @@ describe("account-scoped access is the only door (Multi-User Foundation)", () =>
     expect(offenders.map(rel)).toEqual([]);
   });
 
+  it("only the allowlisted data-layer modules build an account-scoped client (Overload 2.0 C)", () => {
+    // spec §14.4: the session (account.ts), the client itself (account-db.ts),
+    // operator tasks and tests (operator.ts), the email-link landing
+    // (email-verification.ts) and the showcase's read-only owner scope
+    // (owner-read-scope.ts). A new caller would be a new way to act as an
+    // account; it is a reviewed decision, never a shortcut.
+    const callers = walk(SRC)
+      .filter((f) => /\bcreateAccountClient\b/.test(code(f)))
+      .map(rel)
+      .sort();
+    expect(callers).toEqual([
+      "src/lib/data/account-db.ts",
+      "src/lib/data/account.ts",
+      "src/lib/data/email-verification.ts",
+      "src/lib/data/operator.ts",
+      "src/lib/data/owner-read-scope.ts",
+    ]);
+  });
+
   it("outside src/lib/data, userId appears only as the session-derived account.userId", () => {
     const offenders = walk(SRC)
       .filter((f) => !rel(f).startsWith(DATA_LAYER))

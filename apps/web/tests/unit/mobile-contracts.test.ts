@@ -23,6 +23,7 @@ import type * as progression from "@overload/shared/contracts/progression";
 import type * as releaseNotes from "@overload/shared/contracts/release-notes";
 import type * as requests from "@overload/shared/contracts/requests";
 import type * as views from "@overload/shared/contracts/views";
+import type * as visibility from "@overload/shared/contracts/visibility";
 
 /**
  * Pitch 21b: the mobile API contracts (types only; 21c serves them). Every
@@ -209,6 +210,14 @@ const CONTRACTS = [
   ),
   jsonSafe<views.LoggedSetDto>("views.LoggedSetDto"),
   jsonSafe<errors.ActionResult<{ id: string }>>("errors.ActionResult"),
+  // Overload 2.0 C
+  jsonSafe<visibility.VisibilitySettingsDto>(
+    "visibility.VisibilitySettingsDto",
+  ),
+  jsonSafe<visibility.SetVisibilityRequestDto>(
+    "visibility.SetVisibilityRequestDto",
+  ),
+  jsonSafe<visibility.ShowcaseDto>("visibility.ShowcaseDto"),
 ];
 
 type Equal<A, B> =
@@ -218,7 +227,7 @@ type Equal<A, B> =
 
 describe("mobile API contracts (Pitch 21b)", () => {
   it("every contract is JSON-safe", () => {
-    expect(CONTRACTS).toHaveLength(126);
+    expect(CONTRACTS).toHaveLength(129);
   });
 
   it("the JSON-safety check refuses what JSON cannot carry", () => {

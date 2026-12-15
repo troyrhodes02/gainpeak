@@ -7,8 +7,17 @@ import type {
 } from "@overload/shared/enums";
 import { PEOPLE_RESULTS_MAX } from "@overload/shared/social/limits";
 import type { RelationshipValue } from "@overload/shared/social/copy";
+import type { ShowcaseDto } from "@overload/shared/contracts/visibility";
+import {
+  projectShowcase,
+  SHOWCASE_CATEGORIES,
+  type ShowcaseCategory,
+} from "@overload/shared/profile/showcase";
+import { usernameParam } from "@overload/shared/social/validate";
+import { showcaseFacts } from "@/lib/profile/showcase";
 import type { Account } from "./account";
 import type { AccountDb } from "./account-db";
+import { ownerReadScope } from "./owner-read-scope";
 
 /**
  * Pitch 27B — the ONLY code that reads another account's profile fields or
@@ -149,11 +158,26 @@ export async function resolvePerson(
       policyRefuses: false,
     };
   }
+  // Overload 2.0 C (RD-C-22, B RD-B-95): the actor's own block is answered
+  // first, whatever the other account's status, blocks or search setting, so
+  // Blocked accounts and the profile always agree. No bio in this state, so
+  // nothing differs between "they did nothing" and "they blocked back" or
+  // "they were suspended".
+  if (row.iBlocked) {
+    return {
+      personId: row.userId,
+      username: row.username,
+      displayName: row.displayName,
+      bio: null,
+      relationship: "blocked",
+      canSend: false,
+      policyRefuses: false,
+    };
+  }
   if (!row.active || row.blockedMe) return null;
-  // Someone the actor blocked stays openable by the actor (to unblock).
-  // Someone who already sent the actor something is related too (review B1):
+  // Someone who already sent the actor something is related (review B1):
   // their invitation named them, so the actor can always open and block them.
-  const related = row.fstatus !== null || row.iBlocked || row.sentMe;
+  const related = row.fstatus !== null || row.sentMe;
   if (!row.discoverable && !related) return null;
   const { allowed } = eligibleToSend({
     toActive: row.active,
@@ -172,6 +196,112 @@ export async function resolvePerson(
     canSend: allowed,
     policyRefuses: !allowed && !row.iBlocked,
   };
+}
+
+/* ------------------------------------------------------------ showcase */
+
+type GrantRow = {
+  recentBests: string;
+  workoutCount: string;
+  currentBlock: string;
+  timeZone: string;
+};
+
+/**
+ * Overload 2.0 C (spec §8.4 step 3): the showcase grant for one viewer and
+ * one owner, from `profiles`, `friendships` and `user_blocks` only. A row
+ * exists exactly when the owner is active with a username, the viewer is
+ * active, an ACCEPTED friendship joins them, and no block stands either way;
+ * it carries the owner's three visibility choices and time zone, nothing else.
+ */
+async function grantRow(
+  db: AccountDb,
+  me: string,
+  owner: string,
+): Promise<GrantRow | null> {
+  const rows = await db.$queryRaw<GrantRow[]>`
+    SELECT o."recent_bests_visibility"::text AS "recentBests",
+      o."workout_count_visibility"::text AS "workoutCount",
+      o."current_block_visibility"::text AS "currentBlock",
+      o."time_zone" AS "timeZone"
+    FROM "profiles" o
+    JOIN "profiles" v ON v."user_id" = ${me}::uuid
+    JOIN "friendships" f
+      ON f."user_low" = LEAST(o."user_id", v."user_id") AND f."user_high" = GREATEST(o."user_id", v."user_id")
+    WHERE o."user_id" = ${owner}::uuid AND o."user_id" <> v."user_id"
+      AND o."status"::text = 'active' AND o."username" IS NOT NULL
+      AND v."status"::text = 'active' AND v."username" IS NOT NULL
+      AND f."status"::text = 'accepted'
+      AND NOT EXISTS (
+        SELECT 1 FROM "user_blocks" b
+        WHERE (b."user_id" = v."user_id" AND b."blocked_user_id" = o."user_id")
+           OR (b."user_id" = o."user_id" AND b."blocked_user_id" = v."user_id"))`;
+  return rows[0] ?? null;
+}
+
+/** The viewer's own row is active (not suspended). */
+async function viewerIsActive(db: AccountDb, me: string): Promise<boolean> {
+  const rows = await db.$queryRaw<{ ok: boolean }[]>`
+    SELECT (v."status"::text = 'active') AS "ok"
+    FROM "profiles" v WHERE v."user_id" = ${me}::uuid`;
+  return rows[0]?.ok === true;
+}
+
+/** The categories a grant row shows to friends. */
+function grantedCategories(row: GrantRow | null): Set<ShowcaseCategory> {
+  if (!row) return new Set();
+  const value: Record<ShowcaseCategory, string> = {
+    recent_bests: row.recentBests,
+    workout_count: row.workoutCount,
+    current_block: row.currentBlock,
+  };
+  return new Set(SHOWCASE_CATEGORIES.filter((c) => value[c] === "friends"));
+}
+
+/**
+ * Overload 2.0 C (spec §8.4; README OD-16, RD-9; RD-C-17, RD-C-53, RD-C-59):
+ * what `username` shows the actor, or null when the actor may not see that
+ * person at all (null exactly when `resolvePerson` is null, so a caller
+ * answers not_found identically). `{}` for every relationship but accepted
+ * friends, and for a friend who shows nothing.
+ *
+ * The ONLY code that decides whether one account may receive another's
+ * showcase. The grant is checked before the owner's facts are read and again
+ * after; the facts are read only by `showcaseFacts`, through a read-only
+ * scope for the owner (`ownerReadScope`), and projected through a key
+ * allowlist. No path that answers null or `{}` here builds a scope or reads a
+ * training table (RD-C-52). No plan is resolved for either account (RD-C-18).
+ */
+export async function friendShowcase(
+  account: Account,
+  username: string,
+): Promise<ShowcaseDto | null> {
+  // The same normalization getProfile applies, so the two agree on every
+  // username, malformed ones included.
+  const name = usernameParam(username);
+  if (!name) return null;
+  // A suspended viewer is refused before anything is resolved (review N5):
+  // every route already refuses it (403); the library answers not found.
+  // (A viewer without a username still resolves people as GET /people does,
+  // so the two 404s stay identical; the grant below requires a username.)
+  if (!(await viewerIsActive(account.db, account.userId))) return null;
+  const person = await resolvePerson(account, name);
+  if (!person) return null;
+  if (person.relationship !== "friends") return {};
+  const me = account.userId;
+  const before = await grantRow(account.db, me, person.personId);
+  const shown = grantedCategories(before);
+  if (!before || shown.size === 0) return {};
+  const facts = await showcaseFacts(
+    ownerReadScope(person.personId, before.timeZone),
+    shown,
+  );
+  // RD-C-59: the grant must still hold, for every category read.
+  const still = grantedCategories(
+    await grantRow(account.db, me, person.personId),
+  );
+  if ([...shown].some((c) => !still.has(c))) return {};
+  return projectShowcase(facts, shown);
 }
 
 /* ------------------------------------------------------------- search */
