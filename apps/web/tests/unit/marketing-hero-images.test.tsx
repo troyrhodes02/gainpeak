@@ -2,8 +2,8 @@
  * Overload 2.0 D (spec §8.4, §9.5; RD-D-91, RD-D-92): how the landing's
  * captured frames load once PR 3 fills them. Every <img> is lazy, so a frame
  * hidden at a width never downloads; the hero preloads exactly the frame a
- * visitor sees first, per width and scheme, at high priority; and a pending
- * desktop frame under a phone frame keeps its words in the visible part.
+ * visitor sees first, per width and scheme, at high priority; and no
+ * pending frame is left (RD-D-96).
  */
 import type { Shot, ShotId } from "@/lib/marketing/screenshots";
 
@@ -119,33 +119,34 @@ describe("the hero pair once captured (RD-D-92)", () => {
   });
 });
 
-describe("pending frames (RD-D-80, RD-D-91)", () => {
-  it("a pending desktop frame under a phone frame keeps its words clear of the phone", async () => {
-    const { ScreenshotPair } =
-      await import("@/components/marketing/screenshot-frame");
-    const html = await render(
-      <ScreenshotPair desktop="history" phone="workout" from="lg" />,
-    );
-    const desktop = html.slice(
-      html.indexOf('data-shot="history" data-form="desktop"'),
-    );
-    const pending =
-      /<div role="img" aria-label="Screenshot not yet captured" class="([^"]+)"/.exec(
-        desktop,
-      );
-    expect(pending?.[1]).toContain("pr-[40%]");
-    expect(desktop).toContain(
-      "Screenshot coming — captured from demo data before launch.",
-    );
-  });
-
-  it("a pending frame outside a pair is centered across the whole frame", async () => {
+describe("no pending frames (RD-D-96, RD-D-101)", () => {
+  it("a form without a capture draws nothing: no pending frame, no words", async () => {
     const { ScreenshotFrame } =
       await import("@/components/marketing/screenshot-frame");
+    // The spotlight shot has a phone capture only.
     const html = await render(
-      <ScreenshotFrame shot="exercise" form="desktop" />,
+      <ScreenshotFrame shot="spotlight" form="desktop" />,
     );
-    expect(html).toContain('aria-label="Screenshot not yet captured"');
-    expect(html).not.toContain("pr-[40%]");
+    expect(html).toBe("");
+  });
+
+  it("the pending words are gone from the frame component", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const source = fs.readFileSync(
+      path.resolve(
+        __dirname,
+        "..",
+        "..",
+        "src",
+        "components",
+        "marketing",
+        "screenshot-frame.tsx",
+      ),
+      "utf8",
+    );
+    expect(source).not.toContain("Screenshot coming");
+    expect(source).not.toContain("Screenshot not yet captured");
+    expect(source).not.toContain("before launch");
   });
 });

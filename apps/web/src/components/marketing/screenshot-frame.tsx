@@ -9,9 +9,10 @@ import { cn } from "@/lib/utils";
 
 /**
  * One product screenshot in a token frame (Overload 2.0 D, design §4; spec
- * §9.5). Real captures of the demo account only. A form that hasn't been
- * captured renders the shipped labelled pending frame at the capture's size,
- * so nothing moves when PR 3 fills it, and never a drawing.
+ * §9.5). Real captures of the demo account only, never a drawing. PR 3 filled
+ * every frame the landing draws, so the pending frame and its words are gone
+ * (RD-D-96, RD-D-101): a form that has no capture draws nothing at all, and
+ * a unit test pins that every frame on the landing is a capture.
  *
  * - Phone: radius 36 with an 8 px `surfaceRaised` rim (a token frame, not a
  *   drawn device).
@@ -63,33 +64,11 @@ function Picture({
   );
 }
 
-/**
- * The shipped pending frame's words and label, at the form's size. Under a
- * pair's phone frame (`underlay`), the words sit in the left part of the
- * desktop frame that stays visible (RD-D-91).
- */
-function Pending({ form, underlay }: { form: ShotForm; underlay?: boolean }) {
-  return (
-    <div
-      role="img"
-      aria-label="Screenshot not yet captured"
-      className={cn(
-        "flex items-center justify-center p-6 text-center text-sm text-text-secondary",
-        form === "phone" ? "aspect-[390/844]" : "aspect-[1440/900]",
-        underlay && "pr-[40%]",
-      )}
-    >
-      Screenshot coming — captured from demo data before launch.
-    </div>
-  );
-}
-
 export function ScreenshotFrame({
   shot,
   form,
   alt,
   priority,
-  underlay,
   className,
 }: {
   shot: ShotId;
@@ -98,16 +77,13 @@ export function ScreenshotFrame({
   alt?: string;
   /** Fetched at high priority (the hero's largest visible frame). */
   priority?: boolean;
-  /** A desktop frame partly covered by a pair's phone frame. */
-  underlay?: boolean;
   className?: string;
 }) {
   const entry = SHOTS[shot];
   const sources = entry[form];
-  const content = sources ? (
+  if (!sources) return null;
+  const content = (
     <Picture sources={sources} alt={alt ?? entry.alt} priority={priority} />
-  ) : (
-    <Pending form={form} underlay={underlay} />
   );
 
   if (form === "phone") {
@@ -199,12 +175,7 @@ export function ScreenshotPair({
       </div>
       <div className={cn("relative w-full pb-18 lg:pb-14", bp.pair)}>
         <div className="w-full lg:w-[92%]">
-          <ScreenshotFrame
-            shot={desktop}
-            form="desktop"
-            priority={priority}
-            underlay
-          />
+          <ScreenshotFrame shot={desktop} form="desktop" priority={priority} />
         </div>
         <div className="absolute right-0 bottom-0 w-[36%]">
           <ScreenshotFrame shot={phone} form="phone" alt={phoneAlt} />
