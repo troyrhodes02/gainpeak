@@ -1,8 +1,13 @@
 import "server-only";
 import { DomainError } from "@/lib/actions/result";
 import type { Account } from "@/lib/data/account";
-import { getProfile } from "@/lib/social/profiles";
+import { getFriendShowcase, getProfile } from "@/lib/social/profiles";
 import type { PersonDto } from "@overload/shared/contracts/social";
+import type { FriendShowcaseRead } from "@/components/social/friend-showcase";
+import {
+  SHOWCASE_CATEGORIES,
+  projectShowcase,
+} from "@overload/shared/profile/showcase";
 import { settle } from "../../you/reads";
 
 /**
@@ -63,5 +68,31 @@ export async function readPerson(
     },
     bio: p.bio,
     canonical: username === p.username,
+  };
+}
+
+/**
+ * A friend's showcase (Overload 2.0 C, spec §10.1; design §6.2), read only
+ * after `readPerson` found an accepted friend, by the stored username. The
+ * answer is exactly the server's `ShowcaseDto` (`friendShowcase`: the grant
+ * checked before and after the read), projected once more through the
+ * shared key allowlist before it reaches a component, so nothing beyond the
+ * three categories' fields can be drawn. A null answer (the person stopped
+ * being visible between the two reads) is drawn as `{}`: nothing shown, as
+ * for a friend who shows nothing. Any failure is `failed`, logged by
+ * `settle` without an account, username or message.
+ */
+export async function readPersonShowcase(
+  account: Account,
+  username: string,
+): Promise<FriendShowcaseRead> {
+  const read = await settle(
+    "personShowcase",
+    getFriendShowcase(account, username),
+  );
+  if (!read.ok) return { state: "failed" };
+  return {
+    state: "shown",
+    showcase: projectShowcase(read.value ?? {}, new Set(SHOWCASE_CATEGORIES)),
   };
 }

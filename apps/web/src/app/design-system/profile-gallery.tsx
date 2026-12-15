@@ -10,11 +10,7 @@ import { AchievementsSection } from "@/components/profile/achievements";
 import { BlocksList } from "@/components/profile/blocks-list";
 import { HighlightTiles } from "@/components/profile/highlight-tile";
 import { InboxRows } from "@/components/profile/inbox-rows";
-import {
-  OwnerNote,
-  PrivacyNote,
-  RelationshipNote,
-} from "@/components/profile/notes";
+import { PrivacyNote, RelationshipNote } from "@/components/profile/notes";
 import {
   ProfileHeader,
   type OwnProfile,
@@ -268,7 +264,8 @@ export function ProfileGallery() {
             countsFailed
             headingLevel={3}
           />
-          <OwnerNote />
+          {/* The owner note now points at What friends see; it is drawn
+              beside that card in the Shown to friends (C) section. */}
           <PrivacyNote name="Jordan Lee" />
           <RelationshipNote kind="incoming" name="Tess Ng" />
           <RelationshipNote kind="blocked" name="@nina_lifts" />

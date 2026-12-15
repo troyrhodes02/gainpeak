@@ -1,6 +1,11 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { VisibilitySkeleton } from "@/components/social/visibility-rows";
 
-/** Profile & privacy's skeleton: back link, title and line, the form card. */
+/**
+ * Profile & privacy's skeleton: back link, title and line, the form's first
+ * card, Shown to friends in shape (Overload 2.0 C design §6.1), the form's
+ * second card.
+ */
 export default function Loading() {
   return (
     <section
@@ -12,7 +17,9 @@ export default function Loading() {
       <Skeleton className="h-5 w-20" />
       <Skeleton className="h-[34px] w-56" />
       <Skeleton className="h-10 w-full" />
-      <Skeleton className="h-96 w-full rounded-card" />
+      <Skeleton className="h-72 w-full rounded-card" />
+      <VisibilitySkeleton />
+      <Skeleton className="h-48 w-full rounded-card" />
     </section>
   );
 }

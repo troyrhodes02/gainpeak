@@ -24,11 +24,13 @@ const itemClass = (selected: boolean) =>
   );
 
 /**
- * The Layered segmented control (design.md §5.1; A4 §15). Two modes:
+ * The Layered segmented control (design.md §5.1; A4 §15). Three modes:
  * links, for segments that are URLs (a nav whose current item carries
- * `aria-current`), or a tablist for in-page state (← → move the choice).
- * 36 tall inside a 44 hit row (each option's hit area is the full 44 row,
- * A6 RD-A6-92); no glow on the selected segment (OD-15).
+ * `aria-current`), a tablist for in-page state (← → move the choice), or
+ * a radiogroup for a setting (`role="radio"`, Overload 2.0 C design §8:
+ * the arrow keys move and select, one Tab stop). 36 tall inside a 44 hit
+ * row (each option's hit area is the full 44 row, A6 RD-A6-92); no glow on
+ * the selected segment (OD-15).
  */
 export function SegmentedControl({
   segments,
@@ -36,12 +38,25 @@ export function SegmentedControl({
   label,
   onChange,
   className,
+  mode = "tabs",
+  busy = false,
+  describedBy,
 }: {
   segments: readonly Segment[];
   value: string;
   label: string;
   onChange?: (key: string) => void;
   className?: string;
+  /** `radio`: a setting's choice (a radiogroup); `tabs` otherwise. */
+  mode?: "tabs" | "radio";
+  /**
+   * Radio mode: a save is in flight. The control reads `aria-disabled` and
+   * ignores every choice until it settles, keeping focus where it is (a
+   * `disabled` button would drop it; Overload 2.0 C RD-C-54).
+   */
+  busy?: boolean;
+  /** Radio mode: the id of the words that describe the choice. */
+  describedBy?: string;
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const shell = cn(
@@ -71,13 +86,58 @@ export function SegmentedControl({
   }
 
   const move = (e: KeyboardEvent, i: number) => {
-    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    const radio = mode === "radio";
+    const step =
+      e.key === "ArrowRight" || (radio && e.key === "ArrowDown")
+        ? 1
+        : e.key === "ArrowLeft" || (radio && e.key === "ArrowUp")
+          ? -1
+          : 0;
     if (!step) return;
     e.preventDefault();
+    if (busy) return;
     const next = (i + step + segments.length) % segments.length;
     refs.current[next]?.focus();
     onChange?.(segments[next].key);
   };
+  if (mode === "radio") {
+    return (
+      <div
+        role="radiogroup"
+        aria-label={label}
+        aria-describedby={describedBy}
+        aria-disabled={busy || undefined}
+        className={shell}
+      >
+        {segments.map((s, i) => (
+          <button
+            key={s.key}
+            ref={(el) => {
+              refs.current[i] = el;
+            }}
+            type="button"
+            role="radio"
+            aria-checked={s.key === value}
+            aria-disabled={busy || undefined}
+            tabIndex={s.key === value ? 0 : -1}
+            onClick={() => {
+              if (!busy && s.key !== value) onChange?.(s.key);
+            }}
+            onKeyDown={(e) => move(e, i)}
+            className={cn(
+              itemClass(s.key === value),
+              // Busy (design §6.1): the in-flight choice is dimmed to
+              // textSecondary until its save settles; nothing reacts to hover.
+              busy && "cursor-default text-text-secondary",
+              busy && "hover:text-text-secondary",
+            )}
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
+    );
+  }
   return (
     <div role="tablist" aria-label={label} className={shell}>
       {segments.map((s, i) => (

@@ -1,7 +1,14 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import {
+  useId,
+  useState,
+  useTransition,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { updateSocialAction } from "@/app/(app)/people/actions";
+import { LayeredCard } from "@/components/layered/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,8 +30,21 @@ import {
   socialProfileDraft,
 } from "@overload/shared/social/profile-changes";
 
-/** Settings → Profile & privacy (design W3). */
-export function PrivacyForm({ initial }: { initial: MySocialDto }) {
+/**
+ * Settings → Profile & privacy (design W3). One form and one Save, drawn as
+ * two cards since Overload 2.0 C (design §6.1; RD-C-25): the name, bio and
+ * search switch, then `between` (Shown to friends, which saves each row at
+ * once and so sits outside both cards), then who can send you workouts with
+ * Save (`form=` ties it to the form).
+ */
+export function PrivacyForm({
+  initial,
+  between,
+}: {
+  initial: MySocialDto;
+  between?: ReactNode;
+}) {
+  const formId = useId();
   const [displayName, setDisplayName] = useState(initial.displayName ?? "");
   const [bio, setBio] = useState(initial.bio ?? "");
   const [discoverable, setDiscoverable] = useState(initial.discoverable);
@@ -69,106 +89,118 @@ export function PrivacyForm({ initial }: { initial: MySocialDto }) {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-5">
-      {initial.username ? null : (
-        <p className="text-sm text-muted-foreground">
-          {SOCIAL_COPY.needUsername}
-        </p>
-      )}
-      <div className="space-y-1.5">
-        <Label htmlFor="social-display-name">{SOCIAL_COPY.displayName}</Label>
-        <Input
-          id="social-display-name"
-          value={displayName}
-          maxLength={DISPLAY_NAME_MAX}
-          onChange={(e) => setDisplayName(e.target.value)}
-          aria-invalid={errors.displayName ? true : undefined}
-          aria-describedby={
-            errors.displayName ? "social-display-name-error" : undefined
-          }
-        />
-        {errors.displayName ? (
-          <p
-            id="social-display-name-error"
-            className="text-sm text-destructive"
+    <div className="grid gap-5">
+      <LayeredCard>
+        <form id={formId} onSubmit={submit} className="space-y-5">
+          {initial.username ? null : (
+            <p className="text-sm text-muted-foreground">
+              {SOCIAL_COPY.needUsername}
+            </p>
+          )}
+          <div className="space-y-1.5">
+            <Label htmlFor="social-display-name">
+              {SOCIAL_COPY.displayName}
+            </Label>
+            <Input
+              id="social-display-name"
+              value={displayName}
+              maxLength={DISPLAY_NAME_MAX}
+              onChange={(e) => setDisplayName(e.target.value)}
+              aria-invalid={errors.displayName ? true : undefined}
+              aria-describedby={
+                errors.displayName ? "social-display-name-error" : undefined
+              }
+            />
+            {errors.displayName ? (
+              <p
+                id="social-display-name-error"
+                className="text-sm text-destructive"
+              >
+                {errors.displayName}
+              </p>
+            ) : null}
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="social-bio">{SOCIAL_COPY.bio}</Label>
+            <Textarea
+              id="social-bio"
+              value={bio}
+              maxLength={BIO_MAX}
+              onChange={(e) => setBio(e.target.value)}
+              aria-invalid={errors.bio ? true : undefined}
+              aria-describedby="social-bio-count"
+            />
+            <p
+              id="social-bio-count"
+              className="text-right text-xs text-muted-foreground tabular-nums"
+            >
+              {[...bio].length}/{BIO_MAX}
+            </p>
+            {errors.bio ? (
+              <p className="text-sm text-destructive">{errors.bio}</p>
+            ) : null}
+          </div>
+          <div className="flex items-start justify-between gap-4">
+            <div className="space-y-1">
+              <Label htmlFor="social-discoverable">
+                {SOCIAL_COPY.discoverable}
+              </Label>
+              <p
+                id="social-discoverable-help"
+                className="text-sm text-muted-foreground"
+              >
+                {SOCIAL_COPY.discoverableHelp}
+              </p>
+            </div>
+            <Switch
+              id="social-discoverable"
+              checked={discoverable}
+              onCheckedChange={setDiscoverable}
+              aria-describedby="social-discoverable-help"
+            />
+          </div>
+        </form>
+      </LayeredCard>
+      {between}
+      <LayeredCard className="space-y-5">
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium">
+            {SOCIAL_COPY.incomingShares}
+          </legend>
+          <RadioGroup
+            value={incoming}
+            onValueChange={(v) => setIncoming(v as IncomingSharePolicyValue)}
+            aria-describedby="social-incoming-help"
           >
-            {errors.displayName}
-          </p>
-        ) : null}
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="social-bio">{SOCIAL_COPY.bio}</Label>
-        <Textarea
-          id="social-bio"
-          value={bio}
-          maxLength={BIO_MAX}
-          onChange={(e) => setBio(e.target.value)}
-          aria-invalid={errors.bio ? true : undefined}
-          aria-describedby="social-bio-count"
-        />
-        <p
-          id="social-bio-count"
-          className="text-right text-xs text-muted-foreground tabular-nums"
-        >
-          {[...bio].length}/{BIO_MAX}
-        </p>
-        {errors.bio ? (
-          <p className="text-sm text-destructive">{errors.bio}</p>
-        ) : null}
-      </div>
-      <div className="flex items-start justify-between gap-4">
-        <div className="space-y-1">
-          <Label htmlFor="social-discoverable">
-            {SOCIAL_COPY.discoverable}
-          </Label>
+            {INCOMING_SHARE_POLICIES.map((v) => (
+              <div key={v} className="flex items-center gap-2">
+                <RadioGroupItem value={v} id={`social-incoming-${v}`} />
+                <Label htmlFor={`social-incoming-${v}`} className="font-normal">
+                  {INCOMING_SHARE_LABEL[v]}
+                </Label>
+              </div>
+            ))}
+          </RadioGroup>
           <p
-            id="social-discoverable-help"
+            id="social-incoming-help"
             className="text-sm text-muted-foreground"
           >
-            {SOCIAL_COPY.discoverableHelp}
+            {SOCIAL_COPY.incomingHelp}
+          </p>
+        </fieldset>
+        <div className="flex items-center gap-3">
+          <Button type="submit" form={formId} disabled={pending}>
+            Save
+          </Button>
+          <p
+            role="status"
+            aria-live="polite"
+            className="text-sm text-muted-foreground"
+          >
+            {status}
           </p>
         </div>
-        <Switch
-          id="social-discoverable"
-          checked={discoverable}
-          onCheckedChange={setDiscoverable}
-          aria-describedby="social-discoverable-help"
-        />
-      </div>
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">
-          {SOCIAL_COPY.incomingShares}
-        </legend>
-        <RadioGroup
-          value={incoming}
-          onValueChange={(v) => setIncoming(v as IncomingSharePolicyValue)}
-          aria-describedby="social-incoming-help"
-        >
-          {INCOMING_SHARE_POLICIES.map((v) => (
-            <div key={v} className="flex items-center gap-2">
-              <RadioGroupItem value={v} id={`social-incoming-${v}`} />
-              <Label htmlFor={`social-incoming-${v}`} className="font-normal">
-                {INCOMING_SHARE_LABEL[v]}
-              </Label>
-            </div>
-          ))}
-        </RadioGroup>
-        <p id="social-incoming-help" className="text-sm text-muted-foreground">
-          {SOCIAL_COPY.incomingHelp}
-        </p>
-      </fieldset>
-      <div className="flex items-center gap-3">
-        <Button type="submit" disabled={pending}>
-          Save
-        </Button>
-        <p
-          role="status"
-          aria-live="polite"
-          className="text-sm text-muted-foreground"
-        >
-          {status}
-        </p>
-      </div>
-    </form>
+      </LayeredCard>
+    </div>
   );
 }

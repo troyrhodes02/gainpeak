@@ -86,12 +86,15 @@ const mockGetMySocial = jest.fn();
 const mockFriends = jest.fn();
 const mockInvitations = jest.fn();
 const mockSources = jest.fn();
+const mockFriendShowcase = jest.fn();
 jest.mock("@/lib/data/account", () => ({
   requireAccount: async () => mockAccount,
 }));
 jest.mock("@/lib/social/profiles", () => ({
   getProfile: (...a: unknown[]) => mockGetProfile(...a),
   getMySocial: (...a: unknown[]) => mockGetMySocial(...a),
+  // Overload 2.0 C: a friend's showcase (friendShowcase, on the server).
+  getFriendShowcase: (...a: unknown[]) => mockFriendShowcase(...a),
 }));
 jest.mock("@/lib/social/friends", () => ({
   listFriends: (...a: unknown[]) => mockFriends(...a),
@@ -566,6 +569,8 @@ describe("PeopleShell and the layout (design §6.6, §9; RD-B-22, RD-B-38)", () 
 describe("a person's profile (design §6.8, §6.9; RD-B-2, RD-B-13, RD-B-14, RD-B-42)", () => {
   beforeEach(() => {
     mockInvitations.mockResolvedValue(INVITATIONS);
+    // Overload 2.0 C: a friend who shows nothing (the default).
+    mockFriendShowcase.mockResolvedValue({});
   });
 
   const send = () => testId("send-a-workout") as HTMLAnchorElement | null;
@@ -926,6 +931,230 @@ describe("a person's profile (design §6.8, §6.9; RD-B-2, RD-B-13, RD-B-14, RD-
     expect(window.sessionStorage.getItem("overload:people:focus-send")).toBe(
       null,
     );
+  });
+});
+
+// Overload 2.0 C: Shown by {name} ---------------------------------------------------
+
+describe("a friend's showcase (Overload 2.0 C, spec §10.1, §14.4; design §6.2, §6.4; RD-C-10, RD-C-27)", () => {
+  beforeEach(() => {
+    mockInvitations.mockResolvedValue(INVITATIONS);
+    mockFriendShowcase.mockResolvedValue({});
+  });
+
+  const SHOWN = {
+    recentBests: [
+      { exerciseName: "Barbell Back Squat" },
+      { exerciseName: "Barbell Bench Press" },
+    ],
+    currentBlock: { week: 3, weeks: 8 },
+    workoutCount: 142,
+  };
+
+  it("an accepted friend who shows something: Shown by {name} above Between you, the shown-because note instead of the privacy line", async () => {
+    mockGetProfile.mockResolvedValue(profile("friends"));
+    mockFriendShowcase.mockResolvedValue(SHOWN);
+    await renderPerson();
+    // Read on the server, by the stored username, for the session's account.
+    expect(mockFriendShowcase).toHaveBeenCalledTimes(1);
+    expect(mockFriendShowcase).toHaveBeenCalledWith(mockAccount, "jordan_lee");
+    const section = testId("friend-showcase")!;
+    expect(section.querySelector("h2")!.textContent).toBe(
+      "Shown by Jordan Lee",
+    );
+    // Above Between you.
+    expect(
+      section.compareDocumentPosition(testId("between-you")!) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const tiles = [
+      ...section.querySelectorAll<HTMLElement>('[data-testid="showcase-best"]'),
+    ];
+    expect(tiles.map((t) => t.querySelector(".sr-only")!.textContent)).toEqual([
+      "New best set: Barbell Back Squat, in the 30 days before today",
+      "New best set: Barbell Bench Press, in the 30 days before today",
+    ]);
+    // Two across on a phone; four across only when the pane itself has room
+    // (a container query, RD-C-91): the pane beside the list is ~324 px at
+    // 1024, so a viewport breakpoint would squeeze four tiles into it.
+    expect(testId("showcase")!.className).toMatch(/(^| )@container( |$)/);
+    const tileClasses = testId("showcase-bests")!.className.split(" ");
+    expect(tileClasses).toEqual(
+      expect.arrayContaining(["min-[340px]:grid-cols-2", "@2xl:grid-cols-4"]),
+    );
+    expect(
+      tileClasses.filter((c) => /^(sm|md|lg|xl|2xl):grid-cols-/.test(c)),
+    ).toEqual([]);
+    expect(testId("showcase-block")!.textContent).toContain("Week 3 of 8");
+    expect(testId("showcase-block")!.textContent).toContain("Current block");
+    expect(testId("showcase-count")!.textContent).toContain("142 workouts");
+    expect(testId("showcase-count")!.textContent).toContain(
+      "Finished before today",
+    );
+    // Rows and tiles open nothing (the friend's pages are theirs alone).
+    expect(section.querySelectorAll("a")).toHaveLength(0);
+    expect(testId("shown-because")!.textContent).toBe(
+      "Shown because Jordan Lee chose to show it to friends. Nothing else about their training is shown.",
+    );
+    expect(testId("privacy-note")).toBeNull();
+    expectNoPreferenceHint();
+  });
+
+  it("a category that is off and one with nothing to show draw the same page (RD-C-10)", async () => {
+    mockGetProfile.mockResolvedValue(profile("friends"));
+    const pages: string[] = [];
+    // The server answers {} for both; a category present but empty, and a
+    // person who stopped being visible between the two reads (null), draw
+    // exactly the same.
+    for (const answer of [{}, { recentBests: [] }, null]) {
+      mockFriendShowcase.mockResolvedValue(answer);
+      await renderPerson();
+      pages.push(container.innerHTML);
+    }
+    expect(new Set(pages).size).toBe(1);
+    expect(testId("friend-showcase")).toBeNull();
+    expect(text()).not.toContain("Shown by");
+    expect(testId("privacy-note")!.textContent).toBe(
+      "Jordan Lee's training stays private. Friends see a name, username and bio, and only what each person chooses to show them.",
+    );
+  });
+
+  it("each category alone draws only itself", async () => {
+    mockGetProfile.mockResolvedValue(profile("friends"));
+    for (const [answer, shown] of [
+      [{ recentBests: [{ exerciseName: "Overhead Press" }] }, "showcase-bests"],
+      [{ currentBlock: { week: 1, weeks: 6 } }, "showcase-block"],
+      [{ workoutCount: 1 }, "showcase-count"],
+    ] as const) {
+      mockFriendShowcase.mockResolvedValue(answer);
+      await renderPerson();
+      for (const id of ["showcase-bests", "showcase-block", "showcase-count"])
+        expect({ id, drawn: testId(id) !== null }).toEqual({
+          id,
+          drawn: id === shown,
+        });
+    }
+    expect(text()).toContain("1 workout");
+    expect(text()).not.toContain("1 workouts");
+  });
+
+  it("draws nothing beyond the three categories' fields, whatever the answer holds (spec §14.4)", async () => {
+    mockGetProfile.mockResolvedValue(profile("friends"));
+    mockFriendShowcase.mockResolvedValue({
+      recentBests: [
+        {
+          exerciseName: "Barbell Bench Press",
+          weightLbs: 7731.25,
+          reps: 13,
+          dateIso: "2026-11-30",
+          exerciseId: "00000000-0000-4000-8000-0000000000ee",
+        },
+      ],
+      currentBlock: {
+        week: 2,
+        weeks: 6,
+        name: "Canary Block",
+        startDate: "2026-12-01",
+      },
+      workoutCount: 587,
+      gymName: "Canary Gym",
+      sessionName: "Canary Session",
+      firstName: "Jordan",
+      email: "jordan@example.com",
+    });
+    const ui = await renderPerson();
+    const html = container.innerHTML;
+    for (const leak of [
+      "7731",
+      "× 13",
+      "2026-11-30",
+      "0000000000ee",
+      "Canary Block",
+      "2026-12-01",
+      "Canary Gym",
+      "Canary Session",
+      "jordan@example.com",
+    ]) {
+      expect({ leak, found: html.includes(leak) }).toEqual({
+        leak,
+        found: false,
+      });
+    }
+    // Only the projected keys reach any component.
+    const keys = propKeys(ui);
+    for (const k of [
+      "weightLbs",
+      "reps",
+      "dateIso",
+      "exerciseId",
+      "startDate",
+      "gymName",
+      "sessionName",
+      "firstName",
+      "email",
+      "canSend",
+    ])
+      expect({ k, has: keys.has(k) }).toEqual({ k, has: false });
+    expect(text()).toContain("Barbell Bench Press");
+    expect(text()).toContain("Week 2 of 6");
+    expect(text()).toContain("587 workouts");
+  });
+
+  it("a failed read: its own line with Retry in the section's place; Between you and the controls stay", async () => {
+    mockGetProfile.mockResolvedValue(profile("friends"));
+    mockFriendShowcase.mockRejectedValue(new Error("x"));
+    await renderPerson();
+    const failed = testId("friend-showcase-failed")!;
+    expect(failed.textContent).toContain(
+      "Couldn't load what Jordan Lee shows friends.",
+    );
+    expect(failed.textContent).toContain(PROFILE_COPY.retry);
+    expect(testId("friend-showcase")!.querySelector("h2")!.textContent).toBe(
+      "Shown by Jordan Lee",
+    );
+    // Never empty-looking: no privacy line claiming nothing is shown.
+    expect(testId("privacy-note")).toBeNull();
+    expect(testId("between-you")).not.toBeNull();
+    expect(testId("relationship-control")).not.toBeNull();
+    // The log names the read only (CLAUDE.md personal data).
+    expect(console.error).toHaveBeenCalledWith(
+      "[o2b] read personShowcase Error",
+    );
+  });
+
+  it.each(["incoming", "outgoing", "none", "blocked"] as const)(
+    "%s: the showcase is never asked for or drawn",
+    async (rel) => {
+      mockGetProfile.mockResolvedValue(profile(rel));
+      mockFriendShowcase.mockResolvedValue(SHOWN);
+      await renderPerson();
+      expect(mockFriendShowcase).not.toHaveBeenCalled();
+      expect(testId("friend-showcase")).toBeNull();
+      expect(text()).not.toContain("Shown by");
+      expect(testId("shown-because")).toBeNull();
+    },
+  );
+
+  it("blocked shows no bio, and not found is unchanged: the showcase is never read", async () => {
+    mockGetProfile.mockResolvedValue(profile("blocked", { bio: null }));
+    await renderPerson();
+    expect(text()).not.toContain("Powerlifting");
+    mockGetProfile.mockRejectedValue(
+      new DomainError("not_found", SOCIAL_COPY.notFound),
+    );
+    await expect(PersonPage(params("ghost"))).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(mockFriendShowcase).not.toHaveBeenCalled();
+  });
+
+  it("the incoming-request note no longer says accepting shares nothing (design §6.4)", async () => {
+    mockGetProfile.mockResolvedValue(
+      profile("incoming", { username: "tess_squats", displayName: "Tess Ng" }),
+    );
+    await renderPerson("tess_squats");
+    expect(text()).toContain(
+      "Tess Ng wants to be friends. Friends see only what you choose to show them.",
+    );
+    expect(text()).not.toMatch(/shares nothing|never shown, even to friends/);
   });
 });
 

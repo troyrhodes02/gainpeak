@@ -1,10 +1,17 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { WhatFriendsSeeSkeleton } from "@/components/profile/what-friends-see";
+import {
+  WHAT_FRIENDS_SEE_ID,
+  WHAT_FRIENDS_SEE_SIDE_ID,
+} from "@/components/profile/showcase-links";
 
 /**
  * Your profile's skeleton in its final shape (design §8 "Loading"): the
  * header row, the avatar and three count blocks that hold their width, the
  * name and handle lines, the two buttons, the rows card, the tab strip and
  * four tiles. From 1024 px the side column's two cards sit beside it.
+ * Overload 2.0 C (RD-C-89): What friends see in both its places, with the
+ * page's anchors, so "See what friends see" lands while the page loads.
  */
 export default function Loading() {
   return (
@@ -49,6 +56,12 @@ export default function Loading() {
       <div className="hidden content-start gap-3.5 md:grid md:grid-cols-2 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:grid-cols-1">
         <Skeleton className="h-40 w-full rounded-card" />
         <Skeleton className="h-28 w-full rounded-card" />
+        <div
+          id={WHAT_FRIENDS_SEE_SIDE_ID}
+          className="hidden scroll-mt-6 lg:grid"
+        >
+          <WhatFriendsSeeSkeleton />
+        </div>
       </div>
       <div className="grid content-start gap-4 lg:col-start-1 lg:row-start-2">
         <Skeleton className="h-[46px] w-full rounded-none" />
@@ -56,6 +69,9 @@ export default function Loading() {
           {[0, 1, 2, 3].map((i) => (
             <Skeleton key={i} className="h-24 w-full rounded-card" />
           ))}
+        </div>
+        <div id={WHAT_FRIENDS_SEE_ID} className="grid scroll-mt-6 lg:hidden">
+          <WhatFriendsSeeSkeleton />
         </div>
       </div>
     </section>
