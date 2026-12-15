@@ -7,7 +7,7 @@ export const metadata = { title: "Billing · Admin · Overload" };
 
 /**
  * Plans, Billing & Promo Codes — the owner-only billing overview (design
- * Screen 8; spec §9). Aggregate counts and BLIZZY redemptions only: paying
+ * Screen 8; spec §9). Aggregate counts and promotion-code redemptions only: paying
  * subscriptions are counted separately from complimentary, and no training
  * content appears. Read-only — comps are managed on the account page, and
  * Stripe subscription state is never editable here. A non-admin gets not-found
@@ -59,7 +59,7 @@ export default async function AdminBillingPage() {
       </div>
 
       <div className="rounded-lg border border-border bg-card p-4">
-        <h2 className="text-base font-semibold">Promotions</h2>
+        <h2 className="text-base font-semibold">Promotion code</h2>
         <p className="mt-1 text-sm">
           {o.promo.code} — {BLIZZY.percentOff}% off Pro for{" "}
           {BLIZZY.durationMonths} months
@@ -69,6 +69,10 @@ export default async function AdminBillingPage() {
           <span className="tabular-nums text-foreground">
             {o.promo.redeemed} / {o.promo.cap}
           </span>
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          From the creator campaign. Its page closed (OVE-118); Stripe Checkout
+          still accepts the code while it is active in Stripe.
         </p>
         {o.promo.recent.length > 0 ? (
           <ul className="mt-3 divide-y divide-border rounded-md border border-border">

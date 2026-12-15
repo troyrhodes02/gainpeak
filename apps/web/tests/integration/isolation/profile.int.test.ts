@@ -480,6 +480,75 @@ describe("usernames: unique across accounts, private otherwise (OVE-50)", () => 
     });
   });
 
+  it("a change to any name signup reserves (the admin and overload prefixes) is refused with the neutral words and writes nothing (RD-D-52)", async () => {
+    const a = await createTestAccount("America/Chicago");
+    await save(a, "keep_me");
+    const before = await getTestPrisma().profile.findUniqueOrThrow({
+      where: { userId: a.userId },
+    });
+    for (const reserved of [
+      "overload_x",
+      "overload__team",
+      "admin2",
+      "Overload_Demo_Sam",
+      "@admin_x",
+      "billing",
+    ]) {
+      const error = await updateProfile(a, {
+        firstName: "Changed",
+        lastName: "Name",
+        username: reserved,
+        timeZone: "Europe/Berlin",
+      }).catch((e: unknown) => e);
+      expect([reserved, error]).toEqual([
+        reserved,
+        expect.objectContaining({
+          code: "validation_error",
+          message: "Check the highlighted fields.",
+          details: { username: "That username isn't available." },
+        }),
+      ]);
+    }
+    // Nothing was written: not the username and not the other fields.
+    expect(
+      await getTestPrisma().profile.findUniqueOrThrow({
+        where: { userId: a.userId },
+      }),
+    ).toEqual(before);
+  });
+
+  it("an account that already holds a reserved-prefix name keeps it and can still save its other fields (RD-D-52)", async () => {
+    const a = await createTestAccount("America/Chicago");
+    await getTestPrisma().profile.update({
+      where: { userId: a.userId },
+      data: { username: "overload_demo_sam" },
+    });
+    await updateProfile(a, {
+      firstName: "Sam",
+      lastName: "Rivera",
+      username: "overload_demo_sam",
+      timeZone: "Europe/Berlin",
+    });
+    expect(
+      await getTestPrisma().profile.findUniqueOrThrow({
+        where: { userId: a.userId },
+      }),
+    ).toMatchObject({
+      firstName: "Sam",
+      lastName: "Rivera",
+      username: "overload_demo_sam",
+      timeZone: "Europe/Berlin",
+    });
+    // Leaving it for an unreserved name still works; coming back is refused.
+    await save(a, "sam_lifts");
+    expect(await usernameOf(a.userId)).toBe("sam_lifts");
+    await expect(save(a, "overload_demo_sam")).rejects.toMatchObject({
+      code: "validation_error",
+      details: { username: "That username isn't available." },
+    });
+    expect(await usernameOf(a.userId)).toBe("sam_lifts");
+  });
+
   it("once an account has a username it can be changed but never cleared", async () => {
     const a = await createTestAccount();
     await save(a, "keep_me");

@@ -31,6 +31,7 @@ import {
   signupHourlyCap,
   USERNAME_NOT_AVAILABLE,
 } from "@/lib/accounts/signup-guards";
+import { checkUsername } from "@overload/shared/accounts/validation";
 
 /**
  * Signup hardening (pre-mobile follow-up, items 2a–2d): one trial per person
@@ -158,9 +159,32 @@ describe("disposable domains and reserved usernames (2b, 2c)", () => {
       });
     }
     expect(isRouteReservedUsername("@Find ")).toBe(true);
-    // Only the page names: other reserved words stay signup-only.
+    // isRouteReservedUsername is only the page names. A rename checks the
+    // whole reserved set (isReservedUsername, Overload 2.0 D RD-D-52).
     expect(isRouteReservedUsername("billing")).toBe(false);
     expect(isRouteReservedUsername("finder")).toBe(false);
+  });
+
+  it("the demo handles are reserved, yet the dev tool's shape check accepts them (spec §8.9, RD-D-52)", () => {
+    for (const handle of ["overload_demo_sam", "overload_demo_jordan"]) {
+      expect({ handle, reserved: isReservedUsername(handle) }).toEqual({
+        handle,
+        reserved: true,
+      });
+      expect({ handle, shape: checkUsername(handle) }).toEqual({
+        handle,
+        shape: { ok: true, value: handle },
+      });
+    }
+  });
+
+  it("a rename refuses every name signup reserves, through updateProfile's one check (RD-D-52)", () => {
+    const src = fs.readFileSync(
+      path.resolve(__dirname, "../../src/lib/accounts/profile.ts"),
+      "utf8",
+    );
+    expect(src).toMatch(/isReservedUsername\(username\)/);
+    expect(src).not.toMatch(/isRouteReservedUsername/);
   });
 });
 

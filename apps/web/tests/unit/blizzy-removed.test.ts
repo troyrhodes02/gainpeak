@@ -20,8 +20,11 @@ jest.mock("@/lib/db", () => ({ prisma: {} }));
 import { proxy } from "@/proxy";
 import { MARKETING_PATHS, isPublicPath } from "@/lib/auth-routes";
 import { INDEXABLE_PUBLIC_PATHS } from "@/lib/marketing/site";
+import { BLIZZY } from "@/lib/billing/config";
 
 const REPO_ROOT = path.resolve(__dirname, "..", "..");
+/** The workspace root (`apps/web` is REPO_ROOT). */
+const WORKSPACE_ROOT = path.resolve(REPO_ROOT, "..", "..");
 
 function srcFiles(dir = path.join(REPO_ROOT, "src")): string[] {
   const out: string[] = [];
@@ -76,5 +79,207 @@ describe("the /blizzy page is gone", () => {
         false,
       ]);
     }
+  });
+});
+
+// ── Overload 2.0 D PR 1 (spec §8.1, RD-D-34 amended) ────────────────────────
+
+/**
+ * Every source root a person's screen can be built from, plus the Supabase
+ * project config. `supabase/` is the tracked `apps/web/supabase/` (the web's
+ * paths are relative to `apps/web`, CLAUDE.md "Paths"); the root
+ * `supabase/` is scanned too when a local CLI has made one.
+ */
+const SCANNED_ROOTS = [
+  "apps/web/src",
+  "packages/shared/src",
+  "apps/mobile/src",
+  "apps/web/supabase",
+  "supabase",
+];
+
+/**
+ * Local, git-ignored tool state, never source: the Supabase CLI's `.temp`
+ * (which holds a local runtime's secrets) and `.branches`, and installed
+ * packages.
+ */
+const SKIPPED_DIRS = new Set([".temp", ".branches", "node_modules"]);
+
+/**
+ * The only files that may name the campaign, each by its exact path (a
+ * directory prefix is never allowed). The admin pages and their data, the
+ * billing constant and its comment, and the in-app reminder for accounts
+ * recorded from the campaign (RD-D-31): the one place a lifter can see the
+ * code, only when Subscribe is offered.
+ */
+const BLIZZY_ALLOWLIST = [
+  "apps/web/src/components/admin/overview.tsx",
+  "apps/web/src/app/admin/billing/page.tsx",
+  "apps/web/src/lib/admin/types.ts",
+  "apps/web/src/lib/admin/overview.ts",
+  "apps/web/src/lib/data/admin/billing.ts",
+  "apps/web/src/lib/billing/config.ts",
+  "apps/web/src/lib/billing/screen.ts",
+  "apps/web/src/components/billing/plan-billing.tsx",
+] as const;
+
+function allFiles(dir: string): string[] {
+  if (!fs.existsSync(dir)) return [];
+  const out: string[] = [];
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (SKIPPED_DIRS.has(e.name)) continue;
+    const full = path.join(dir, e.name);
+    if (e.isDirectory()) out.push(...allFiles(full));
+    else if (e.isFile()) out.push(full);
+  }
+  return out;
+}
+
+const rel = (abs: string) =>
+  path.relative(WORKSPACE_ROOT, abs).split(path.sep).join("/");
+
+describe("nothing outside the allowlist names BLIZZY (RD-D-34)", () => {
+  const scanned = SCANNED_ROOTS.flatMap((root) =>
+    allFiles(path.join(WORKSPACE_ROOT, root)),
+  );
+
+  it("scans every source root, the iPhone's and the shared package's included", () => {
+    for (const root of [
+      "apps/web/src",
+      "packages/shared/src",
+      "apps/mobile/src",
+      "apps/web/supabase",
+    ]) {
+      expect([
+        root,
+        scanned.some((f) => rel(f).startsWith(`${root}/`)),
+      ]).toEqual([root, true]);
+    }
+  });
+
+  it("no file but the eight allowlisted ones matches /blizzy/i", () => {
+    const allowed = new Set<string>(BLIZZY_ALLOWLIST);
+    const naming = scanned
+      .filter((f) => /blizzy/i.test(fs.readFileSync(f, "latin1")))
+      .map(rel)
+      .filter((f) => !allowed.has(f));
+    expect(naming).toEqual([]);
+  });
+
+  it("every allowlisted path still exists, so the list cannot go stale", () => {
+    expect(new Set(BLIZZY_ALLOWLIST).size).toBe(8);
+    for (const f of BLIZZY_ALLOWLIST) {
+      expect([f, fs.existsSync(path.join(WORKSPACE_ROOT, f))]).toEqual([
+        f,
+        true,
+      ]);
+    }
+  });
+});
+
+describe("what D keeps is still there (spec §8.1)", () => {
+  it("the schema declares the SignupCampaign enum with blizzy", () => {
+    const schema = fs.readFileSync(
+      path.join(REPO_ROOT, "prisma/schema.prisma"),
+      "utf8",
+    );
+    expect(schema).toMatch(
+      /enum SignupCampaign \{\s*blizzy\s*@@map\("signup_campaign"\)\s*\}/,
+    );
+  });
+
+  it("migration 9k exists and creates 'blizzy'", () => {
+    const sql = fs.readFileSync(
+      path.join(
+        REPO_ROOT,
+        "prisma/migrations/9k_signup_campaign/migration.sql",
+      ),
+      "utf8",
+    );
+    expect(sql).toContain(`CREATE TYPE "signup_campaign" AS ENUM ('blizzy');`);
+  });
+
+  it("the BLIZZY constant is unchanged", () => {
+    expect(BLIZZY.code).toBe("BLIZZY");
+    expect(BLIZZY.percentOff).toBe(25);
+    expect(BLIZZY.durationMonths).toBe(3);
+    expect(BLIZZY.maxRedemptions).toBe(200);
+  });
+
+  it("the admin billing card keeps the code and terms under the neutral heading (RD-D-30)", () => {
+    const page = fs.readFileSync(
+      path.join(REPO_ROOT, "src/app/admin/billing/page.tsx"),
+      "utf8",
+    );
+    expect(page).toContain(">Promotion code</h2>");
+    expect(page).not.toContain(">Promotions</h2>");
+    expect(page).toContain(
+      '{o.promo.code} — {BLIZZY.percentOff}% off Pro for{" "}',
+    );
+    expect(page.replace(/\s+/g, " ")).toContain(
+      "From the creator campaign. Its page closed (OVE-118); Stripe Checkout still accepts the code while it is active in Stripe.",
+    );
+    expect(page).toContain("await requireAdmin()");
+  });
+});
+
+/** The URL pattern a route file under `src/app` serves, as path segments. */
+function routeSegments(file: string): string[] {
+  const dir = path.relative(
+    path.join(REPO_ROOT, "src/app"),
+    path.dirname(file),
+  );
+  return dir
+    .split(path.sep)
+    .filter((s) => s && !/^\(.*\)$/.test(s) && !s.startsWith("@"));
+}
+
+/** Whether a route pattern serves `url` (static, [x], [...x], [[...x]]). */
+function serves(pattern: string[], url: string): boolean {
+  const parts = url.split("/").filter(Boolean);
+  for (let i = 0; i < pattern.length; i++) {
+    const seg = pattern[i];
+    if (/^\[\[\.\.\..+\]\]$/.test(seg)) return true;
+    if (/^\[\.\.\..+\]$/.test(seg)) return parts.length > i;
+    if (i >= parts.length) return false;
+    if (/^\[.+\]$/.test(seg)) continue;
+    if (seg !== parts[i]) return false;
+  }
+  return pattern.length === parts.length;
+}
+
+describe("/blizzy stays non-public (spec §8.1)", () => {
+  it("the route matcher behaves (self-check)", () => {
+    expect(serves(["pricing"], "/pricing")).toBe(true);
+    expect(serves(["people", "[username]"], "/people/sam")).toBe(true);
+    expect(serves(["[slug]"], "/blizzy")).toBe(true);
+    expect(serves(["api", "mobile", "[[...path]]"], "/blizzy")).toBe(false);
+    expect(serves([], "/blizzy")).toBe(false);
+  });
+
+  it("no page or route handler under src/app serves it", () => {
+    const routes = allFiles(path.join(REPO_ROOT, "src/app")).filter((f) =>
+      /^(page|route)\.(ts|tsx|js|jsx|mdx)$/.test(path.basename(f)),
+    );
+    expect(routes.length).toBeGreaterThan(20);
+    const serving = routes
+      .filter((f) => serves(routeSegments(f), "/blizzy"))
+      .map(rel);
+    expect(serving).toEqual([]);
+  });
+
+  it("next.config has no redirect or rewrite for it", () => {
+    const config = fs.readFileSync(
+      path.join(REPO_ROOT, "next.config.ts"),
+      "utf8",
+    );
+    expect(config).not.toMatch(/blizzy/i);
+  });
+
+  it("no file under apps/web/src holds the path /blizzy, the admin labels included", () => {
+    const holding = allFiles(path.join(REPO_ROOT, "src"))
+      .filter((f) => /\/blizzy/i.test(fs.readFileSync(f, "latin1")))
+      .map(rel);
+    expect(holding).toEqual([]);
   });
 });

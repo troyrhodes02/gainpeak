@@ -97,11 +97,12 @@ export const SIGNUP_RESERVED_USERNAMES: readonly string[] = [
  * Names that are static pages beside a person's profile (`/people/find`,
  * `/people/blocked`; Overload 2.0 B RD-B-90, RD-B-93): a lifter with one of
  * them could not be opened at `/people/{username}` on the web, because the
- * page wins. Refused at signup (as part of the reserved set below) and when
- * a profile CHANGES its username to one (`isRouteReservedUsername`, checked
- * by `updateProfile`). Not on the base list that every profile save
- * re-checks, so an account that already holds one can still save its
- * profile. A guard test keeps this list equal to the static segments under
+ * page wins. Refused at signup and when a profile CHANGES its username to
+ * one, both through the reserved set below (`updateProfile` checks
+ * `isReservedUsername` on a change, which since Overload 2.0 D RD-D-52
+ * covers every name signup reserves). Not on the base list that every
+ * profile save re-checks, so an account that already holds one can still
+ * save its profile. A guard test keeps this list equal to the static segments under
  * `app/(app)/people/`.
  */
 export const ROUTE_RESERVED_USERNAMES: readonly string[] = ["blocked", "find"];

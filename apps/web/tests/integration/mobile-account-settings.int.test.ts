@@ -227,6 +227,63 @@ describe("E2 PUT /me/profile", () => {
     expect(cleared.body.error.details.username).toEqual(expect.any(String));
   });
 
+  it("a change to a name signup reserves is the shipped validation_error with the username detail, and writes nothing (RD-D-52)", async () => {
+    const a = await createTestAccount();
+    await db().profile.update({
+      where: { userId: a.userId },
+      data: { username: "keep_me" },
+    });
+    // The profile's own fields (the request pipeline records lastActiveOn on
+    // every authenticated call, so the whole row is not compared).
+    const fields = {
+      firstName: true,
+      lastName: true,
+      username: true,
+      timeZone: true,
+    };
+    const before = await db().profile.findUniqueOrThrow({
+      where: { userId: a.userId },
+      select: fields,
+    });
+    for (const reserved of ["overload_x", "overload__team", "admin2"]) {
+      const r = await call(updateProfileRoute, a, {
+        method: "PUT",
+        json: profileBody({ firstName: "Changed", username: reserved }),
+      });
+      expect([reserved, r.status, r.body.error.code]).toEqual([
+        reserved,
+        400,
+        "validation_error",
+      ]);
+      expect(r.body.error.details).toEqual({
+        username: "That username isn't available.",
+      });
+    }
+    expect(
+      await db().profile.findUniqueOrThrow({
+        where: { userId: a.userId },
+        select: fields,
+      }),
+    ).toEqual(before);
+
+    // An account that already holds one keeps it and saves its other fields.
+    await db().profile.update({
+      where: { userId: a.userId },
+      data: { username: "overload_demo_sam" },
+    });
+    const kept = await call(updateProfileRoute, a, {
+      method: "PUT",
+      json: profileBody({ firstName: "Sam", username: "overload_demo_sam" }),
+    });
+    expect([kept.status, kept.body.profile]).toEqual([
+      200,
+      expect.objectContaining({
+        firstName: "Sam",
+        username: "overload_demo_sam",
+      }),
+    ]);
+  });
+
   it("a body that isn't a JSON object is a 400", async () => {
     const a = await createTestAccount();
     const r = await call(updateProfileRoute, a, {
