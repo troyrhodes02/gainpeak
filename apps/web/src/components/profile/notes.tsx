@@ -31,9 +31,32 @@ export function ProfileNote({
   rest: string;
   className?: string;
   testId?: string;
-  /** A link after the words (Friends' hidden-from-search note, design §6.6). */
-  action?: { label: string; href: string };
+  /**
+   * A link after the words (Friends' hidden-from-search note, design §6.6).
+   * `chevron` adds a "›" hidden from assistive technology. `wideHref`, when
+   * set, is where the link goes from 1024 px (the link is drawn once per
+   * width; only one is ever displayed).
+   */
+  action?: {
+    label: string;
+    href: string;
+    wideHref?: string;
+    chevron?: boolean;
+  };
 }) {
+  const link = (href: string, className?: string) =>
+    action ? (
+      <Link
+        href={href}
+        className={cn(
+          "font-semibold text-accent-text hover:underline",
+          className,
+        )}
+      >
+        {action.label}
+        {action.chevron ? <span aria-hidden> ›</span> : null}
+      </Link>
+    ) : null;
   return (
     <div
       role="note"
@@ -52,12 +75,14 @@ export function ProfileNote({
         {action ? (
           <>
             {" "}
-            <Link
-              href={action.href}
-              className="font-semibold text-accent-text hover:underline"
-            >
-              {action.label}
-            </Link>
+            {action.wideHref ? (
+              <>
+                {link(action.href, "lg:hidden")}
+                {link(action.wideHref, "hidden lg:inline")}
+              </>
+            ) : (
+              link(action.href)
+            )}
           </>
         ) : null}
       </p>
@@ -139,10 +164,7 @@ export function RelationshipNote({
 }) {
   if (kind === "incoming") {
     return (
-      <ProfileNote
-        icon={UserPlus}
-        rest={PROFILE_COPY.incomingNoteShowcase(name)}
-      />
+      <ProfileNote icon={UserPlus} rest={PROFILE_COPY.incomingNote(name)} />
     );
   }
   const line = PROFILE_COPY.blockedNote(name);

@@ -122,11 +122,12 @@ export const PROFILE_COPY = {
   workoutsEmpty: "Finished workouts show here.",
 
   // The owner note (design §6.1; RD-B-18), its first clause bold. The
-  // iPhone keeps B's words until Overload 2.0 C PR 3 draws What friends see
-  // there (RD-C-78); the web draws `ownerNoteShowcase` from C PR 2.
+  // iPhone's until Overload 2.0 C PR 3 draws What friends see there, so it
+  // can't point at the card yet; rewritten in C PR 2 so it is true now
+  // (RD-C-78). The web draws `ownerNoteShowcase`.
   ownerNote: {
     strong: "Only you see Highlights, Blocks and Workouts.",
-    rest: "Friends see your name, username and bio.",
+    rest: "Friends see your name, username and bio, and only what you choose to show them.",
   },
   /**
    * Overload 2.0 C (spec §7.1; design §6.3; RD-C-78): the owner note beside
@@ -202,14 +203,10 @@ export const PROFILE_COPY = {
     rest: "Friends see a name, username and bio, and only what each person chooses to show them.",
   }),
   /**
-   * The incoming-request note (RD-B-14): nothing about their settings. The
-   * iPhone keeps B's words until Overload 2.0 C PR 3 (RD-C-78); the web
-   * draws `incomingNoteShowcase` from C PR 2.
+   * The incoming-request note (RD-B-14): nothing about their settings.
+   * Overload 2.0 C (spec §7.1; design §6.4; RD-C-78): true on both clients.
    */
   incomingNote: (name: string): string =>
-    `${name} wants to be friends. Accepting shares nothing about your training.`,
-  /** Overload 2.0 C (spec §7.1; design §6.4; RD-C-78): the incoming-request note. */
-  incomingNoteShowcase: (name: string): string =>
     `${name} wants to be friends. Friends see only what you choose to show them.`,
   blockedNote: (name: string): { strong: string; rest: string } => ({
     strong: "You blocked this account.",

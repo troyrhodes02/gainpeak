@@ -134,16 +134,17 @@ describe("VISIBILITY_COPY is design §6's words", () => {
 
 /**
  * Overload 2.0 C PR 2 (spec §7.1; RD-C-30, RD-C-56, RD-C-69, RD-C-78): the
- * shipped lines the web draws on the surfaces this PR changes, rewritten so
- * none claims friends never see your training. (The tour's step, Help and
- * the release note change in C PR 4; B's `incomingNote` and `ownerNote` stay
- * the iPhone's until C PR 3.)
+ * shipped lines the clients draw on the surfaces this PR changes, rewritten
+ * so none claims friends never see your training. `ownerNote` is the
+ * iPhone's until C PR 3 draws What friends see there; it says nothing about
+ * a card. (The tour's step, Help and the release note change in C PR 4.)
  */
 describe("the rewritten shipped lines (spec §7.1)", () => {
   const WEB_LINES = {
     privacyIntro: SETTINGS_COPY.privacyIntro,
     privacyLine: PROFILE_COPY.privacyLine("Jordan Lee"),
-    incomingNoteShowcase: PROFILE_COPY.incomingNoteShowcase("Tess Ng"),
+    incomingNote: PROFILE_COPY.incomingNote("Tess Ng"),
+    ownerNote: PROFILE_COPY.ownerNote,
     ownerNoteShowcase: PROFILE_COPY.ownerNoteShowcase,
     noFriendsBody: PROFILE_COPY.noFriendsBody,
   };
@@ -156,8 +157,12 @@ describe("the rewritten shipped lines (spec §7.1)", () => {
         strong: "Jordan Lee's training stays private.",
         rest: "Friends see a name, username and bio, and only what each person chooses to show them.",
       },
-      incomingNoteShowcase:
+      incomingNote:
         "Tess Ng wants to be friends. Friends see only what you choose to show them.",
+      ownerNote: {
+        strong: "Only you see Highlights, Blocks and Workouts.",
+        rest: "Friends see your name, username and bio, and only what you choose to show them.",
+      },
       ownerNoteShowcase: {
         strong: "Only you see Highlights, Blocks and Workouts.",
         rest: "What friends see is shown above.",
@@ -170,7 +175,7 @@ describe("the rewritten shipped lines (spec §7.1)", () => {
 
   it("none says friends never see your training, and each passes the iPhone word guard", () => {
     const strings = allStrings(WEB_LINES);
-    expect(strings.length).toBe(8);
+    expect(strings.length).toBe(10);
     for (const s of strings) {
       expect(s).not.toMatch(
         /never your training|never shown, even to friends|shares nothing about your training|Training always stays private|never see your training/i,

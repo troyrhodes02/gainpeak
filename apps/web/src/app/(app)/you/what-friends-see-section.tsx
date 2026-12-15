@@ -11,10 +11,8 @@ import type { Settled } from "./reads";
  */
 export async function YouWhatFriendsSee({
   read,
-  id,
 }: {
   read: Promise<Settled<ShowcaseDto>>;
-  id?: string;
 }) {
-  return <WhatFriendsSee read={await read} id={id} />;
+  return <WhatFriendsSee read={await read} />;
 }

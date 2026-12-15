@@ -31,8 +31,12 @@ import { ProfileTabs } from "@/components/profile/profile-tabs";
 import { ReadFailedLine } from "@/components/profile/read-failed-line";
 import { WorkoutsSkeleton } from "@/components/profile/workout-grid";
 import { WhatFriendsSeeSkeleton } from "@/components/profile/what-friends-see";
-import { WHAT_FRIENDS_SEE_ID } from "@/components/profile/showcase-links";
-import { settle } from "./reads";
+import {
+  WHAT_FRIENDS_SEE_ID,
+  WHAT_FRIENDS_SEE_SIDE_ID,
+} from "@/components/profile/showcase-links";
+import type { ShowcaseDto } from "@overload/shared/contracts/visibility";
+import { settle, type Settled } from "./reads";
 import { YouWhatFriendsSee } from "./what-friends-see-section";
 import { YouWorkouts } from "./workouts-section";
 
@@ -60,7 +64,11 @@ export const metadata = { title: "You · Overload" };
  * SEE, your own settings and rows through `getMyShowcase` (the projection a
  * friend receives), streamed in its own `<Suspense>` with its own failure
  * line: after the panels and before the owner note, in the desktop side
- * column above it from 1024 px. One read feeds both places.
+ * column above it from 1024 px. One read feeds both places. Each place's
+ * anchor is on its wrapper, outside the streamed content, so "See what
+ * friends see" lands on it before the read arrives (RD-C-89). An account
+ * with no username shows friends nothing (the grant needs a username), so
+ * its preview says nothing is shown whatever its settings (RD-C-90).
  */
 export default async function YouPage({
   searchParams,
@@ -105,6 +113,10 @@ export default async function YouPage({
   }
 
   const profile = me.value;
+  // Friends receive nothing from an account with no username (RD-C-90).
+  const preview: Promise<Settled<ShowcaseDto>> = profile.username
+    ? showcase
+    : Promise.resolve({ ok: true, value: {} });
   const summaryValue = summary.ok ? summary.value : null;
   const inbox: InboxData = {
     requests: friends.ok ? friends.value.incoming : null,
@@ -211,9 +223,12 @@ export default async function YouPage({
       </div>
       <div className="hidden gap-3.5 md:grid lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
         <SideCards data={inbox} />
-        <div className="hidden lg:grid">
+        <div
+          id={WHAT_FRIENDS_SEE_SIDE_ID}
+          className="hidden scroll-mt-6 lg:grid"
+        >
           <Suspense fallback={<WhatFriendsSeeSkeleton />}>
-            <YouWhatFriendsSee read={showcase} />
+            <YouWhatFriendsSee read={preview} />
           </Suspense>
         </div>
         <OwnerNote wide className="hidden lg:flex" />
@@ -226,9 +241,9 @@ export default async function YouPage({
             workouts,
           }}
         />
-        <div className="grid lg:hidden">
+        <div id={WHAT_FRIENDS_SEE_ID} className="grid scroll-mt-6 lg:hidden">
           <Suspense fallback={<WhatFriendsSeeSkeleton />}>
-            <YouWhatFriendsSee read={showcase} id={WHAT_FRIENDS_SEE_ID} />
+            <YouWhatFriendsSee read={preview} />
           </Suspense>
         </div>
         <OwnerNote className="lg:hidden" />

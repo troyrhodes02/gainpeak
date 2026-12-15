@@ -613,7 +613,7 @@ describe("P1 a person's profile (design §6.8, §6.9)", () => {
     ).toBeTruthy();
     expect(
       screen.getByText(
-        "Tess Ng wants to be friends. Accepting shares nothing about your training.",
+        "Tess Ng wants to be friends. Friends see only what you choose to show them.",
       ),
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Send a workout" })).toBeNull();

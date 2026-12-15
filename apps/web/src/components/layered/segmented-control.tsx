@@ -126,8 +126,10 @@ export function SegmentedControl({
             onKeyDown={(e) => move(e, i)}
             className={cn(
               itemClass(s.key === value),
-              busy && "cursor-default",
-              busy && s.key !== value && "hover:text-text-secondary",
+              // Busy (design §6.1): the in-flight choice is dimmed to
+              // textSecondary until its save settles; nothing reacts to hover.
+              busy && "cursor-default text-text-secondary",
+              busy && "hover:text-text-secondary",
             )}
           >
             {s.label}

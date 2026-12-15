@@ -23,20 +23,9 @@ export type ShowcaseRead = { ok: true; value: ShowcaseDto } | { ok: false };
  * RD-C-10) is one note with its link; a failed read is its own line with
  * Retry, never that note.
  */
-export function WhatFriendsSee({
-  read,
-  id,
-}: {
-  read: ShowcaseRead;
-  /** The anchor "See what friends see" lands on (one instance only). */
-  id?: string;
-}) {
+export function WhatFriendsSee({ read }: { read: ShowcaseRead }) {
   return (
-    <section
-      id={id}
-      data-testid="what-friends-see"
-      className="grid scroll-mt-6 gap-2"
-    >
+    <section data-testid="what-friends-see" className="grid gap-2">
       <div className="px-1">
         <SectionLabel
           action={{

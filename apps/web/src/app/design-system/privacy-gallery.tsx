@@ -103,11 +103,16 @@ export function PrivacyGallery() {
           <ShownBecauseNote name="@priya_lifts" />
           <PrivacyNote name="Priya" />
           <RelationshipNote kind="incoming" name="Tess Ng" />
-          <WhatFriendsSee read={{ ok: true, value: MINE }} />
-          <WhatFriendsSee read={{ ok: true, value: {} }} />
+          {/* Each owner note under the card it points at, as You draws them. */}
+          <div className="grid gap-4">
+            <WhatFriendsSee read={{ ok: true, value: MINE }} />
+            <OwnerNote />
+          </div>
+          <div className="grid gap-3.5">
+            <WhatFriendsSee read={{ ok: true, value: {} }} />
+            <OwnerNote wide />
+          </div>
           <WhatFriendsSee read={{ ok: false }} />
-          <OwnerNote />
-          <OwnerNote wide />
         </div>
       </div>
     </section>

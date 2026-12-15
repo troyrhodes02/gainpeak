@@ -15,6 +15,7 @@ import { ReadFailedLine } from "@/components/profile/read-failed-line";
 import {
   SHOWN_TO_FRIENDS_ID,
   WHAT_FRIENDS_SEE_HREF,
+  WHAT_FRIENDS_SEE_SIDE_HREF,
 } from "@/components/profile/showcase-links";
 
 export type VisibilityValues = Record<ShowcaseCategory, ProfileVisibilityValue>;
@@ -197,8 +198,10 @@ function VisibilityShell({
         strong={VISIBILITY_COPY.footer.strong}
         rest={VISIBILITY_COPY.footer.rest}
         action={{
-          label: `${VISIBILITY_COPY.seeWhatFriendsSee} ›`,
+          label: VISIBILITY_COPY.seeWhatFriendsSee,
+          chevron: true,
           href: WHAT_FRIENDS_SEE_HREF,
+          wideHref: WHAT_FRIENDS_SEE_SIDE_HREF,
         }}
         testId="visibility-footer"
       />

@@ -194,12 +194,35 @@ describe("the rows (design §6.1, §10; p3s-states-* frame 8's layout)", () => {
     expect(text()).not.toMatch(/Public|Everyone|Anyone/);
     expect(section.innerHTML).not.toMatch(/bg-primary/);
     // The footer note and the way to What friends see.
-    expect(testId("visibility-footer")!.textContent).toBe(
-      "Only me until you change it. Only your friends see what you turn on, never anyone else, and nothing beyond what each row says. See what friends see ›",
+    const footer = testId("visibility-footer")!;
+    expect(footer.querySelector("p")!.firstChild!.textContent).toBe(
+      "Only me until you change it. ",
     );
-    expect(
-      testId("visibility-footer")!.querySelector("a")!.getAttribute("href"),
-    ).toBe("/you#what-friends-see");
+    expect(footer.textContent).toContain(
+      "Only your friends see what you turn on, never anyone else, and nothing beyond what each row says.",
+    );
+    // One link per width, each to the copy of What friends see shown there
+    // (RD-C-89); only one is ever displayed. The "›" is hidden from
+    // assistive technology, so each link is named "See what friends see".
+    const links = [...footer.querySelectorAll("a")];
+    const shown = (a: HTMLElement) => {
+      const c = a.className.split(" ");
+      return c.includes("lg:hidden")
+        ? "below 1024"
+        : c.includes("hidden") && c.includes("lg:inline")
+          ? "from 1024"
+          : "always";
+    };
+    expect(links.map((a) => [a.getAttribute("href"), shown(a)])).toEqual([
+      ["/you#what-friends-see", "below 1024"],
+      ["/you#what-friends-see-side", "from 1024"],
+    ]);
+    for (const a of links) {
+      expect(a.textContent).toBe("See what friends see ›");
+      const chevron = a.querySelector('[aria-hidden="true"]')!;
+      expect(chevron.textContent).toBe(" ›");
+      expect(a.firstChild!.textContent).toBe("See what friends see");
+    }
   });
 
   it("draws the server's values, and nothing else", async () => {
@@ -234,8 +257,15 @@ describe("saving a row (design §6.1, §8; RD-C-25, RD-C-54)", () => {
     expect(
       radio("New best sets", "Only me").getAttribute("aria-disabled"),
     ).toBe("true");
-    // Other rows are free.
+    // The in-flight choice is dimmed to textSecondary (design §6.1).
+    const inFlight = radio("New best sets", "Friends").className.split(" ");
+    expect(inFlight).toContain("text-text-secondary");
+    expect(inFlight).not.toContain("text-foreground");
+    // Other rows are free, their selected segment in full text.
     expect(group("Workout count").getAttribute("aria-disabled")).toBeNull();
+    expect(radio("Workout count", "Only me").className.split(" ")).toContain(
+      "text-foreground",
+    );
     await act(async () =>
       save.resolve({
         ok: true,
@@ -245,6 +275,9 @@ describe("saving a row (design §6.1, §8; RD-C-25, RD-C-54)", () => {
     await flush();
     expect(group("New best sets").getAttribute("aria-disabled")).toBeNull();
     expect(checked("New best sets")).toBe("Friends");
+    expect(radio("New best sets", "Friends").className.split(" ")).toContain(
+      "text-foreground",
+    );
     const done = status("recent_bests");
     expect(done.querySelector('[aria-hidden="true"]')!.textContent).toBe(
       "Saved",

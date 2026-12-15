@@ -19,8 +19,11 @@ import { cn } from "@/lib/utils";
  * (`isShowcaseEmpty`) and draws no section then.
  *
  * Tiles: two columns on a phone (one at 200 % zoom), four across when
- * `wideTiles` (a friend's profile from 1024 px). Each tile and row is read
- * as one sentence (design §10); the glyphs are hidden.
+ * `wideTiles` and the section itself is at least 42rem wide (a container
+ * query, not the viewport: from 1024 px a friend's profile sits in a pane
+ * beside the list, which is ~324 px at 1024 and ~740 px at 1440; RD-C-91).
+ * Each tile and row is read as one sentence (design §10); the glyphs are
+ * hidden.
  */
 export function ShowcaseSection({
   showcase,
@@ -34,14 +37,14 @@ export function ShowcaseSection({
   const count = showcase.workoutCount;
   const rows = block !== undefined || count !== undefined;
   return (
-    <div data-testid="showcase" className="grid gap-2.5">
+    <div data-testid="showcase" className="@container grid gap-2.5">
       {bests.length > 0 ? (
         <div className="grid gap-2">
           <ul
             data-testid="showcase-bests"
             className={cn(
               "grid grid-cols-1 gap-2.5 min-[340px]:grid-cols-2",
-              wideTiles && "lg:grid-cols-4",
+              wideTiles && "@2xl:grid-cols-4",
             )}
           >
             {bests.map((b) => (

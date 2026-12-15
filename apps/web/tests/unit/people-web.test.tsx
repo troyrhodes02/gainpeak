@@ -635,7 +635,7 @@ describe("a person's profile (design §6.8, §6.9; RD-B-2, RD-B-13, RD-B-14, RD-
         expect(send()).toBeNull();
       }
       const privacy = PROFILE_COPY.privacyLine("Jordan Lee").strong;
-      const incoming = PROFILE_COPY.incomingNoteShowcase("Jordan Lee");
+      const incoming = PROFILE_COPY.incomingNote("Jordan Lee");
       const blocked = PROFILE_COPY.blockedNote("Jordan Lee").strong;
       expect(text().includes(privacy)).toBe(note === "privacy");
       expect(text().includes(incoming)).toBe(note === "incoming");
@@ -974,8 +974,17 @@ describe("a friend's showcase (Overload 2.0 C, spec §10.1, §14.4; design §6.2
       "New best set: Barbell Back Squat, in the 30 days before today",
       "New best set: Barbell Bench Press, in the 30 days before today",
     ]);
-    // Two across on a phone, four across in the desktop pane.
-    expect(testId("showcase-bests")!.className).toMatch(/lg:grid-cols-4/);
+    // Two across on a phone; four across only when the pane itself has room
+    // (a container query, RD-C-91): the pane beside the list is ~324 px at
+    // 1024, so a viewport breakpoint would squeeze four tiles into it.
+    expect(testId("showcase")!.className).toMatch(/(^| )@container( |$)/);
+    const tileClasses = testId("showcase-bests")!.className.split(" ");
+    expect(tileClasses).toEqual(
+      expect.arrayContaining(["min-[340px]:grid-cols-2", "@2xl:grid-cols-4"]),
+    );
+    expect(
+      tileClasses.filter((c) => /^(sm|md|lg|xl|2xl):grid-cols-/.test(c)),
+    ).toEqual([]);
     expect(testId("showcase-block")!.textContent).toContain("Week 3 of 8");
     expect(testId("showcase-block")!.textContent).toContain("Current block");
     expect(testId("showcase-count")!.textContent).toContain("142 workouts");

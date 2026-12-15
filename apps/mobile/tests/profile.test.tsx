@@ -172,7 +172,7 @@ describe("Y1 your profile", () => {
     });
     expect(
       screen.getByText(
-        "Only you see Highlights, Blocks and Workouts. Friends see your name, username and bio.",
+        "Only you see Highlights, Blocks and Workouts. Friends see your name, username and bio, and only what you choose to show them.",
         { exact: false },
       ),
     ).toBeTruthy();

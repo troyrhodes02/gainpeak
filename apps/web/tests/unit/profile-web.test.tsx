@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { renderToStaticMarkup } from "react-dom/server";
 import type { LoggedExerciseListItemDto } from "@overload/shared/contracts/exercise-history";
 import type { HistoryMonthDto } from "@overload/shared/contracts/history";
 import type { MesocycleSummaryDto } from "@overload/shared/contracts/plan";
@@ -109,6 +110,7 @@ jest.mock("@/lib/profile/showcase", () => ({
 }));
 
 import YouPage from "@/app/(app)/you/page";
+import YouLoading from "@/app/(app)/you/loading";
 import {
   PROFILE_WORKOUT_MONTHS_MAX,
   readWorkoutMonths,
@@ -1545,8 +1547,29 @@ describe("What friends see on You (Overload 2.0 C, spec §10.1; design §6.3; RD
         (e.props as { children: React.ReactElement }).children.type ===
           YouWhatFriendsSee,
     );
-    // Under the tabs (with the anchor) and in the desktop side column.
+    // In the desktop side column and under the tabs.
     expect(boundaries).toHaveLength(2);
+    // Each place's anchor is on the wrapper OUTSIDE its boundary (RD-C-89),
+    // so "See what friends see" lands before the read arrives: the side
+    // column's from 1024 px, the one under the tabs below it.
+    const anchors = elementsOf(tree).filter((e) =>
+      ["what-friends-see", "what-friends-see-side"].includes(
+        (e.props as { id?: string }).id ?? "",
+      ),
+    );
+    expect(
+      anchors.map((a) => {
+        const p = a.props as {
+          id: string;
+          className: string;
+          children: React.ReactElement;
+        };
+        return [p.id, p.className, p.children.type === Suspense];
+      }),
+    ).toEqual([
+      ["what-friends-see-side", "hidden scroll-mt-6 lg:grid", true],
+      ["what-friends-see", "grid scroll-mt-6 lg:hidden", true],
+    ]);
     const reads = boundaries.map(
       (b) =>
         (b.props as { children: React.ReactElement<{ read: unknown }> })
@@ -1563,7 +1586,12 @@ describe("What friends see on You (Overload 2.0 C, spec §10.1; design §6.3; RD
     await renderPage();
     const cards = $$('[data-testid="what-friends-see"]');
     expect(cards).toHaveLength(2);
-    expect(cards.filter((c) => c.id === "what-friends-see")).toHaveLength(1);
+    // The loaded markup keeps both anchors, each around its own copy.
+    expect(cards.map((c) => c.parentElement!.id)).toEqual([
+      "what-friends-see-side",
+      "what-friends-see",
+    ]);
+    expect($$("#what-friends-see, #what-friends-see-side")).toHaveLength(2);
     const card = cards[0];
     expect(card.textContent).toContain("What friends see");
     expect(
@@ -1601,6 +1629,34 @@ describe("What friends see on You (Overload 2.0 C, spec §10.1; design §6.3; RD
       "Only you see Highlights, Blocks and Workouts. What friends see is shown here.",
       "Only you see Highlights, Blocks and Workouts. What friends see is shown above.",
     ]);
+  });
+
+  it("no username: the preview says nothing is shown, whatever the settings (friends receive nothing; RD-C-90)", async () => {
+    happyReads();
+    mockGetMySocial.mockResolvedValue({ ...ME, username: null });
+    mockShowcase.mockResolvedValue(SHOWN);
+    await renderPage();
+    expect($$('[data-testid="nothing-shown"]')).toHaveLength(2);
+    expect(testId("showcase")).toBeNull();
+    for (const card of $$('[data-testid="what-friends-see"]')) {
+      expect(card.textContent).not.toContain("Romanian Deadlift");
+      expect(card.textContent).not.toContain("86 workouts");
+    }
+  });
+
+  it("the loading skeleton carries both anchors, in the same places (RD-C-89)", () => {
+    const html = renderToStaticMarkup(<YouLoading />);
+    const host = document.createElement("div");
+    host.innerHTML = html;
+    const side = host.querySelector<HTMLElement>("#what-friends-see-side")!;
+    const main = host.querySelector<HTMLElement>("#what-friends-see")!;
+    expect(side.className).toBe("hidden scroll-mt-6 lg:grid");
+    expect(main.className).toBe("grid scroll-mt-6 lg:hidden");
+    // The side copy sits in the side column, after its two cards.
+    expect(side.parentElement!.className).toMatch(/lg:col-start-2/);
+    expect(main.parentElement!.className).toMatch(/lg:row-start-2/);
+    for (const a of [side, main])
+      expect(a.textContent).toContain("What friends see");
   });
 
   it("a failed read is its own line with Retry, never the nothing-shown note", async () => {
