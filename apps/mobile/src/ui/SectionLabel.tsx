@@ -1,4 +1,5 @@
-import { Pressable, View } from "react-native";
+import type { ComponentRef, Ref } from "react";
+import { Pressable, Text as RNText, View } from "react-native";
 import { Text } from "./Text";
 
 const SECTION_ROW_HEIGHT = 24;
@@ -14,9 +15,12 @@ export const SECTION_ACTION_HEIGHT = 44;
 export function SectionLabel({
   children,
   action,
+  headerRef,
 }: {
   children: string;
   action?: { label: string; onPress: () => void };
+  /** The label's host text, for moving VoiceOver focus to the section. */
+  headerRef?: Ref<ComponentRef<typeof RNText>>;
 }) {
   return (
     <View
@@ -27,7 +31,12 @@ export function SectionLabel({
         minHeight: SECTION_ROW_HEIGHT,
       }}
     >
-      <Text variant="label" tone="muted" accessibilityRole="header">
+      <Text
+        variant="label"
+        tone="muted"
+        accessibilityRole="header"
+        ref={headerRef}
+      >
         {children}
       </Text>
       {action ? (

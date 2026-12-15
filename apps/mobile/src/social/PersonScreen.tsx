@@ -11,6 +11,8 @@ import { SOCIAL_COPY } from "@overload/shared/social/copy";
 import { ApiError } from "../api/errors";
 import { useMe } from "../api/queries";
 import { SOCIAL_KEYS, useInvitations, useProfile } from "../api/social";
+import { useRefetchWhenFocused } from "../api/training";
+import { useShowcase, VISIBILITY_KEYS } from "../api/visibility";
 import { CallsFailedLine } from "../insights/CallsFailedLine";
 import { PrivacyNote, RelationshipNote } from "../profile/Notes";
 import { readFailed } from "../profile/profile-model";
@@ -25,6 +27,11 @@ import { useTheme } from "../ui/ThemeProvider";
 import { headerActions } from "../ui/stackOptions";
 import { invitationHref } from "../sharing/share-model";
 import { BetweenYou } from "./BetweenYou";
+import {
+  drawsFriendShowcase,
+  FriendShowcase,
+  type FriendShowcaseRead,
+} from "./FriendShowcase";
 import {
   PersonMenu,
   RelationshipControl,
@@ -56,6 +63,13 @@ function deviceZone(): string {
  * fails on its own line inside the section. Pull to refresh re-reads both
  * (the invitations only while Between you is shown, so a blocked or
  * not-found person never asks for them).
+ *
+ * Overload 2.0 C (spec §11; design §6.2, §6.4, §6.5; RD-C-22, RD-C-27,
+ * RD-C-38): for an accepted friend only, `GET /people/{username}/showcase`
+ * is read (never for any other relationship, nor for yourself), re-read
+ * whenever the screen is shown, and drawn as Shown by {name} above Between
+ * you; the privacy line shows only when that section doesn't. An account
+ * you blocked shows no bio, whatever the answer holds.
  */
 export function PersonScreen({ username }: { username: string }) {
   const { colors, spacing } = useTheme();
@@ -78,6 +92,10 @@ export function PersonScreen({ username }: { username: string }) {
   const resolved = p && !self ? p : null;
   const relationship = resolved?.relationship as
     ProfileRelationship | undefined;
+  const friends = relationship === "friends";
+  const showcase = useShowcase(username, { enabled: friends });
+  useRefetchWhenFocused(VISIBILITY_KEYS.showcase(username));
+  const showcaseRead = friendShowcaseRead(showcase);
 
   return (
     <>
@@ -115,6 +133,11 @@ export function PersonScreen({ username }: { username: string }) {
                     queryKey: SOCIAL_KEYS.invitations,
                     type: "active",
                   }),
+                  // Only while it is asked for: a friend's.
+                  client.refetchQueries({
+                    queryKey: VISIBILITY_KEYS.showcase(username),
+                    type: "active",
+                  }),
                 ])
               }
             />
@@ -125,7 +148,9 @@ export function PersonScreen({ username }: { username: string }) {
           <Profile
             person={resolved}
             relationship={relationship}
-            bio={resolved.bio}
+            // RD-C-22: the blocked state never shows a bio.
+            bio={relationship === "blocked" ? null : resolved.bio}
+            showcase={friends ? showcaseRead : null}
             failure={failure}
             actions={actions}
           />
@@ -146,16 +171,41 @@ export function PersonScreen({ username }: { username: string }) {
   );
 }
 
+/**
+ * The friend's showcase read as the section draws it (design §6.2, §8).
+ * Answers kept while a re-read runs; a not-found answer (they stopped being
+ * visible between the two reads) is drawn as `{}`, as on the web (RD-C-81).
+ */
+function friendShowcaseRead(
+  q: ReturnType<typeof useShowcase>,
+): FriendShowcaseRead {
+  if (q.data) return { state: "shown", showcase: q.data };
+  if (q.error instanceof ApiError && q.error.code === "not_found") {
+    return { state: "shown", showcase: {} };
+  }
+  if (readFailed(q)) {
+    return {
+      state: "failed",
+      retrying: q.isFetching,
+      onRetry: () => void q.refetch(),
+    };
+  }
+  return { state: "loading" };
+}
+
 function Profile({
   person,
   relationship,
   bio,
+  showcase,
   failure,
   actions,
 }: {
   person: PersonDto;
   relationship: ProfileRelationship;
   bio: string | null;
+  /** A friend's showcase read; null for every other relationship. */
+  showcase: FriendShowcaseRead | null;
   failure: string | null;
   actions: PersonActions;
 }) {
@@ -176,8 +226,13 @@ function Profile({
         <RelationshipNote kind="incoming" name={name} />
       ) : null}
       {blocked ? <RelationshipNote kind="blocked" name={name} /> : null}
+      {relationship === "friends" && showcase ? (
+        <FriendShowcase name={name} read={showcase} />
+      ) : null}
       {blocked ? null : <BetweenYouSection username={person.username} />}
-      {relationship === "friends" ||
+      {(relationship === "friends" &&
+        showcase &&
+        !drawsFriendShowcase(showcase)) ||
       relationship === "outgoing" ||
       relationship === "none" ? (
         <View style={{ paddingTop: spacing.xs }}>

@@ -697,6 +697,126 @@ describe("the showcase's one cross-account path (RD-C-17, RD-C-53)", () => {
   });
 });
 
+/**
+ * Overload 2.0 C PR 3 (spec §11, §14.4; RD-C-38, RD-C-65, RD-C-90): the
+ * iPhone asks for a showcase in exactly two places, the friend profile and
+ * the You card, through the one API module, and draws only ShowcaseDto's
+ * fields, in one component.
+ */
+describe("the iPhone's showcase (C PR 3)", () => {
+  const mobile = () => walk(MOBILE_SRC);
+  const mobileNaming = (re: RegExp) =>
+    mobile()
+      .filter((f) => re.test(code(f)))
+      .map(rel)
+      .sort();
+  const mobileFile = (f: string) => code(path.join(MOBILE_SRC, f));
+
+  it("only api/visibility.ts names the showcase and visibility endpoints", () => {
+    // A request path (not an import): "/me/showcase", "/me/visibility…",
+    // "/people/…/showcase".
+    expect(
+      mobileNaming(
+        /["'`]\/me\/(?:showcase|visibility)\b|["'`]\/people\/[^"'`]*\/showcase\b/,
+      ),
+    ).toEqual(["../mobile/src/api/visibility.ts"]);
+    const api = mobileFile("api/visibility.ts");
+    // The four PR 1 endpoints, by username or category only.
+    expect(
+      [...api.matchAll(/(["`])(\/(?:me|people)\/[^"`]*)\1/g)].map((m) => m[2]),
+    ).toEqual([
+      "/me/visibility",
+      "/me/visibility/${pathOfCategory(category)}",
+      "/me/showcase",
+      "/people/${enc(username)}/showcase",
+    ]);
+    expect(api).not.toMatch(/userId|personId|ownerId|accountId/);
+  });
+
+  it("a friend's showcase is asked for only by the friend profile, for friends only", () => {
+    expect(mobileNaming(/\buseShowcase\b/)).toEqual([
+      "../mobile/src/api/visibility.ts",
+      "../mobile/src/social/PersonScreen.tsx",
+    ]);
+    const person = mobileFile("social/PersonScreen.tsx");
+    expect([...person.matchAll(/\buseShowcase\(/g)]).toHaveLength(1);
+    expect(person).toMatch(/const friends = relationship === "friends";/);
+    expect(person).toMatch(/useShowcase\(username, \{ enabled: friends \}\)/);
+    // Drawn for friends only, and never with a bio for a blocked account.
+    expect(person).toMatch(
+      /relationship === "friends" && showcase \? \(\s*<FriendShowcase/,
+    );
+    expect(person).toMatch(
+      /bio=\{relationship === "blocked" \? null : resolved\.bio\}/,
+    );
+  });
+
+  it("your own showcase is asked for only by the You card, and not without a username (RD-C-90)", () => {
+    expect(mobileNaming(/\buseMyShowcase\b/)).toEqual([
+      "../mobile/src/api/visibility.ts",
+      "../mobile/src/profile/ProfileScreen.tsx",
+    ]);
+    const you = mobileFile("profile/ProfileScreen.tsx");
+    expect([...you.matchAll(/\buseMyShowcase\(/g)]).toHaveLength(1);
+    expect(you).toMatch(/useMyShowcase\(\{ enabled: username !== null \}\)/);
+    expect(you).toMatch(
+      /username === null\s*\?\s*\{ state: "shown", showcase: \{\} \}/,
+    );
+  });
+
+  it("draws only ShowcaseDto's fields, in one component (spec §14.4; RD-C-65)", () => {
+    // The one file that names a showcase key.
+    expect(mobileNaming(/\b(recentBests|workoutCount|currentBlock)\b/)).toEqual(
+      ["../mobile/src/profile/ShowcaseSection.tsx"],
+    );
+    const files = [
+      "profile/ShowcaseSection.tsx",
+      "profile/WhatFriendsSee.tsx",
+      "social/FriendShowcase.tsx",
+      "social/VisibilitySection.tsx",
+      "api/visibility.ts",
+    ];
+    for (const f of files) {
+      expect({
+        f,
+        hit: mobileFile(f).match(
+          /\b(weightLbs|reps|e1rm|estimateOneRepMax|bestSet|dateIso|startDate|lengthWeeks|gymId|gymName|exerciseId|isCustom|sessionName|mesocycle|blockName|locked|entitlement|canSend|userId|personId|ownerId|firstName|lastName|email|bio)\b/,
+        )?.[0],
+      }).toEqual({ f, hit: undefined });
+    }
+    const section = mobileFile("profile/ShowcaseSection.tsx");
+    expect(
+      [
+        ...new Set([...section.matchAll(/showcase\.(\w+)/g)].map((m) => m[1])),
+      ].sort(),
+    ).toEqual(["currentBlock", "recentBests", "workoutCount"]);
+    expect(
+      [
+        ...new Set([...section.matchAll(/\bblock\.(\w+)/g)].map((m) => m[1])),
+      ].sort(),
+    ).toEqual(["week", "weeks"]);
+    expect([
+      ...new Set([...section.matchAll(/\bb\.(\w+)/g)].map((m) => m[1])),
+    ]).toEqual(["exerciseName"]);
+    // Its props: the DTO, nothing about the person.
+    expect(fnBody(section, "ShowcaseSection")).toMatch(
+      /\(\{ showcase \}: \{ showcase: ShowcaseDto \}\)/,
+    );
+    // Nothing else reads into an answer: the screens pass it whole.
+    for (const f of [
+      "social/PersonScreen.tsx",
+      "profile/ProfileScreen.tsx",
+      "social/FriendShowcase.tsx",
+      "profile/WhatFriendsSee.tsx",
+    ]) {
+      expect({
+        f,
+        hit: mobileFile(f).match(/\b(?:data|showcase)\.\w+\./)?.[0],
+      }).toEqual({ f, hit: undefined });
+    }
+  });
+});
+
 describe("the showcase's read-only reach (RD-C-53, RD-C-18)", () => {
   const showcase = code(path.join(SRC, "lib/profile/showcase.ts"));
   const scope = code(path.join(SRC, "lib/data/owner-read-scope.ts"));

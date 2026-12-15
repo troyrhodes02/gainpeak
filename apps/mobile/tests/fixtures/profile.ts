@@ -270,6 +270,8 @@ export function profileRead(
     "/social/counts": COUNTS,
     "/history/calendar": DECEMBER,
     "/history/calendar?month=2026-11": NOVEMBER,
+    // Overload 2.0 C: What friends see; nothing shown unless a test says so.
+    "/me/showcase": {},
     ...over,
   };
   if (!(path in answers)) return undefined;

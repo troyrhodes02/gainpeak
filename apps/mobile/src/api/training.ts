@@ -469,6 +469,9 @@ export function markDerivedStale(client: QueryClient): Promise<void> {
       // so a training write never refetches them; You re-reads them when
       // it is shown.
       "profile-month",
+      // Overload 2.0 C (spec §11; RD-C-38): What friends see on your profile
+      // (["my-showcase"]): your workout count and new best sets.
+      "my-showcase",
     ].map((key) => client.invalidateQueries({ queryKey: [key], ...stale })),
   ).then(() => undefined);
 }

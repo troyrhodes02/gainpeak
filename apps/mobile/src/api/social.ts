@@ -48,6 +48,12 @@ function useInvalidateSocial() {
     // Overload 2.0 B (RD-B-52): your profile's Friends count (the literal
     // key of api/profile.ts PROFILE_KEYS.summary).
     void client.invalidateQueries({ queryKey: ["profile-summary"] });
+    // Overload 2.0 C (spec §11; RD-C-38): a friendship or block changes who
+    // may see a showcase, so no friend's answer outlives the write. Cached
+    // ones nobody is looking at are dropped; one on screen is read again
+    // (the literal keys of api/visibility.ts VISIBILITY_KEYS).
+    client.removeQueries({ queryKey: ["showcase"], type: "inactive" });
+    void client.invalidateQueries({ queryKey: ["showcase"] });
   };
 }
 

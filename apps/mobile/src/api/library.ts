@@ -96,6 +96,8 @@ export function useDuplicateBlock() {
       void client.invalidateQueries({ queryKey: ["plan"] });
       // Overload 2.0 B (RD-B-52): your profile's Blocks and finished blocks.
       void client.invalidateQueries({ queryKey: ["profile-summary"] });
+      // Overload 2.0 C (spec §11; RD-C-38): What friends see's block week.
+      void client.invalidateQueries({ queryKey: ["my-showcase"] });
     },
   });
 }
@@ -119,6 +121,8 @@ export function useArchiveBlock() {
       void client.invalidateQueries({ queryKey: ["plan"] });
       // Overload 2.0 B (RD-B-52): your profile's Blocks and finished blocks.
       void client.invalidateQueries({ queryKey: ["profile-summary"] });
+      // Overload 2.0 C (spec §11; RD-C-38): What friends see's block week.
+      void client.invalidateQueries({ queryKey: ["my-showcase"] });
     },
   });
 }

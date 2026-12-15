@@ -121,18 +121,13 @@ export const PROFILE_COPY = {
     `No workouts finished in ${monthName}.`,
   workoutsEmpty: "Finished workouts show here.",
 
-  // The owner note (design §6.1; RD-B-18), its first clause bold. The
-  // iPhone's until Overload 2.0 C PR 3 draws What friends see there, so it
-  // can't point at the card yet; rewritten in C PR 2 so it is true now
-  // (RD-C-78). The web draws `ownerNoteShowcase`.
-  ownerNote: {
-    strong: "Only you see Highlights, Blocks and Workouts.",
-    rest: "Friends see your name, username and bio, and only what you choose to show them.",
-  },
   /**
-   * Overload 2.0 C (spec §7.1; design §6.3; RD-C-78): the owner note beside
-   * What friends see. "…shown above." under the tabs; "…shown here." in the
-   * desktop side column, where the card sits above it.
+   * The owner note (B design §6.1; RD-B-18), its first clause bold, beside
+   * What friends see on both clients (Overload 2.0 C spec §7.1; design
+   * §6.3; RD-C-78): "…shown above." under the tabs (the iPhone, and the web
+   * below 1024 px); "…shown here." in the desktop side column, where the
+   * card sits above it. C PR 3 moved the iPhone here and removed B's
+   * `ownerNote`.
    */
   ownerNoteShowcase: {
     strong: "Only you see Highlights, Blocks and Workouts.",

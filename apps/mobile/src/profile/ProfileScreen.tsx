@@ -1,13 +1,15 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import {
+  AccessibilityInfo,
   Pressable,
   ScrollView,
+  Text as RNText,
   View,
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from "react-native";
-import { router, Stack } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { orderBlocks } from "@overload/shared/profile/blocks";
@@ -26,6 +28,7 @@ import {
   useRefetchWhenFocused,
   useRefetchWhenInvalidatedWhileFocused,
 } from "../api/training";
+import { useMyShowcase, VISIBILITY_KEYS } from "../api/visibility";
 import { useAccountToday } from "../history/account-today";
 import { CallsFailedLine } from "../insights/CallsFailedLine";
 import { TourScrollProvider, useTourScroll } from "../tour/anchors";
@@ -60,6 +63,13 @@ import {
   type ProfileTab,
 } from "./profile-model";
 import { ProfileTabs } from "./ProfileTabs";
+import {
+  isSectionParam,
+  SECTION_FOCUS_MS,
+  SHOWN_TO_FRIENDS_HREF,
+  WHAT_FRIENDS_SEE_SECTION,
+} from "./showcase-links";
+import { WhatFriendsSee, type WhatFriendsSeeRead } from "./WhatFriendsSee";
 import { WorkoutsPanel } from "./WorkoutGrid";
 
 /**
@@ -79,6 +89,13 @@ import { WorkoutsPanel } from "./WorkoutGrid";
  * across a push and pop; a tab's panel stays mounted once shown. Pull to
  * refresh re-reads everything on the screen. Once the header scrolls under
  * the top, the compact bar fades in (RD-B-27).
+ *
+ * Overload 2.0 C (spec §11; design §6.3; RD-C-21, RD-C-28, RD-C-38,
+ * RD-C-90): What friends see sits after the tabs and above the owner note,
+ * from `GET /me/showcase`, re-read when You is shown and when a write marks
+ * it while You is in view. Without a username friends receive nothing, so
+ * the card shows nothing shown and asks for nothing. `?section=
+ * what-friends-see` (Profile & privacy's "See what friends see") jumps to it.
  */
 export function ProfileScreen() {
   const { colors, spacing } = useTheme();
@@ -97,6 +114,8 @@ export function ProfileScreen() {
   useRefetchWhenFocused(PROFILE_KEYS.summary);
   useRefetchWhenInvalidatedWhileFocused(PROFILE_KEYS.summary);
   useRefetchWhenFocused(LIBRARY_KEYS.list);
+  useRefetchWhenFocused(VISIBILITY_KEYS.myShowcase);
+  useRefetchWhenInvalidatedWhileFocused(VISIBILITY_KEYS.myShowcase);
 
   const accountToday = useAccountToday();
   const today = library.data?.today ?? accountToday;
@@ -125,6 +144,7 @@ export function ProfileScreen() {
     setCompact((c) => (c === next ? c : next));
   };
 
+  const params = useLocalSearchParams<{ section?: string; n?: string }>();
   const fields: OwnFields | null =
     me.data || social.data
       ? {
@@ -134,6 +154,64 @@ export function ProfileScreen() {
           discoverable: social.data ? social.data.discoverable : null,
         }
       : null;
+
+  // RD-C-90: friends receive nothing from an account with no username, so
+  // its preview is nothing shown, and it is not asked for. Unknown (your
+  // fields still loading or failed) is never guessed.
+  const username = fields ? fields.username : undefined;
+  const showcase = useMyShowcase({ enabled: username !== null });
+  const showcaseRead: WhatFriendsSeeRead =
+    username === null
+      ? { state: "shown", showcase: {} }
+      : username !== undefined && showcase.data
+        ? { state: "shown", showcase: showcase.data }
+        : readFailed(showcase) ||
+            (username === undefined && readFailed(me) && readFailed(social))
+          ? {
+              state: "failed",
+              retrying: showcase.isFetching,
+              onRetry: () => {
+                void showcase.refetch();
+                if (username === undefined) {
+                  void me.refetch();
+                  void social.refetch();
+                }
+              },
+            }
+          : { state: "loading" };
+
+  // `?section=what-friends-see&n=…` jumps to the card once it is laid out,
+  // once per link (the nonce), then VoiceOver moves to its label.
+  const friendsSeeHeader = useRef<ComponentRef<typeof RNText>>(null);
+  const wantedJump = isSectionParam(params.section, WHAT_FRIENDS_SEE_SECTION)
+    ? (params.n ?? "")
+    : null;
+  const jumped = useRef<string | null>(null);
+  const friendsSeeY = useRef<number | null>(null);
+  const [focusFriendsSee, setFocusFriendsSee] = useState(0);
+  const jumpToFriendsSee = () => {
+    if (wantedJump === null || jumped.current === wantedJump) return;
+    if (friendsSeeY.current === null) return;
+    jumped.current = wantedJump;
+    tourScroll.scrollProps.ref.current?.scrollTo({
+      y: Math.max(0, friendsSeeY.current - insets.top - COMPACT_BAR_HEIGHT),
+      animated: !reduceMotion,
+    });
+    setFocusFriendsSee((n) => n + 1);
+  };
+  useEffect(jumpToFriendsSee);
+  useEffect(() => {
+    if (focusFriendsSee === 0) return;
+    const t = setTimeout(() => {
+      if (friendsSeeHeader.current) {
+        AccessibilityInfo.sendAccessibilityEvent(
+          friendsSeeHeader.current,
+          "focus",
+        );
+      }
+    }, SECTION_FOCUS_MS);
+    return () => clearTimeout(t);
+  }, [focusFriendsSee]);
 
   const summaryData = summary.data ?? null;
   const summaryFailed = readFailed(summary);
@@ -155,6 +233,10 @@ export function ProfileScreen() {
       invitations.refetch(),
       counts.refetch(),
       client.refetchQueries({ queryKey: PROFILE_KEYS.months, type: "active" }),
+      client.refetchQueries({
+        queryKey: VISIBILITY_KEYS.myShowcase,
+        type: "active",
+      }),
     ]);
 
   const openCount = (key: CountKey) => {
@@ -353,6 +435,15 @@ export function ProfileScreen() {
                 </View>
               ))}
             </View>
+            <WhatFriendsSee
+              read={showcaseRead}
+              headerRef={friendsSeeHeader}
+              onChange={() => router.push(SHOWN_TO_FRIENDS_HREF)}
+              onLayout={(e: LayoutChangeEvent) => {
+                friendsSeeY.current = e.nativeEvent.layout.y;
+                jumpToFriendsSee();
+              }}
+            />
             <OwnerNote />
           </TourScrollProvider>
         </ScrollView>

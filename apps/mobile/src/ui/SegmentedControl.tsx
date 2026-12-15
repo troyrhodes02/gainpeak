@@ -21,6 +21,7 @@ export function SegmentedControl<T extends string>({
   options,
   value,
   onChange,
+  busy = false,
 }: {
   label: string;
   /**
@@ -28,9 +29,25 @@ export function SegmentedControl<T extends string>({
    * It shows a lock, reads "part of Pro", and can still be chosen, so the
    * card says what it holds instead of a number.
    */
-  options: readonly { value: T; label: string; locked?: boolean }[];
+  options: readonly {
+    value: T;
+    label: string;
+    locked?: boolean;
+    /**
+     * What VoiceOver says for this segment, where the group's own label is
+     * never spoken (Overload 2.0 C design §10: "New best sets, shown to:
+     * Only me"). The visible label otherwise.
+     */
+    accessibilityLabel?: string;
+  }[];
   value: T;
   onChange: (value: T) => void;
+  /**
+   * A save of this choice is in flight (Overload 2.0 C, design §6.1;
+   * RD-C-54): every segment is disabled and busy, a press does nothing, and
+   * the chosen segment's label dims to secondary text until it settles.
+   */
+  busy?: boolean;
 }) {
   const { colors, radius, spacing, controlHeight } = useTheme();
   return (
@@ -51,11 +68,18 @@ export function SegmentedControl<T extends string>({
             key={o.value}
             accessibilityRole={tabRole()}
             accessibilityLabel={
-              o.locked ? `${o.label}${LOCK_COPY.spokenSuffix}` : o.label
+              o.locked
+                ? `${o.label}${LOCK_COPY.spokenSuffix}`
+                : (o.accessibilityLabel ?? o.label)
             }
-            accessibilityState={{ selected: on }}
+            accessibilityState={
+              busy
+                ? { selected: on, disabled: true, busy: true }
+                : { selected: on }
+            }
+            disabled={busy}
             onPress={() => {
-              if (on) return;
+              if (on || busy) return;
               void haptic.selection();
               onChange(o.value);
             }}
@@ -85,7 +109,11 @@ export function SegmentedControl<T extends string>({
                   color={on ? colors.foreground : colors.textSecondary}
                 />
               ) : null}
-              <Text size="sm" weight="medium" tone={on ? "default" : "muted"}>
+              <Text
+                size="sm"
+                weight="medium"
+                tone={on && !busy ? "default" : "muted"}
+              >
                 {o.label}
               </Text>
             </View>
