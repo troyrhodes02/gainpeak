@@ -146,13 +146,13 @@ Profiles, friends and sharing are designed privacy-first. These rules bind desig
 
 1. **Friendship never reveals training.**
    - A friend's profile shows display name, `@username`, bio, the friend controls, and what the two accounts already shared with each other through the sharing paths.
-   - It never shows workouts, records, plans, gyms, goals, counts or dates.
-   - Until Phase C's privacy spec and security review amend this rule, nothing more is shown. Even then (architecture §7.4), anything shown to friends is opt-in per item and off by default, is never shown to non-friends, and never includes per-set weights, gyms, goals or plans.
+   - It never shows workouts, records, plans, gyms, goals, counts or dates, except the showcase categories its owner chose: library lift names with a new best set in the 30 days before today, the count of workouts finished before today, and the active block's week (never its name).
+   - Phase C (O2-C) adds only those categories, each opt-in and Only me by default, to accepted friends only. Nothing else, ever, without a new privacy spec and security review.
 2. **Your own profile data is yours.** Counts, Highlights, Blocks and Workouts on your own profile come from owner-only reads. Say so on the screen ("Only you see …").
 3. **Opt-in, off by default, per category** (Phase C):
-   - Only me / Friends / Public; the default is Only me.
+   - Only me / Friends; the default is Only me. Public is not built (O2-C RD-C-11).
    - The UI shows exactly what the server returned and never infers hidden data.
-4. **Indistinguishable hidden states.** Missing, hidden, suspended and blocking accounts all read "We couldn't find that person." No screen reveals a block, a decline or an account's existence.
+4. **Indistinguishable hidden states.** Missing, hidden, suspended and blocking accounts all read "We couldn't find that person." No screen reveals a block, a decline or an account's existence. An account you blocked always reads as blocked, whatever it has done since (O2-C RD-C-22).
 5. **No legal names or gym locations** on social surfaces. Use display name and username only.
 6. **No avatars from photos** (not approved). Use the neutral placeholder.
 7. **No feed, likes, comments, followers, leaderboards or messaging.**
