@@ -205,3 +205,30 @@ describe("self-retrieval", () => {
     expect(ios.entries.map((e) => e.article.id)).toEqual(iosIds);
   });
 });
+
+describe("Overload 2.0 B: your profile is found in a lifter's words (RD-B-142)", () => {
+  it.each(["what does my profile show", "can friends see my best sets"])(
+    "%s lands on your-profile on both platforms",
+    (q) => {
+      expect(best(q)).toBe("your-profile");
+      expect(best(q, ios)).toBe("your-profile");
+    },
+  );
+
+  it.each(["stats", "badges", "trophies"])(
+    "%s finds your-profile first on both platforms",
+    (q) => {
+      expect(ids(q)[0]).toBe("your-profile");
+      expect(ids(q, ios)[0]).toBe("your-profile");
+    },
+  );
+
+  it("what friends see stays on what-friends-can-see", () => {
+    expect(best("what do friends see on my profile")).toBe(
+      "what-friends-can-see",
+    );
+    expect(best("what do friends see on my profile", ios)).toBe(
+      "what-friends-can-see",
+    );
+  });
+});

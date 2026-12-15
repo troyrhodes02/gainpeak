@@ -185,7 +185,10 @@ describe("the native tours (A5 spec §12.1)", () => {
     ]);
     const friends = steps.find((s) => s.id === "friends")!;
     expect(friends.targets).toEqual([
-      { anchor: "more-friends", label: "the Friends row" },
+      {
+        anchor: "more-friends",
+        label: "the Friends row (Friend requests when some wait)",
+      },
     ]);
     // The A2 words for the old You title and the old row are gone.
     for (const s of steps)

@@ -26,6 +26,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react-native";
 import { assertIphoneWords } from "@overload/shared/billing/iphone-words";
@@ -1196,19 +1197,26 @@ describe("review fixes (PR 6)", () => {
     await fireEvent.press(
       await screen.findByRole("button", { name: "Accept" }),
     );
-    // Accept spins; Decline and ··· wait.
-    const accept = screen.getByRole("button", { name: "Accept" });
-    expect(accept.props.accessibilityState).toEqual(
-      expect.objectContaining({ busy: true }),
+    // Accept spins; Decline and ··· wait. TanStack Query notifies observers
+    // on a setTimeout(0), so the pending state lands after the press
+    // resolves: wait for it rather than reading it at once.
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Accept" }).props.accessibilityState,
+      ).toEqual(expect.objectContaining({ busy: true })),
     );
-    expect(
-      screen.getByRole("button", { name: "Decline" }).props.accessibilityState
-        ?.disabled,
-    ).toBe(true);
-    expect(
-      screen.getByRole("button", { name: "More actions" }).props
-        .accessibilityState?.disabled,
-    ).toBe(true);
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Decline" }).props.accessibilityState
+          ?.disabled,
+      ).toBe(true),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "More actions" }).props
+          .accessibilityState?.disabled,
+      ).toBe(true),
+    );
     await fireEvent.press(screen.getByRole("button", { name: "More actions" }));
     expect(sheet).toBeNull();
     tess = "friends";

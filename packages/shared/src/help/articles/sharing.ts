@@ -51,7 +51,7 @@ export const SHARING_ARTICLES: readonly HelpArticle[] = [
       "what can my friends see",
       "can friends see my workouts",
       "is my training hidden from friends",
-      "what does my profile show",
+      "what do friends see on my profile",
     ],
     synonyms: ["visible", "bio", "display name", "friends see"],
     body: [
@@ -88,9 +88,10 @@ export const SHARING_ARTICLES: readonly HelpArticle[] = [
       "You opens on your profile: your counts, best sets, achievements, blocks and workouts, which only you see.",
     topic: "sharing",
     questions: [
-      "what is on my profile",
+      "what does my profile show",
       "what are highlights",
       "where are my achievements",
+      "can friends see my best sets",
       "who sees my profile counts",
       "where are my finished workouts on my profile",
     ],
@@ -101,6 +102,9 @@ export const SHARING_ARTICLES: readonly HelpArticle[] = [
       "milestones",
       "counts",
       "best sets",
+      "stats",
+      "badges",
+      "trophies",
     ],
     body: [
       p(
@@ -117,7 +121,7 @@ export const SHARING_ARTICLES: readonly HelpArticle[] = [
         "**Workouts:** your finished workouts month by month, each with its sets against the plan. **Calendar** opens History at that month.",
       ),
       callout(
-        "Friends see your name, username and bio. Your counts, best sets, blocks and workouts are never shown to anyone else.",
+        "People who can open your profile see only your username, display name and bio. Your counts, best sets, blocks and workouts are never shown to anyone else.",
         { lead: "Only you see this." },
       ),
     ],

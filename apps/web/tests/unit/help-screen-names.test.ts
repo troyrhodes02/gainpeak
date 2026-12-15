@@ -204,6 +204,14 @@ describe("Overload 2.0 B: Help names the profile-first You (RD-B-110, design §1
       expect(text("your-profile", platform)).toContain(
         "Your counts, best sets, blocks and workouts are never shown to anyone else.",
       );
+      // Who sees the public fields, without implying a legal name or that
+      // only friends can open a profile (RD-B-143).
+      expect(text("your-profile", platform)).toContain(
+        "People who can open your profile see only your username, display name and bio.",
+      );
+      expect(text("your-profile", platform)).not.toMatch(
+        /Friends see your name|first name|last name/,
+      );
       expect(helpArticle("what-friends-can-see", platform)!.related).toContain(
         "your-profile",
       );

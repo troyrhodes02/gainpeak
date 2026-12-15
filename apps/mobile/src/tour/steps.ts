@@ -150,7 +150,7 @@ const PLACEMENT: Record<TourStepId, NativePlacement | null> = {
   }),
   friends: anchored("more", YOU, {
     anchor: "more-friends",
-    label: "the Friends row",
+    label: "the Friends row (Friend requests when some wait)",
   }),
   shared: anchored("more", YOU, {
     anchor: "more-shared",
