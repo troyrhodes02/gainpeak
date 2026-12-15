@@ -284,13 +284,20 @@ describe("landing (Overload 2.0 D, design §5; spec §8.3, §8.4, §11.1)", () =
     }
   });
 
-  it("shows the labelled pending frame (never a drawing) while a shot is uncaptured", async () => {
-    const { SHOTS } = await import("@/lib/marketing/screenshots");
+  it("shows only captures: every frame is a demo capture, never a pending frame or a drawing (RD-D-96)", async () => {
     const html = await page("welcome", off());
-    if (
-      Object.values(SHOTS).some((s) => s.phone === null || s.desktop === null)
-    ) {
-      expect(html).toContain('aria-label="Screenshot not yet captured"');
+    expect(html).not.toContain("Screenshot not yet captured");
+    expect(html).not.toContain("Screenshot coming");
+    expect(text(html)).not.toMatch(/before launch/i);
+    // Every frame the landing draws holds a picture of a committed capture.
+    const frames = html.split("data-shot=").slice(1);
+    expect(frames.length).toBeGreaterThanOrEqual(9);
+    for (const frame of frames) {
+      const body = frame.slice(0, frame.indexOf("</picture>"));
+      expect(body).toMatch(/<picture>/);
+      expect(body).toMatch(
+        /src="\/marketing\/screens\/o2\/[a-z]+-light-(phone|desktop)\.webp"/,
+      );
     }
     expect(html).not.toMatch(/mock/i);
     // No photography, no drawn panels, no invented chart (RD-D-10).

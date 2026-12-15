@@ -1,40 +1,41 @@
-# Landing-page screenshots — provenance, storyboard, and privacy check
+# Landing-page screenshots — provenance and privacy check
 
-**Pitch:** Public Landing Page & Changelog (Pitch 21, repo slug `20-public-landing-page-changelog`), ticket OVE-101.
-**Status:** captured 2026-11-04 by the pipeline run. These are **genuine renders of the running app**, not mockups or generated images. The owner's approval of the imagery is still pending (runbook §Screenshots).
+**Pitch:** Overload 2.0 · D — Landing & Integration, PR 3 (spec §9; `docs/pitches/overload-2-0/o2-d-landing-integration/`).
+**Status:** captured 2026-12-15. These are **real captures of the staging app**, never mock-ups or generated images. They replace the 2026-11-04 set (Pitch 20), whose PNGs were deleted in PR 3 because they showed the retired UI.
 
 ## Where they came from
 
 | | |
 | --- | --- |
-| Environment | The **local Supabase CLI stack** on the run machine (`127.0.0.1:54321/54322`), plus a production build of this branch served on `http://localhost:3100`. **Never production.** Every database and Supabase variable was exported to the local stack, and the demo tools refuse anything else (`scripts/demo/guard.ts`). |
-| Account | A local, synthetic account created through the app's **own signup page** (`npm run demo:capture -- signup`), `*.test` email, first name "Demo". It received the normal signup state: 14-day trial, tour due, release notes caught up. No public demo login exists. |
-| Data | `scripts/demo/fixture.ts`, fixture **`demo-v1`**, anchor date **2026-11-04**, seeded by `npm run demo:seed` (dry run first, then `--execute --confirm-user`), all through the app's write modules. |
-| Capture | `npm run demo:capture -- shots` (Playwright, Chrome, device scale 2). Light and dark × desktop (1280-wide viewport, cropped to the app's content column) and phone (390×844). Views first in every variant; the logging card last, because it starts today's workout through the app. |
-| Files | `public/marketing/screens/*.png` (24 files, about 2.1 MB), listed with this provenance in `src/lib/marketing/screenshots.ts`. CI checks that each file exists and that each entry is marked synthetic. |
+| Environment | The **staging** Vercel deployment `dpl_GryEFogh23kNngKwiC8PeXC1XpNa` (staging commit `6e8492d0`), reached through the staging branch alias. It runs against the `overload-dev` Supabase project. **Never Production.** The capture script accepts only the staging alias or a non-`main` branch alias, and confirms with `vercel inspect` that the deployment is READY and not Production (RD-D-56). |
+| Accounts | Two `overload-dev` demo accounts made by `npm run dev:test-account` (profile `standard`, comp Pro) on the capture day: **Sam Rivera** (`overload_demo_sam`), whose screens are captured, and **Jordan Lee** (`overload_demo_jordan`), Sam's one friend. Both handles start with `overload`, which signup and a username change refuse, so no real account can hold them (RD-D-52). Their names, display names, bio, friendship and Sam's one goal were entered through the app's own screens as each account (`--setup`), never by SQL. |
+| Capture | `apps/web/scripts/marketing-shots/cli.ts` (Playwright, Chrome, device scale 2, reduced motion, light and dark). Phone 390 × 844 and desktop 1440 × 900, viewport captures. The workout is captured last, because starting it changes Today. |
+| Files | `apps/web/public/marketing/screens/o2/*.webp` (18 files, WebP quality 90 through `sharp`, no metadata), listed with this provenance in `apps/web/src/lib/marketing/screenshots.ts`. Unit tests check each file's format, size, budget and chunks. |
+| Social image | `apps/web/src/app/opengraph-image.png`, composed by `apps/web/scripts/marketing-shots/og.ts` from the dark tokens, an element capture of the shipped `OverloadLockup` and the dark desktop Today capture. |
 
-## Storyboard (also the click-through demo order)
+## The shots
 
-The same five steps work as a recorded Navattic or Supademo-style tour later. No third-party tool or script was added in this pitch, and adopting one needs owner review (runbook).
+| Shot | Forms | Route and state |
+| --- | --- | --- |
+| `today` | phone, desktop | `/`: Upper A ready to start, week 4 of 6 of Strength Block 2 |
+| `spotlight` | phone | `/`, scrolled to the Progress Spotlight |
+| `exercise` | phone, desktop | `/history/exercises/<Barbell Bench Press id>` |
+| `history` | desktop | `/history/<most recent finished workout id>` |
+| `profile` | phone | `/you` |
+| `help` | phone | `/you/help` (signed in) |
+| `workout` | phone | `/log/<today's workout id>`: set 1 of Barbell Bench Press logged at 185 × 8, set 2 open |
 
-1. **Today** (`today`): week 4 of Strength Block 2. Barbell Bench Press shows *Progress: Try 185 lb (+5)* with "8 reps on every set, 2 sessions running". Standing Military Press shows *Deload: a set below 6 reps, 2 sessions running*. Incline Dumbbell Press shows nothing, because a hold carries no tag.
-2. **The logging card** (`logging`): Barbell Bench Press, "Last time · Oct 28 · 180 × 8, 8, 8", "Try 185 lb today (+5 lb)", set 1 ready.
-3. **The call and its evidence** (`exercise`): the bench page's Next time block and records.
-4. **One machine, two gyms** (`gym-northside`, `gym-riverside`): Leverage Chest Press. *Stay at 130 lb* at Northside Strength, *Stay at 160 lb* at Riverside Fitness, each gym with its own records.
-5. **The trend** (`trend`): estimated 1RM by session over eight sessions, with the scheduled deload week marked.
+Every phone frame is a **web** phone capture; no caption or alt text calls it the iPhone app (RD-D-24, RD-D-59).
 
 ## Privacy and quality checklist (done for this capture)
 
-- [x] Synthetic data only: fictional "Demo Lifter", fictional gyms (Northside Strength, Riverside Fitness), and library exercise names and images (free-exercise-db, public domain).
-- [x] No email address, user id, session token, or URL bar is visible in any image. The account menu is closed.
-- [x] No debug overlay: this is a production build, not `next dev`.
-- [x] No environment-specific URL or key appears in any image.
-- [x] No real lifter's data was read. The capture account was created and seeded on the isolated local database.
-- [x] Each capture was compared against its route in light and dark. Today shows "Start workout" in every variant (views captured before the logging step).
-- [ ] **Owner:** approve the imagery and captions before production (marketing claims ledger in the runbook).
+- [x] Only the two demo accounts appear: fictional names, reserved handles, fictional gyms (Northside Strength, Riverside Fitness), and library exercise names and images (free-exercise-db, public domain).
+- [x] No email address, user id, Settings screen, URL bar or Vercel toolbar is visible. The script refuses any capture whose text, `alt`, `aria-label`, `title` or document title shows "Staging", "Tester", an email (other than Overload's own support address) or the password folder.
+- [x] Today's greeting reads "Good morning, Sam." before any capture.
+- [x] No image carries EXIF, XMP, text or C2PA metadata (`tests/unit/image-metadata.test.ts`).
+- [x] Each image was opened and checked by eye in light and dark.
+- [ ] **Owner:** check each image (runbook §2 item 4).
 
-## Notes found while capturing (for the owner)
+## Re-capturing
 
-- **Existing behavior, not changed:** a machine's "Stay at …" weight comes from the gym baseline, which only corrects when a logged weight differs by more than the 15% margin. A first fixture draft (125 → 130 lb at one gym) produced "Stay at 125 lb" right after a 130 lb session. The fixture now uses one machine weight per gym, so the screenshots are consistent. The underlying behavior is reported in the run report for a later decision.
-- The Today screen shows "once gym is set" beside Wide-Grip Lat Pulldown (a cable exercise, gym-variable) before a workout's gym is chosen. That is real app behavior, captured as is.
-- Re-capturing needs a **fresh** local account, because the seed never edits or deletes. Every capture run created one more local `*.test` account on the local stack. Those are local only and were never on production.
+Run on the day of capture, because the demo story is anchored to the account's own today. Create fresh demo accounts with the next free handles (`overload_demo_sam2` and so on) if the old ones hold a started workout, then run the script with `--setup --execute`, and `og.ts` after it.

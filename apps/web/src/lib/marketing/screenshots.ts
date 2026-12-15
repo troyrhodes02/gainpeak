@@ -3,13 +3,15 @@
  * §9.3 to §9.5; RD-D-22 to RD-D-24, RD-D-29, RD-D-59). Every image is a real
  * capture of the dedicated `overload-dev` demo account, taken by the committed
  * capture script from the staging preview, never a drawing and never a real
- * lifter. A form that is `null` has not been captured yet, and the page shows
- * the labelled pending frame in its place, at the same size.
+ * lifter. A form that is `null` is not captured and is never drawn; every
+ * form the landing draws is captured (PR 3; RD-D-96, RD-D-101).
  *
  * Files live under `public/marketing/screens/o2/` as
- * `<shot>-<scheme>-<form>.webp`. PR 2 ships every shot pending; PR 3 fills
- * them. The manifest never holds an email or a user id: provenance names the
- * account only as "demo".
+ * `<shot>-<scheme>-<form>.webp`, made by `scripts/marketing-shots/cli.ts`
+ * (provenance: docs/marketing/screenshot-provenance.md). The manifest never
+ * holds an email or a user id: provenance names the account only as "demo".
+ * Every phone capture is a web capture at phone width, so no alt text says
+ * "iPhone" (RD-D-24, RD-D-59).
  */
 
 export type ShotId =
@@ -62,47 +64,82 @@ export const SHOT_SIZE: Record<ShotForm, { width: number; height: number }> = {
   desktop: { width: 2880, height: 1800 },
 };
 
+/** Where each capture came from (spec §9.5): the staging deployment, 2026-12-15. */
+function provenance(form: ShotForm, route: string): ShotProvenance {
+  return {
+    synthetic: true,
+    client: "web",
+    device: form === "phone" ? "web 390 × 844 @2x" : "web 1440 × 900 @2x",
+    source: "dpl_GryEFogh23kNngKwiC8PeXC1XpNa",
+    commit: "6e8492d0ef300d8c793ce838d0bb7a5c5fcd1be2",
+    capturedOn: "2026-12-15",
+    route,
+    account: "demo",
+  };
+}
+
+function captured(shot: ShotId, form: ShotForm, route: string): ShotSources {
+  const size = SHOT_SIZE[form];
+  return {
+    light: { src: `/marketing/screens/o2/${shot}-light-${form}.webp`, ...size },
+    dark: { src: `/marketing/screens/o2/${shot}-dark-${form}.webp`, ...size },
+    provenance: provenance(form, route),
+  };
+}
+
 export const SHOTS: Record<ShotId, Shot> = {
   today: {
     id: "today",
-    alt: "Overload's Today screen for a demo account: the block card with this week, and today's workout ready to start.",
-    phone: null,
-    desktop: null,
+    alt: "Overload's Today screen for a demo account: Strength Block 2 at week 4 of 6, and Upper A ready to start with a call for each lift.",
+    phone: captured("today", "phone", "/"),
+    desktop: captured("today", "desktop", "/"),
   },
   spotlight: {
     id: "spotlight",
-    alt: "Today for a demo account, scrolled to the workout card and the Progress Spotlight for Barbell Bench Press.",
-    phone: null,
+    alt: "Today for a demo account, scrolled to the Progress Spotlight: Standing Military Press with its estimated 1RM trend and a deload call.",
+    phone: captured("spotlight", "phone", "/ (scrolled to Progress Spotlight)"),
     desktop: null,
   },
   exercise: {
     id: "exercise",
-    alt: "Barbell Bench Press in History for a demo account: the next-time call, the record tiles and the e1RM trend.",
-    phone: null,
-    desktop: null,
+    alt: "Barbell Bench Press in History for a demo account: the next-time call to try 185 lb, with the sets that earned it, and the record tiles.",
+    phone: captured(
+      "exercise",
+      "phone",
+      "/history/exercises/<Barbell Bench Press id>",
+    ),
+    desktop: captured(
+      "exercise",
+      "desktop",
+      "/history/exercises/<Barbell Bench Press id>",
+    ),
   },
   workout: {
     id: "workout",
-    alt: "A workout for a demo account: the Barbell Bench Press card with last time's sets and set 2 open in the set editor.",
-    phone: null,
+    alt: "A workout for a demo account: Barbell Bench Press with last time's sets, set 1 logged at 185 × 8, and set 2 open in the set editor.",
+    phone: captured("workout", "phone", "/log/<today's workout id>"),
     desktop: null,
   },
   history: {
     id: "history",
-    alt: "History for a demo account: the list of finished workouts beside the most recent one.",
+    alt: "History for a demo account: the list of finished workouts beside the most recent one, Lower B, with its sets and new best sets.",
     phone: null,
-    desktop: null,
+    desktop: captured(
+      "history",
+      "desktop",
+      "/history/<most recent finished workout id>",
+    ),
   },
   profile: {
     id: "profile",
-    alt: "You for a demo account: the profile header, its counts, and the What friends see card with every item at Only me.",
-    phone: null,
+    alt: "You for a demo account: the profile with its workouts, friends and goals reached, a short bio, and highlights of new best sets.",
+    phone: captured("profile", "phone", "/you"),
     desktop: null,
   },
   help: {
     id: "help",
-    alt: "Help & guides inside the app: search, suggested questions and topics.",
-    phone: null,
+    alt: "Help & guides inside the app: search, suggested questions, guided tours and topics.",
+    phone: captured("help", "phone", "/you/help"),
     desktop: null,
   },
 };
