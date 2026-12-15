@@ -23,7 +23,9 @@ export const metadata = publicPageMetadata({
 });
 
 /**
- * Pricing (design doc Screen 2; spec RD-5, RD-6). Free first. Pro's prices
+ * Pricing (design doc Screen 2; spec RD-5, RD-6). Overload 2.0 D (spec §8.7)
+ * changes only its Free list (the shared ten lines) and its two non-Layered
+ * classes (`bg-card` → `bg-surface`, the Pro edge → `ring-accent-edge`). Free first. Pro's prices
  * come from the billing display constants; while billing is off the Pro card
  * says "Not on sale yet" and offers no way to pay. With billing on, the Pro
  * action routes to the existing Plan & Billing flow — never to Checkout from
@@ -59,7 +61,7 @@ function TrialExplainer() {
   return (
     <section
       aria-labelledby="trial"
-      className="rounded-lg border border-border bg-card p-6"
+      className="rounded-lg border border-border bg-surface p-6"
     >
       <h2 id="trial" className="text-lg font-semibold tracking-tight">
         {TRIAL.title}
@@ -109,8 +111,8 @@ function PlanCard({
   return (
     <div
       className={cn(
-        "flex flex-col rounded-lg border bg-card p-6",
-        pro ? "border-primary/40" : "border-border",
+        "flex flex-col rounded-lg border bg-surface p-6",
+        pro ? "border-transparent ring-1 ring-accent-edge" : "border-border",
       )}
     >
       <h2 className="font-medium">{title}</h2>

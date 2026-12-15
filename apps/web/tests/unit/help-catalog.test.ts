@@ -16,6 +16,7 @@ import { searchHelp } from "@overload/shared/help/search";
 import { HELP_TOPICS } from "@overload/shared/help/topics";
 import type { HelpArticle } from "@overload/shared/help/types";
 import { IPHONE_BILLING_SENTENCE } from "@overload/shared/help/articles/account";
+import { IPHONE_AND_WEB_BILLING_SENTENCE } from "@overload/shared/help/articles/getting-started";
 import { readingMinutes, updatedLabel } from "@overload/shared/help/reading";
 
 /**
@@ -407,13 +408,41 @@ describe("the iPhone billing guard (spec §8.3, RD-A5-43)", () => {
     });
   });
 
-  it("billing words on iPhone are only the 21j sentence", () => {
+  it("billing words on iPhone are only the 21j sentence and iphone-and-web's (RD-D-50)", () => {
+    const allowed: Record<string, string> = {
+      "iphone-and-web": IPHONE_AND_WEB_BILLING_SENTENCE,
+    };
     for (const a of articlesFor("ios")) {
       for (const text of visibleTexts(a, "ios")) {
         if (/billing/i.test(text)) {
-          expect([a.id, text]).toEqual([a.id, IPHONE_BILLING_SENTENCE]);
+          expect([a.id, text]).toEqual([
+            a.id,
+            allowed[a.id] ?? IPHONE_BILLING_SENTENCE,
+          ]);
         }
       }
+    }
+  });
+
+  it("iphone-and-web names the Free or Pro plan, not 'Plans' (Overload 2.0 D §8.8; RD-D-50)", () => {
+    expect(IPHONE_AND_WEB_BILLING_SENTENCE).toBe(
+      "Your Free or Pro plan and billing are managed on the Overload website.",
+    );
+    // No purchase word on either set (it is shown on iPhone).
+    expect(
+      IPHONE_BILLING_FORBIDDEN.filter((f) =>
+        f.re.test(IPHONE_AND_WEB_BILLING_SENTENCE),
+      ),
+    ).toEqual([]);
+    for (const platform of ["ios", "web"] as const) {
+      const a = helpArticle("iphone-and-web", platform)!;
+      const texts = visibleTexts(a, platform);
+      expect(texts.join(" ")).toContain("Free or Pro plan");
+      expect(texts.filter((t) => t.startsWith("Plans and billing"))).toEqual(
+        [],
+      );
+      expect(a.lastReviewed).toBe("2026-12-15");
+      expect(a.title).toBe("Use Overload on iPhone and the web");
     }
   });
 });

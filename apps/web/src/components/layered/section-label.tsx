@@ -11,7 +11,8 @@ export function SectionLabel({
 }: {
   children: string;
   action?: { label: string; href: string };
-  as?: "h2" | "h3";
+  /** "p" where a heading follows the label (the landing's sections). */
+  as?: "h2" | "h3" | "p";
 }) {
   return (
     <div className="flex min-h-6 items-center justify-between gap-3">
