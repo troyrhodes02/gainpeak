@@ -6,6 +6,7 @@
  * itself (entered on Stripe's own Checkout page) is unchanged.
  */
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { NextRequest } from "next/server";
 
@@ -85,25 +86,33 @@ describe("the /blizzy page is gone", () => {
 // ── Overload 2.0 D PR 1 (spec §8.1, RD-D-34 amended) ────────────────────────
 
 /**
- * Every source root a person's screen can be built from, plus the Supabase
+ * Local, git-ignored Supabase CLI state, never source: `.temp` (which holds
+ * a local runtime's secrets), `.branches`, and installed packages. Skipped
+ * by name under the two `supabase` roots only (RD-D-78); every other root
+ * is read in full.
+ */
+const SUPABASE_SKIPPED_DIRS: ReadonlySet<string> = new Set([
+  ".temp",
+  ".branches",
+  "node_modules",
+]);
+const NO_SKIP: ReadonlySet<string> = new Set();
+
+/**
+ * Every source root a person's screen can be built from, the web's public
+ * assets (binary files included, read as bytes; RD-D-78), and the Supabase
  * project config. `supabase/` is the tracked `apps/web/supabase/` (the web's
  * paths are relative to `apps/web`, CLAUDE.md "Paths"); the root
  * `supabase/` is scanned too when a local CLI has made one.
  */
-const SCANNED_ROOTS = [
-  "apps/web/src",
-  "packages/shared/src",
-  "apps/mobile/src",
-  "apps/web/supabase",
-  "supabase",
+const SCANNED_ROOTS: readonly { root: string; skip: ReadonlySet<string> }[] = [
+  { root: "apps/web/src", skip: NO_SKIP },
+  { root: "packages/shared/src", skip: NO_SKIP },
+  { root: "apps/mobile/src", skip: NO_SKIP },
+  { root: "apps/web/public", skip: NO_SKIP },
+  { root: "apps/web/supabase", skip: SUPABASE_SKIPPED_DIRS },
+  { root: "supabase", skip: SUPABASE_SKIPPED_DIRS },
 ];
-
-/**
- * Local, git-ignored tool state, never source: the Supabase CLI's `.temp`
- * (which holds a local runtime's secrets) and `.branches`, and installed
- * packages.
- */
-const SKIPPED_DIRS = new Set([".temp", ".branches", "node_modules"]);
 
 /**
  * The only files that may name the campaign, each by its exact path (a
@@ -123,13 +132,21 @@ const BLIZZY_ALLOWLIST = [
   "apps/web/src/components/billing/plan-billing.tsx",
 ] as const;
 
-function allFiles(dir: string): string[] {
+/**
+ * Every regular file under `dir`. A symbolic link fails the walk rather than
+ * being skipped or followed (RD-D-78): it could point a guarded name outside
+ * the scanned roots, or loop.
+ */
+function allFiles(dir: string, skip: ReadonlySet<string> = NO_SKIP): string[] {
   if (!fs.existsSync(dir)) return [];
   const out: string[] = [];
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (SKIPPED_DIRS.has(e.name)) continue;
     const full = path.join(dir, e.name);
-    if (e.isDirectory()) out.push(...allFiles(full));
+    if (e.isSymbolicLink()) {
+      throw new Error(`symbolic link in a guarded root: ${full}`);
+    }
+    if (skip.has(e.name)) continue;
+    if (e.isDirectory()) out.push(...allFiles(full, skip));
     else if (e.isFile()) out.push(full);
   }
   return out;
@@ -139,27 +156,48 @@ const rel = (abs: string) =>
   path.relative(WORKSPACE_ROOT, abs).split(path.sep).join("/");
 
 describe("nothing outside the allowlist names BLIZZY (RD-D-34)", () => {
-  const scanned = SCANNED_ROOTS.flatMap((root) =>
-    allFiles(path.join(WORKSPACE_ROOT, root)),
-  );
+  let cache: string[] | null = null;
+  const scanned = () =>
+    (cache ??= SCANNED_ROOTS.flatMap(({ root, skip }) =>
+      allFiles(path.join(WORKSPACE_ROOT, root), skip),
+    ));
 
-  it("scans every source root, the iPhone's and the shared package's included", () => {
+  it("the walk fails on a symbolic link, and skips names only where told (self-check)", () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "blizzy-guard-"));
+    try {
+      fs.mkdirSync(path.join(tmp, ".temp"));
+      fs.writeFileSync(path.join(tmp, ".temp", "a.ts"), "x");
+      expect(allFiles(tmp).map((f) => path.basename(f))).toEqual(["a.ts"]);
+      expect(allFiles(tmp, SUPABASE_SKIPPED_DIRS)).toEqual([]);
+      fs.symlinkSync(path.join(tmp, ".temp"), path.join(tmp, "link"));
+      expect(() => allFiles(tmp)).toThrow(/symbolic link/);
+      expect(() => allFiles(tmp, SUPABASE_SKIPPED_DIRS)).toThrow(
+        /symbolic link/,
+      );
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("scans every source root, the iPhone's, the shared package's and the public assets included", () => {
+    const files = scanned();
     for (const root of [
       "apps/web/src",
       "packages/shared/src",
       "apps/mobile/src",
+      "apps/web/public",
       "apps/web/supabase",
     ]) {
-      expect([
+      expect([root, files.some((f) => rel(f).startsWith(`${root}/`))]).toEqual([
         root,
-        scanned.some((f) => rel(f).startsWith(`${root}/`)),
-      ]).toEqual([root, true]);
+        true,
+      ]);
     }
   });
 
   it("no file but the eight allowlisted ones matches /blizzy/i", () => {
     const allowed = new Set<string>(BLIZZY_ALLOWLIST);
-    const naming = scanned
+    const naming = scanned()
       .filter((f) => /blizzy/i.test(fs.readFileSync(f, "latin1")))
       .map(rel)
       .filter((f) => !allowed.has(f));

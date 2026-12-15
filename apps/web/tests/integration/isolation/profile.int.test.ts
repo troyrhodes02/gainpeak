@@ -549,6 +549,28 @@ describe("usernames: unique across accounts, private otherwise (OVE-50)", () => 
     expect(await usernameOf(a.userId)).toBe("sam_lifts");
   });
 
+  it("an account that already holds an exact signup-only word (team, billing) keeps it and saves a new first name (RD-D-52)", async () => {
+    for (const word of ["team", "billing"]) {
+      const a = await createTestAccount("America/Chicago");
+      await getTestPrisma().profile.update({
+        where: { userId: a.userId },
+        data: { firstName: "Before", username: word },
+      });
+      await updateProfile(a, {
+        firstName: "After",
+        lastName: "Lifter",
+        username: word,
+        timeZone: "America/Chicago",
+      });
+      expect(
+        await getTestPrisma().profile.findUniqueOrThrow({
+          where: { userId: a.userId },
+          select: { firstName: true, lastName: true, username: true },
+        }),
+      ).toEqual({ firstName: "After", lastName: "Lifter", username: word });
+    }
+  });
+
   it("once an account has a username it can be changed but never cleared", async () => {
     const a = await createTestAccount();
     await save(a, "keep_me");

@@ -153,9 +153,9 @@ describe("disposable domains and reserved usernames (2b, 2c)", () => {
         name,
         signup: true,
       });
-      expect({ name, rename: isRouteReservedUsername(name) }).toEqual({
+      expect({ name, page: isRouteReservedUsername(name) }).toEqual({
         name,
-        rename: true,
+        page: true,
       });
     }
     expect(isRouteReservedUsername("@Find ")).toBe(true);
