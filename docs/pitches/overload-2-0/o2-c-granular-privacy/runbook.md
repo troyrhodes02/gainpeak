@@ -44,7 +44,7 @@ Expected: one row `only_me | only_me | only_me | <all profiles>`, and `true`.
 With two `overload-dev` accounts made by `npm run dev:test-account`, befriended in the app (A and B), on the staging web and the staging OTA. 
 1. **Default.** On B, open A's profile: no "Shown by" section; the privacy line reads "…and only what each person chooses to show them."
 2. **Turn one on.** On A, Settings → Profile & privacy → Shown to friends → New best sets → Friends. "Saved" appears. On B, refresh A's profile: "Shown by {A}" shows lift names with "New best set", and no numbers or dates. On A, You → What friends see shows the same.
-3. **Today doesn't show.** On A, finish a workout with a new best on a lift not yet shown. On B: that lift and the extra workout do not appear until A's next day.
+3. **Today doesn't show.** On A, finish a workout with a new best on a lift not yet shown. On B: that lift and the extra workout do not appear until A's next day. Then, on A, answer an earlier missed day with **Log it late** and finish it: on B, the count and the bests stay unchanged until A's next day too.
 4. **Everything on.** On A, set every row to Friends. On B: up to four lift names, "Week N of M" with no block name anywhere, and the workout count. Nothing else (no weights, dates, gyms, goals, sessions).
 5. **Not a friend.** Make a third account C that sends A a request (or that A finds by search). C opens A's profile: no section, whatever A chose.
 6. **Unfriend and block.** B removes A: B's view of A loses the section at once. A blocks B: B reads "We couldn't find that person."

@@ -1,6 +1,6 @@
 # Overload 2.0 · C — Granular Social Privacy (spec)
 
-**Version:** 0.3 (draft, 2026-12-14; security review of #519 applied; owner decisions OD-16 recorded)
+**Version:** 0.4 (draft, 2026-12-14; security review and re-review of #519 applied; owner decisions OD-16 recorded)
 **Status:** Docs only (pitch, design, preview, spec, runbook). No implementation, no migration applied. **The owner answered OD-C-1 to OD-C-3 on 2026-12-14** (README OD-16; RD-C-64), so Gate 0 is closed and PR 1 may start. An independent security review must pass before `9z` touches `overload-dev`, and a second, whole-phase review re-confirms it before Production can be considered.
 **Linear:** milestone "Overload 2.0 — C Granular Social Privacy" (id `1d1d608b-c078-4c05-a2a0-79e8ed1fc461`) in project Overload V1. The workspace is at its free-plan issue limit, so no issue exists; the milestone description tracks progress and commits cite "(O2-C)".
 **Pitch:** [pitch.md](pitch.md). **Design:** [design.md](design.md). **UI preview:** [preview.tsx](preview.tsx) (the visual contract; read it before any UI ticket). **Runbook:** [runbook.md](runbook.md).
@@ -129,10 +129,11 @@ model Profile {
 
 | Value | Definition |
 |---|---|
-| **Owner's today** | The calendar date in the owner's `profiles.time_zone`, validated with `isValidTimeZone` (UTC if invalid, RD-C-61); never the viewer's |
-| **Recent bests** | (1) The owner's `LoggedSession` rows with `status = complete` and `scheduledFor` in `[today − 30, today − 1]` (30 whole days, ending yesterday, RD-C-51). (2) `newBestSetsWith(scope.db, thoseIds)` (the shared core of `newBestSetsFor`: the records' rule; a first performance is never a new best; a scheduled-deload week sets none). (3) One scoped `loggedExercise.findMany` over the returned logged-exercise ids, selecting `exerciseId`, the session's `scheduledFor` and `exercise { name, userId }` (RD-C-58; `NewBestSetDto` is not changed). (4) Keep **library** exercises (`exercise.userId === null`). (5) One entry per exercise, dated by its latest new-best workout. (6) Order by that date descending, then name ascending (locale-independent `<`). (7) The first four, as `{ exerciseName }` |
-| **Workout count** | Count of the owner's `LoggedSession` rows with `status = complete` and `scheduledFor < today` (planned and Wing-It; no cardio, no in-progress). Zero: nothing |
-| **Current block** | The owner's `Mesocycle` with `status = active` and `startDate ≤ today`. `week` = `floor((today − startDate) / 7) + 1`, clamped to `1…lengthWeeks`; `weeks` = `lengthWeeks`. The block's `name` is never selected into the answer. A block not started yet, or no active block: nothing |
+| **Owner's today** | The calendar date in the owner's `profiles.time_zone`, validated with `isValidTimeZone` (UTC if invalid, RD-C-61); never the viewer's. **`startOfToday`** is the instant that date begins in that zone |
+| **Finished before today** | A `LoggedSession` with `status = complete` and `completedAt < startOfToday`; where `completedAt` is null, `performedOn < startOfToday`. This is what keeps anything finished today out of every answer (RD-C-51): `scheduledFor` is the *planned* date, so a missed day logged late today keeps an earlier `scheduledFor` and would otherwise show at once |
+| **Recent bests** | (1) The owner's `LoggedSession` rows with `status = complete`, `scheduledFor` in `[today − 30, today − 1]` (30 whole days, ending yesterday) **and** finished before today (RD-C-51). (2) `newBestSetsWith(scope.db, thoseIds, { finishedBefore: startOfToday })` (the shared core of `newBestSetsFor`: the records' rule; a first performance is never a new best; a scheduled-deload week sets none; with `finishedBefore`, the earlier sessions each set is compared against are also only those finished before today, so a workout logged today can neither add nor remove a best). (3) One scoped `loggedExercise.findMany` over the returned logged-exercise ids, selecting `exerciseId`, the session's `scheduledFor` and `exercise { name, userId }` (RD-C-58; `NewBestSetDto` is not changed). (4) Keep **library** exercises (`exercise.userId === null`). (5) One entry per exercise, dated by its latest new-best workout. (6) Order by that date descending, then name ascending (locale-independent `<`). (7) The first four, as `{ exerciseName }` |
+| **Workout count** | Count of the owner's `LoggedSession` rows with `status = complete`, `scheduledFor < today` **and** finished before today (planned and Wing-It; no cardio, no in-progress). Zero: nothing |
+| **Current block** | One `mesocycle.findFirst({ where: { status: "active" }, select: { startDate: true, lengthWeeks: true } })` on the owner scope; nothing else is selected, so the block's `name` is never read. A null `startDate` or `startDate > today`: nothing. `week` = `floor((today − startDate) / 7) + 1`, clamped to `1…lengthWeeks`; `weeks` = `lengthWeeks`. No active block: nothing |
 
 Every value moves when the owner's history or plan changes. Nothing is stored or cached; the second invariant holds.
 
@@ -154,7 +155,7 @@ Every value moves when the owner's history or plan changes. Nothing is stored or
 | Row | Title | Help (exactly what a friend would see) |
 |---|---|---|
 | `recent_bests` | New best sets | Lifts where you set a new best set in the 30 days before today. Lift names only, never weights or reps. |
-| `workout_count` | Workout count | How many workouts you've finished, as one number. Today's workouts count from tomorrow. |
+| `workout_count` | Workout count | How many workouts you've finished, as one number. A workout you finish today counts from tomorrow. |
 | `current_block` | Current block week | Which week of your active block you're in, like "Week 3 of 6". Never its name, sessions or exercises. |
 
 Footer note: "**Only me until you change it.** Only your friends see what you turn on, never anyone else, and nothing beyond what each row says."
@@ -257,7 +258,7 @@ export function selfReadScope(account: Account): OwnerReadScope;
 
 ### 8.2 `progression/logged-exercise-list.ts` (refactor, behaviour unchanged)
 
-`newBestSetsFor(account, ids, tx?)` keeps its signature and answer, and becomes a thin wrapper over a new exported core `newBestSetsWith(db: NewBestReadDb, ids)`, where `NewBestReadDb` is a structural read-only type (the `findMany` calls it already makes). `OwnerReadDb` satisfies it. The core and everything it calls (`strengthFactsOf`, `newBestOf`, `recordPopulation`, `bestRecordSet`) only read; it never references `getExerciseListCalls`, an entitlement or a call (guard, §14.4). Every shipped test of `newBestSetsFor` stays green.
+`newBestSetsFor(account, ids, tx?)` keeps its signature and answer, and becomes a thin wrapper over a new exported core `newBestSetsWith(db: NewBestReadDb, ids, opts?: { finishedBefore?: Date })`, where `NewBestReadDb` is a structural read-only type (the `findMany` calls it already makes). `OwnerReadDb` satisfies it. The core and everything it calls (`strengthFactsOf`, `newBestOf`, `recordPopulation`, `bestRecordSet`) only read; it never references `getExerciseListCalls`, an entitlement or a call (guard, §14.4). `newBestSetsFor` passes no `finishedBefore`, so its comparison population (every finished session) is unchanged; with `finishedBefore`, the population is limited to sessions finished before that instant (§6.3). Every shipped test of `newBestSetsFor` stays green.
 
 ### 8.3 `profile/showcase.ts` (new, server-only)
 
@@ -423,7 +424,7 @@ All four join `tests/support/mobile-endpoints.ts` and the isolation registry. No
 | Suspended owner or viewer | Status checks; pipeline 403 | §14.1 |
 | Probing existence through E4 | Null ⇔ `resolvePerson` null; identical 404, malformed usernames included | §14.1, §14.2 |
 | Detecting a block-back or suspension | §8.5 | §14.3 |
-| **Timing: today's activity** | Counts and windows end yesterday (RD-C-51). **Residual, accepted (RD-C-39):** a friend who looks daily learns on which days the count rose (one day late), and a late-logged or edited past workout can move the count or a best during a day | §14.1 (today's workout not counted until tomorrow, frozen clock) |
+| **Timing: today's activity** | Every answer counts only workouts finished before the owner's today (`completedAt`, else `performedOn`), whatever their planned date, and best-set comparisons use the same population (RD-C-51). **Residual, accepted (RD-C-39):** a friend who looks daily learns on which day the count rose (the day after a workout was finished); and an edit made today to a workout finished earlier (`editLoggedSet`, Edit workout) changes the bests at once, because an edit leaves `completedAt` unchanged | §14.1 (a workout finished today, and a missed day logged late and finished today, are not shown until the next day; frozen clock) |
 | **Timing: off versus on-but-empty** | **Accepted (RD-C-52):** the off path runs no training query, so it may answer faster; a friend could learn a category is on but empty. Friends only; low value | §14.1 query-logging test pins that denied and all-off paths query nothing else |
 | An old build re-exposing or resetting a setting | Separate endpoint; `PATCH /me/social` ignores unknown keys | §14.5 |
 | Out-of-order writes of one category | iPhone mutation scope; web row disabled while pending | §14.5, §15 |
@@ -437,7 +438,7 @@ All in `apps/web/tests/integration/isolation/` unless noted; they run with `npm 
 
 ### 14.1 The visibility matrix (`friend-showcase.int.test.ts`, new)
 
-**World:** owner A with finished workouts inside the window, before it, and today; new bests on two library lifts, on one custom lift ("Canary Press") and on a machine at a gym; an active started block, a draft and an archived one; completed goals; cardio. Viewers: B (accepted friend), C (incoming request to A), D (A requested D), E (stranger), F (A blocked F), G (G blocked A), H (A and H blocked each other), S (A's friend, suspended), X (a friend of B only). A third account Z with its own data and a friendship with A. An owner N with no username, befriended before the username was cleared (N6).
+**World:** owner A with finished workouts inside the window, before it, and today, plus a missed day logged late and finished today; new bests on two library lifts, on one custom lift ("Canary Press") and on a machine at a gym; an active started block, a draft and an archived one; completed goals; cardio. Viewers: B (accepted friend), C (incoming request to A), D (A requested D), E (stranger), F (A blocked F), G (G blocked A), H (A and H blocked each other), S (A's friend, suspended), X (a friend of B only). A third account Z with its own data and a friendship with A. An owner N with no username, befriended before the username was cleared (N6).
 
 **For each of the eight combinations of A's three settings,** with **A discoverable and A private** (N6), as each viewer, through E4 and `friendShowcase`:
 
@@ -449,7 +450,7 @@ All in `apps/web/tests/integration/isolation/` unless noted; they run with `npm 
 - A suspended: B gets 404, identical to missing. N: every viewer gets not found.
 - **Malformed usernames** (N6): for `@A`, `A` in another case, a name with invalid characters, an empty and an over-long one, E4's status and body equal `GET /people/{x}`'s byte for byte.
 
-**Timing and windows (RD-C-51):** with a frozen clock in A's time zone, a workout finished today is in neither the count nor the bests until the owner's next day; a best exactly 30 days before today is in, 31 days is out; the window crosses midnight in A's zone, not the server's.
+**Timing and windows (RD-C-51):** with a frozen clock in A's time zone, a workout finished today is in neither the count nor the bests until the owner's next day; **a missed day logged late and finished today** (its `scheduledFor` days earlier, inside the window) is in neither until the next day, and does not remove an earlier best it would beat or tie; a session with `completedAt` null and `performedOn` before today counts, one with `performedOn` today does not; a best exactly 30 days before today is in, 31 days is out; the window crosses midnight in A's zone, not the server's.
 
 **Lifecycle:** unfriend → `{}`; block → 404 (for the blocked) or `{}` (for the blocker); a category turned off → gone; the block archived → gone; a custom lift's best → never; the fifth-newest library best → never. **Interleaved (RD-C-59):** the friendship is removed between the facts read and the second grant check (a hook in the test) → `{}`.
 
@@ -537,6 +538,8 @@ No new owned model. `coverage.ts`'s header gains: "Overload 2.0 C (Granular Soci
 
 **Order:** PR 1 (Gate 0 is answered); PRs 2 and 3 are independent; PR 4 last.
 
+**PR 1 and stop condition 1.** The implementing run follows RD-C-35 and README RD-9: the cross-account read this spec plans (`friendShowcase` → `showcaseFacts` through an `OwnerReadScope`) is the sanctioned exception this spec writes into `CLAUDE.md` (§20), not a breach of stop condition 1, provided it is built exactly as §8 says. Until PR 1's §20 commit lands, the run treats this spec's §20 text as the governing rule for that one path. Anything beyond it (another reader, a write, a field outside §7.3) is still a stop.
+
 **Security review 1** (a separate reviewer given the code, not this spec's conclusions, plus this checklist): every row of §13's threat model has a defence in code and a passing test; `friendShowcase` → `showcaseFacts` is the only path to another account's facts; the owner scope is read-only at runtime and in types; the grant is re-checked; not-found sameness by byte comparison, malformed usernames included; the `resolvePerson` change; only the three approved categories exist and no block name is read into an answer; the migration is additive with `only_me` defaults; RLS unchanged; no Pro reach; no id from input; logs carry no personal data. Findings are fixed in PR 1; only then does PR 1 add the §20/§21 commit, and only then is `9z` applied.
 
 **Security review 2:** the same checklist against the merged phase on staging; it **re-confirms the §20 and §21 text** against the code, plus: no UI reads a field outside the DTOs; no screen reveals another person's settings; copy says only what is true. **If review 2's fixes touch PR 1's code, review 2 is re-run** on the result (RD-C-63).
@@ -558,7 +561,7 @@ The preview draws the three approved categories, the current block as its week o
 2. **Default.** Every account starts with all three categories Only me.
 3. **Settings.** Profile & privacy shows one row per category with Only me | Friends controls that save at once, never overtake each other, roll back on failure, and never render in a guessed state.
 4. **Friends only.** Only an accepted, unblocked, active friend receives a category; every other relationship gets `{}` or the identical not-found answer (§14.1).
-5. **Fields.** A friend receives only §6.3's values, computed up to the owner's yesterday (§14.2, §14.4).
+5. **Fields.** A friend receives only §6.3's values, counting only workouts finished before the owner's today, whatever their planned date (§14.1, §14.2, §14.4).
 6. **Read-only owner scope.** Every training read for another account goes through an `OwnerReadScope` that refuses writes at runtime; the grant is checked before and after.
 7. **Friend profile.** Shown by {name} appears above Between you only when something is shown; rows open nothing.
 8. **You preview.** What friends see equals the friend's view.
@@ -585,7 +588,7 @@ Six replacements, verbatim. The category list in (d) is exactly the three catego
 
 with
 
-> Every lifter has their own account, and no account can see, change, or learn anything about another account's data beyond its profile fields, what it shares, and the Overload 2.0 C showcase (the categories listed under Product boundaries, shown only to accepted friends who were chosen to see them).
+> Every lifter has their own account, and no account can see, change, or learn anything about another account's data beyond its profile fields, what it shares, and the Overload 2.0 C showcase (the categories listed under Product boundaries, shown only to accepted friends, for each category its owner set to Friends).
 
 **(b) First invariant, "Scoped access only".** Replace
 
@@ -593,7 +596,7 @@ with
 
 with
 
-> Lib functions take the acting `Account` (from `requireAccount()` in `src/lib/data/account.ts`), never a bare `userId`. One narrow exception reads another account's rows: the Overload 2.0 C showcase. `friendShowcase` in `src/lib/data/social-access.ts` decides the grant (accepted friends, both active, no block either way, the category set to Friends) before and after the read, and the only read is `showcaseFacts` (`src/lib/profile/showcase.ts`) through an `OwnerReadScope` (`src/lib/data/owner-read-scope.ts`): a client scoped to the owner that refuses every write, raw query and transaction. No other code reads another account's owned rows, and nothing writes them.
+> Lib functions take the acting `Account` (from `requireAccount()` in `src/lib/data/account.ts`), never a bare `userId`. One narrow exception reads another account's rows: the Overload 2.0 C showcase. `friendShowcase` in `src/lib/data/social-access.ts` decides the grant (accepted friends, both active, no block either way, the category set to Friends) before and after the read, and the only read is `showcaseFacts` (`src/lib/profile/showcase.ts`) through an `OwnerReadScope` (`src/lib/data/owner-read-scope.ts`): a client scoped to the owner that refuses every write, raw query and transaction. No other code reads another account's training rows; the Pitch 27 and 27B readers (`workout-share-access.ts`, `social-access.ts`) read only share snapshots, profile fields and relationship rows; nothing writes another account's rows.
 
 **(c) Product boundaries, "No social network", first sentence.** Replace
 
@@ -617,7 +620,7 @@ with
 
 with
 
-> Any read or write of owned data that is not scoped to the acting account, an account id taken from client input, or anything that lets one account see or detect another's data, except the Overload 2.0 C showcase read exactly as the first invariant allows (`friendShowcase` → `showcaseFacts` through an `OwnerReadScope`, the listed categories only). A new showcase category or field, any other path to another account's rows, or any write through that path is still a stop.
+> Any read or write of owned data that is not scoped to the acting account, an account id taken from client input, or anything that lets one account see or detect another's data, except the sanctioned reads the first invariant and Product boundaries name: the Pitch 27 share snapshot (`workout-share-access.ts`), the Pitch 27B profile fields and relationship rows (`social-access.ts`), and the Overload 2.0 C showcase (`friendShowcase` → `showcaseFacts` through an `OwnerReadScope`, the listed categories only). A new showcase category or field, any other path to another account's rows, or any write through any of these paths is still a stop.
 
 **(f) Testing priority 1.** After
 
@@ -678,7 +681,7 @@ In "Social surfaces and privacy design" (the three categories of README OD-16):
 | RD-C-36 | **Gate 0 (answered 2026-12-14), four PRs, two security reviews** as §16. | Task brief; security review B1; B §16. |
 | RD-C-37 | **The check-then-read window is closed by a second check** (RD-C-59). A grant that ends and is restored entirely between the two checks is the only residue; it can only expose data the viewer was entitled to at both checks. | Proportionate; security review N2. |
 | RD-C-38 | **iPhone caching:** `["showcase", username]` and `["my-showcase"]` with `staleTime: 0`; relationship writes clear `["showcase"]`; training and block writes mark `["my-showcase"]`. | B RD-B-52. |
-| RD-C-39 | **No new throttle; timing residue accepted.** E4 is friend-only and bounded, and the pipeline's 120-a-minute limit applies. Counts and windows end at the owner's yesterday (RD-C-51), so today's training is never visible; the residue is that a friend who checks daily learns on which past days the count rose, and a late-logged or edited past workout can change an answer during a day. | Security review S1; proportionate. |
+| RD-C-39 | **No new throttle; timing residue accepted.** E4 is friend-only and bounded, and the pipeline's 120-a-minute limit applies. Answers count only workouts finished before the owner's today (RD-C-51), so a workout finished today, including a missed day logged late, is never visible the same day. Accepted residue: a friend who checks daily learns on which day the count rose (the day after a workout was finished), and an edit made today to a workout finished earlier changes the bests at once (edits don't move `completedAt`). (v0.2 filtered only on `scheduledFor` and wrongly said today's training was never visible.) | Security review S1; re-review; proportionate. |
 | RD-C-40 | **No admin view** of visibility or showcases. | CLAUDE.md admin boundary. |
 | RD-C-41 | **Stop-condition check, corrected:** C **narrows two invariants by design**. The first invariant's scoped-access rule and stop condition 1 gain one sanctioned exception (the showcase read, §20(b), (e)), which README RD-9 requires to be written into this spec and applied only after review. No other invariant (logged history, baselines, RLS, signup, admin, Pro, secrets) is touched. Three brief items conflicted with §7.4; the owner resolved them and amended §7.4 (OD-16, RD-C-64). | CLAUDE.md stop conditions 1–2; README RD-9; security review B1, B2. |
 | RD-C-42 | **OTA-safe:** JavaScript only on iPhone; `eye` added to the icon map. | Design-system native-build rules. |
@@ -690,7 +693,7 @@ In "Social surfaces and privacy design" (the three categories of README OD-16):
 | RD-C-48 | **Gate 0 answered (RD-C-64); PR 1 may start.** *Was:* **PR 1 waits for Gate 0** and builds the mechanism plus approved categories only; the migration adds columns only for built categories; an unapproved category has no column, key, copy or code. | Security review B1. |
 | RD-C-49 | **The `CLAUDE.md` amendment is extended** to the first invariant's scoped-access bullet, stop condition 1 and testing priority 1 (§20(b), (e), (f)), each naming `friendShowcase` → `showcaseFacts` as the single path; (a) and (c) say "the Overload 2.0 C showcase (the categories listed)". | Security review B2, S5. |
 | RD-C-50 | **The block shows its week only** ("Week 3 of 6"). The name is free text that can name a gym or a person, and activating a new block would publish its name with no fresh consent. The owner chose OD-C-3 (b), so option (c) is withdrawn (RD-C-65). | Security review B3; design-system rule 5. |
-| RD-C-51 | **Counts and windows end at the owner's yesterday:** the workout count counts `scheduledFor < today`; recent bests use `[today − 30, today − 1]`; today's training is never visible. | Security review S1. |
+| RD-C-51 | **Nothing finished today is shown:** every answer counts only sessions finished before the owner's `startOfToday` (`completedAt`, falling back to `performedOn` when null), because `scheduledFor` is the planned date and a missed day logged late keeps an earlier one. The workout count also requires `scheduledFor < today`; recent bests keep the `scheduledFor` window `[today − 30, today − 1]`, and their comparison population uses the same cutoff. | Security review S1; re-review (should-fix 1). |
 | RD-C-52 | **Off versus on-but-empty timing is accepted:** the off path runs no training query and may answer faster. Friends only, and they learn only that a category is on and empty. A test pins that denied and all-off paths query no training table and build no scope. | Security review S2. |
 | RD-C-53 | **`OwnerReadScope`:** a distinct type (not `Account`) whose client is scoped to the owner and refuses, at runtime, every non-read operation, every other model, raw queries and transactions. Built by `ownerReadScope` (social-access only) and `selfReadScope` (the own preview only), with the time zone validated. `newBestSetsFor` gains a read-only core `newBestSetsWith`, which the guard keeps free of writes and of `getExerciseListCalls`. | Security review S3, N4; first invariant. |
 | RD-C-54 | **One category's writes can't overtake each other:** iPhone `useSetVisibility` uses TanStack mutation `scope: { id: "visibility-" + category }`; the web disables a row while its save is pending; tests on both. | Security review S4. |

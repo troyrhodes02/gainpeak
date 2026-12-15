@@ -175,7 +175,7 @@ const COPY = {
     // OD-C-2: all time, counted to yesterday (OD-16).
     workout_count: {
       title: "Workout count",
-      help: "How many workouts you've finished, as one number. Today's workouts count from tomorrow.",
+      help: "How many workouts you've finished, as one number. A workout you finish today counts from tomorrow.",
     },
   } satisfies Record<Category, { title: string; help: string }>,
   visibility: { only_me: "Only me", friends: "Friends" } satisfies Record<Visibility, string>,

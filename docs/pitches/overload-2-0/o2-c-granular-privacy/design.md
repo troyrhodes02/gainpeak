@@ -104,9 +104,9 @@ You (your profile)
 |---|---|---|
 | `recent_bests` | New best sets | Lifts where you set a new best set in the 30 days before today. Lift names only, never weights or reps. |
 | `current_block` | Current block week | Which week of your active block you're in, like "Week 3 of 6". Never its name, sessions or exercises. |
-| `workout_count` | Workout count | How many workouts you've finished, as one number. Today's workouts count from tomorrow. |
+| `workout_count` | Workout count | How many workouts you've finished, as one number. A workout you finish today counts from tomorrow. |
 
-The owner approved exactly these three (README OD-16). Counts and windows end at the owner's yesterday, so nothing logged today is ever shown (spec RD-C-51).
+The owner approved exactly these three (README OD-16). Every row counts only workouts finished before the owner's today (by when they were finished, not their planned date), so a workout finished today, including a missed day logged late, shows from tomorrow (spec RD-C-51). One residue is accepted: editing an earlier workout's sets today changes New best sets at once (spec RD-C-39).
 
 Each row: title, description, then the segmented control **Only me | Friends** (accessible name "{Title}, shown to"; values "Only me", "Friends"). Phone: the control is full width under the description. Desktop (≥ 1024): title and description left, the control 240 px on the right.
 
