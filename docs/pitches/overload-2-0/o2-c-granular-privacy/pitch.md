@@ -23,12 +23,12 @@ A second, shipped problem belongs here too. **The 27B mutual-block and suspensio
 
 ## 2. Appetite
 
-One slice in four reviewable pull requests (spec §16):
+**Gate 0 first:** no implementation starts until the owner answers OD-C-1, OD-C-2 and OD-C-3 (spec §16, RD-C-46). Then one slice in four reviewable pull requests:
 
-1. shared contracts, the migration, the server, the mobile API, the block fix and the adversarial tests, **gated by an independent security review** before `9z` is applied to `overload-dev` and the PR merges;
+1. the mechanism and only the approved categories: shared contracts, the migration, the server, the mobile API, the block fix and the adversarial tests, **gated by an independent security review**; then the `CLAUDE.md` amendment (RD-9) and the skill amendment as its last commit; then `9z` is applied to `overload-dev` and the PR merges;
 2. web: Profile & privacy, a friend's profile, the You preview and the copy that is now wrong;
 3. iPhone: the same, by staging OTA (JavaScript only);
-4. guidance, the privacy-policy wording, the `CLAUDE.md` amendment (RD-9) and the skill amendment, after a **second, whole-phase security review**.
+4. guidance and the privacy-policy wording, after a **second, whole-phase security review** that re-confirms the amendments.
 
 If it grows, cut first:
 
@@ -38,17 +38,17 @@ If it grows, cut first:
 Cut none of these:
 
 - Only me as the default for every category, with no backfill;
-- the per-category server check in `social-access.ts` on every read;
+- the per-category server check in `social-access.ts` on every read, before and after the facts are read, through a read-only owner scope;
 - not-found sameness, and the block and suspension fix;
 - the adversarial matrix (every category × every relationship) and the canary sweep in its third mode (everything shown);
 - an owner-visible, exact preview of what friends see.
 
 ## 3. In scope
 
-1. **Three categories, each its own choice, Only me by default** (spec RD-C-1):
-   - **New best sets:** the names of up to four library lifts on which you set a new best set in the last 30 days. Names only: never a weight, reps, a date or a gym.
-   - **Current block:** your active block's name and week ("Week 3 of 6"). Never its sessions, exercises, split, schedule or deloads.
-   - **Workout count:** how many workouts you have finished. A number only.
+1. **Categories, each its own choice, Only me by default** (spec RD-C-1, RD-C-46):
+   - **New best sets (baseline):** the names of up to four library lifts on which you set a new best set in the 30 days before today. Names only: never a weight, reps, a date or a gym. Architecture §7.4 does not forbid these.
+   - **Workout count (owner gate OD-C-2):** how many workouts you finished before today. A number only. Conflicts with §7.4's "Counts on your own profile are yours alone"; built only if the owner approves.
+   - **Current block (owner gate OD-C-3):** your active block's week ("Week 3 of 6"), without its name by default. Conflicts with §7.4's "never … plans"; built only if the owner approves, and the name only under option (c). Never its sessions, exercises, split, schedule or deloads.
 2. **Visibility is Only me or Friends.** There is no Public in this phase (RD-C-11).
 3. **Settings on both clients:** a "Shown to friends" section in Settings → Profile & privacy, one row per category with an Only me | Friends control that saves at once.
 4. **A friend's profile** shows a "Shown by {name}" section with exactly what that friend chose, above Between you. Nobody else (requesters, strangers, blocked or blocking accounts) ever receives it.
@@ -63,7 +63,8 @@ Cut none of these:
 
 | Not here | Why, and who owns it |
 |---|---|
-| Personal bests with weight × reps ("315 × 5") | Architecture §7.4 forbids per-set weights. **Owner decision** (Owner notes): amend §7.4 first, then a later pitch |
+| Personal bests with weight × reps ("315 × 5") | Architecture §7.4 forbids per-set weights. **Owner decision OD-C-1**: amend §7.4 first, then a later spec amendment |
+| Any category the owner declines at Gate 0 | Not built: no column, key, copy or code |
 | A list of completed workouts (session names, dates) | Session names are plan content and dates reveal a schedule (§7.4). The count covers "workout statistics" |
 | Block archives, past blocks | A list of past plans (§7.4 "plans") |
 | Goals reached, goals, achievements | §7.4 "goals"; achievements include goal and block names |
@@ -79,7 +80,7 @@ Cut none of these:
 
 | Feature | Gate |
 |---|---|
-| The three categories, the settings, the friend section, the You preview | Free. Each value is Free on the owner's own profile (architecture §9: best set and new best set are Free; counts and blocks are Free) |
+| Every built category, the settings, the friend section, the You preview | Free. Each value is Free on the owner's own profile (architecture §9: best set and new best set are Free; counts and blocks are Free) |
 | Best e1RM, rep records, calls, trends | Never shown to anyone else, on any plan. They stay Pro on the owner's own exercise pages |
 
 No plan is resolved for either account. A Free viewer and a Pro viewer receive identical answers, and so do a Free owner and a Pro owner (RD-C-18).
@@ -89,7 +90,8 @@ No plan is resolved for either account. A Free viewer and a Pro viewer receive i
 - No category is shown to anyone but an accepted friend, and none is on until its owner turns it on.
 - No weight, reps, e1RM, date, gym, goal, session, exercise list, split, schedule, custom exercise name or Pro value reaches another account.
 - No change to `ProfileDto`, `PersonDto` or `InvitationSummaryDto`.
-- No new table; three columns on `profiles`, which already has deny-all RLS.
-- No read of another account outside `social-access.ts`'s one authorized path.
+- No new table; one column on `profiles` per built category, which already has deny-all RLS.
+- No read of another account outside `social-access.ts`'s one authorized path (`friendShowcase` → `showcaseFacts`, through a read-only owner scope), and no write through it.
+- No Production release until the old-build words, the privacy policy and the App Store privacy answers are settled (spec RD-C-57).
 - No glow (OD-15), no literal colours, no unmapped icon, no photo.
 - No Production, no `main`, no Production OTA, no TestFlight.
