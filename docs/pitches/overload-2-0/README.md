@@ -54,7 +54,7 @@ Each slice is its own pitch folder with design, preview (if it has UI), spec, ru
 | A6 | Done on staging (#502–#509, iPhone via staging OTAs); owner device and browser checks pending; Production not approved |
 | B | Done on staging (#510–#517, iPhone via staging OTAs df71b23c, 92e8097e and 8ddd687b); owner device and browser checks pending; Production not approved |
 | C | Done on staging: docs (#519), server, API and `9z` (#520; 9z applied to overload-dev only), web (#521), iPhone (#522, staging OTA d77f3a12), guidance and closeout (#523, staging OTA e2c5d206; security reviews 1 and 2 passed); owner device and browser checks pending; Production not approved (gates: 9z, privacy policy, App Store privacy answers, installed-build words) |
-| D | Done on staging: docs (#525), BLIZZY clean-up and usernames (#526), landing (#527, staging OTA bf83cea2 for the Help sentence), screenshots and OG image (#528), regression run and Closeout (#529, the spec's Closeout answers brief §13); owner device and browser checks pending; Production not approved (runbook §3 gates G1–G13, including A4c and OQ-D-9) |
+| D | Done on `staging`: docs (#525), BLIZZY clean-up and usernames (#526), landing (#527; the Help sentence by staging OTA bf83cea2), screenshots and OG image (#528), and the regression run and Closeout (#529) merged. Owner device and browser checks are pending (spec Closeout item 12). Production not approved (runbook §3 gates G1–G13, including A4c and OQ-D-9). |
 
 ## Binding decisions
 
