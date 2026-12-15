@@ -10,7 +10,7 @@ What the owner does outside the codebase. **Production is not authorized for Ove
   - The run creates two demo accounts on `overload-dev` on the capture day with the development tool: `o2-d-demo@example.com` (Sam Rivera, `overload_demo_sam`) and `o2-d-demo-friend@example.com` (Jordan Lee, `overload_demo_jordan`). The handles start with `overload`, which no real account can take. The run sets their names in Settings before any capture, because the tool names every account "Staging Tester". Passwords are in `~/.overload-dev/accounts/`. The accounts are disposable and never used for anything else.
   - All captures come from PR 3's Vercel preview (staging, `overload-dev`), including every phone frame. The run does not use Metro, a simulator or a device (spec §9.4).
   - PR 3 also removes the C2PA (`caBX`) metadata chunk from the shipped web PNGs without changing a pixel (spec §9.7).
-- **PR 4 (regression and closeout):** the full automated run on the final `staging` head, the Closeout in the spec and PR 4's description, the README status, and stale slice status lines (A4).
+- **PR 4 (regression and closeout):** the full automated run on the final `staging` head, the Closeout in the spec and PR 4's description, the README status, stale slice status lines (A4), and the Help & guides note's interim words with their test (spec RD-D-61).
 
 No development build or migration is part of D. The only staging OTA is PR 2's, for the Help sentence.
 
@@ -49,7 +49,7 @@ Every gate must be settled before the coordinated release starts.
 | G9 | **D's own decisions:** OQ-D-1 to OQ-D-7 (§5). | spec |
 | G10 | **The migration plan:** `9x`, then `9y` if A4c ships, then `9z`, with a backup immediately before (§4 step 6). | A3b runbook §3; C runbook §4 |
 | G11 | **Mobile API backward compatibility.** Every endpoint added or changed in A3b, A4b, B and C has been checked against the commits of builds 1.0.0 (2), (3), (4) and (5). The check covers fields, enum values, request shapes and new endpoints, and the result is written in the release PR. A run can prepare this before the release PR; it is a code comparison, not a device test. Any break is fixed additively or covered by the minimum-version raise (§4 step 5). | CLAUDE.md "Production promotion"; spec §14, RD-D-62 |
-| G12 | **Demo handles are not held on Production.** Read-only, in the Production SQL editor: `select count(*) from profiles where username in ('overload_demo_sam','overload_demo_jordan');` must be `0`. Optionally, see how many existing names PR 1's rule now reserves: `select count(*) from profiles where replace(username,'_','') like 'overload%' or replace(username,'_','') like 'admin%';`. Those accounts keep their names. If the first count is not 0, stop: the captures must be retaken with other `overload_demo_…` handles. | spec RD-D-53 |
+| G12 | **Demo handles are not held on Production.** Read-only, in the Production SQL editor: `select count(*) from profiles where username in ('overload_demo_sam','overload_demo_jordan');` must be `0`. Optionally, see how many existing names PR 1's rule now reserves: `select count(*) from profiles where replace(username,'_','') like 'overload%' or replace(username,'_','') like 'admin%';`. Those accounts keep their names. If the first count is not 0, stop: the captures must be retaken with other `overload_demo_…` handles. Run the first query again after release A deploys (§4 step 9). | spec RD-D-53 |
 | G13 | **#460 and build 1.0.0 (5).** Know whether build (5) is available to testers and #460 is merged before you cut the release branch, because §4 step 1 depends on it. | spec RD-D-60, RD-D-70 |
 
 ## 4. The coordinated release (future; your steps, in this order)
@@ -67,7 +67,7 @@ Follow `docs/pipeline/production-promotion-prompt.md` and CLAUDE.md "Production 
    - **Order caveat:** Prisma applies pending migrations in name order. If A4c ships later, `9z` goes now without `9y`, and `9y` is applied after it in a later release. `migrate deploy` applies an unapplied earlier-named migration; C proved this on the embedded test database, not on a live project (C runbook §1 step 3, RD-C-62).
 3. **What's New in release A (spec RD-D-61):**
    - remove the six held 2.0 notes from the branch: `2026-12-08-add-exercise-any-workout`, `2026-12-09-iphone-plan-builder-spotlight`, `2026-12-09-every-lift-in-history`, `2026-12-10-clearer-free-and-pro`, `2026-12-14-your-profile-and-friends` and `2026-12-15-choose-what-friends-see`. They return in release B;
-   - keep the invitation's cutover note, `2026-12-09-help-and-guides`. Re-date its id and date to release A's day, and change `OVERLOAD_2_NOTE_ID` in `packages/shared/src/help/invitation.ts` to match, which moves the 2.0 invitation's cutover. Replace its body with: "Help & guides is on the web: open ? on You to search in your own words, follow short guides with links into the app, or replay a short tour. It comes to iPhone with the next TestFlight build." This keeps it true on the installed builds. It stays not significant, so no dialog opens;
+   - keep the invitation's cutover note, `2026-12-09-help-and-guides`. Only re-date it: its id and date become release A's day, and `OVERLOAD_2_NOTE_ID` in `packages/shared/src/help/invitation.ts` changes to match, which moves the 2.0 invitation's cutover. Its body already reads "Help & guides is on the web: open ? on You to search in your own words, follow short guides with links into the app, or replay a short tour. It comes to iPhone with the next TestFlight build.", because PR 4 reworded it on staging and updated `help-invitation.test.ts` (spec RD-D-61). Don't change the words here. It stays not significant, so no dialog opens;
    - if OQ-D-2 is yes, add the public entry (§5);
    - keep the list newest first, and run the release-note and `help-invitation` tests.
 4. **Mobile API compatibility (G11):** the check's result is in the release PR before you approve it.
@@ -79,7 +79,7 @@ Follow `docs/pipeline/production-promotion-prompt.md` and CLAUDE.md "Production 
    - verify with A3b runbook §3 step 5 and C runbook §4 step 4 (read-only SQL).
 7. **Merge and deploy** the release PR (never before step 6: the code selects the new columns). Check the Production deployment is Ready.
 8. **Smoke test** with two Production accounts you own: Today, a workout with an added exercise, History, Help, You, a friend's profile with nothing shown, Settings → Profile & privacy (C runbook §2 steps 1, 2 and 8).
-9. **The landing on Production:** open `/` signed out. Every claim in spec §7 must now be true. Paste `https://www.overloadtraining.app/` into a message or a link-preview tool and check the social image and its alt text unfurl; this is the first point where that can be verified (spec RD-D-68).
+9. **The landing on Production:** open `/` signed out. Every claim in spec §7 must now be true. Paste `https://www.overloadtraining.app/` into a message or a link-preview tool and check the social image and its alt text unfurl; this is the first point where that can be verified (spec RD-D-68). **Re-run G12's first query** now that PR 1's username rule is live on Production: it must still be `0`. Until this deploy, a Production account could still rename itself to a demo handle.
 10. **Privacy policy** goes live with the release (staging's wording, approved at G5). Confirm `https://www.overloadtraining.app/privacy` shows it.
 
 **The iPhone build**
@@ -92,6 +92,7 @@ Follow `docs/pipeline/production-promotion-prompt.md` and CLAUDE.md "Production 
 13. **The held notes**, in a separate PR into `main` (as #450 and #460 were), opened as a draft and merged only once the new build is available to testers in "iOS Overload Beta":
     - add the six held notes, re-dated (id and date) to that day;
     - end each one that describes the iPhone with "Testers can update in TestFlight.";
+    - correct the Help & guides note in place (same id and date) so it no longer says "It comes to iPhone with the next TestFlight build.". Restore A5's words: "Tap ? on You for Help & guides: search in your own words, short guides with links into the app, and short tours you can replay. In a workout, ? beside a call explains how it was made." Update `help-invitation.test.ts` in the same PR;
     - if #460 was closed unmerged because build (5) never reached testers, add its two notes here, re-dated;
     - after the merge, check What's New on the new build and on the web.
 14. **Sync `main` into `staging`** without overwriting unfinished work. Resolve `entries.ts` and `invitation.ts` to `main`'s versions, so the provisional staging ids are dropped. Then record the release in `docs/releases/`.
@@ -127,7 +128,8 @@ Follow `docs/pipeline/production-promotion-prompt.md` and CLAUDE.md "Production 
 **Notes:**
 
 - **C2PA metadata:** eight shipped web PNGs carry a C2PA (`caBX`) chunk: five in `public/brand/`, plus `src/app/icon.png`, `apple-icon.png` and `opengraph-image.png`. PR 3 removes it without changing pixels.
-- **Usernames:** after PR 1, a username change can't take a name signup reserves. Existing Production holders keep theirs; G12 counts them.
+- **Usernames:** after PR 1, a username change can't take a name signup reserves. Existing Production holders keep theirs; G12 counts them, before the release and again after release A.
+- **The 2.0 invitation between releases A and B:** a lifter who finishes or skips a tour on an old iPhone build after release A uses up the web's 2.0 invitation (RD-A5-39). This is accepted (spec owner notes).
 - **The `iphone-and-web` Help article** had the same "Plans and billing" ambiguity as the landing. PR 2 fixes it.
 
 **Upstream amendments** (runs don't edit `docs/planning/`):

@@ -2,7 +2,7 @@
 
 The owner's brief ([../program-brief.md](../program-brief.md) §10 "Landing-page refresh and legacy-copy cleanup", §11 Phase D "Marketing refresh, screenshots, regression checks and cross-platform acceptance preparation", §12 release restrictions, and §13 "Final deliverables" with "Stop before Production promotion") is the pitch. This page expands it from the brief, the binding decisions in [../README.md](../README.md) (OD-1, OD-11, OD-12, OD-14, OD-15, OD-16; RD-1 to RD-10) and the approved [phase-3-architecture.md](../phase-3-architecture.md) (§9 Free and Pro, §11 landing brief with the CODE BLIZZY leftovers, §12 question 11 and 12, §13 coordinated release). Nothing else.
 
-**Folder:** `docs/pitches/overload-2-0/o2-d-landing-integration/`. **Linear:** milestone "Overload 2.0 — D Landing & Integration" (id `32e35df8-2205-4bb1-b3de-d899b20c44a3`). The workspace is at its free-plan issue limit, so there is no issue; the milestone description tracks progress and commits cite "(O2-D)". **Client scope:** web (the public pages and the admin area). The iPhone app changes nothing; it is only photographed. **Capability:** none: public pages are for everyone, and the admin area is the owner's. **Migration:** none. **Production:** not authorized. **Billing:** no change.
+**Folder:** `docs/pitches/overload-2-0/o2-d-landing-integration/`. **Linear:** milestone "Overload 2.0 — D Landing & Integration" (id `32e35df8-2205-4bb1-b3de-d899b20c44a3`). The workspace is at its free-plan issue limit, so there is no issue; the milestone description tracks progress and commits cite "(O2-D)". **Client scope:** web (the public pages and the admin area), with two small exceptions. One shared Help sentence (`iphone-and-web`) reaches the iPhone app by a staging OTA (spec RD-D-50). One server rule changes: a username change to a name that signup reserves is refused (spec RD-D-52). The iPhone app gets no native change and no build; otherwise it is only photographed. **Capability:** none: public pages are for everyone, and the admin area is the owner's. **Migration:** none. **Production:** not authorized. **Billing:** no change.
 
 ## 1. Problem
 
@@ -55,7 +55,11 @@ Cut none of these:
 
 ## 4. Boundaries
 
-- **No new product behaviour.** D changes public pages, admin labels, images, tests and docs. No server action, endpoint, schema or migration changes.
+- **Almost no new product behaviour.** D changes public pages, admin labels, images, tests and docs, plus two small things:
+  - one server rule in PR 1: `updateProfile` refuses a username change to a name signup reserves (spec RD-D-52, §8.9). It goes through the shipped server action and `PUT /me/profile`, which already return a field error;
+  - one shared Help sentence in PR 2, carried to the iPhone by a staging OTA (spec RD-D-50, §8.8).
+
+  No new server action, no new endpoint, no schema change and no migration.
 - **No billing change** (OD-11): Stripe, prices, the trial, the free-Pro period and the billing kill switch are untouched. The landing reads the shipped display and states.
 - **No App Store claim, no install button.** "Get the iPhone beta" stays out until the owner decides public TestFlight wording and link (architecture §12 question 12 is answered here for the words only; spec RD-D-12).
 - **No unshipped feature advertised.** Not plan import (off in Production), not lb/kg (A4c is not built), not Android, not profile photos, not Public profiles.
