@@ -38,7 +38,7 @@ Plan placement (Free, or a named Pro capability) is a separate decision recorded
 
 ## Overload 2.0: one design system, one navigation
 
-Since Overload 2.0 (owner-approved 2026-12-07), both clients use the shared Layered design system (`overload-design-system`), the same five destinations in the same order (Today · History · Plan · Goals · You), the same words, and the same icon concepts (Lucide on the web, the mapped SF Symbol on iPhone).
+Since Overload 2.0 (owner-approved 2026-12-07), both clients use the shared design system (`overload-design-system`; from phase E the current design is Balanced in the GainPeak palette), the same five destinations in the same order (Today · History · Plan · Goals · You), the same words, and the same icon concepts (Lucide on the web, the mapped SF Symbol on iPhone).
 
 - **Where features live** is one map for every client: `docs/pitches/overload-2-0/phase-3-architecture.md` §4.
   - Exercises and Gyms are under Plan → Training resources.

@@ -1,8 +1,9 @@
 ---
 name: overload-mobile-ui
 description: >
-  Design guidance for Overload's native iPhone app (React Native with Expo) in
-  the approved Overload 2.0 Layered design. Use when writing the Mobile design
+  Design guidance for the native iPhone app (GainPeak, internally Overload;
+  React Native with Expo) in the current design: Round 3 Balanced (`r3a`) in
+  the GainPeak palette (Overload 2.0 phase E). Use when writing the Mobile design
   section of a design doc, when building or reviewing any mobile screen or
   component, and when the user says "mobile UI", "native screen", "React
   Native", "Expo", "tab bar", "bottom sheet", "iPhone layout", or "map this to
@@ -14,28 +15,29 @@ description: >
 
 # Overload Mobile UI
 
-Overload's iPhone app is a native interface on the same backend as the web product. It uses the shared **Layered** design system (`overload-design-system`): the same tokens, type, icons (as SF Symbols) and words as the web, through native mechanics.
+The iPhone app (user-facing name **GainPeak**, OD-18; identifiers keep Overload) is a native interface on the same backend as the web product. It uses the shared design system (`overload-design-system`), now **Round 3 Balanced (`r3a`) in the GainPeak palette** (OD-17, superseding Layered): the same tokens, type, icons (as SF Symbols) and words as the web, through native mechanics.
 
-**Design identity:** premium, layered, athletic, focused, native. A polished strength-training instrument with real depth, not a set of functional placeholders.
+**Design identity:** calm, precise, athletic, focused, native. A polished strength-training instrument, not a set of functional placeholders.
 
 ## Before you start
 
-1. **Read `overload-design-system`**, the contract it points to (`docs/pitches/overload-2-0/o2-00-design-governance/design.md`) and the references for your screen (`…/assets/reference/`).
-2. **Read the library decisions:** `docs/planning/mobile-roadmap.md`, the Mobile App slice specs (`docs/pitches/mvp-5b-mobile-app/21b`–`21d`, `21i` for the chart), and the Overload 2.0 A1 spec for the Layered primitives (`react-native-svg`, Geist). Follow them exactly; don't choose libraries here.
+1. **Read `overload-design-system`**, the contracts it points to (`docs/pitches/overload-2-0/o2-e-gainpeak/design.md` for the Balanced tokens and rules; `o2-00-design-governance/design.md` for structure, navigation, icons, motion and accessibility) and the references for your screen: the Balanced boards in `docs/design/round3/shots/` (`r3a-today-*`, `r3a-workout-*`, `r3a-workoutKb-*`) for Today and the workout, and the historical Layered boards (`o2-00-design-governance/assets/reference/`) for the layout of every other screen.
+2. **Read the library decisions:** `docs/planning/mobile-roadmap.md`, the Mobile App slice specs (`docs/pitches/mvp-5b-mobile-app/21b`–`21d`, `21i` for the chart), and the Overload 2.0 A1 spec for the shared primitives (`react-native-svg`, Geist; phase E1 adds the Geist Light face for the greeting). Follow them exactly; don't choose libraries here.
 3. **Read the feature's `design.md`** for behaviour and the web screen it maps from. Parity means equivalent capability, not identical screens.
 4. **Read `CLAUDE.md`,** especially the mobile app rules and the plan rules.
 5. **Reuse the shared composition** in `apps/mobile/src/ui` before inventing a pattern.
 
 ## Visual direction
 
-- **Layered surfaces:**
-  - `canvas`, then `surface` cards with the dark top gradient and `elevation.card`, then `surfaceRaised` rows and inset panels;
-  - in light, white cards on a cool grey canvas;
-  - never uninterrupted black, never a competing palette.
+- **Balanced surfaces:**
+  - charcoal `canvas` (`#101114`), then flat `surface` cards (radius 24) with the `edge` ring and `elevation.card`, then `surfaceRaised` rows and inset panels;
+  - in light, white cards on the off-white `#F5F5F5` canvas;
+  - never uninterrupted black, never a competing palette, never glow (OD-15).
+- **Colour:** `primary` `#2563EB` for fills under text (Log set, today's cell); `brand` `#3B82F6` for the symbol, focus, the progress ring and decorative strokes only, never under or as text. Green, amber and red are status only.
 - **Typography first:**
-  - Geist: 400 body, 500 emphasis, 600 titles;
-  - tabular numbers; uppercase 12-point section labels;
-  - the set editor's weight and reps at the `display` role.
+  - Geist: 400 body, 500 emphasis and headings, 600 for buttons and headlines, 300 for the Today greeting only;
+  - tabular numbers; sentence-case 12.5-point labels (no uppercase section labels);
+  - the set editor's weight and reps at the `display` role, in one fixed box size whether focused or not, centred, stepping down by length so long values fit.
   - Workout names, prescriptions, weights and actions lead.
 - **Selective glass:**
   - The tab bar, sheets and header buttons use the system's own materials (`NativeTabs`, native form sheets, native header items).
@@ -71,7 +73,7 @@ Overload's iPhone app is a native interface on the same backend as the web produ
 | Popover tour | Native coach marks anchored to real controls |
 | Chart | SVG chart (`react-native-svg`) with large touch targets |
 | Settings page | A grouped settings list |
-| CSS gradient and shadow | SVG gradient behind the card; native shadow props |
+| CSS shadow | Native shadow props (Balanced cards are flat: no card gradient) |
 | Lucide icon | The mapped SF Symbol (design.md §6) |
 
 ## Interaction rules

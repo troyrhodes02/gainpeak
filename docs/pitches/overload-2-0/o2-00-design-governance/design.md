@@ -1,5 +1,7 @@
 # Overload 2.0 — Layered design-system contract
 
+> **Superseded in part by phase E (2026-12-16, OD-17 and OD-18).** The Layered palette, type, surfaces, radii and elevation in this document (§2, §3, the radius and padding values in §4, and the Layered visual details in §5) are superseded by GainPeak 2.0: Round 3 Balanced (`r3a`) in the GainPeak palette. The current values are in [../o2-e-gainpeak/design.md](../o2-e-gainpeak/design.md), with the source in `docs/design/round3/`. Structure and the component inventory (§5), navigation (§7), the icon map (§6), motion and haptics (§8), accessibility (§9), platform adaptations (§10), visual regression (§11), native-build implications (§12) and content and voice (§13) remain in force. OD-15 (No glow) still binds.
+
 This is the approved visual and interaction contract for Overload 2.0 on the web and the iPhone. It turns the owner-approved Layered boards (Round 3 C and Phase 3) into rules that implementation and review can check. Values here are the source for `packages/shared/src/design`; once A1 lands, the code is canonical and this document records why.
 
 - **Visual acceptance references:** `assets/reference/`. If this document and a reference disagree on a visual detail, the reference wins, unless a later Resolved Decision says otherwise.

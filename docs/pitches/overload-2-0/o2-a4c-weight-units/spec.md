@@ -1,11 +1,11 @@
 ---
 version: 0.1.0
-status: draft
+status: approved for implementation in GainPeak phase E (RD-E-90)
 author: Claude (planning run, read-only investigation)
 last_updated: 2026-12-07
 pitch_reference: pitch.md
 design_reference: design.md
-preview_reference: not yet generated (required before this spec is final; see Open Question 2)
+preview_reference: ../o2-e-gainpeak/preview.tsx (frame 5: Settings → Units and the kg editor; answers Open Question 2)
 prd_reference: docs/planning/prd.md
 architecture_reference: docs/planning/architecture.md
 linear_issue: none created
@@ -13,6 +13,8 @@ linear_issue: none created
 
 # Weight Units (lb/kg) — Technical Specification
 
+> **Status (2026-12-16): approved for implementation in GainPeak phase E (RD-E-90), as slice E8.** The upstream amendments A1 to A5 were applied in E0. Open Question 2 is answered by `../o2-e-gainpeak/preview.tsx`. The independent migration review before 9y is applied to overload-dev still stands. The body below is unchanged.
+>
 > **Status (2026-12-08): integrity review done; pounds stay canonical (OVE-346).** Implementation waits for the UI preview (`preview.tsx`), the owner's approval of the upstream amendments named below, and an independent migration review before 9y is applied to overload-dev.
 
 ## 1. Summary
@@ -715,7 +717,7 @@ The owner asked for a review of keeping the typed kg next to canonical pounds, f
 ## Open Questions
 
 1. **(Blocking for Production, not for staging) Release order.** `9y` follows A3b's `9x`, and the UI builds on the A3 editor. The default is to ship to Production with or after Overload 2.0. If the owner wants kg before 2.0, the migration must be renamed before it is applied anywhere, and S4/S5 must be rebuilt against `main`'s UI.
-2. **(Blocking for implementation of S4/S5) UI preview.** CLAUDE.md requires `preview.tsx` (via `overload-ui-design`) before the spec is final. This planning run wrote only pitch, design and spec.
+2. **Answered (2026-12-16) by `../o2-e-gainpeak/preview.tsx`.** ~~(Blocking for implementation of S4/S5) UI preview.~~ CLAUDE.md requires `preview.tsx` (via `overload-ui-design`) before the spec is final. This planning run wrote only pitch, design and spec.
 3. **(Non-blocking) Converted values.** Should a stepper tap on a converted value (102.06 kg) snap to the step grid? Should converted suggestions keep the 0.5 rounding? Default: no snap, 0.5 rounding.
 4. **(Non-blocking) Dumbbell and kettlebell kg steps** (1/2/2.5/5 and 2/4) are judgment calls about common gym stock. The owner may tune them, because they are display steps, not rules.
 
