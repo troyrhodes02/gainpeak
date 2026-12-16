@@ -1,9 +1,9 @@
 ---
 name: overload-ui-design
 description: >
-  Web UI design guidance for Overload, a strength training tracker, in the
-  approved Overload 2.0 Layered design (Signature Night Refined — Layered). Use
-  when generating any Overload web UI: Today (brand row, greeting, Strength
+  Web UI design guidance for GainPeak (internally Overload), a strength
+  training tracker, in the current design: Round 3 Balanced (`r3a`) in the
+  GainPeak palette (Overload 2.0 phase E). Use when generating any web UI: Today (brand row, greeting, Strength
   Block card, workout card, Progress Spotlight, goals), the workout and its
   inline set editor, the workout summary, History, Plan and training resources,
   Goals, You (profile, friends, shared), Settings, the Help & Learning Center,
@@ -16,16 +16,16 @@ description: >
 
 # Overload UI Design (web)
 
-This skill governs how Overload's web screens look and behave. It applies the shared design system in `overload-design-system`: read that first, and design.md and the references it points to. The iPhone app is designed with `overload-mobile-ui` from the same system. Overload is used by individual lifters, often on a phone browser in a gym, and at a desk for planning.
+This skill governs how the web screens look and behave. The product's user-facing name is **GainPeak** (OD-18); code, identifiers and this skill keep the Overload name. It applies the shared design system in `overload-design-system`: read that first, and design.md and the references it points to. The iPhone app is designed with `overload-mobile-ui` from the same system. Overload is used by individual lifters, often on a phone browser in a gym, and at a desk for planning.
 
-## Design direction: Layered
+## Design direction: Balanced (GainPeak)
 
-The approved direction is **Signature Night Refined — Layered** (Overload 2.0, owner-approved 2026-12-07):
+The current direction is **Round 3 Balanced, Variation A (`r3a`)**, adapted to the Overload 2.0 implementation and the GainPeak palette (OD-17, 2026-12-16, superseding the Layered direction of OD-1). The source and boards are in `docs/design/round3/`; the rules and tokens are in `docs/pitches/overload-2-0/o2-e-gainpeak/design.md`.
 
-- a precise instrument with real depth;
-- charcoal layered cards on a near-black canvas in dark, crisp white cards on a cool grey canvas in light;
-- electric blue for action and position, status colors for status only;
-- Geist type with tabular numbers and small uppercase section labels;
+- a calm, precise instrument: flat cards (radius 24) with a hairline edge and a soft shadow;
+- charcoal `#101114` canvas in dark, off-white `#F5F5F5` canvas with white cards in light;
+- GainPeak blue for action and position (`primary` `#2563EB` under text; `brand` `#3B82F6` for the mark, focus, the ring and decorative strokes, never under or as text), green, amber and red for status only;
+- Geist with tabular numbers, quieter headings (500), a light (300) Today greeting, and sentence-case labels (no uppercase section labels);
 - selective glass on floating chrome only.
 
 It is equally polished in light and dark. One obvious thing per screen, numbers that line up, navigation that never makes the lifter hunt.
@@ -41,15 +41,15 @@ Copy is restrained. The only warm touch is the one greeting line on Today (for e
 - an AI coach persona;
 - hype copy.
 
-Never offer Balanced or Airy as themes.
+Never offer Airy or Layered as themes. Accepted functionality outranks the Balanced boards: never remove a shipped feature or state to match an older preview layout.
 
 ## Output format
 
 These rules apply when answering in chat. In Pipeline artifact mode (below), the preview is written to a file and the single-code-block and brief-response rules don't apply.
 
 - **Code:** TypeScript React (TSX) with shadcn/ui components and Tailwind utilities, in a single code block. shadcn/ui with Tailwind is the only component and styling system: no Material UI, styled-components, CSS modules, or inline style objects for layout.
-- **Components:** use the Layered primitives (`apps/web/src/components/ui`, `components/layered`) once A1 has built them.
-- **Styling:** only the semantic token utilities (`bg-canvas`, `bg-surface`, `bg-surface-raised`, `text-text-secondary`, `bg-primary`, `text-accent-text`, `text-progress-text` …). Never a literal color. On the web the Layered `accent` (the blue) is the shadcn `primary` utility; shadcn's own `accent` stays the quiet hover surface (A1 spec).
+- **Components:** use the shared primitives (`apps/web/src/components/ui`, `components/layered`; the folder keeps its name), restyled to Balanced in phase E.
+- **Styling:** only the semantic token utilities (`bg-canvas`, `bg-surface`, `bg-surface-raised`, `text-text-secondary`, `bg-primary`, `text-accent-text`, `text-progress-text` …). Never a literal color. On the web the design-system `accent` (the blue) is the shadcn `primary` utility; shadcn's own `accent` stays the quiet hover surface (A1 spec).
 - **Response:** start with a brief response, then the code, then a brief closing response. Don't mention the implementation format, styling framework or markup language in the response text.
 - **Icons:** `lucide-react`, chosen from the icon map (`overload-design-system`), at 1.75 stroke for 20 px and 2 for 16 px. No filled or multicolor icons, and no emoji as icons.
 - **Charts:** Recharts only, inside `ResponsiveContainer`, styled from tokens: accent line, soft accent area, a last-point dot.
@@ -60,21 +60,21 @@ These rules apply when answering in chat. In Pipeline artifact mode (below), the
 
 When invoked as the UI design stage of the pitch pipeline (step 3), this skill produces a file, not a chat reply.
 
-1. Read `pitch.md` and `design.md` in the pitch folder, and the references the design doc names from `docs/pitches/overload-2-0/o2-00-design-governance/assets/reference/`.
+1. Read `pitch.md` and `design.md` in the pitch folder, and the references the design doc names: the Balanced boards in `docs/design/round3/shots/` (Today and Workout) and, for layout only, the historical Layered boards in `docs/pitches/overload-2-0/o2-00-design-governance/assets/reference/`.
 2. Treat the design doc as the authority on product behaviour and interaction. Do not invent features, flows or states it does not contain.
 3. Produce an implementation-grade, interactive preview of the representative screens and states the pitch needs, at phone and desktop widths. Scale it to the pitch.
 4. Write it to `preview.tsx` in the pitch folder. It default-exports one React component.
 5. **The preview is a downstream contract** that `overload-spec`, `overload-ticket-worker` and `overload-visual-review` consume. It must establish:
    - visual hierarchy and layout;
-   - the Layered components and variants used;
+   - the design-system components and variants used;
    - interaction controls, including one-handed logging controls;
    - empty, loading, error and locked states where the pitch has them;
    - phone, tablet and desktop behaviour;
    - light and dark, through tokens.
 6. **Keep it self-contained:**
-   - realistic mock data inline, in lbs (vocabulary below);
+   - realistic mock data inline, in lb unless the frame shows the kg preference (vocabulary below);
    - import only shadcn/ui, `lucide-react`, Recharts and React;
-   - define the Layered token CSS variables inside the preview if the app's don't exist yet;
+   - define the GainPeak Balanced token values inside the preview if the app's don't exist yet;
    - never import Prisma, Supabase, a server action or app data modules, and never make a network request.
 7. **Preview chrome** (a switch for screen, state, width or light/dark) is allowed outside the product frame.
 8. **Never change product scope** to make the preview more interesting.
@@ -98,9 +98,9 @@ When invoked as the UI design stage of the pitch pipeline (step 3), this skill p
 
 Each item names its reference.
 
-- **Today** (`r3c-today-*`, `p3t-today-*`, `p3w-dToday-*`):
+- **Today** (Balanced: `docs/design/round3/shots/r3a-today-*`; layout history: `r3c-today-*`, `p3t-today-*`, `p3w-dToday-*`):
   - **Order:**
-    1. the brand row (mark and date);
+    1. the brand row (the GainPeak mark and date);
     2. the greeting (first clause in `text`, second in `textSecondary`);
     3. the Strength Block card (complete, one card);
     4. the workout card (gym, session, meta, ring "0 of 12", exercises with calls or gym weights, Start or Resume, then Swap day · Skip workout · Wing-It);
@@ -109,11 +109,11 @@ Each item names its reference.
     7. Recent.
   - **Variants:** rest day (Train today from another day, Wing-It, Log cardio), in progress, finished, missed day.
   - **Desktop** uses three columns.
-- **Workout** (`r3c-workout-*`, `r3c-workoutKb-*`, `r3x-logging-*`, `p3t-overview-*`, `p3t-workoutHelp-*`):
+- **Workout** (Balanced: `r3a-workout-*`, `r3a-workoutKb-*`; layout history: `r3c-workout-*`, `r3c-workoutKb-*`, `r3x-logging-*`, `p3t-overview-*`, `p3t-workoutHelp-*`):
   - the header (back, session and time, Finish);
   - exercise dots and All exercises;
   - the exercise card with the call panel and its "?";
-  - Last time, set rows, and **the inline editor for the current set** (display-size weight and reps, steppers with the equipment step chip);
+  - Last time, set rows, and **the inline editor for the current set** (display-size weight and reps in one fixed box size whether focused or not, numerals centred, sized by length; steppers with the equipment step chip). Upcoming set rows carry no trailing "Next" (UX-03);
   - actions (Swap, **Correct pencil**, Didn't do, Add exercise);
   - Up next;
   - the pinned Log set.
@@ -138,7 +138,7 @@ Each item names its reference.
 - **Settings** (`p3s-settings-*`): grouped list (Account, Plan, App, Help, Your data), then Sign out. Appearance lives only here.
 - **Help** (`p3h-*`, `p3w-dHelp-*`): search, suggested questions, guided tours, eight topics, article pages with steps and a deep link, and Still stuck.
 - **Free and Pro** (`p3e-*`): the quiet Pro note (web adds "Explore Pro"), locked tiles, the plan labels, kill-switch states, the fail-closed plan-check state. No countdowns, banners or dark patterns.
-- **Login, signup and reset:** the wordmark, the form, nothing else. Plain messages per failure; abuse refusals stay neutral, and a reset request always confirms in the same words.
+- **Login, signup and reset:** the GainPeak lockup, the form, nothing else. Plain messages per failure; abuse refusals stay neutral, and a reset request always confirms in the same words.
 - **Public pages** (landing, pricing, changelog, privacy):
   - the same system;
   - real screenshots from a seeded demo account;
@@ -151,7 +151,7 @@ Each item names its reference.
 
 The redesign changes how these look, never what they do:
 
-- **Logo:** use the shipped lockup (`apps/web/src/components/brand/overload-lockup.tsx`) and app icon exactly as they are. The "compact mark" on Today (OD-2) is that same mark at a small size. Never redraw, recolor or approximate it.
+- **Logo:** use the GainPeak lockup (the Twin Peak symbol from `docs/rebrand/gainpeak/source/gainpeak-symbol-master.svg` in `brand` blue, with "GainPeak" as live Geist text) and the GainPeak app icon. The "compact mark" on Today (OD-2) is that same symbol at a small size. Never redraw, recolor, stretch or approximate the symbol.
 - **Imagery:** the exercise library's images are the only imagery, shown small and consistent and never as hero banners. Custom exercises show a quiet monogram tile.
 - **Missed-day prompt:** three equal-weight choices ("Log it late", "Shift the week", "Skip it"), one tap each, with a one-line description under each.
 - **Cardio log:** type and duration only.
@@ -179,7 +179,7 @@ The redesign changes how these look, never what they do:
 
 ## Mock data vocabulary
 
-Units are always **lbs**.
+Units are **lb** by default. A frame that shows the kg preference (A4c) uses kg throughout, with values such as 100 kg and a ± 2.5 kg step.
 
 - **Account:** Sam Rivera, `@sam_lifts`.
 - **Exercises:** Barbell Bench Press, Barbell Back Squat, Romanian Deadlift, Overhead Press, Leverage Chest Press, Seated Cable Rows, Side Lateral Raise, Lat Pulldown, Incline Dumbbell Press, Hack Squat.
@@ -193,4 +193,4 @@ Units are always **lbs**.
 
 ## Respecting provided input
 
-If the user provides design, code or markup, respect it and extend rather than override. Layered tokens and the approved details still win over older styling.
+If the user provides design, code or markup, respect it and extend rather than override. The GainPeak Balanced tokens and the approved details still win over older styling.

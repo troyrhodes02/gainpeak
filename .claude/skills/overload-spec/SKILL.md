@@ -123,7 +123,7 @@ Define each entity, field, derived concept, or behavior the feature introduces.
 
 | Concept | Description |
 | ------- | ----------- |
-| `LoggedSet` | One weight-and-reps entry, in lbs, belonging to exactly one `LoggedExercise`. The only source of truth for performance. Editable after the fact. |
+| `LoggedSet` | One weight-and-reps entry, stored as canonical pounds (`weightLbs`) plus the kilograms exactly as typed (`weightKg`, NULL when typed in pounds), belonging to exactly one `LoggedExercise`. The only source of truth for performance. Editable after the fact. |
 | `GymExerciseBaseline` | Current working weight for one machine-based exercise at one gym. Stored, because logged sets alone cannot reconstruct it. |
 
 Include: cardinality, required vs. nullable, derived vs. persisted, key distinctions between similar concepts, business invariants.
@@ -218,7 +218,7 @@ model LoggedExercise {
 
 - Tables and columns map to `snake_case` with `@@map` and `@map`; model and field names stay PascalCase and camelCase.
 - Identifiers are UUIDs; timestamps are `@db.Timestamptz` with `createdAt` and `updatedAt`.
-- Weights are stored in lbs as decimals, and the column name carries the unit when ambiguity is possible (`weightLbs`).
+- Weights are unit-aware (A4c). Every stored weight keeps its canonical pound value as a decimal in a column whose name carries the unit (`weightLbs`, `targetWeightLbs`), and every comparison, e1RM, goal check, record and baseline reads that canonical value. A weight typed in kilograms also stores the kilograms exactly as typed in a nullable sibling (`weightKg`, `targetWeightKg`), pinned to the pound value by a CHECK (`weight_lbs = round(weight_kg / 0.45359237, 2)`). Weights are displayed and typed in the account's preference (`Profile.weightUnit`, lb or kg), which is a view only: it never changes a stored value and is never used to interpret a number a client sends. Never add a weight column whose meaning depends on a sibling unit column.
 - `Exercise` and `Gym` carry a nullable `deletedAt` for soft delete. Relations from logged history to them use `onDelete: Restrict`.
 - Index every foreign key used in a join, and any column a list is filtered or sorted by.
 - Every owned model carries a non-null, indexed `userId`, and its unique constraints and composite indexes include it.

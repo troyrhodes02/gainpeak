@@ -474,7 +474,7 @@ Before finalizing a design doc, verify:
 - A hold shows no tag and no color anywhere in the design.
 - No control lets the lifter set, edit, or override a progress or deload tag; tags are only ever displayed.
 - Scheduled deload weeks and reactive per-exercise deloads are visually and verbally distinct, and no reactive tag appears during a scheduled deload week.
-- Weights are in lbs and every number uses tabular numerals.
+- Weights are shown and typed in the account's unit preference (lb by default, or kg; A4c), with the unit beside every weight, and every number uses tabular numerals. Mockups default to lb unless they show the kg preference.
 - The gym appears on the logging card only for gym-variable exercises, and free-weight movements carry no per-gym UI.
 - Removal is worded "Archive", and archived exercises and gyms still render in past workouts.
 - Editing a past logged set is reachable from History and the affected tag visibly updates.

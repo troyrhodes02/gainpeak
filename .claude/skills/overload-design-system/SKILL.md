@@ -1,47 +1,51 @@
 ---
 name: overload-design-system
 description: >
-  Overload 2.0's approved Layered design system (Signature Night Refined —
-  Layered), shared by the web app and the iPhone app: semantic color, type,
-  space, radius, elevation, material and motion tokens; the component
-  inventory (cards, rows, sheets, buttons, segmented controls, rings, the block
-  card, the inline set editor, the Spotlight, profile header); the Lucide ↔ SF
-  Symbols icon map; navigation conventions; Reduce Motion and Reduce
-  Transparency rules; accessibility and contrast; social-surface privacy design
-  rules; and the native-build implications of token changes. Use whenever you
-  build, restyle, review or specify any Overload screen or component on either
+  GainPeak's design system (Overload 2.0 phase E: Round 3 Balanced, `r3a`, in
+  the GainPeak palette), shared by the web app and the iPhone app: semantic
+  color (including the `brand` token), type, space, radius, elevation, material
+  and motion tokens; the component inventory (cards, rows, sheets, buttons,
+  segmented controls, rings, the block card, the inline set editor, the
+  Spotlight, profile header, pagination); the Lucide ↔ SF Symbols icon map;
+  navigation conventions; Reduce Motion and Reduce Transparency rules;
+  accessibility and contrast; social-surface privacy design rules; and the
+  native-build implications of token changes. Use whenever you build, restyle,
+  review or specify any GainPeak (Overload) screen or component on either
   client, add or change a design token, add an icon, add motion, or design a
   profile, friend, sharing or help surface. Also use when the user says "design
-  system", "tokens", "Layered", "component inventory", "icon map", "glass",
-  "Reduce Transparency" or "visual consistency".
+  system", "tokens", "Balanced", "GainPeak", "Layered", "component inventory",
+  "icon map", "glass", "Reduce Transparency" or "visual consistency".
 ---
 
-# Overload design system (Layered)
+# GainPeak design system (Balanced)
 
-The owner approved **Signature Night Refined — Layered** (Round 3, Concept C) on 2026-12-07 as the design for Overload 2.0 on the web and the iPhone, in light and dark. This skill is the working guide to it. Everything a screen needs comes from here. `overload-ui-design` (web) and `overload-mobile-ui` (iPhone) apply it to each platform.
+The product's user-facing name is **GainPeak** (OD-18, 2026-12-16); the repository, packages, identifiers and these `overload-*` skills keep the Overload name. Its visual language is **Round 3 Balanced, Variation A (`r3a`)**, adapted to the current Overload 2.0 implementation and the GainPeak palette (OD-17, which supersedes OD-1's Layered). This skill is the working guide to it. Everything a screen needs comes from here. `overload-ui-design` (web) and `overload-mobile-ui` (iPhone) apply it to each platform.
 
 ## The sources, in order of authority
 
-1. **The code, once A1 lands:**
-   - shared tokens in `packages/shared/src/design/` (`tokens.ts`, `motion.ts`, `icons.ts`, `status-colors.ts`);
+1. **The code:**
+   - shared tokens in `packages/shared/src/design/` (`tokens.ts`, `splash.ts`, `motion.ts`, `icons.ts`, `status-colors.ts`, `contrast.ts`);
    - web `apps/web/src/app/globals.css` and `apps/web/src/components/ui` / `components/layered`;
    - native `apps/mobile/src/ui/theme.ts` and `apps/mobile/src/ui/*`.
 
-   Parity tests keep them equal. When the code and this skill disagree on a value, the code wins; fix the skill.
-2. **The contract:** `docs/pitches/overload-2-0/o2-00-design-governance/design.md`. It has the full token tables, component contracts, icon map, motion presets and accessibility rules. Read the section you need before you design.
-3. **The visual acceptance references:** `docs/pitches/overload-2-0/o2-00-design-governance/assets/reference/`.
-   - `r3c-*`: Today, workout, keyboard open.
-   - `r3x-*`: block card and logging close-ups.
-   - `p3*-*`: every Phase 3 board.
+   Parity tests keep them equal. When the code and this skill disagree on a value, the code wins; fix the skill. (Until phase E1 lands, the code still holds the Layered values.)
+2. **The contracts:**
+   - `docs/pitches/overload-2-0/o2-e-gainpeak/design.md`: the Balanced rules quoted from the source, the GainPeak token table with its contrast ratios, the Today and Workout checkpoints, and the rules for every other screen.
+   - `docs/pitches/overload-2-0/o2-00-design-governance/design.md`: structure, the component inventory, navigation, the icon map, motion, haptics, accessibility and platform adaptations. Its Layered colours, type and surfaces are superseded.
+3. **The visual acceptance references:**
+   - `docs/design/round3/`: the Balanced handoff. `concepts/r3.js` (the `r3a` entry: the base CSS with `VARS.r3a`; `VARIANT_CSS.r3a` is empty) and the six boards `shots/r3a-today-*`, `r3a-workout-*`, `r3a-workoutKb-*`, light and dark. They are the reference for Today and the active workout.
+   - `docs/pitches/overload-2-0/o2-00-design-governance/assets/reference/` (`r3c-*`, `r3x-*`, `p3*-*`): historical Layered boards. They remain the **layout** references for every screen the Balanced handoff doesn't show; their colours, type and surfaces are superseded. **Non-binding:** `p3s-youB-*`, `p3h-todayHelpB-*` and `p3s-friendOptIn-*`. Never implement a data exposure because a board depicts it.
+   - A slice's own `preview.tsx` for new surfaces (phase E: `o2-e-gainpeak/preview.tsx`).
 
-   All are in light and dark. They are contracts, not inspiration: a screen that has a reference must match its structure, order, hierarchy, tokens, icons and words. **Non-binding:** `p3s-youB-*` and `p3h-todayHelpB-*` (alternatives not chosen) and `p3s-friendOptIn-*` (a Phase C proposal). Never implement a data exposure because a board depicts it.
-4. **The binding decisions:** `docs/pitches/overload-2-0/README.md` (OD-1 to OD-14, RD-1 to RD-10), plus each slice spec's Resolved Decisions.
+   A screen that has a reference must match its structure, order, hierarchy, tokens, icons and words. A screen without one never claims reference fidelity.
+4. **The binding decisions:** `docs/pitches/overload-2-0/README.md` (OD-1 to OD-18, RD-1 to RD-10), plus each slice spec's Resolved Decisions (phase E: RD-E-*).
 
 ## Non-negotiables
 
-- **Layered only.** Never offer the Balanced or Airy variants as themes, and never substitute a generic dark fitness dashboard.
+- **Balanced only.** Never offer Airy or Layered as themes, never restore an old preview layout in place of accepted functionality, and never substitute a generic dark fitness dashboard.
+- **No glow (OD-15) still binds.** The `r3a` source's `btn-glow`, `today-glow`, the blurred `lit` shadow, the ring drop-shadow and the segment, dot and tab glows are not adopted. Selection is an edge (`accentEdge` plus a faint `accentSoft` ring), never light.
 - **Approved details:**
-  - the compact Overload mark and date row at the top of Today;
+  - the compact GainPeak mark and date row at the top of Today;
   - the **complete** Strength Block card (block name, Week N of M, seven labelled days with today solid blue, segments with the amber deload week, the Deload tag and date) as **one card directly under the greeting**;
   - the **inline set editor inside the exercise card**, with no bottom input dock;
   - a prominent blue Log set;
@@ -51,30 +55,34 @@ The owner approved **Signature Night Refined — Layered** (Round 3, Concept C) 
   - goal "86%" on **one line** at every text size.
 - **Blue is for action and position.** Green, amber and red are status only. Hold has no color and no tag. "New best set" is blue, never gold.
 - **Glass is only for floating chrome:** tab bar, header capsules, sheets, the pinned Log set. It always has the solid `glassSolid` fallback. Content cards are never glass.
-- **Typography:**
-  - Geist only, weights 400/500/600;
+- **Typography (Balanced):**
+  - Geist only: weights 400/500/600, plus 300 for the Today greeting only (the source's 450 numerals render at 500);
+  - quieter headings than Layered: `title1` 30/500, `title2` 23/500, the new `sectionTitle` 17/500 in sentence case, `display` 46/500 stepping down by length;
   - every number tabular;
-  - section labels are 12 px uppercase with +0.06em tracking.
+  - labels are 12.5 px, weight 500, **sentence case**; no uppercase section labels.
 - **One icon system:** the concept → Lucide → SF Symbol map in design.md §6 (and `icons.ts`). Never introduce an icon outside the map; add it to the map first.
 - **No gamification, persona or hype:** no streaks, confetti, badges for gamification, mascots, AI persona or motivational copy.
 
 ## Tokens
 
-Use semantic tokens, never literal colors. The full tables are in design.md §2 to §4.
+Use semantic tokens, never literal colors. The full tables are in `o2-e-gainpeak/design.md` §4 (they supersede the Layered values in the governance design.md §2 to §4).
 
 - **Surfaces:**
   - `canvas` is the background;
-  - `surface` is a card (a dark top gradient from `surfaceTop`; flat white in light);
+  - `surface` is a card (flat in Balanced: `surfaceTop` equals `surface`);
   - `surfaceRaised` is rows, inset panels and inputs;
   - `surfaceInset` is pressed states and skeletons;
   - `surfaceStrong` is strong separators.
   - Lines are `edge` and `edgeStrong`.
 - **Text:** `text` and `textSecondary`. Never use opacity for secondary or disabled text.
+- **GainPeak palette (OD-18):** brand blue `#3B82F6`, green `#22C55E`, charcoal `#101114` (dark canvas), off-white `#F5F5F5` (light canvas). The token values and every contrast ratio are in `o2-e-gainpeak/design.md` §4.
+- **`brand` (new):** `#3B82F6` exactly, in both themes. It is for the symbol, the lockup, the selected tab underline, focus rings, the progress ring and decorative strokes only. **Never put text on `brand`** (white on it is 3.68:1) and never use it for text.
 - **Accent:**
-  - `accent` for fills, with `onAccent` text;
+  - `accent` (= `primary`, `#2563EB`, white on it 5.17:1) for fills that carry text, with `onAccent` text;
   - `accentText` for links and selected labels;
   - `accentSoft` and `accentEdge` for the current set and selection.
-  - **Naming on the web:** the Layered `accent` is the shadcn `primary` (`bg-primary`, `text-primary-foreground` for `onAccent`). shadcn's own `accent` is the quiet hover surface, not the blue.
+  - light `accentText` is `#1D4ED8` and dark is `#60A5FA`; light `progressText` is `#166534`. These darker family shades pass 4.5:1 on every tinted surface (design.md §4.5);
+  - **Naming on the web:** the design-system `accent` is the shadcn `primary` (`bg-primary`, `text-primary-foreground` for `onAccent`). shadcn's own `accent` is the quiet hover surface, not the blue.
 - **Status pairs:** `progressText`/`progressFill`, `deloadText`/`deloadFill`, `recordText`/`recordFill`, `deloadSegment`, `destructive`, and `attention` (scheduling only).
 - **Materials and elevation:**
   - `glass`, `glassSolid`, `glassEdge`;
@@ -82,7 +90,8 @@ Use semantic tokens, never literal colors. The full tables are in design.md §2 
   - no glow: there is no colored shadow anywhere. A primary button is a solid accent fill with no shadow, the current set is `accentSoft` with `accentEdge`, and today's cell is a solid accent fill (OD-15). iOS has no shadow spread, so any glow becomes a halo on the iPhone;
   - `topLight` (hero cards).
 - **Shape:**
-  - radius: `card` 20, `panel` 16, `control` 12, `button` and `chip` full;
+  - radius: `card` 24, `panel` 16, `editor` 20, `field` 14, `control` 12, `sheet` 28, `button` and `chip` full;
+  - Balanced cards are flat (no dark top gradient) with the `edge` ring and the soft Balanced shadow;
   - spacing on a 4-point scale;
   - 44 minimum targets.
 - **Motion:** the presets `tap`, `standard`, `emphasis`, `exit` and `ring` (design.md §8).

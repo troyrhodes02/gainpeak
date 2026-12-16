@@ -26,6 +26,7 @@ Pitches 1 to 16 are complete (MVP 1 to 3). MVP 4, the web commercial foundation,
 | MVP 5C | Features on both clients | 25 to 30 | `mvp-5c-native-and-sharing` |
 | MVP 6 | Paid-launch safeguards and public mobile distribution | 23, 31 | `mvp-6-public-mobile` |
 | MVP 7+ | Expansion | 32 to 39+ | `mvp-7-expansion` |
+| Overload 2.0 | Redesign program (staging only), with phase E, GainPeak 2.0 | Slices A1 to E, including A4c Weight Units (lb/kg), implemented in phase E (E8) | `overload-2-0` (A4c: `o2-a4c-weight-units`; phase E: `o2-e-gainpeak`) |
 
 Each pitch's documents live in `docs/pitches/<docs folder>/<NN-pitch-name>/`.
 

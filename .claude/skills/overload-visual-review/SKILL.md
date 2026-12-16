@@ -1,8 +1,8 @@
 ---
 name: overload-visual-review
 description: >
-  Verify that an Overload screen or component matches the approved Overload 2.0
-  Layered design: compare rendered screens with the visual acceptance
+  Verify that an Overload (GainPeak) screen or component matches the current
+  design, Round 3 Balanced (`r3a`) in the GainPeak palette: compare rendered screens with the visual acceptance
   references, maintain Playwright screenshot baselines, capture iPhone
   simulator screenshots where possible, and check both themes, breakpoints,
   Reduce Motion, Reduce Transparency, contrast, token-only styling and the
@@ -15,12 +15,15 @@ description: >
 
 # Overload visual review
 
-Overload 2.0's approved boards are acceptance criteria. This skill turns "looks right" into a repeatable check. It applies `overload-design-system` and does not invent design.
+The approved boards are acceptance criteria. Since phase E (OD-17) the current design is Round 3 Balanced (`r3a`) in the GainPeak palette. This skill turns "looks right" into a repeatable check. It applies `overload-design-system` and does not invent design.
 
 ## Inputs
 
-1. **The slice spec's list of references.** Every UI-bearing spec names the files in `docs/pitches/overload-2-0/o2-00-design-governance/assets/reference/` its screens must match, plus its own `preview.tsx`.
-2. **The design contract:** `docs/pitches/overload-2-0/o2-00-design-governance/design.md`.
+1. **The slice spec's list of references.** Every UI-bearing spec names the references its screens must match, plus its own `preview.tsx`:
+   - **Today and the active workout:** the Balanced boards in `docs/design/round3/shots/` (`r3a-today-*`, `r3a-workout-*`, `r3a-workoutKb-*`, light and dark), read with `docs/design/round3/concepts/r3.js`.
+   - **Every other screen:** the historical Layered boards in `docs/pitches/overload-2-0/o2-00-design-governance/assets/reference/` for **layout** (structure, order, hierarchy, words), with the Balanced tokens and type applied. Their Layered colours, type and surfaces are not a target.
+   - New phase E surfaces: `docs/pitches/overload-2-0/o2-e-gainpeak/preview.tsx`.
+2. **The design contracts:** `docs/pitches/overload-2-0/o2-e-gainpeak/design.md` (Balanced tokens, type, surfaces and the Today and Workout checkpoints) and `docs/pitches/overload-2-0/o2-00-design-governance/design.md` (structure, navigation, icons, motion, accessibility).
 3. **The running UI:**
    - Web: a production build pointed at `overload-dev` with a disposable seeded account (see `npm run dev:test-account`, and the browser-verification recipe in the runbooks).
    - iPhone: a simulator build where available.
@@ -56,8 +59,8 @@ For each screen, against its reference, check:
 |---|---|
 | Structure and order | Sections present and in order, e.g. Today runs brand → greeting → block card → workout card → Progress → Goals → Recent |
 | Hierarchy | The right element leads; numbers are largest where the reference has them largest |
-| Tokens | No literal colors; surfaces, text roles and status pairs match design.md §2 |
-| Type | Geist, the role sizes, tabular numbers, uppercase labels |
+| Tokens | No literal colors; surfaces, text roles and status pairs match `o2-e-gainpeak/design.md` §4; `brand` never under or as text; no glow (OD-15) |
+| Type | Geist, the Balanced role sizes and weights, tabular numbers, sentence-case labels |
 | Shape | Radii, heights, 44 targets |
 | Icons | From the map; Correct is a pencil |
 | Words | The shipped wording for calls and states; no invented claims |
