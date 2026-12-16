@@ -492,7 +492,7 @@ export function WorkoutEditor({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-11 px-0 text-primary"
+                  className="h-11 px-0 text-accent-text"
                   disabled={
                     !canAddDraftSet(
                       ex.plannedSets,

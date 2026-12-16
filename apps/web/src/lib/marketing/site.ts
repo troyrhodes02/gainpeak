@@ -40,6 +40,7 @@ export const CRAWLABLE_ASSET_PREFIXES = [
   "/opengraph-image",
   "/icon",
   "/apple-icon",
+  "/favicon.ico",
   "/manifest.webmanifest",
 ] as const;
 

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { icons as lucide, type LucideIcon } from "lucide-react";
 import { icons, type IconConcept } from "@overload/shared/design/icons";
 import { typeScale, type TypeRoleName } from "@overload/shared/design/tokens";
-import { OverloadLockup } from "@/components/brand/overload-lockup";
+import { GainPeakLockup } from "@/components/brand/gainpeak-lockup";
 import { PlaceholderAvatar, CountBadge } from "@/components/layered/avatar";
 import { LayeredCard, Panel } from "@/components/layered/card";
 import { GlassSurface } from "@/components/layered/glass-bar";
@@ -63,7 +63,9 @@ const TYPE_SAMPLES: Record<TypeRoleName, string> = {
   title1: "Upper B",
   title2: "Barbell Bench Press",
   greeting: "Good evening, Sam.",
+  sectionTitle: "Goals",
   headline: "Log set 2",
+  setValue: "185 lb",
   body: "Last time: 185 × 8, 185 × 8, 180 × 8",
   bodyStrong: "Leverage Chest Press",
   callout: "You hit 8 reps on every set twice in a row.",
@@ -162,9 +164,9 @@ export default function DesignSystemPage() {
         className="mx-auto max-w-[1200px] space-y-8 px-4 py-6 outline-none sm:px-6 lg:px-8"
       >
         <header className="flex items-center justify-between gap-4">
-          <OverloadLockup />
+          <GainPeakLockup />
           <h1 className="text-[13px] text-text-secondary">
-            Layered design system · gallery
+            GainPeak design system · gallery
           </h1>
         </header>
 

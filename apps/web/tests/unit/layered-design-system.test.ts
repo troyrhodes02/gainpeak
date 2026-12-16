@@ -55,10 +55,38 @@ describe("Layered contrast (design.md §2.4)", () => {
     );
   }
 
-  it("the lowest approved text pair is white on the dark accent (4.79:1)", () => {
+  // GainPeak 2.0 E1 (design.md §4.5): primary is #2563eb in both themes, so
+  // white on it is 5.17:1 in both (Layered's dark accent was 4.79). The
+  // lowest text pair is now the dark destructive button's label (4.82:1).
+  it("white on the accent reads 5.17:1 in both themes; the lowest text pair is dark onDestructive (4.82:1)", () => {
+    for (const scheme of ["light", "dark"] as const)
+      expect(
+        contrastRatio(colors[scheme].primaryForeground, colors[scheme].primary),
+      ).toBeCloseTo(5.17, 2);
     expect(
-      contrastRatio(colors.dark.primaryForeground, colors.dark.primary),
-    ).toBeCloseTo(4.79, 2);
+      contrastRatio(colors.dark.destructiveForeground, colors.dark.destructive),
+    ).toBeCloseTo(4.82, 2);
+    for (const scheme of ["light", "dark"] as const) {
+      const c = colors[scheme];
+      const lowest = Math.min(
+        ...TEXT_PAIRS.map(([fg, bg, , over]) =>
+          contrastRatio(c[fg], c[bg], c[over ?? "surface"]),
+        ),
+      );
+      expect(lowest).toBeGreaterThanOrEqual(scheme === "dark" ? 4.82 : 5.16);
+    }
+  });
+
+  it("brand never carries text: white on it is 3.68:1 (design.md §4.4)", () => {
+    for (const scheme of ["light", "dark"] as const) {
+      const c = colors[scheme];
+      expect(c.brand).toBe("#3b82f6");
+      expect(contrastRatio("#ffffff", c.brand)).toBeLessThan(4.5);
+      for (const [fg, bg] of TEXT_PAIRS) {
+        expect(fg).not.toBe("brand");
+        expect(bg).not.toBe("brand");
+      }
+    }
   });
 
   /**
@@ -105,11 +133,11 @@ describe("Layered contrast (design.md §2.4)", () => {
         "the shipped half-opacity focus ring, replaced by the full 2 px outline in A6's web accessibility PR (RD-A6-19)",
     },
     {
-      fg: "ring",
-      bg: "surfaceInset",
+      fg: "brand",
+      bg: "surfaceStrong",
       min: 3,
       reason:
-        "the 2 px offset places the focus outline on the parent, never on an inset field; menu items keep that offset, and no inset outline sits on this hover fill (RD-A6-102)",
+        'the ring arc against its own track (2.90:1 light); its label ("1 of 3", "86%") carries the value (GainPeak design.md §4.5)',
     },
     {
       fg: "edge",

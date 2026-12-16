@@ -112,7 +112,7 @@ export default async function AdminFeedbackItemPage({ params }: PageProps) {
                 </div>
                 <Link
                   href={`/admin/accounts/${item.sender.id}`}
-                  className="inline-flex items-center gap-1 text-primary"
+                  className="inline-flex items-center gap-1 text-accent-text"
                 >
                   View account <ChevronRight aria-hidden className="size-4" />
                 </Link>

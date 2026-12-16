@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
-import { OverloadLockup } from "@/components/brand/overload-lockup";
+import { GainPeakLockup } from "@/components/brand/gainpeak-lockup";
 import { AccountMenu } from "@/components/shell/account-menu";
 import { AppearanceSync } from "@/components/shell/appearance-sync";
 import { Toaster } from "@/components/ui/sonner";
@@ -27,7 +27,7 @@ export function AdminShell({
       <header className="border-b border-border px-4 py-2">
         <div className="mx-auto flex max-w-4xl items-center gap-3">
           <Link href="/admin" className="flex items-center gap-2">
-            <OverloadLockup size="sm" />
+            <GainPeakLockup size="sm" />
             <span className="text-sm font-medium text-muted-foreground">
               Admin
             </span>

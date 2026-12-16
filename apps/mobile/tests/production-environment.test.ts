@@ -272,7 +272,8 @@ describe("app.config.ts for a Production target", () => {
 
   it("is the TestFlight app's identity, with no dev launcher and no local-network exception", () => {
     const c = load(prod);
-    expect(c.name).toBe("Overload");
+    // The display name is GainPeak (RD-E-22); every identifier is unchanged.
+    expect(c.name).toBe("GainPeak");
     expect(c.scheme).toBe("overload");
     expect(c.version).toBe("1.0.0");
     expect(c.ios.bundleIdentifier).toBe("app.overloadtraining");
@@ -350,7 +351,7 @@ describe("app.config.ts for a Production target", () => {
       };
       let production: boolean;
       try {
-        production = load(env).name === "Overload";
+        production = load(env).name === "GainPeak";
       } catch (e) {
         production = /\(Production\)/.test(String(e));
       }
@@ -364,7 +365,7 @@ describe("app.config.ts for a Production target", () => {
       EAS_BUILD_PROFILE: "development",
       EXPO_PUBLIC_SUPABASE_ANON_KEY: DEV_KEY,
     });
-    expect(c.name).toBe("Overload Dev");
+    expect(c.name).toBe("GainPeak Dev");
     expect(c.version).toBe("0.1.0");
     expect(c.ios.bundleIdentifier).toBe("app.overloadtraining.dev");
     expect(c.plugins.map((p) => (Array.isArray(p) ? p[0] : p))).toContain(

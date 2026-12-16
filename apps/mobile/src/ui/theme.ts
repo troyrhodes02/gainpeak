@@ -36,8 +36,13 @@ export const spacing = {
   xxxl: 48,
 } as const;
 
-/** Geist (Overload 2.0 RD-2), bundled with the app (no network): weight → family. */
+/**
+ * Geist (Overload 2.0 RD-2), bundled with the app (no network): weight →
+ * family. Light (300) is the Balanced Today greeting only (GainPeak design.md
+ * §3.2).
+ */
 export const fontFamily = {
+  light: "Geist_300Light",
   regular: "Geist_400Regular",
   medium: "Geist_500Medium",
   semibold: "Geist_600SemiBold",
@@ -144,8 +149,13 @@ function derive(scheme: Scheme, c: ColorTokens): DerivedColors {
     primaryPressed:
       scheme === "light"
         ? mix(c.primary, c.foreground, 0.15)
-        : // Deeper but still 3:1 off a dark card (white label 5.6:1).
-          mix(c.primary, c.canvas, 0.1),
+        : // Deeper (design.md: "pressed deepens the fill"), 5% toward the
+          // canvas: 3.14:1 on the card and 3.41:1 on the canvas, the label
+          // 5.54:1. On surfaceRaised it is 2.87:1 while held; primary at
+          // rest is only 3.08:1 there, so any visible deepening drops below
+          // 3:1 on raised (2% already reads 2.99:1). Pinned in
+          // tests/button-contrast.test.tsx.
+          mix(c.primary, c.canvas, 0.05),
     secondaryPressed: c.surfaceInset,
     // Layered (design.md §5.1): white on the light track, strong in dark.
     segmentSelected: scheme === "light" ? c.surface : c.surfaceStrong,
@@ -223,6 +233,7 @@ export function buildTheme(
  * custom font, which is why the app does it here.
  */
 export function bolderFamily(family: string): string {
+  if (family === fontFamily.light) return fontFamily.regular;
   if (family === fontFamily.regular) return fontFamily.medium;
   if (family === fontFamily.medium) return fontFamily.semibold;
   return family;
@@ -262,7 +273,7 @@ export function elevationStyle(
   };
 }
 
-/** A Layered type role as native text style (design.md §3). */
+/** A Balanced type role as native text style (GainPeak design.md §4.2). */
 export function roleStyle(role: TypeRoleName): {
   fontSize: number;
   lineHeight: number;
@@ -273,7 +284,7 @@ export function roleStyle(role: TypeRoleName): {
   const r: {
     size: number;
     lineHeight: number;
-    weight: 400 | 500 | 600;
+    weight: 300 | 400 | 500 | 600;
     tracking: number;
     uppercase?: true;
   } = typeScale[role];
@@ -285,7 +296,9 @@ export function roleStyle(role: TypeRoleName): {
         ? fontFamily.semibold
         : r.weight === 500
           ? fontFamily.medium
-          : fontFamily.regular,
+          : r.weight === 300
+            ? fontFamily.light
+            : fontFamily.regular,
     letterSpacing: Math.round(r.tracking * r.size * 100) / 100,
     ...(r.uppercase ? { textTransform: "uppercase" as const } : null),
   };

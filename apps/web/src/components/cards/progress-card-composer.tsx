@@ -112,7 +112,7 @@ type Media =
   | { kind: "photo"; bitmap: ImageBitmap }
   | { kind: "video"; video: CardVideoSource };
 
-const MARK_SRC = "/brand/overload-mark.png";
+const MARK_SRC = "/brand/gainpeak-mark.png";
 const TILE = { width: 270, height: 480 };
 
 function loadMark(): Promise<HTMLImageElement | null> {

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PRIVACY_POLICY_PATH } from "@overload/shared/legal/privacy";
-import { OverloadLockup } from "@/components/brand/overload-lockup";
+import { GainPeakLockup } from "@/components/brand/gainpeak-lockup";
 import { ModeCta } from "./mode-cta";
 import { SiteLinks } from "./marketing-nav";
 
@@ -24,11 +24,15 @@ export function MarketingHeader() {
         className="mx-auto flex h-14 max-w-300 items-center gap-4 px-4 md:gap-5 md:px-6 lg:px-8"
       >
         <Link href="/" className="shrink-0 rounded-md">
-          {/* Below 360 px the mark stands alone (named "Overload"), so the
+          {/* Below 360 px the mark stands alone (named "GainPeak"), so the
               lockup and both actions fit at 320 px without a sideways
               scroll (RD-D-93). */}
-          <OverloadLockup className="max-[359px]:hidden" />
-          <OverloadLockup markOnly className="hidden max-[359px]:inline-flex" />
+          <GainPeakLockup size="md" className="max-[359px]:hidden" />
+          <GainPeakLockup
+            size="md"
+            markOnly
+            className="hidden max-[359px]:inline-flex"
+          />
         </Link>
         <SiteLinks />
         <div className="ml-auto hidden md:block">

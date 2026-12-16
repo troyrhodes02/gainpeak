@@ -6,7 +6,7 @@ export default function NotFound() {
       <p className="font-medium">We couldn&apos;t find that page.</p>
       <Link
         href="/"
-        className="text-sm text-primary underline-offset-4 hover:underline"
+        className="text-sm text-accent-text underline-offset-4 hover:underline"
       >
         Back to Today
       </Link>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Settings } from "lucide-react";
-import { OverloadLockup } from "@/components/brand/overload-lockup";
+import { GainPeakLockup } from "@/components/brand/gainpeak-lockup";
 import { PlaceholderAvatar } from "@/components/layered/avatar";
 import { cn } from "@/lib/utils";
 import { navAriaCurrent } from "@/lib/navigation/current";
@@ -76,10 +76,10 @@ export function AppNav({
     >
       <div className="flex h-16 items-center justify-center px-5 lg:justify-start">
         <span className="hidden lg:block">
-          <OverloadLockup size="sm" />
+          <GainPeakLockup size="sm" />
         </span>
         <span className="lg:hidden">
-          <OverloadLockup size="sm" markOnly />
+          <GainPeakLockup size="sm" markOnly />
         </span>
       </div>
 

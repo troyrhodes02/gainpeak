@@ -72,9 +72,11 @@ describe("image metadata (spec §9.7)", () => {
     expect(rel).toEqual(
       expect.arrayContaining([
         "src/app/opengraph-image.png",
-        "src/app/icon.png",
         "src/app/apple-icon.png",
-        "public/brand/overload-mark.png",
+        "public/brand/gainpeak-mark.png",
+        "public/brand/gainpeak-app-192.png",
+        "public/brand/gainpeak-app-512.png",
+        "public/brand/gainpeak-app-maskable-512.png",
         "public/marketing/screens/o2/today-dark-desktop.webp",
       ]),
     );

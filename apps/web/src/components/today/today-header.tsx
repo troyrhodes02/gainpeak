@@ -1,4 +1,4 @@
-import { OverloadLockup } from "@/components/brand/overload-lockup";
+import { GainPeakLockup } from "@/components/brand/gainpeak-lockup";
 import { tourAnchor } from "@/lib/tour/steps";
 import { longDateLabel, splitGreeting } from "@overload/shared/today/today";
 
@@ -25,7 +25,7 @@ export function TodayHeader({
         className="flex h-8 items-center gap-2.5 text-[15px] text-text-secondary"
       >
         <span className="md:hidden">
-          <OverloadLockup size="sm" markOnly />
+          <GainPeakLockup size="xs" markOnly />
         </span>
         <span>{longDateLabel(today)}</span>
       </p>

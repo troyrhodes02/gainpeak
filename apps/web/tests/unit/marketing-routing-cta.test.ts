@@ -296,6 +296,7 @@ describe("robots.txt (RD-15)", () => {
       "/opengraph-image",
       "/icon",
       "/apple-icon",
+      "/favicon.ico",
       "/manifest.webmanifest",
     ]);
     // Still nothing private: no app, auth, admin, or API path is allowed.
@@ -439,9 +440,11 @@ describe("header-compact placement (RD-D-67)", () => {
       ),
       "utf8",
     );
-    expect(src).toContain('<OverloadLockup className="max-[359px]:hidden" />');
     expect(src).toContain(
-      '<OverloadLockup markOnly className="hidden max-[359px]:inline-flex" />',
+      '<GainPeakLockup size="md" className="max-[359px]:hidden" />',
+    );
+    expect(src).toMatch(
+      /<GainPeakLockup\s+size="md"\s+markOnly\s+className="hidden max-\[359px\]:inline-flex"\s+\/>/,
     );
     // The mark alone is named for assistive technology.
     const lockup = fs.readFileSync(
@@ -449,11 +452,11 @@ describe("header-compact placement (RD-D-67)", () => {
         __dirname,
         "..",
         "..",
-        "src/components/brand/overload-lockup.tsx",
+        "src/components/brand/gainpeak-lockup.tsx",
       ),
       "utf8",
     );
-    expect(lockup).toContain('alt={markOnly ? "Overload" : ""}');
+    expect(lockup).toContain('alt={markOnly ? "GainPeak" : ""}');
   });
 
   it("the public header has no menu button or sheet (RD-D-9)", async () => {

@@ -1,7 +1,8 @@
 import type { ColorTokens } from "./tokens";
 
 /**
- * WCAG 2.x contrast for the Layered tokens (Overload 2.0 design.md §2.4).
+ * WCAG 2.x contrast for the design tokens (Overload 2.0 design.md §2.4;
+ * GainPeak design.md §4.5).
  * Pure functions over `#RRGGBB` / `#RRGGBBAA`: a translucent color is
  * composited over the opaque background it sits on before measuring.
  */
@@ -74,9 +75,16 @@ export const TEXT_PAIRS: readonly ContrastPair[] = [
   ),
   ["primaryForeground", "primary", 4.5],
   ["destructiveForeground", "destructive", 4.5],
+  // GainPeak E1 (design.md §4.5): the green and record tags are translucent
+  // fills, so they are measured over every surface they sit on — the
+  // recommendation panel (raised) and the canvas too.
   ["progressText", "progressFill", 4.5],
+  ["progressText", "progressFill", 4.5, "surfaceRaised"],
+  ["progressText", "progressFill", 4.5, "canvas"],
   ["deloadText", "deloadFill", 4.5],
   ["recordText", "recordFill", 4.5],
+  ["recordText", "recordFill", 4.5, "surfaceRaised"],
+  ["recordText", "recordFill", 4.5, "canvas"],
   ["accentText", "accentSoft", 4.5],
   ["foreground", "glassSolid", 4.5],
   ["textSecondary", "glassSolid", 4.5],
@@ -101,6 +109,14 @@ export const UI_PAIRS: readonly ContrastPair[] = [
   ["ring", "canvas", 3],
   ["ring", "surface", 3],
   ["ring", "surfaceRaised", 3],
+  // GainPeak E1: the ring is brand blue, which holds 3:1 on the inset hover
+  // fill too (3.86 dark, 3.20 light; design.md §4.5).
+  ["ring", "surfaceInset", 3],
+  // Brand blue draws rings, segments, chart lines and the current-exercise
+  // dot (RD-E-10): 3:1 on every surface they are drawn on.
+  ["brand", "canvas", 3],
+  ["brand", "surface", 3],
+  ["brand", "surfaceRaised", 3],
   ["primary", "surface", 3],
   ["primary", "surfaceRaised", 3],
   ["accentText", "surfaceRaised", 3],

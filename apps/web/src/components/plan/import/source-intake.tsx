@@ -312,7 +312,7 @@ export function SourceIntake({
               <Upload aria-hidden className="size-6 text-text-secondary" />
               <p className="text-sm">
                 Drop files here or{" "}
-                <span className="font-medium text-primary underline-offset-4">
+                <span className="font-medium text-accent-text underline-offset-4">
                   click to choose
                 </span>
               </p>

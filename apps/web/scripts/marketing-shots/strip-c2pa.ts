@@ -78,16 +78,14 @@ export function onlyChunksRemoved(
 
 const WEB = path.resolve(__dirname, "..", "..");
 
-/** The seven shipped web PNGs that carried a `caBX` chunk (the OG image is replaced instead). */
-export const C2PA_FILES = [
-  "public/brand/overload-icon-glow.png",
-  "public/brand/overload-icon.png",
-  "public/brand/overload-logo.png",
-  "public/brand/overload-symbol.png",
-  "public/brand/overload-wordmark-hero.png",
-  "src/app/icon.png",
-  "src/app/apple-icon.png",
-] as const;
+/**
+ * The shipped web PNGs that carry a `caBX` chunk. Overload 2.0 D stripped the
+ * seven Overload brand files that did; GainPeak 2.0 E1 retired or replaced
+ * every one of them with outputs of `npm run brand:derive` (sharp writes no
+ * metadata chunk), so none is left. tests/unit/image-metadata.test.ts keeps
+ * it that way; a new file that needs the strip is listed here.
+ */
+export const C2PA_FILES: readonly string[] = [];
 
 function main() {
   const execute = process.argv.includes("--execute");

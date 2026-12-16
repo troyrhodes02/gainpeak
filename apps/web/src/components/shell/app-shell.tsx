@@ -4,7 +4,7 @@ import type { ShellAccount } from "./shell-account";
 import { AppearanceSync } from "./appearance-sync";
 import { MAIN_ID, SkipLink } from "./skip-link";
 import { TabBar } from "./tab-bar";
-import { OverloadLockup } from "@/components/brand/overload-lockup";
+import { GainPeakLockup } from "@/components/brand/gainpeak-lockup";
 import { Toaster } from "@/components/ui/sonner";
 import { TourProvider } from "@/components/tour/tour-provider";
 import { WhatsNewDialog } from "@/components/release-notes/whats-new-dialog";
@@ -66,7 +66,7 @@ export function AppShell({
               Today draws its own brand row (Overload 2.0 A3), so the mark
               shows once there. */}
           <header className="flex h-12 items-center px-4 md:hidden [:root:has([data-brand-row])_&]:hidden [:root:has([data-own-header])_&]:hidden">
-            <OverloadLockup size="sm" />
+            <GainPeakLockup size="sm" />
           </header>
 
           {/* A page that needs room (the plan-import review) renders an element with

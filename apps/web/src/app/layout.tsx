@@ -18,9 +18,10 @@ export const metadata: Metadata = {
   title: "Overload",
   description: SITE_DESCRIPTION,
   applicationName: "Overload",
-  // icon.png / apple-icon.png / opengraph-image.png in this directory are
-  // picked up automatically by Next's file conventions and wired into the
-  // favicon, Apple touch icon, and social preview — no manual <link> config.
+  // favicon.ico / icon.svg / apple-icon.png / opengraph-image.png in this
+  // directory are picked up automatically by Next's file conventions and
+  // wired into the favicon, Apple touch icon, and social preview — no manual
+  // <link> config. The icons are derived by `npm run brand:derive`.
   openGraph: {
     title: "Overload",
     description: SITE_DESCRIPTION,

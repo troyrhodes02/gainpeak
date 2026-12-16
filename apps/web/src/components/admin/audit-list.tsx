@@ -18,7 +18,7 @@ function AccountLink({ line }: { line: AuditLineDto }) {
   return (
     <Link
       href={`/admin/accounts/${line.target.id}`}
-      className="text-primary underline-offset-4 hover:underline"
+      className="text-accent-text underline-offset-4 hover:underline"
     >
       {line.target.label}
     </Link>
@@ -34,7 +34,7 @@ function FeedbackLink({ line }: { line: AuditLineDto }) {
       {" · "}
       <Link
         href={`/admin/feedback/${line.feedbackId}`}
-        className="text-primary underline-offset-4 hover:underline"
+        className="text-accent-text underline-offset-4 hover:underline"
       >
         View feedback
       </Link>

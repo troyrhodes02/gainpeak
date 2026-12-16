@@ -75,7 +75,7 @@ export function SessionHistoryList({
                 <span>
                   <Link
                     href={`/history/${r.loggedSessionId}`}
-                    className="text-primary underline-offset-4 hover:underline"
+                    className="text-accent-text underline-offset-4 hover:underline"
                   >
                     {r.dateLabel}
                   </Link>
@@ -120,14 +120,14 @@ export function SessionHistoryList({
       {total > rows.length ? (
         <Link
           href={viewAllHref}
-          className="inline-flex min-h-11 items-center text-sm text-primary"
+          className="inline-flex min-h-11 items-center text-sm text-accent-text"
         >
           View all {total} sessions
         </Link>
       ) : showingAll && total > RECENT_SESSIONS ? (
         <Link
           href={recentOnlyHref}
-          className="inline-flex min-h-11 items-center text-sm text-primary"
+          className="inline-flex min-h-11 items-center text-sm text-accent-text"
         >
           Show recent only
         </Link>

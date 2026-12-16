@@ -219,7 +219,7 @@ beforeEach(() => {
 describe("Overload 2.0 A3: Today on the iPhone", () => {
   it("the mark and date, then the greeting split into its two clauses", async () => {
     await show({ "/today": todayDto(day()) });
-    expect(screen.getByLabelText("Overload")).toBeTruthy();
+    expect(screen.getByLabelText("GainPeak")).toBeTruthy();
     expect(screen.getByText("Tuesday, November 24")).toBeTruthy();
     expect(
       screen.getByRole("header", {

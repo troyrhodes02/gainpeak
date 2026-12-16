@@ -3,8 +3,7 @@ import { Text } from "../ui/Text";
 import { useTheme } from "../ui/ThemeProvider";
 import { TourAnchor } from "../tour/anchors";
 import { longDateLabel, splitGreeting } from "@overload/shared/today/today";
-
-const MARK = require("../../assets/splash-icon.png");
+import { GAINPEAK_MARK, markSize } from "../ui/brand";
 
 /**
  * Today's first two rows (Overload 2.0 A3; design.md §6 order 1–2,
@@ -34,11 +33,12 @@ export function TodayHeader({
         }}
       >
         <Image
-          source={MARK}
+          source={GAINPEAK_MARK}
           accessible
           accessibilityRole="image"
-          accessibilityLabel="Overload"
-          style={{ width: 22, height: 22 }}
+          accessibilityLabel="GainPeak"
+          // GainPeak design.md §8: 14 tall (about 25 wide), sized by height.
+          style={markSize(14)}
           resizeMode="contain"
         />
         {today ? (

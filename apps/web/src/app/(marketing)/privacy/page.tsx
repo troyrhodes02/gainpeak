@@ -131,7 +131,7 @@ export default function PrivacyPolicyPage() {
   const mail = (
     <a
       href={`mailto:${email}`}
-      className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+      className="font-medium text-foreground underline underline-offset-4 hover:text-accent-text"
     >
       {email}
     </a>
@@ -634,7 +634,7 @@ export default function PrivacyPolicyPage() {
           Send feedback in the app. More help is on the{" "}
           <Link
             href="/help"
-            className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+            className="font-medium text-foreground underline underline-offset-4 hover:text-accent-text"
           >
             Help &amp; guides page
           </Link>
