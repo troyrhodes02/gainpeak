@@ -13,6 +13,7 @@
 import type { CardSourceDto } from "../contracts/cards";
 import { formatGoalTarget } from "../goals/progress";
 import { formatWeightLbs } from "../logging/weight";
+import { CARD_WORDMARK } from "./render";
 
 /** The layouts (R1, RD-25): composition differs, the content never does. */
 export const CARD_TEMPLATES = ["classic", "spotlight", "panel"] as const;
@@ -239,7 +240,7 @@ export function cardSummary(lines: CardLines): string {
     lines.second ? spoken(lines.second) : null,
     lines.meta,
     // Branding is on every card (RD-27): the word the renderer draws.
-    "GainPeak",
+    CARD_WORDMARK,
   ]
     .filter((p): p is string => p !== null)
     .join(". ");

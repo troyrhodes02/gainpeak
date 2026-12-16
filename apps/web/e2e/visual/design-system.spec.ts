@@ -7,7 +7,9 @@ import { expect, test } from "@playwright/test";
 test("design-system gallery", async ({ page }) => {
   await page.goto("/design-system");
   await page.evaluate(() => document.fonts.ready);
-  await expect(page.getByText("Layered design system · gallery")).toBeVisible();
+  await expect(
+    page.getByText("GainPeak design system · gallery"),
+  ).toBeVisible();
   await expect(page).toHaveScreenshot("gallery.png", { fullPage: true });
 });
 
@@ -19,5 +21,5 @@ test("the gallery's appearance follows the device (System)", async ({
     () => getComputedStyle(document.body).backgroundColor,
   );
   const dark = info.project.name.endsWith("dark");
-  expect(bg).toBe(dark ? "rgb(9, 10, 13)" : "rgb(238, 241, 246)");
+  expect(bg).toBe(dark ? "rgb(16, 17, 20)" : "rgb(245, 245, 245)");
 });

@@ -35,7 +35,7 @@ export default async function LoginPage({ searchParams }: PageProps) {
             New to Overload?{" "}
             <Link
               href="/signup"
-              className="font-medium text-primary underline-offset-4 hover:underline"
+              className="font-medium text-accent-text underline-offset-4 hover:underline"
             >
               Create an account
             </Link>

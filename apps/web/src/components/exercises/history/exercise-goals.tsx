@@ -70,7 +70,7 @@ export function ExerciseGoals({
               {newGoalHref ? (
                 <>
                   {" "}
-                  <Link href={newGoalHref} className="text-primary">
+                  <Link href={newGoalHref} className="text-accent-text">
                     Set a goal
                   </Link>
                 </>

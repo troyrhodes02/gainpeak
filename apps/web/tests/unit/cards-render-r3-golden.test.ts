@@ -23,6 +23,12 @@ import type {
  * and the E1 renderer side by side: the logs had the same length and
  * differed only in the lockup's mark `drawImage`, its `fillText` and the
  * word's `measureText` — no other call, property or order changed.
+ *
+ * Re-recorded a second time in the E1 review for the card palette (RD-E-24:
+ * the GainPeak tokens). The same side-by-side log over all 36 drawings had
+ * the same length and differed only in colour values (`fillStyle` and the
+ * glow gradient's stops), old Overload colour to its GainPeak token, one to
+ * one.
  */
 
 type Log = string[];
@@ -150,41 +156,41 @@ function currentHashes(): Record<string, string> {
 }
 
 const R3: Record<string, string> = {
-  "goal/classic/dark": "ae8304192b23ccdb",
-  "goal/classic/light": "5f12caae78c1583e",
-  "goal/classic/photo": "a0d39a2710727749",
+  "goal/classic/dark": "bac1fdc0658c075b",
+  "goal/classic/light": "34864c548a670f96",
+  "goal/classic/photo": "6cdd6e5dc3de6f2c",
   "goal/classic/video": "a017e04641b278ad",
-  "goal/spotlight/dark": "6d1f732022547da0",
-  "goal/spotlight/light": "20167b89b6d3ba82",
-  "goal/spotlight/photo": "0e7d2c6bb2a5e243",
-  "goal/spotlight/video": "ea98adb3c0620bba",
-  "goal/panel/dark": "bbfca057292ddcde",
-  "goal/panel/light": "e9a676ce0fd7f0c1",
-  "goal/panel/photo": "35815f4c0764e801",
+  "goal/spotlight/dark": "904dd0768ab4776e",
+  "goal/spotlight/light": "53cf23ebb748a27c",
+  "goal/spotlight/photo": "5024ce1dfb8d3aa9",
+  "goal/spotlight/video": "8ebaaaa164b30951",
+  "goal/panel/dark": "e0f10914d44ab0ba",
+  "goal/panel/light": "29b256cb8bddec77",
+  "goal/panel/photo": "4907fba3ad2efca3",
   "goal/panel/video": "880baf0fcbb89431",
-  "bodyweight/classic/dark": "537db42101aab7af",
-  "bodyweight/classic/light": "b55eb168028d161f",
-  "bodyweight/classic/photo": "26586da7e0b38f5d",
+  "bodyweight/classic/dark": "bca8d640b407cd69",
+  "bodyweight/classic/light": "e238d147a732ad33",
+  "bodyweight/classic/photo": "40e8caf52f8745bd",
   "bodyweight/classic/video": "ab0dd2ea9ce16238",
-  "bodyweight/spotlight/dark": "29117b58c7ce539f",
-  "bodyweight/spotlight/light": "9d7cc6e6e8165f8c",
-  "bodyweight/spotlight/photo": "8a7189bedf65a39d",
-  "bodyweight/spotlight/video": "406993d55bdf346d",
-  "bodyweight/panel/dark": "e3440b831fab7e9c",
-  "bodyweight/panel/light": "aa755e1fff765ee2",
-  "bodyweight/panel/photo": "77d54bd7ed039b58",
+  "bodyweight/spotlight/dark": "3dd96c993cf38b2c",
+  "bodyweight/spotlight/light": "0c78eea2004246d1",
+  "bodyweight/spotlight/photo": "3a51155c90184345",
+  "bodyweight/spotlight/video": "e63c4f6f811e1322",
+  "bodyweight/panel/dark": "75ce6cdf59561b4d",
+  "bodyweight/panel/light": "9072b5cd61519117",
+  "bodyweight/panel/photo": "a4666242b505abad",
   "bodyweight/panel/video": "3c34a6b0047e6e33",
-  "longName/classic/dark": "95e6aea59c2c7739",
-  "longName/classic/light": "140b73c0dcb97807",
-  "longName/classic/photo": "7799ef731c8e1b25",
+  "longName/classic/dark": "50355fb5959c55e9",
+  "longName/classic/light": "8ff45482871cddea",
+  "longName/classic/photo": "03633dbc57b82c12",
   "longName/classic/video": "ea2e0f9855b69b8b",
-  "longName/spotlight/dark": "01026bf488525059",
-  "longName/spotlight/light": "c9f54329b52e4e66",
-  "longName/spotlight/photo": "57538826c1f35cd5",
-  "longName/spotlight/video": "82d7b60c425a6e60",
-  "longName/panel/dark": "9f38cce9ece09b91",
-  "longName/panel/light": "947ed816efe4a8b6",
-  "longName/panel/photo": "cdf8e26264f7c05c",
+  "longName/spotlight/dark": "af58902f0566db6c",
+  "longName/spotlight/light": "3379756a78ced0d0",
+  "longName/spotlight/photo": "f4bfa4563f73f881",
+  "longName/spotlight/video": "2d82f119603aa52c",
+  "longName/panel/dark": "05adc29db82af874",
+  "longName/panel/light": "93cc54efd7741bc1",
+  "longName/panel/photo": "3a68b419b015018b",
   "longName/panel/video": "44980d1ffe4477c2",
 };
 

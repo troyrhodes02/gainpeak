@@ -87,7 +87,7 @@ export function LoginForm({
           <Label htmlFor="password">Password</Label>
           <Link
             href={forgotHref}
-            className="text-sm text-primary underline-offset-4 hover:underline"
+            className="text-sm text-accent-text underline-offset-4 hover:underline"
           >
             Forgot password?
           </Link>

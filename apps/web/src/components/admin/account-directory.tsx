@@ -144,7 +144,7 @@ export function AccountDirectory({
               No accounts match &ldquo;{q}&rdquo;.{" "}
               <Link
                 href={href("", status)}
-                className="text-primary underline-offset-4 hover:underline"
+                className="text-accent-text underline-offset-4 hover:underline"
               >
                 Clear search
               </Link>
@@ -225,7 +225,7 @@ export function AccountDirectory({
                     <td className="px-3 py-2.5">
                       <Link
                         href={`/admin/accounts/${row.id}`}
-                        className="text-primary"
+                        className="text-accent-text"
                       >
                         <NameLine row={row} />
                       </Link>

@@ -7,7 +7,11 @@
  */
 export const GAINPEAK_MARK = require("../../assets/brand/gainpeak-mark.png");
 
-/** The mark's width over its height (the PNG's own proportions). */
+/**
+ * The mark's width over its height (the PNG's own proportions; wide, not
+ * square, deliberately, RD-E-25). tests/native-identity.test.ts reads the
+ * PNG and checks it.
+ */
 export const GAINPEAK_MARK_ASPECT = 424 / 240;
 
 /** The mark's box at a height, in points. */

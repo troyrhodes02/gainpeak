@@ -10,6 +10,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { GAINPEAK_MARK_ASPECT, markSize } from "../src/ui/brand";
 
 const MOBILE = path.resolve(__dirname, "..");
 const REPO = path.resolve(MOBILE, "..", "..");
@@ -194,5 +195,19 @@ describe("identifiers outside the config (RD-E-60)", () => {
       ["packages/shared", "@overload/shared"],
     ])
       expect(JSON.parse(read(`${dir}/package.json`)).name).toBe(name);
+  });
+});
+
+describe("the in-app mark's aspect is the derived PNG's (RD-E-25)", () => {
+  it("GAINPEAK_MARK_ASPECT is the PNG's own 424 × 240, wide on purpose", () => {
+    const b = fs.readFileSync(
+      path.join(MOBILE, "assets", "brand", "gainpeak-mark.png"),
+    );
+    expect(b.subarray(12, 16).toString("latin1")).toBe("IHDR");
+    const width = b.readUInt32BE(16);
+    const height = b.readUInt32BE(20);
+    expect({ width, height }).toEqual({ width: 424, height: 240 });
+    expect(GAINPEAK_MARK_ASPECT).toBeCloseTo(width / height, 6);
+    expect(markSize(14)).toEqual({ width: 25, height: 14 });
   });
 });

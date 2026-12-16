@@ -38,7 +38,7 @@ export const instant = false;
 const signInLink = (
   <Link
     href="/login"
-    className="font-medium text-primary underline-offset-4 hover:underline"
+    className="font-medium text-accent-text underline-offset-4 hover:underline"
   >
     Sign in
   </Link>

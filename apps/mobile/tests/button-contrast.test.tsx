@@ -116,6 +116,21 @@ describe("derived control colors", () => {
     expect(mix("nope", "#ffffff", 0.5)).toBe("nope");
   });
 
+  it("dark pressed: 3:1 on the card and canvas; on raised it dips while held, as the comment says", () => {
+    const c = buildTheme("dark").colors;
+    const d = tokens.dark;
+    expect(ratio(c.primaryPressed, d.card)).toBeGreaterThanOrEqual(3.1);
+    expect(ratio(c.primaryPressed, d.background)).toBeGreaterThanOrEqual(3.4);
+    expect(ratio(c.primaryForeground, c.primaryPressed)).toBeGreaterThan(5.5);
+    // Primary at rest is 3.08:1 on raised, so no visible deepening holds 3:1
+    // there; the pressed fill reads 2.87:1 while the finger is down.
+    expect(ratio(d.primary, d.surfaceRaised)).toBeCloseTo(3.08, 2);
+    expect(ratio(c.primaryPressed, d.surfaceRaised)).toBeCloseTo(2.87, 2);
+    expect(
+      ratio(mix(d.primary, d.background, 0.02), d.surfaceRaised),
+    ).toBeLessThan(3);
+  });
+
   it("the old dark accent really failed as text (the defect this fixes)", () => {
     const d = tokens.dark;
     expect(ratio(d.primary, d.background)).toBeLessThan(4.5);

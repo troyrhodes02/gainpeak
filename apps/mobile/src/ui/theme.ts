@@ -149,8 +149,12 @@ function derive(scheme: Scheme, c: ColorTokens): DerivedColors {
     primaryPressed:
       scheme === "light"
         ? mix(c.primary, c.foreground, 0.15)
-        : // Deeper but still 3:1 off a dark card (GainPeak E1: 5% toward
-          // the canvas holds 3.14:1 on the card; the label reads 5.54:1).
+        : // Deeper (design.md: "pressed deepens the fill"), 5% toward the
+          // canvas: 3.14:1 on the card and 3.41:1 on the canvas, the label
+          // 5.54:1. On surfaceRaised it is 2.87:1 while held; primary at
+          // rest is only 3.08:1 there, so any visible deepening drops below
+          // 3:1 on raised (2% already reads 2.99:1). Pinned in
+          // tests/button-contrast.test.tsx.
           mix(c.primary, c.canvas, 0.05),
     secondaryPressed: c.surfaceInset,
     // Layered (design.md §5.1): white on the light track, strong in dark.

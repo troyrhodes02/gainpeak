@@ -166,7 +166,7 @@ export default function DesignSystemPage() {
         <header className="flex items-center justify-between gap-4">
           <GainPeakLockup />
           <h1 className="text-[13px] text-text-secondary">
-            Layered design system · gallery
+            GainPeak design system · gallery
           </h1>
         </header>
 

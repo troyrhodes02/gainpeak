@@ -200,7 +200,7 @@ export function BotChallenge({
           className={cn(base, "border-border bg-card text-foreground")}
           role="status"
         >
-          <span className="inline-flex size-5 items-center justify-center rounded-full bg-primary/15 text-primary">
+          <span className="inline-flex size-5 items-center justify-center rounded-full bg-primary/15 text-accent-text">
             <Check aria-hidden className="size-3.5" />
           </span>
           <span className="text-muted-foreground">Verified</span>

@@ -69,7 +69,7 @@ export default async function AdminAccountPage({ params }: PageProps) {
           {account.feedbackCount} ·{" "}
           <Link
             href={`/admin/feedback?view=all&account=${account.id}`}
-            className="text-primary underline-offset-4 hover:underline"
+            className="text-accent-text underline-offset-4 hover:underline"
           >
             View in inbox
           </Link>
@@ -140,7 +140,7 @@ export default async function AdminAccountPage({ params }: PageProps) {
         {account.audit.length > 0 ? (
           <Link
             href={`/admin/audit?account=${account.id}`}
-            className="inline-flex items-center gap-1 text-sm text-primary"
+            className="inline-flex items-center gap-1 text-sm text-accent-text"
           >
             View full audit log <ChevronRight aria-hidden className="size-4" />
           </Link>

@@ -537,3 +537,70 @@ describe("one main landmark (A6 §10.1 item 1)", () => {
     );
   });
 });
+
+describe("blue text is accentText, never primary (GainPeak E1 review)", () => {
+  /**
+   * `primary` (#2563eb) is a fill: white text on it reads 5.17:1, but as a
+   * text color it is 3.37:1 on the dark card. Blue text (links, "Goal
+   * reached", the selected admin nav item) uses the `accent-text`
+   * utility, the AA text blue in each theme. `text-primary-foreground` (the
+   * label on a primary fill) is a different token and stays.
+   *
+   * The rule: a class token `text-primary` (any variant prefix, with or
+   * without an opacity) may only sit in a class string that also has
+   * `fill-primary` — an icon filled with primary whose stroke matches its
+   * fill (the radio dot, a favorited star), which carries no text.
+   */
+  const TEXT_PRIMARY = /(?<![\w-])(?:[\w[\]&-]+:)*text-primary(?![\w-])/g;
+  /** Every single-line string literal in a file: "…", '…' or `…`. */
+  const strings = (src: string) =>
+    [...src.matchAll(/(["'`])((?:(?!\1)[^\n\\]|\\.)*)\1/g)].map((m) => m[2]);
+
+  it("text-primary only colors a primary-filled icon", () => {
+    const offenders: string[] = [];
+    for (const f of SRC_FILES) {
+      const src = read(f);
+      const all = tokens(src, TEXT_PRIMARY).length;
+      if (!all) continue;
+      for (const s of strings(src)) {
+        if (!tokens(s, TEXT_PRIMARY).length) continue;
+        if (!/(?<![\w-])fill-primary(?![\w-])/.test(s))
+          offenders.push(`${rel(f)}: ${s.trim()}`);
+      }
+      // A use outside any one-line string (a multi-line template, a CSS
+      // @apply) is not checked above, so it fails too.
+      const inStrings = strings(src).reduce(
+        (n, s) => n + tokens(s, TEXT_PRIMARY).length,
+        0,
+      );
+      if (inStrings !== all) offenders.push(`${rel(f)}: unparsed text-primary`);
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it("the rule catches what it should and allows the label token", () => {
+    const hits = (s: string) => tokens(s, TEXT_PRIMARY);
+    expect(hits("text-sm text-primary underline")).toEqual(["text-primary"]);
+    expect(hits("hover:text-primary")).toEqual(["hover:text-primary"]);
+    expect(hits("text-primary/80")).toEqual(["text-primary"]);
+    expect(hits("bg-primary text-primary-foreground")).toEqual([]);
+    expect(
+      hits("fill-primary border-primary ring-primary bg-primary/10"),
+    ).toEqual([]);
+  });
+
+  it("no CSS colors text with primary either", () => {
+    expect(css).not.toMatch(/@apply[^;]*(?<![\w-])text-primary(?![\w-])/);
+  });
+
+  it("why: primary is 3.37:1 as text on the dark card; accentText reads AA on every surface", () => {
+    expect(contrastRatio(colors.dark.primary, colors.dark.card)).toBeLessThan(
+      4.5,
+    );
+    for (const t of ["dark", "light"] as const) {
+      const c = colors[t];
+      for (const bg of [c.background, c.card, c.surfaceRaised, c.popover])
+        expect(contrastRatio(c.accentText, bg)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});

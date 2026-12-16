@@ -44,7 +44,7 @@ export function Placeholder({
       <View style={{ gap: spacing.md }}>
         <Surface style={{ gap: spacing.lg }}>
           <View style={{ flexDirection: "row", gap: spacing.md }}>
-            <Symbol name={icon} size={24} color={colors.primary} />
+            <Symbol name={icon} size={24} color={colors.primaryText} />
             <View style={{ flex: 1, gap: spacing.xs }}>
               <Text size="lg" weight="semibold" accessibilityRole="header">
                 {heading}

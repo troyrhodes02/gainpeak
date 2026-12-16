@@ -151,7 +151,7 @@ export function FeedbackInbox({
               No feedback matches this filter.{" "}
               <Link
                 href={href(data, { category: null, account: null })}
-                className="text-primary underline-offset-4 hover:underline"
+                className="text-accent-text underline-offset-4 hover:underline"
               >
                 Clear filters
               </Link>

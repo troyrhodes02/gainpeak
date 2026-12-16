@@ -37,7 +37,7 @@ public struct CardFraming: Equatable, Sendable {
 public let cardFramingMinZoom: Double = 1
 public let cardFramingMaxZoom: Double = 4
 /// What shows where a Fit (or moved) clip doesn't reach: CARD_FIT_BACKDROP.
-public let cardFitBackdrop = (red: 11.0 / 255, green: 11.0 / 255, blue: 12.0 / 255)
+public let cardFitBackdrop = (red: 16.0 / 255, green: 17.0 / 255, blue: 20.0 / 255)
 
 /// Where a `width`×`height` frame lands on the card, in top-left pixels.
 public struct CardMediaPlacement: Equatable, Sendable {

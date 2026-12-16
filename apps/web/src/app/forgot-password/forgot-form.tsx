@@ -109,7 +109,7 @@ export function ForgotPasswordForm({
             <button
               type="button"
               onClick={() => setAgain(state)}
-              className="font-medium text-primary underline-offset-4 hover:underline"
+              className="font-medium text-accent-text underline-offset-4 hover:underline"
             >
               send it again
             </button>
@@ -139,7 +139,7 @@ export function ForgotPasswordForm({
         <>
           <Link
             href="/login"
-            className="font-medium text-primary underline-offset-4 hover:underline"
+            className="font-medium text-accent-text underline-offset-4 hover:underline"
           >
             Back to sign in
           </Link>{" "}

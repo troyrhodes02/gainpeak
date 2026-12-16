@@ -703,7 +703,7 @@ describe("templates × backgrounds × card types (R1, RD-25–RD-28)", () => {
     const dark = draw(sources.goal, "dark", assets, "panel");
     const panels = dark.filter((c) => c.op === "path");
     expect(panels).toHaveLength(1);
-    expect(panels[0]).toMatchObject({ fill: "#141416", x: 72, w: 936 });
+    expect(panels[0]).toMatchObject({ fill: "#181a1f", x: 72, w: 936 });
     const panel = panels[0] as Extract<Call, { op: "path" }>;
     expect(panel.y + panel.h).toBe(CARD_SAFE.bottom);
     for (const t of texts(dark)) {
@@ -714,7 +714,7 @@ describe("templates × backgrounds × card types (R1, RD-25–RD-28)", () => {
       light
         .filter((c) => c.op === "path")
         .map((c) => (c as { fill: string }).fill),
-    ).toEqual(["#e4e4e8", "#ffffff"]);
+    ).toEqual(["#e4e4e7", "#ffffff"]);
     const media = draw(sources.goal, "video", assets, "panel");
     expect(
       media
@@ -872,17 +872,17 @@ describe("templates × backgrounds × card types (R1, RD-25–RD-28)", () => {
 
     it("Dark uses the card surface, Light a white board with a hairline edge", () => {
       const dark = draw(legPress, "dark", assets, "spotlight");
-      expect(dark.some((c) => c.op === "rect" && c.fill === "#141416")).toBe(
+      expect(dark.some((c) => c.op === "rect" && c.fill === "#181a1f")).toBe(
         true,
       );
       const light = draw(legPress, "light", assets, "spotlight");
       const fills = light
         .filter((c) => c.op === "rect")
         .map((c) => (c as { fill: string }).fill);
-      expect(fills).toContain("#e4e4e8");
+      expect(fills).toContain("#e4e4e7");
       expect(fills).toContain("#ffffff");
       // Text on Light's board is the dark foreground.
-      expect(find(light, "310").fill).toBe("#0e0e10");
+      expect(find(light, "310").fill).toBe("#101114");
     });
 
     it("a bodyweight set: LOAD Bodyweight then REPS, Bodyweight said once, no lb", () => {

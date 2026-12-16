@@ -83,7 +83,10 @@ function CompleteBlock({
                   <ProgressTag state={e.tag} />
                 </span>
                 {e.historyHref ? (
-                  <Link href={e.historyHref} className="shrink-0 text-primary">
+                  <Link
+                    href={e.historyHref}
+                    className="shrink-0 text-accent-text"
+                  >
                     history ›
                   </Link>
                 ) : null}

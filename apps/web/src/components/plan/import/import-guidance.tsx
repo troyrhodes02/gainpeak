@@ -140,7 +140,7 @@ function GuideList({
               aria-hidden
               className={cn(
                 "mt-0.5 size-4 shrink-0",
-                icon === "check" ? "text-primary" : "text-text-secondary",
+                icon === "check" ? "text-accent-text" : "text-text-secondary",
               )}
             />
             <span>{item}</span>

@@ -159,7 +159,7 @@ test("appearance: System by default, Dark applies at once and persists", async (
   await page.getByText("Dark", { exact: true }).click();
   // Immediately — before any navigation or reload.
   expect(await htmlClass(page)).toBe("dark");
-  expect(await backgroundToken(page)).toBe("#0b0b0c");
+  expect(await backgroundToken(page)).toBe("#101114");
   await expect(page.getByText("Appearance: Dark.")).toBeAttached();
 
   // A reload paints Dark from the first frame (boot script), not after hydration.
@@ -190,13 +190,13 @@ test("appearance: System follows the device live; Light overrides a dark device"
   await expect(page.getByText("Appearance: System.")).toBeAttached();
 
   await page.emulateMedia({ colorScheme: "light" });
-  await expect.poll(() => backgroundToken(page)).toBe("#f7f7f8");
+  await expect.poll(() => backgroundToken(page)).toBe("#f5f5f5");
   await page.emulateMedia({ colorScheme: "dark" });
-  await expect.poll(() => backgroundToken(page)).toBe("#0b0b0c");
+  await expect.poll(() => backgroundToken(page)).toBe("#101114");
 
   await page.getByText("Light", { exact: true }).click();
   await expect.poll(() => htmlClass(page)).toBe("light");
-  await expect.poll(() => backgroundToken(page)).toBe("#f7f7f8");
+  await expect.poll(() => backgroundToken(page)).toBe("#f5f5f5");
   await page.reload();
   expect(await checkedAppearance(page)).toBe("light");
   await page.emulateMedia({ colorScheme: "light" });

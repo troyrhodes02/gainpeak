@@ -293,7 +293,7 @@ export function ListRow({
         <Symbol
           name="checkmark"
           size={16}
-          color={colors.primary}
+          color={colors.primaryText}
           weight="semibold"
         />
       ) : null}

@@ -52,32 +52,38 @@ type Palette = {
   panelEdge: string | null;
 };
 
-/** The shipped token values (design §4, §16.4). No status colors. */
+/**
+ * The design tokens' values (Pitch 28 design §4, §16.4; GainPeak 2.0 RD-E-24:
+ * the GainPeak tokens in packages/shared/src/design/tokens.ts, design.md
+ * §4.1). This file can import nothing at run time, so the values are
+ * literals; apps/web/tests/unit/cards-palette.test.ts keeps every one equal
+ * to its token. No status colors.
+ */
 export const CARD_PALETTE: Record<Tone, Palette> = {
   dark: {
-    background: "#0b0b0c",
-    glowFrom: "rgba(20, 20, 22, 0)",
-    glowTo: "rgba(20, 20, 22, 1)",
-    text: "#f2f2f3",
-    muted: "#a1a1a8",
-    eyebrow: "#2f7bff",
-    rule: "#26262a",
-    panel: "#141416",
+    background: "#101114", // canvas
+    glowFrom: "rgba(24, 26, 31, 0)", // surface, clear
+    glowTo: "rgba(24, 26, 31, 1)", // surface
+    text: "#f5f5f5", // text
+    muted: "#9aa3b2", // textSecondary
+    eyebrow: "#60a5fa", // accentText
+    rule: "#282b31", // surfaceInset
+    panel: "#181a1f", // surface
     panelEdge: null,
   },
   light: {
-    background: "#f7f7f8",
-    glowFrom: "rgba(255, 255, 255, 0)",
-    glowTo: "rgba(255, 255, 255, 1)",
-    text: "#0e0e10",
-    muted: "#5f5f68",
-    eyebrow: "#0159fd",
-    rule: "#e4e4e8",
-    panel: "#ffffff",
-    panelEdge: "#e4e4e8",
+    background: "#f5f5f5", // canvas
+    glowFrom: "rgba(255, 255, 255, 0)", // surface, clear
+    glowTo: "rgba(255, 255, 255, 1)", // surface
+    text: "#101114", // text
+    muted: "#566074", // textSecondary
+    eyebrow: "#1d4ed8", // accentText
+    rule: "#e4e4e7", // surfaceStrong
+    panel: "#ffffff", // surface
+    panelEdge: "#e4e4e7", // surfaceStrong
   },
   media: {
-    background: "#0b0b0c",
+    background: "#101114", // dark canvas
     glowFrom: "rgba(0, 0, 0, 0)",
     // Over the 30 % base scrim, this deepens the bottom 55 % to 78 % black.
     glowTo: "rgba(0, 0, 0, 0.686)",
@@ -109,25 +115,30 @@ export const CARD_MEDIA_SCRIM = {
 export const CARD_TOP_FADE = { hold: 330, height: 460, alpha: 0.55 } as const;
 
 /**
- * Spotlight, the broadcast scoreboard (R1, RD-51, RD-52): the accent blue
- * of the title slab and the tag (white text at 5.5:1; the eyebrow at 90 % white, 4.7:1), the accent of the
- * rules and footer bars per tone, and the scoreboard's surface per tone.
+ * Spotlight, the broadcast scoreboard (R1, RD-51, RD-52): the text-bearing
+ * blue of the title slab and the tag (`primary`, white text at 5.17:1; the
+ * eyebrow at 90 % white, 4.52:1), the
+ * accent of the rules and footer bars per tone (`accentText`), the
+ * scoreboard's surface per tone, and the faint stripes in `brand`
+ * (GainPeak 2.0 RD-E-24; literals pinned to the tokens by
+ * apps/web/tests/unit/cards-palette.test.ts).
  */
 export const SPOTLIGHT = {
-  slab: "#0159fd",
-  slabText: "#ffffff",
+  slab: "#2563eb", // primary
+  slabText: "#ffffff", // onAccent
   slabMuted: "rgba(255, 255, 255, 0.9)",
-  accent: { dark: "#2f7bff", light: "#0159fd", media: "#2f7bff" },
+  // accentText per tone; media sits on dark footage, so it takes dark's.
+  accent: { dark: "#60a5fa", light: "#1d4ed8", media: "#60a5fa" },
   board: {
-    dark: "#141416",
-    light: "#ffffff",
-    media: "rgba(10, 12, 16, 0.74)",
+    dark: "#181a1f", // surface
+    light: "#ffffff", // surface
+    media: "rgba(16, 17, 20, 0.74)", // the dark canvas at 74 %
   },
-  boardEdge: { dark: null, light: "#e4e4e8", media: null },
-  /** The faint diagonal stripes behind the middle on Dark and Light. */
+  boardEdge: { dark: null, light: "#e4e4e7", media: null }, // surfaceStrong
+  /** The faint diagonal stripes behind the middle on Dark and Light (brand). */
   stripe: {
-    dark: "rgba(47, 123, 255, 0.07)",
-    light: "rgba(1, 89, 253, 0.06)",
+    dark: "rgba(59, 130, 246, 0.07)",
+    light: "rgba(59, 130, 246, 0.06)",
   },
 } as const;
 
@@ -378,7 +389,7 @@ export const DEFAULT_CARD_FRAMING: CardFraming = {
 };
 
 /** What shows around a Fit (or zoomed-out) photo or video (RD-57). */
-export const CARD_FIT_BACKDROP = "#0b0b0c";
+export const CARD_FIT_BACKDROP = "#101114"; // the dark canvas (RD-E-24)
 
 function finiteOr(value: unknown, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;

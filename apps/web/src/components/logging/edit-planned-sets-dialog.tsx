@@ -79,7 +79,7 @@ export function EditPlannedSetsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <button
         type="button"
-        className="shrink-0 text-xs text-primary underline underline-offset-4"
+        className="shrink-0 text-xs text-accent-text underline underline-offset-4"
         onClick={() => onOpenChange(true)}
       >
         I meant to do fewer

@@ -21,8 +21,12 @@ const SIZES = {
   lg: { mark: 28, word: "text-2xl" },
 } as const;
 
-/** The mark's width over its height (the SVG's own viewBox). */
-const MARK_ASPECT = 834 / 472;
+/**
+ * The mark's width over its height (the SVG's own viewBox). The mark is
+ * wide, not square, deliberately: it is the symbol's ink box plus a small
+ * margin (RD-E-25). tests/unit/brand-mark-aspect.test.ts reads the files.
+ */
+export const MARK_ASPECT = 834 / 472;
 
 export function GainPeakLockup({
   size = "sm",

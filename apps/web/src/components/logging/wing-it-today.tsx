@@ -62,7 +62,7 @@ export function WingItToday({
               <span>{wingItFinishedLine(w)}</span>
               <Link
                 href={`/history/${w.loggedSessionId}`}
-                className="text-primary"
+                className="text-accent-text"
               >
                 View workout
               </Link>

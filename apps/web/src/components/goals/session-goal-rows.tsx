@@ -30,7 +30,7 @@ export function SessionGoalRows({ rows }: { rows: SessionGoalRowDto[] }) {
                 </span>
               </span>
               {r.kind === "reached" ? (
-                <span className="flex shrink-0 items-center gap-1 text-primary">
+                <span className="flex shrink-0 items-center gap-1 text-accent-text">
                   <CircleCheck aria-hidden className="size-4" />
                   Goal reached
                 </span>
