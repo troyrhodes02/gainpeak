@@ -52,7 +52,7 @@ These rules apply when answering in chat. In Pipeline artifact mode (below), the
 - **Styling:** only the semantic token utilities (`bg-canvas`, `bg-surface`, `bg-surface-raised`, `text-text-secondary`, `bg-primary`, `text-accent-text`, `text-progress-text` …). Never a literal color. On the web the design-system `accent` (the blue) is the shadcn `primary` utility; shadcn's own `accent` stays the quiet hover surface (A1 spec).
 - **Response:** start with a brief response, then the code, then a brief closing response. Don't mention the implementation format, styling framework or markup language in the response text.
 - **Icons:** `lucide-react`, chosen from the icon map (`overload-design-system`), at 1.75 stroke for 20 px and 2 for 16 px. No filled or multicolor icons, and no emoji as icons.
-- **Charts:** Recharts only, inside `ResponsiveContainer`, styled from tokens: accent line, soft accent area, a last-point dot.
+- **Charts:** Recharts only, inside `ResponsiveContainer`, styled from tokens: a `brand` line, a soft `brand` area, a last-point dot.
 - **Motion:** use the shared presets (`tap`, `standard`, `emphasis`, `exit`) through Tailwind transitions and `tw-animate-css`. Every motion has a `motion-reduce:` alternative. Glass uses `backdrop-blur` with a solid fallback under `@supports not (backdrop-filter: blur(1px))` and under reduced transparency.
 - **Mobile-first:** design the 390 px layout first, then 768 (rail) and 1024+ (sidebar, two panes).
 

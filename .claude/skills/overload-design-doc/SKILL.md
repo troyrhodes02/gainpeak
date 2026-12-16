@@ -41,7 +41,7 @@ Before writing a design doc, ensure you have:
 3. **`docs/planning/architecture.md`** — technical ground truth, especially the stack and Open Questions.
 4. **`docs/planning/product-brief.md`** — core job, success definition, non-goals, riskiest assumption.
 5. **`CLAUDE.md`** — repo engineering context and invariants.
-6. **`overload-design-system`** — the approved Overload 2.0 Layered system: tokens, type, components, icon map, navigation, motion, accessibility, and the social-surface privacy design rules. Name the visual acceptance references (`docs/pitches/overload-2-0/o2-00-design-governance/assets/reference/`) each screen must match. `overload-ui-design` (web) and `overload-mobile-ui` (iPhone) apply it.
+6. **`overload-design-system`** — the current design system, Round 3 Balanced (`r3a`) in the GainPeak palette (OD-17, OD-18; it supersedes Layered): tokens, type, components, icon map, navigation, motion, accessibility, and the social-surface privacy design rules. Name the visual acceptance references each screen must match: the Balanced boards in `docs/design/round3/shots/` for Today and the workout, the historical Layered boards (`docs/pitches/overload-2-0/o2-00-design-governance/assets/reference/`) for the layout of other screens, and any slice preview. `overload-ui-design` (web) and `overload-mobile-ui` (iPhone) apply it.
 7. **The theme in the codebase** — the shared tokens in `packages/shared/src/design`, the web's `globals.css` and the native theme. Reference them. Do not invent a second styling system.
 8. **Workflow context** — reference real moments from the PRD journeys: tapping into a bench press card between sets, opening the app after a missed day, fixing a mistyped weight from last Tuesday, seeing a progress tag next to Hack Squat, setting 315 × 1 as a goal.
 
@@ -402,9 +402,9 @@ Keep it to design: no endpoint contracts or library choices, which belong to the
 │ Barbell Bench Press     [Progress] │
 │ Downtown Gym · 3 × 6–8             │
 │                                    │
-│  Set 1    [ 185 ] lbs  [  8 ] reps │
-│  Set 2    [ 185 ] lbs  [  8 ] reps │
-│  Set 3    [ 185 ] lbs  [    ] reps │
+│  Set 1    [ 185 ] lb   [  8 ] reps │
+│  Set 2    [ 185 ] lb   [  8 ] reps │
+│  Set 3    [ 185 ] lb   [    ] reps │
 │                                    │
 │  [Swap exercise]                   │
 ├────────────────────────────────────┤
@@ -484,7 +484,7 @@ Before finalizing a design doc, verify:
 - Cardio has no tag, chart, or trend, only type and duration.
 - The missed-day prompt offers exactly three choices (log it late, shift, skip), each one tap.
 - The swap picker opens on the planned muscle group, can switch to any group, and explains clearly when the selected group has none.
-- Tailwind with shadcn/ui is the only styling system present, styled only with the Layered tokens.
+- Tailwind with shadcn/ui is the only styling system present, styled only with the GainPeak Balanced tokens.
 - Every screen names the visual acceptance reference it must match (or states that none exists and which design-system patterns it composes).
 - Profile, friend, and sharing screens follow the social-surface privacy rules in `overload-design-system`.
 - The theme toggle appears only in Settings, and every screen works via tokens in light and dark.

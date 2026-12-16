@@ -73,7 +73,7 @@ The iPhone app (user-facing name **GainPeak**, OD-18; identifiers keep Overload)
 | Popover tour | Native coach marks anchored to real controls |
 | Chart | SVG chart (`react-native-svg`) with large touch targets |
 | Settings page | A grouped settings list |
-| CSS gradient and shadow | SVG gradient behind the card; native shadow props |
+| CSS shadow | Native shadow props (Balanced cards are flat: no card gradient) |
 | Lucide icon | The mapped SF Symbol (design.md §6) |
 
 ## Interaction rules

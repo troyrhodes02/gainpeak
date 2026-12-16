@@ -104,7 +104,7 @@ Base (line 111): `font-family: "Geist"`, 15px, line-height 1.35, letter-spacing 
 | Card shadow, dark | `inset 0 1px 0 --hi, 0 0 0 1px --edge, 0 18px 40px -22px rgba(0,0,0,.85)` (104) | Same: `highlight` inset line, a 1px `cardRing` (= `edge`), one neutral shadow |
 | Card shadow, light | `0 0 0 1px --edge, 0 1px 2px rgba(12,18,32,.04), 0 14px 32px -20px rgba(12,18,32,.30)` (122) | Same, with the shadow colour re-based on charcoal |
 | Inner panel (recommendation) | `--c2`, radius `--r2` (16), `inset 0 0 0 1px --edge` (288) | `surfaceRaised`, radius 16, inset 1px `edge`. No top highlight (Layered had one). |
-| Hero light line | 1px at the top, inset 28 (133); `--toplight` dark `rgba(140,180,255,.55)` centre, light `rgba(1,89,253,.30)` (106, 124) | Kept, only on Today's workout card, the exercise card and the current set (inset 24) (305). In brand blue (`topLight`). |
+| Hero light line | 1px at the top, inset 28 (133); `--toplight` dark `rgba(140,180,255,.55)` centre, light `rgba(1,89,253,.30)` (106, 124) | Kept on exactly three things, as the source draws it: Today's workout card (`.hero` / `.dhero lit-top`, 518, 662), the workout's exercise card (`.exc lit-top`, 617, 728) and the current set (`.cur::after`, inset 24, 305). Nowhere else; the Spotlight gets none (the source draws none on it). In brand blue (`topLight`). |
 | Divider in the block card | `1px solid --edge` (171) | Solid (Layered was dashed) |
 | List dividers | `1px --edge` (221–222, 246) | Same |
 | Glass (floating chrome) | dark `rgba(28,31,38,.72)`, light `rgba(255,255,255,.72)`, `blur(24px) saturate(180%)`, edge `.10` / `rgba(12,18,32,.09)`, shadow `0 16px 36px -18px rgba(0,0,0,.6)` / `0 12px 30px -18px rgba(12,18,32,.30)` (103, 121, 134–135) | Same mechanics; Reduce Transparency uses `glassSolid` (136) |
@@ -125,7 +125,7 @@ Base (line 111): `font-family: "Geist"`, 15px, line-height 1.35, letter-spacing 
 
 | Part | `r3a` (line) | GainPeak |
 |---|---|---|
-| Current set | margin 2 0, padding 10, radius 20; dark `--c2`, light `#fff`; `--lit`; light line on top (303–305) | `surfaceRaised` (dark) / `surface` (light), radius 20, a 1px `accentEdge` ring plus a 4px `accentSoft` ring, no blurred shadow; `topLight` line |
+| Current set | margin 2 0, padding 10, radius 20; dark `--c2`, light `#fff`; `--lit`; light line on top (303–305) | `surfaceRaised` (dark) / `surface` (light), radius 20, a 1px `accentEdge` ring plus a 4px `selectionHalo` ring (brand at the source's 10% dark / 7% light), no blurred shadow; `topLight` line. **The only element with the 4px ring.** |
 | Two fields | `grid-template-columns: 1fr 1fr`, gap 8 (309) | Same. Weight and reps are symmetrical (UX-02). |
 | Number box, unfocused | 62 tall, radius 14, margin 0 8 6; no fill; a 1px `--edge2` underline from 22% to 78%, 3px above the bottom (310–311) | Same box size focused and unfocused |
 | Number box, focused (`r3a-workoutKb-*`) | dark fill `--c1`, light fill `--c2`; `box-shadow: 0 0 0 1.5px --acc-edge`; underline hidden (314–316) | Fill `surface` (dark) / `surfaceRaised` (light); **a 1.5px `ring` (brand, full strength) outline**, underline hidden. GainPeak uses the full-strength focus colour here, not `accentEdge`, because this outline is the field's focus indicator and must reach 3:1 (A6; `accentEdge` is 2.30:1 dark, 1.85:1 light). |
@@ -181,7 +181,7 @@ Beyond the palette, `r3a` changes these per theme. GainPeak keeps every one:
 |---|---|---|
 | `--btn-glow` on `.btn-p` and Log set | 107, 125, 202 | Flat `primary` fill, no shadow, no inset highlight |
 | `--today-glow` and the inset highlight on today's cell (also desktop) | 108, 126, 168, 188 | Flat `primary` fill |
-| `--lit` third shadow (`0 14px 36px -14px rgba(26,102,255,.55)`) on the current set, desktop sidebar item, rail item and exercise-list item | 101, 119, 303, 353, 416, 434 | Only the 1px `accentEdge` ring and the 4px `accentSoft` ring remain |
+| `--lit` third shadow (`0 14px 36px -14px rgba(26,102,255,.55)`) on the current set, desktop sidebar item, rail item and exercise-list item | 101, 119, 303, 353, 416, 434 | Current set: only the 1px `accentEdge` ring and the 4px `selectionHalo` ring remain. Desktop sidebar, rail and exercise-list items: their `surfaceRaised` fill only, no ring |
 | `.ring-fg` `drop-shadow(0 0 4px rgba(26,102,255,.65))` | 143 | No filter |
 | `.segs .s-current` `0 0 10px` and `.s-deload` `0 0 8px` | 175–176 | No shadow |
 | `.dots i.on` `0 0 8px` | 278 | No shadow |
@@ -217,7 +217,8 @@ Implemented in E1. The web's `globals.css`, the native theme and `splash.ts` fol
 | `accentSoft` | `#3b82f629` | `#3b82f614` | brand at 16% / 8% (RD-E-10) |
 | `accentEdge` | `#3b82f68c` | `#3b82f680` | brand at 55% / 50% (RD-E-10) |
 | `ring` (focus) | `#3b82f6` | `#3b82f6` | brand (RD-E-10) |
-| `topLight` | `#3b82f6cc` | `#3b82f64d` | brand; light alpha from the source (`.30`); dark keeps the shipped centre alpha `cc` |
+| `topLight` | `#3b82f68c` | `#3b82f64d` | brand at the source's centre alphas: dark `.55` (`8c`), light `.30` (`4d`) |
+| `selectionHalo` (new) | `#3b82f61a` | `#3b82f612` | brand at the source's `--lit` 4px ring: 10% dark, 7% light. The current set only |
 | `progressText` | `#22c55e` | **`#166534`** | RD-E-12, **light nudged** from `#15803d` (§4.5) |
 | `progressFill` | `#22c55e24` | `#22c55e1f` | green at 14% / 12% over the surface it sits on (RD-E-12) |
 | `deloadText` / `deloadFill` | `#f2bf66` / `#3a2c10` | `#8a5a0b` / `#fcf1da` | Source `--del-*`, unchanged |
@@ -276,7 +277,7 @@ The iPhone keeps using the last, largest shadow of each list (`elevationStyle`).
 
 ### 4.4 Brand-token rules
 
-- `brand` is for marks and drawn data only: the symbol, rings, week segments, chart lines and points, the current exercise dot, focus outlines (`ring`), and the tints derived from it (`accentSoft`, `accentEdge`, `topLight`, `canvasWash`).
+- `brand` is for marks and drawn data only: the symbol, rings, week segments, chart lines and points, the current exercise dot, focus outlines (`ring`), and the tints derived from it (`accentSoft`, `accentEdge`, `selectionHalo`, `topLight`, `canvasWash`). It is not a tab underline: the active tab is `accentSoft` with `accentText`.
 - Text never sits on `brand` (white on it is 3.68:1). A filled control with a label is `primary` (`#2563eb`).
 - Blue text is `accentText`. Green text is `progressText`, only for progression and positive change. Amber and red keep their meanings.
 - No new blue or green beyond these tokens (brief §2). The two nudges in §4.5 are the next shades of the same families.
@@ -312,6 +313,7 @@ Reducing the fills to 6% and 10% instead was tried and still fails (4.44 and 4.2
 | `textSecondary` on `accentSoft` over surface / raised / canvas | 5.58 / 5.13 / 6.19 | 5.78 / 5.42 / 5.32 |
 | `text` / `textSecondary` on `glassSolid` | 15.28 / 6.55 | 18.88 / 6.32 |
 | `attention` on surface | 7.85 | 5.19 |
+| `attention` on canvas | 8.51 | 4.76 |
 
 **Non-text pairs (minimum 3):**
 
@@ -322,6 +324,20 @@ Reducing the fills to 6% and 10% instead was tried and still fails (4.44 and 4.2
 | `accentText` on raised | 6.25 | 6.26 |
 | `inputEdge` on surface / raised / canvas / inset | 3.97 / 3.62 / 4.30 / 3.23 | 3.53 / 3.29 / 3.23 / 3.07 |
 | `brand` arc on `surfaceStrong` track | 3.39 | 2.90 |
+
+**Pinned assertions that flip in E1.** These tests pin today's Layered values; E1 rewrites each one deliberately, with its new value and reason, rather than letting it fail or deleting it:
+
+| Test | Assertion today | With the GainPeak tokens | E1 action |
+|---|---|---|---|
+| `apps/web/tests/unit/layered-design-system.test.ts` | "the lowest approved text pair is white on the dark accent (4.79:1)" | white on `primary` is 5.17 in both themes | Re-pin at 5.17 and re-word |
+| `layered-design-system.test.ts`, `EXEMPT` | `ring` on `surfaceInset` is below 3 somewhere | `brand` on `surfaceInset` passes: 3.86 dark, 3.20 light | Remove the exemption (the "below its bar somewhere" check would fail) and add the pair to `UI_PAIRS` if wanted |
+| `apps/web/tests/unit/web-accessibility-guards.test.ts` | `ring` on the web `accent` hover fill (= `surfaceInset`) in dark is below 3, `toBeCloseTo(2.93)` | 3.86 | Flip to "holds 3:1" and re-pin |
+| `web-accessibility-guards.test.ts` | `ring` on `popover` in dark `toBeCloseTo(3.29)` (and the test title's "3.29 dark, 5.46 light") | 4.32 dark, 3.68 light | Re-pin and re-title |
+| `web-accessibility-guards.test.ts` | `ring` on `accentSoft` over a dark `surfaceTop` is below 3 (2.78) | 3.86 | Flip to "holds 3:1" |
+| `apps/web/tests/unit/contrast-mode.test.ts` | the increased-contrast hex list and `textSecondary` on raised (6.59 light, 6.81 dark) | derived from the new palette | Recompute and re-pin |
+| `apps/web/tests/unit/layered-design-system.test.ts` `EXEMPT` `ring` at 50% on canvas, `accentEdge` pairs | still below 3 | unchanged | Keep |
+
+`apps/mobile/tests/button-contrast.test.tsx` ("the old dark accent really failed as text") still holds: `primary` as text on the dark canvas is 3.37.
 
 **Exempt by the shipped rule (meaning also carried in text, Layered §2.4):** the ring arc against its own track in light (2.90; the "1 of 3" label carries it), `accentEdge` on the current set (2.30 / 1.85; "Set 2 · Now" carries it), and the week segments. White on `brand` is 3.68, which is why `brand` never carries text.
 
@@ -344,7 +360,7 @@ Reducing the fills to 6% and 10% instead was tried and still fails (4.44 and 4.2
 | iPhone | `apps/mobile/src/today/TodayHeader.tsx` | Mark image → `assets/brand/gainpeak-mark.png` (E1), accessibility label "GainPeak"; greeting at 300 |
 | iPhone | `src/today/WeekSchedule.tsx` (the block card) | As the web block card; `borderStyle: "dashed"` (line 252) becomes solid |
 | iPhone | `src/today/TodayView.tsx`, `quiet-actions.tsx` | Workout card as the web; flat primary |
-| iPhone | `src/today/Spotlight.tsx`, `TodaySections.tsx` | Section headers, value line, chart; `topLight` stays a line |
+| iPhone | `src/today/Spotlight.tsx`, `TodaySections.tsx` | Section headers, value line, chart; no `topLight` line (the source draws none on it, §3.4) |
 | iPhone | `src/today/InvitationCard.tsx`, `UnfinishedWorkouts.tsx`, `WingItSection.tsx` | Tokens only |
 | iPhone primitives | `src/ui/Surface.tsx`, `SectionLabel.tsx`, `Ring.tsx`, `Text.tsx`, `Button.tsx`, `theme.ts` | As the web primitives; `Surface` drops its SVG gradient |
 
@@ -447,15 +463,15 @@ Rules, in order:
 1. **Cards and panels** become the Balanced card (radius 24, flat, one shadow, `edge` ring) and panel (raised, inset `edge`, no highlight).
 2. **Uppercase section labels** become `sectionTitle` on screens and `label` (12.5 sentence case) inside cards. Segmented controls, tags and buttons keep their own text.
 3. **Dashed dividers** become solid `edge` lines.
-4. **Selection** is the `accentSoft` fill with a 1px `accentEdge` ring; keyboard focus keeps the A6 2px `ring` outline.
+4. **Selection** is the `accentSoft` fill, with a 1px `accentEdge` ring on selectable tiles and days; the active tab is `accentSoft` with `accentText` and no ring. Only the current set carries the extra 4px `selectionHalo` ring. Keyboard focus keeps the A6 2px `ring` outline; the focused number field is the 1.5px full-strength `ring` (§3.6).
 5. **Buttons** follow §3.5; nothing glows.
 6. **Charts** follow §3.8 (Recharts on the web, SVG on iPhone).
-7. **Light lines** (`topLight`) appear only on Today's workout card, the workout's exercise card, the current set and the Spotlight. Other hero cards lose them.
+7. **Light lines** (`topLight`) appear only on Today's workout card, the workout's exercise card and the current set (§3.4). The Spotlight and every other card lose them.
 8. **Density** follows §3.3: 16 padding, 12 between cards, 52-tall rows.
 
 Screens: History (Workouts, Calendar, Exercises; exercise detail and records), Plan and the plan builder, Goals, You and the profile, Friends and friend profiles, Shared, Settings, Help (articles, search, tours), workout summaries and Edit workout, Plan & access and billing, auth pages, admin (utilitarian), the progress-card composer, and the marketing components.
 
-**Desktop layouts are preserved.** The 248 px sidebar, the tablet rail, the two- and three-column grids, list and detail, and page title rows all stay as accepted. They take Balanced tokens only: the sidebar on `surface` with a `cardRing` edge, the active item `surfaceRaised` with the selection ring, and the GainPeak lockup. The source's 236 px desktop sidebar (line 346) is not adopted.
+**Desktop layouts are preserved.** The 248 px sidebar, the tablet rail, the two- and three-column grids, list and detail, and page title rows all stay as accepted. They take Balanced tokens only: the sidebar on `surface` with a `cardRing` edge, the active item a `surfaceRaised` fill with `text` (no ring; OD-15 removes the source's `--lit`), and the GainPeak lockup. The source's 236 px desktop sidebar (line 346) is not adopted.
 
 ## 8. Brand surfaces (RD-E-20 to RD-E-23)
 
@@ -590,14 +606,16 @@ A4c's design ([../o2-a4c-weight-units/design.md](../o2-a4c-weight-units/design.m
 
 ## 14. Corrections to the spec found while extracting
 
-| Where | Finding | Proposed correction |
-|---|---|---|
-| RD-E-11 | Light `accentText` `#2563eb` fails pairs the shipped contrast test already checks: on `accentSoft` over the canvas 4.35 and over `surfaceRaised` 4.43, and sits at 4.50 on `surfaceInset`. | Light `accentText` (and `recordText`) `#1d4ed8` (6.70 on white, 6.15 on `#f5f5f5`, 5.64 on the tint). `primary` stays `#2563eb`. |
-| RD-E-12 | Light `progressText` `#15803d` passes on white (5.02) and on its fill over white (4.52) but fails on its fill over `surfaceRaised` (4.25), where the tag sits in the recommendation panel, and over the canvas (4.17). | Light `progressText` `#166534` (7.13 on white, 6.04 on the fill over raised). |
-| RD-E-40 | "9,999.99" can't fit at 44–46 in the half-width field at 390 pt: it needs about 195 pt; the box is about 130. | 46 up to 4 characters, stepping down by length (≈ 40, 34, 30) so every value fits; steps pinned in E2. |
-| §3 table, "Set-entry numerals" Layered column | "48 px at 500" is the iPhone value; the web ships 44 / 52 at 600. | Informational only. |
-| §3 table, "Selection" | For the focused number field, `accentEdge` is 2.30 / 1.85 against its surface, under the A6 3:1 focus rule. | The focused field uses the full-strength `ring`; `accentEdge` stays for the current-set card, whose "Set 2 · Now" text carries the meaning. |
-| PROFILE-03 | The shipped label is "Goals reached" (`packages/shared/src/profile/copy.ts`), not "Goals achieved". | None: RD-E-72's "Goals" stands. |
+All applied to `spec.md` in the E0 review (2026-12-16), together with the spec's Hero line and Selection rows (§3.4, §3.6, §7 rules 4 and 7).
+
+| Where | Finding | Correction | Status |
+|---|---|---|---|
+| RD-E-11 | Light `accentText` `#2563eb` fails pairs the shipped contrast test already checks: on `accentSoft` over the canvas 4.35 and over `surfaceRaised` 4.43, and sits at 4.50 on `surfaceInset`. | Light `accentText` (and `recordText`) `#1d4ed8` (6.70 on white, 6.15 on `#f5f5f5`, 5.64 on the tint). `primary` stays `#2563eb`. | Applied to the spec (E0 review) |
+| RD-E-12 | Light `progressText` `#15803d` passes on white (5.02) and on its fill over white (4.52) but fails on its fill over `surfaceRaised` (4.25), where the tag sits in the recommendation panel, and over the canvas (4.17). | Light `progressText` `#166534` (7.13 on white, 6.04 on the fill over raised). | Applied to the spec (E0 review) |
+| RD-E-40 | "9,999.99" can't fit at 44–46 in the half-width field at 390 pt: it needs about 195 pt; the box is about 130. | 46 up to 4 characters, stepping down by length (≈ 40, 34, 30) so every value fits; steps pinned in E2. | Applied to the spec (E0 review) |
+| §3 table, "Set-entry numerals" Layered column | "48 px at 500" is the iPhone value; the web ships 44 / 52 at 600. | Informational only. | Applied: the spec row now carries the RD-E-40 sizes |
+| §3 table, "Selection" | For the focused number field, `accentEdge` is 2.30 / 1.85 against its surface, under the A6 3:1 focus rule. | The focused field uses the full-strength `ring`; `accentEdge` stays for the current-set card, whose "Set 2 · Now" text carries the meaning. | Applied to the spec (E0 review) |
+| PROFILE-03 | The shipped label is "Goals reached" (`packages/shared/src/profile/copy.ts`), not "Goals achieved". | None: RD-E-72's "Goals" stands. | No change needed |
 
 ## 15. Component inventory
 

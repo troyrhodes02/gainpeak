@@ -74,6 +74,7 @@ const T = {
     accentEdge: "#3b82f680",
     ring: "#3b82f6",
     topLight: "#3b82f64d",
+    selectionHalo: "#3b82f612",
     progressText: "#166534",
     progressFill: "#22c55e1f",
     deloadText: "#8a5a0b",
@@ -102,7 +103,8 @@ const T = {
     accentSoft: "#3b82f629",
     accentEdge: "#3b82f68c",
     ring: "#3b82f6",
-    topLight: "#3b82f6cc",
+    topLight: "#3b82f68c",
+    selectionHalo: "#3b82f61a",
     progressText: "#22c55e",
     progressFill: "#22c55e24",
     deloadText: "#f2bf66",
@@ -167,6 +169,7 @@ function PhoneFrame({
           fontFamily: FONT,
           borderRadius: 32,
           padding: "20px 16px 24px",
+          boxSizing: "border-box", // 390 wide including the 16 px gutters: 358 px of content
           boxShadow: "0 0 0 1px #00000014",
           ...NUM,
         }}
@@ -319,12 +322,21 @@ function Row({
 
 type Slot = number | "gap-l" | "gap-r";
 
-/** At most five numbers: first, last, current and its neighbours (RD-E-70). */
+/**
+ * At most five numbers: first, current − 1, current, current + 1, last, with an
+ * ellipsis wherever numbers are skipped (RD-E-70). Worst case on a phone:
+ * ‹ 1 … 3 4 5 … 7 › = 7 × 44 + 2 × 14 = 336 px, inside 358 px of content.
+ */
 function pageSlots(current: number, total: number): Slot[] {
-  if (total <= 5) return Array.from({ length: total }, (_, i) => i + 1);
-  if (current <= 3) return [1, 2, 3, 4, "gap-r", total];
-  if (current >= total - 2) return [1, "gap-l", total - 3, total - 2, total - 1, total];
-  return [1, "gap-l", current - 1, current, current + 1, "gap-r", total];
+  const nums = [...new Set([1, current - 1, current, current + 1, total])]
+    .filter((n) => n >= 1 && n <= total)
+    .sort((a, b) => a - b);
+  const out: Slot[] = [];
+  nums.forEach((n, i) => {
+    if (i > 0 && n - nums[i - 1] > 1) out.push(n < current ? "gap-l" : "gap-r");
+    out.push(n);
+  });
+  return out;
 }
 
 function Pagination({
@@ -349,31 +361,37 @@ function Pagination({
   if (totalPages <= 1) return null; // one page: no control
   const edge = (dir: "prev" | "next") => {
     const disabled = dir === "prev" ? page === 1 : page === totalPages;
+    const Icon = dir === "prev" ? ChevronLeft : ChevronRight;
     return (
       <button
         disabled={disabled}
+        aria-disabled={disabled}
         onClick={() => onChange(dir === "prev" ? page - 1 : page + 1)}
         aria-label={dir === "prev" ? "Previous page" : "Next page"}
         style={{
           display: "inline-flex",
           alignItems: "center",
+          justifyContent: "center",
           gap: 4,
           height: 44,
-          padding: dir === "prev" ? "0 12px 0 6px" : "0 6px 0 12px",
+          // Phone: a 44 × 44 icon-only chevron. Desktop: chevron and word.
+          width: desktop ? undefined : 44,
+          padding: desktop ? (dir === "prev" ? "0 12px 0 6px" : "0 6px 0 12px") : 0,
+          flex: "none",
           borderRadius: 22,
           border: 0,
           background: "transparent",
           fontFamily: FONT,
           fontSize: 14,
           fontWeight: 500,
-          // Disabled is textSecondary, never opacity (Layered §2.4).
-          color: disabled ? t.textSecondary : t.text,
+          // Enabled: textSecondary. Disabled: the quieter edgeStrong, never opacity.
+          color: disabled ? t.edgeStrong : t.textSecondary,
           cursor: disabled ? "default" : "pointer",
         }}
       >
-        {dir === "prev" ? <ChevronLeft size={18} strokeWidth={1.75} /> : null}
-        {dir === "prev" ? "Previous" : "Next"}
-        {dir === "next" ? <ChevronRight size={18} strokeWidth={1.75} /> : null}
+        {dir === "prev" ? <Icon size={desktop ? 18 : 22} strokeWidth={1.75} /> : null}
+        {desktop ? (dir === "prev" ? "Previous" : "Next") : null}
+        {dir === "next" ? <Icon size={desktop ? 18 : 22} strokeWidth={1.75} /> : null}
       </button>
     );
   };
@@ -382,7 +400,7 @@ function Pagination({
       {page} of {totalPages}
     </span>
   ) : (
-    <ol style={{ display: "flex", alignItems: "center", gap: 2, listStyle: "none", margin: 0, padding: 0 }}>
+    <ol style={{ display: "flex", alignItems: "center", gap: 0, listStyle: "none", margin: 0, padding: 0 }}>
       {pageSlots(page, totalPages).map((s) =>
         typeof s === "number" ? (
           <li key={s}>
@@ -408,7 +426,7 @@ function Pagination({
             </button>
           </li>
         ) : (
-          <li key={s} aria-hidden style={{ width: 20, textAlign: "center", color: t.textSecondary }}>
+          <li key={s} aria-hidden style={{ width: 14, textAlign: "center", color: t.textSecondary }}>
             …
           </li>
         ),
@@ -449,7 +467,7 @@ function Pagination({
 function PaginationGallery() {
   const [p, setP] = useState(2);
   return (
-    <Section id="pager" title="1 · Pagination control" note="design.md §10.1 · RD-E-70. 44 × 44 targets, at most five numbers, the current page a flat primary circle, Previous and Next disabled at the ends in textSecondary. Hidden with one page.">
+    <Section id="pager" title="1 · Pagination control" note="design.md §10.1 · RD-E-70. 44 × 44 targets, at most five numbers, the current page a flat primary circle. Phone: Previous and Next are 44 × 44 icon-only chevrons (aria-labelled) in textSecondary, disabled at the ends in edgeStrong; the row is at most first, current − 1, current, current + 1, last with ellipses (336 px worst case in 358). Desktop adds the words and “Showing 11–20 of 64”. Hidden with one page.">
       <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
         {THEMES.map((t) => (
           <PhoneFrame key={t.scheme} t={t} title="Phone (iPhone and phone web)">
@@ -636,26 +654,86 @@ function HistoryGallery() {
 // ---------------------------------------------------------------------------
 // 3. Exercise History: Rep Records and Sessions (design.md §10.3)
 
-const REP_RECORDS = Array.from({ length: 14 }, (_, i) => {
-  const reps = i + 1;
-  const w = Math.max(95, 240 - reps * 8.5);
-  return { reps, weight: Math.round(w / 2.5) * 2.5, date: `${MONTHS[(10 - (i % 6) + 12) % 12]} ${3 + ((i * 5) % 25)}` };
-});
+/**
+ * One consistent bench history. Every session's sets are listed; the rep
+ * records are the heaviest set at each rep count across those sessions; the
+ * tiles are the best set (highest estimated 1RM), its estimate and the
+ * heaviest set. e1RM uses the shipped formula's shape (36 / (37 − reps)).
+ */
+type Set_ = { w: number; r: number };
+const SESSION_SETS: Set_[][] = [
+  [{ w: 225, r: 5 }, { w: 225, r: 5 }, { w: 225, r: 4 }], // Dec 2: best set
+  [{ w: 215, r: 6 }, { w: 215, r: 6 }, { w: 215, r: 6 }],
+  [{ w: 200, r: 8 }, { w: 200, r: 8 }, { w: 200, r: 7 }],
+  [{ w: 240, r: 1 }, { w: 230, r: 3 }, { w: 230, r: 3 }], // heaviest
+  [{ w: 205, r: 7 }, { w: 205, r: 7 }, { w: 205, r: 6 }],
+  [{ w: 190, r: 9 }, { w: 190, r: 9 }, { w: 190, r: 8 }],
+  [{ w: 235, r: 2 }, { w: 235, r: 2 }, { w: 225, r: 3 }],
+  [{ w: 185, r: 10 }, { w: 185, r: 10 }, { w: 185, r: 9 }],
+  [{ w: 170, r: 12 }, { w: 170, r: 11 }, { w: 170, r: 10 }],
+  [{ w: 175, r: 11 }, { w: 175, r: 10 }, { w: 175, r: 10 }],
+  [{ w: 155, r: 14 }, { w: 155, r: 13 }, { w: 155, r: 12 }],
+  [{ w: 160, r: 13 }, { w: 160, r: 12 }, { w: 160, r: 12 }],
+  [{ w: 145, r: 15 }, { w: 145, r: 14 }, { w: 145, r: 13 }],
+  ...Array.from({ length: 10 }, (_, i) => {
+    const w = 160 - 5 * Math.floor(i / 3);
+    return [{ w, r: 10 }, { w, r: 10 }, { w, r: 10 }];
+  }),
+];
 
-const EX_SESSIONS = Array.from({ length: 23 }, (_, i) => {
-  const base = 185 - Math.floor(i / 3) * 5;
-  const d = new Date(Date.UTC(2026, 11, 3));
+const e1rm = (x: Set_) => (x.w * 36) / (37 - x.r);
+
+const EX_SESSIONS = SESSION_SETS.map((sets, i) => {
+  const d = new Date(Date.UTC(2026, 11, 2));
   d.setUTCDate(d.getUTCDate() - i * 7);
+  const same = sets.every((x) => x.w === sets[0].w);
   return {
-    date: `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}${d.getUTCFullYear() === 2025 ? ", 2025" : ""}`,
+    date: `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`,
     gym: i % 3 === 2 ? "Riverside Fitness" : "Northside Strength",
-    sets: `${base} × 8, 8, ${i % 2 ? 7 : 8}`,
+    sets: same ? `${sets[0].w} × ${sets.map((x) => x.r).join(", ")}` : sets.map((x) => `${x.w} × ${x.r}`).join(", "),
+    best: Math.max(...sets.map(e1rm)),
+    raw: sets,
   };
 });
 
+const REP_RECORDS = Array.from({ length: 15 }, (_, k) => k + 1).map((reps) => {
+  let best: { weight: number; date: string } | null = null;
+  for (const s of EX_SESSIONS) for (const x of s.raw) if (x.r === reps && (!best || x.w > best.weight)) best = { weight: x.w, date: s.date };
+  return { reps, weight: best!.weight, date: best!.date };
+});
+
+const BEST = EX_SESSIONS.flatMap((s) => s.raw.map((x) => ({ ...x, date: s.date }))).reduce((a, b) => (e1rm(b) > e1rm(a) ? b : a));
+const HEAVIEST = EX_SESSIONS.flatMap((s) => s.raw.map((x) => ({ ...x, date: s.date }))).reduce((a, b) => (b.w > a.w ? b : a));
+
+/** A trend placeholder: each session's best estimate, oldest to newest, in `brand`. */
+function TrendPlaceholder({ t }: { t: Th }) {
+  const pts = EX_SESSIONS.slice(0, 12).reverse().map((s) => s.best);
+  const lo = Math.min(...pts) - 4;
+  const hi = Math.max(...pts) + 4;
+  const W = 326;
+  const H = 96;
+  const xy = pts.map((v, i) => [8 + (i * (W - 16)) / (pts.length - 1), H - 8 - ((v - lo) / (hi - lo)) * (H - 16)]);
+  const line = xy.map(([x, y]) => `${x},${y}`).join(" ");
+  const [lx, ly] = xy[xy.length - 1];
+  return (
+    <div style={card(t, { padding: "12px 16px", marginTop: 8 })}>
+      <div style={{ display: "flex", justifyContent: "space-between", ...ty.caption, color: t.textSecondary }}>
+        <span>Estimated 1RM · 12 sessions</span>
+        <span>Trend placeholder</span>
+      </div>
+      <svg width="100%" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Estimated 1RM trend, rising to 253 lb">
+        <polyline points={`8,${H - 8} ${line} ${W - 8},${H - 8}`} fill={t.accentSoft} stroke="none" />
+        <polyline points={line} fill="none" stroke={t.brand} strokeWidth={2.25} strokeLinejoin="round" strokeLinecap="round" />
+        <circle cx={lx} cy={ly} r={10} fill={t.brand} opacity={0.2} />
+        <circle cx={lx} cy={ly} r={4.5} fill={t.brand} stroke={t.surface} strokeWidth={2} />
+      </svg>
+    </div>
+  );
+}
+
 function RecordTile({ t, label, value, sub }: { t: Th; label: string; value: string; sub: string }) {
   return (
-    <div style={{ flex: 1, padding: "12px 14px", borderRadius: 16, background: t.surfaceRaised, boxShadow: `inset 0 0 0 1px ${t.edge}` }}>
+    <div style={{ flex: 1, minWidth: 0, padding: "10px 10px", borderRadius: 16, background: t.surfaceRaised, boxShadow: `inset 0 0 0 1px ${t.edge}` }}>
       <div style={{ ...ty.label, color: t.textSecondary }}>{label}</div>
       <div style={{ fontSize: 18, fontWeight: 500, marginTop: 2 }}>{value}</div>
       <div style={{ fontSize: 13, color: t.textSecondary, marginTop: 2 }}>{sub}</div>
@@ -677,9 +755,11 @@ function ExerciseHistory({ t }: { t: Th }) {
       <p style={{ ...ty.caption, color: t.textSecondary, margin: "4px 4px 12px" }}>Chest · All gyms</p>
       {/* Record tiles and the trend: over all history, never paginated. */}
       <div style={{ display: "flex", gap: 8 }}>
-        <RecordTile t={t} label="Best set" value="225 × 5" sub="Dec 2" />
-        <RecordTile t={t} label="Estimated 1RM" value="253 lb" sub="Dec 2" />
+        <RecordTile t={t} label="Best set" value={`${BEST.w} × ${BEST.r}`} sub={BEST.date} />
+        <RecordTile t={t} label="Estimated 1RM" value={`${Math.round(e1rm(BEST))} lb`} sub={BEST.date} />
+        <RecordTile t={t} label="Heaviest" value={`${HEAVIEST.w} × ${HEAVIEST.r}`} sub={HEAVIEST.date} />
       </div>
+      <TrendPlaceholder t={t} />
       <SectionHeader t={t} title="Rep records" />
       <section aria-label="Rep records" style={card(t, { padding: "4px 16px" })}>
         {recs.map((r, i) => (
@@ -807,7 +887,7 @@ function YouScreen({ t, tab }: { t: Th; tab: "Blocks" | "Workouts" }) {
             role="tab"
             aria-selected={s === on}
             onClick={() => setOn(s)}
-            style={{ flex: 1, height: 44, border: 0, background: "transparent", fontFamily: FONT, fontSize: 15, fontWeight: 500, color: s === on ? t.text : t.textSecondary, boxShadow: s === on ? `inset 0 -2px 0 ${t.brand}` : "none" }}
+            style={{ flex: 1, height: 44, border: 0, background: "transparent", fontFamily: FONT, fontSize: 15, fontWeight: 500, color: s === on ? t.text : t.textSecondary, boxShadow: s === on ? `inset 0 -2px 0 ${t.text}` : "none" }}
           >
             {s}
           </button>
@@ -994,7 +1074,7 @@ function NumberBox({ t, value, unit, focused, label }: { t: Th; value: string; u
             fontWeight: 500,
             letterSpacing: "-0.04em",
             borderRadius: 8,
-            padding: focused ? "2px 3px 0" : 0,
+            // The selection tint never adds padding: focus moves nothing (UX-02).
             background: focused ? (t.scheme === "dark" ? "#3b82f659" : "#3b82f62e") : "transparent",
             ...NUM,
           }}
@@ -1047,8 +1127,8 @@ function KgEditor({ t, weight, focused, hint }: { t: Th; weight: string; focused
         padding: 10,
         borderRadius: 20,
         background: t.scheme === "dark" ? t.surfaceRaised : t.surface,
-        // Selection: 1px accentEdge + 4px accentSoft, no blurred shadow (OD-15).
-        boxShadow: `0 0 0 1px ${t.accentEdge}, 0 0 0 4px ${t.accentSoft}`,
+        // The current set only: 1px accentEdge + 4px selectionHalo, no blurred shadow (OD-15).
+        boxShadow: `0 0 0 1px ${t.accentEdge}, 0 0 0 4px ${t.selectionHalo}`,
       }}
     >
       <span aria-hidden style={{ position: "absolute", left: 24, right: 24, top: 0, height: 1, background: `linear-gradient(90deg, transparent, ${t.topLight}, transparent)` }} />

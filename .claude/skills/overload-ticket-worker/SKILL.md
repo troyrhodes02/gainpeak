@@ -188,7 +188,7 @@ Follow existing patterns for server components, server actions, the write module
 Frontend rules:
 
 - Use shadcn/ui and the project theme. Do not introduce Material UI, styled-components, CSS modules, or a second component library.
-- Match the design doc, the UI preview, the visual acceptance references, and `overload-design-system` (with `overload-ui-design` on the web, `overload-mobile-ui` on iPhone). Style only with the Layered tokens and primitives; never a literal color or an icon outside the icon map.
+- Match the design doc, the UI preview, the visual acceptance references, and `overload-design-system` (with `overload-ui-design` on the web, `overload-mobile-ui` on iPhone). Style only with the current design system's tokens and primitives (Balanced, GainPeak); never a literal color or an icon outside the icon map.
 - Include empty, loading, and error states when the design or spec requires them.
 - Keep the logging card fast and one-handed. Never block set entry on a network round trip's visual state, and keep entered numbers on screen when a save fails.
 - Client components are interactive islands only; they call server actions and never hold data access.

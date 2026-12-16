@@ -43,7 +43,7 @@ The product's user-facing name is **GainPeak** (OD-18, 2026-12-16); the reposito
 ## Non-negotiables
 
 - **Balanced only.** Never offer Airy or Layered as themes, never restore an old preview layout in place of accepted functionality, and never substitute a generic dark fitness dashboard.
-- **No glow (OD-15) still binds.** The `r3a` source's `btn-glow`, `today-glow`, the blurred `lit` shadow, the ring drop-shadow and the segment, dot and tab glows are not adopted. Selection is an edge (`accentEdge` plus a faint `accentSoft` ring), never light.
+- **No glow (OD-15) still binds.** The `r3a` source's `btn-glow`, `today-glow`, the blurred `lit` shadow, the ring drop-shadow and the segment, dot and tab glows are not adopted. Selection is an edge, never light: the current set has a 1px `accentEdge` plus a 4px `selectionHalo` ring; selected tiles and days use `accentSoft` with a 1px `accentEdge`; the active tab is `accentSoft` with `accentText`, no ring. The one exception to "edge, not light" for focus is the focused set-entry number field: a 1.5px full-strength `ring` outline (it must reach 3:1, A6).
 - **Approved details:**
   - the compact GainPeak mark and date row at the top of Today;
   - the **complete** Strength Block card (block name, Week N of M, seven labelled days with today solid blue, segments with the amber deload week, the Deload tag and date) as **one card directly under the greeting**;
@@ -76,19 +76,19 @@ Use semantic tokens, never literal colors. The full tables are in `o2-e-gainpeak
   - Lines are `edge` and `edgeStrong`.
 - **Text:** `text` and `textSecondary`. Never use opacity for secondary or disabled text.
 - **GainPeak palette (OD-18):** brand blue `#3B82F6`, green `#22C55E`, charcoal `#101114` (dark canvas), off-white `#F5F5F5` (light canvas). The token values and every contrast ratio are in `o2-e-gainpeak/design.md` §4.
-- **`brand` (new):** `#3B82F6` exactly, in both themes. It is for the symbol, the lockup, the selected tab underline, focus rings, the progress ring and decorative strokes only. **Never put text on `brand`** (white on it is 3.68:1) and never use it for text.
+- **`brand` (new):** `#3B82F6` exactly, in both themes. It is for the symbol (and the lockup's symbol), rings, week segments, chart lines and points, the current-exercise dot, the focus `ring`, and the tints derived from it (`accentSoft`, `accentEdge`, `selectionHalo`, `topLight`, `canvasWash`) only. It is not a tab underline. **Never put text on `brand`** (white on it is 3.68:1) and never use it for text.
 - **Accent:**
   - `accent` (= `primary`, `#2563EB`, white on it 5.17:1) for fills that carry text, with `onAccent` text;
   - `accentText` for links and selected labels;
-  - `accentSoft` and `accentEdge` for the current set and selection.
+  - `accentSoft` and `accentEdge` for selection, plus `selectionHalo` (brand at 10% dark / 7% light) for the current set's 4px ring only.
   - light `accentText` is `#1D4ED8` and dark is `#60A5FA`; light `progressText` is `#166534`. These darker family shades pass 4.5:1 on every tinted surface (design.md §4.5);
   - **Naming on the web:** the design-system `accent` is the shadcn `primary` (`bg-primary`, `text-primary-foreground` for `onAccent`). shadcn's own `accent` is the quiet hover surface, not the blue.
 - **Status pairs:** `progressText`/`progressFill`, `deloadText`/`deloadFill`, `recordText`/`recordFill`, `deloadSegment`, `destructive`, and `attention` (scheduling only).
 - **Materials and elevation:**
   - `glass`, `glassSolid`, `glassEdge`;
   - `elevation.card` and `elevation.float`;
-  - no glow: there is no colored shadow anywhere. A primary button is a solid accent fill with no shadow, the current set is `accentSoft` with `accentEdge`, and today's cell is a solid accent fill (OD-15). iOS has no shadow spread, so any glow becomes a halo on the iPhone;
-  - `topLight` (hero cards).
+  - no glow: there is no colored shadow anywhere. A primary button is a solid accent fill with no shadow, the current set is `surfaceRaised` (dark) / `surface` (light) with a 1px `accentEdge` plus a 4px `selectionHalo` ring, and today's cell is a solid accent fill (OD-15). iOS has no shadow spread, so any glow becomes a halo on the iPhone;
+  - `topLight` (only Today's workout card, the workout's exercise card and the current set).
 - **Shape:**
   - radius: `card` 24, `panel` 16, `editor` 20, `field` 14, `control` 12, `sheet` 28, `button` and `chip` full;
   - Balanced cards are flat (no dark top gradient) with the `edge` ring and the soft Balanced shadow;
