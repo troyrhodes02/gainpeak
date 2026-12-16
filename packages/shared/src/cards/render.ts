@@ -14,7 +14,7 @@
  *    shows is decided by `cardLines` (content.ts), never here.
  *
  * Three templates (Classic, Spotlight, Panel) on four backgrounds (Dark,
- * Light, Photo, Video). Every template draws the Overload lockup: branding
+ * Light, Photo, Video). Every template draws the GainPeak lockup: branding
  * is mandatory (RD-27). The Video background clears the canvas and draws
  * only the scrims, text, and lockup: the transparent overlay each client
  * composites onto every frame of the lifter's video (RD-28).
@@ -175,7 +175,10 @@ export interface Card2D {
 }
 
 export type CardAssets = {
-  /** The Overload mark (the shipped glyph). Null draws the wordmark alone. */
+  /**
+   * The GainPeak mark (the derived symbol PNG, wide: drawn by height at its
+   * own proportions). Null draws the wordmark alone.
+   */
   mark?: CardImage | null;
   /** Photo background only; decoded on the device, never uploaded. */
   photo?: CardImage | null;
@@ -639,19 +642,35 @@ function drawSpotlightStripes(pen: Pen) {
 
 /* ─────────────────────────────── the lockup ─────────────────────────────── */
 
+/** The lockup's row height at scale 1 (the layout every template keys on). */
 const MARK_SIZE = 64;
+/** The GainPeak mark's height at scale 1, centred in the row; it is wide. */
+const MARK_HEIGHT = 44;
 const WORDMARK_SIZE = 44;
 const WORDMARK_GAP = 20;
+/** The product's name, drawn in Geist beside the mark (RD-E-23). */
+export const CARD_WORDMARK = "GainPeak";
 
-/** The lockup's size at a scale: the mark, the gap, and "Overload". */
-function lockupWidth(pen: Pen, scale: number, mark: CardImage | null): number {
-  const word = widthOf(pen, "Overload", 600, Math.round(WORDMARK_SIZE * scale));
-  return mark
-    ? Math.round(MARK_SIZE * scale) + WORDMARK_GAP * scale + word
-    : word;
+/** The mark's drawn size at a scale: by height, at the image's proportions. */
+function markBox(mark: CardImage, scale: number): { w: number; h: number } {
+  const h = Math.round(MARK_HEIGHT * scale);
+  const aspect =
+    mark.width > 0 && mark.height > 0 ? mark.width / mark.height : 1;
+  return { w: Math.round(h * aspect), h };
 }
 
-/** The mark plus "Overload", its top-left corner at (x, y). Always drawn (RD-27). */
+/** The lockup's size at a scale: the mark, the gap, and "GainPeak". */
+function lockupWidth(pen: Pen, scale: number, mark: CardImage | null): number {
+  const word = widthOf(
+    pen,
+    CARD_WORDMARK,
+    600,
+    Math.round(WORDMARK_SIZE * scale),
+  );
+  return mark ? markBox(mark, scale).w + WORDMARK_GAP * scale + word : word;
+}
+
+/** The mark plus "GainPeak", its top-left corner at (x, y). Always drawn (RD-27). */
 function drawLockup(
   pen: Pen,
   mark: CardImage | null,
@@ -659,18 +678,19 @@ function drawLockup(
   y: number,
   scale: number,
 ) {
-  const markSize = Math.round(MARK_SIZE * scale);
+  const rowSize = Math.round(MARK_SIZE * scale);
   const wordSize = Math.round(WORDMARK_SIZE * scale);
   let cx = x;
   if (mark) {
-    pen.ctx.drawImage(mark as never, cx, y, markSize, markSize);
-    cx += markSize + WORDMARK_GAP * scale;
+    const { w, h } = markBox(mark, scale);
+    pen.ctx.drawImage(mark as never, cx, y + (rowSize - h) / 2, w, h);
+    cx += w + WORDMARK_GAP * scale;
   }
   text(
     pen,
-    "Overload",
+    CARD_WORDMARK,
     cx,
-    y + (markSize - wordSize) / 2,
+    y + (rowSize - wordSize) / 2,
     600,
     wordSize,
     pen.palette.text,

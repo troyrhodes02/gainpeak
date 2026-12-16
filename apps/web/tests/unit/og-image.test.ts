@@ -6,7 +6,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { colors } from "@overload/shared/design/tokens";
+import { colors, radius } from "@overload/shared/design/tokens";
 import {
   OG_HEIGHT,
   OG_WIDTH,
@@ -67,7 +67,7 @@ describe("og-template.html and its composition (RD-D-58)", () => {
 
   it("captures the shipped lockup (the mark), never the black logo or the glow icon", () => {
     // og.ts captures the marketing header's home link's first child, which
-    // is the OverloadLockup, whose image is the mark.
+    // is the GainPeakLockup, whose image is the mark.
     const og = fs.readFileSync(path.join(SCRIPTS, "og.ts"), "utf8");
     expect(og).toContain(`page.locator('header a[href="/"] > span').first()`);
     const frame = fs.readFileSync(
@@ -76,18 +76,18 @@ describe("og-template.html and its composition (RD-D-58)", () => {
     );
     const header = frame.slice(frame.indexOf("<header"));
     expect(header.indexOf('<Link href="/"')).toBeGreaterThan(0);
-    expect(header.indexOf("<OverloadLockup")).toBeGreaterThan(
+    expect(header.indexOf("<GainPeakLockup")).toBeGreaterThan(
       header.indexOf('<Link href="/"'),
     );
-    expect(header.indexOf("<OverloadLockup")).toBeLessThan(
+    expect(header.indexOf("<GainPeakLockup")).toBeLessThan(
       header.indexOf("</Link>"),
     );
     const lockup = fs.readFileSync(
-      path.join(WEB, "src", "components", "brand", "overload-lockup.tsx"),
+      path.join(WEB, "src", "components", "brand", "gainpeak-lockup.tsx"),
       "utf8",
     );
     expect(lockup).toMatch(
-      /<span[^>]*>\s*<Image\s+src="\/brand\/overload-mark\.png"/,
+      /<span[^>]*>\s*<Image\s+src="\/brand\/gainpeak-mark\.svg"/,
     );
     for (const source of [template, og]) {
       expect(source).not.toContain("overload-logo.png");
@@ -116,7 +116,7 @@ describe("og-template.html and its composition (RD-D-58)", () => {
     expect(html).toContain(`background-color: ${colors.dark.canvas}`);
     expect(html).toContain(colors.dark.canvasWash);
     expect(html).toContain(colors.dark.surface);
-    expect(html).toContain("border-radius: 20px");
+    expect(html).toContain(`border-radius: ${radius.card}px`);
   });
 
   it("refuses a placeholder it cannot fill", () => {

@@ -28,7 +28,7 @@ The product's user-facing name is **GainPeak** (OD-18, 2026-12-16); the reposito
    - web `apps/web/src/app/globals.css` and `apps/web/src/components/ui` / `components/layered`;
    - native `apps/mobile/src/ui/theme.ts` and `apps/mobile/src/ui/*`.
 
-   Parity tests keep them equal. When the code and this skill disagree on a value, the code wins; fix the skill. (Until phase E1 lands, the code still holds the Layered values.)
+   Parity tests keep them equal. When the code and this skill disagree on a value, the code wins; fix the skill. Since phase E1 the code holds the GainPeak Balanced values.
 2. **The contracts:**
    - `docs/pitches/overload-2-0/o2-e-gainpeak/design.md`: the Balanced rules quoted from the source, the GainPeak token table with its contrast ratios, the Today and Workout checkpoints, and the rules for every other screen.
    - `docs/pitches/overload-2-0/o2-00-design-governance/design.md`: structure, the component inventory, navigation, the icon map, motion, haptics, accessibility and platform adaptations. Its Layered colours, type and surfaces are superseded.

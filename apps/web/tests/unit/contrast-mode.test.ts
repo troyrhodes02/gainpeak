@@ -19,7 +19,7 @@ import {
 describe("increasedContrast (A6 spec §7.4)", () => {
   it("doubles an alpha, caps it at ff, and leaves an opaque color opaque", () => {
     expect(doubleAlpha("#ffffff14")).toBe("#ffffff28");
-    expect(doubleAlpha("#0c12201f")).toBe("#0c12203e");
+    expect(doubleAlpha("#1011141f")).toBe("#1011143e");
     expect(doubleAlpha("#00000090")).toBe("#000000ff");
     expect(doubleAlpha("#000000ff")).toBe("#000000ff");
     expect(doubleAlpha("#566074")).toBe("#566074");
@@ -43,7 +43,7 @@ describe("increasedContrast (A6 spec §7.4)", () => {
       expect(ic.textSecondary).toBe(
         mixToward(c.textSecondary, c.foreground, 0.1),
       );
-      // The Layered accent is `primary`; shadcn's `accent` is the hover surface.
+      // The design accent is `primary`; shadcn's `accent` is the hover surface.
       expect(ic.accentEdge).toBe(c.primary);
       // The shadcn names that mirror a changed token follow it.
       expect(ic.mutedForeground).toBe(ic.textSecondary);
@@ -67,6 +67,9 @@ describe("increasedContrast (A6 spec §7.4)", () => {
     },
   );
 
+  // GainPeak 2.0 E1 (design.md §4.5): re-pinned from the GainPeak tokens. The
+  // light edges are re-based on charcoal, dark cardRing now equals edge
+  // (so it doubles from 14, not 21), and accentEdge is the new primary.
   it("pins the derived values (a token change shows up here)", () => {
     expect(
       (["light", "dark"] as const).map((s) => {
@@ -80,18 +83,23 @@ describe("increasedContrast (A6 spec §7.4)", () => {
         ];
       }),
     ).toEqual([
-      ["#0c122028", "#0c12203e", "#0c122034", "#4f586c", "#0159fd"],
-      ["#ffffff28", "#ffffff42", "#ffffff42", "#a3abb9", "#1a66ff"],
+      ["#10111428", "#1011143e", "#10111428", "#4f586a", "#2563eb"],
+      ["#ffffff28", "#ffffff42", "#ffffff28", "#a3abb9", "#2563eb"],
     ]);
   });
 
-  it("raises textSecondary on surfaceRaised (6.59 light, 6.81 dark; §4.2)", () => {
+  it("raises textSecondary on surfaceRaised (6.68 light, 6.88 dark; from 5.91 and 6.25)", () => {
     const at = (s: "light" | "dark") => {
       const ic = increasedContrast(colors[s]);
       return contrastRatio(ic.textSecondary, ic.surfaceRaised);
     };
-    expect(at("light")).toBeCloseTo(6.59, 1);
-    expect(at("dark")).toBeCloseTo(6.81, 1);
+    expect(at("light")).toBeCloseTo(6.68, 1);
+    expect(at("dark")).toBeCloseTo(6.88, 1);
+    // Higher than the standard palette's, never lower.
+    for (const s of ["light", "dark"] as const)
+      expect(at(s)).toBeGreaterThan(
+        contrastRatio(colors[s].textSecondary, colors[s].surfaceRaised),
+      );
   });
 
   for (const scheme of ["light", "dark"] as const) {

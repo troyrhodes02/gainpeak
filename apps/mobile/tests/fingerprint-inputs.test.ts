@@ -22,7 +22,7 @@ const ENVIRONMENT = path.resolve(
 );
 
 describe("native fingerprint inputs", () => {
-  it("the evaluated staging config is unchanged (it is hashed into the runtime; changed for the Overload 2.0 A1 build: Layered splash colors)", () => {
+  it("the evaluated staging config is unchanged (it is hashed into the runtime; changed for the GainPeak 2.0 E1 build: name, icon with dark and tinted variants, splash image and colors, permission strings)", () => {
     const saved = { ...process.env };
     for (const k of Object.keys(process.env))
       if (k.startsWith("EXPO_PUBLIC_") || k.startsWith("EAS_"))
@@ -56,7 +56,7 @@ describe("native fingerprint inputs", () => {
       .update(JSON.stringify(sorted(config)))
       .digest("hex");
     expect(hash).toBe(
-      "342b9b37c7f238af96205b7680b602aaf83b72992a0f67a304438de61dc82dad",
+      "5b59003029e314e1b0f59a785c270a8c9e40b858a4f912de52c58e43fd608421",
     );
   });
 
@@ -98,13 +98,13 @@ describe("native fingerprint inputs", () => {
     );
   });
 
-  it("splash.ts is unchanged since the Overload 2.0 A1 build (tokens.ts is no longer a fingerprint input)", () => {
+  it("splash.ts is unchanged since the GainPeak 2.0 E1 build: #f5f5f5 / #101114 (tokens.ts is no longer a fingerprint input)", () => {
     const hash = crypto
       .createHash("sha256")
       .update(fs.readFileSync(SPLASH))
       .digest("hex");
     expect(hash).toBe(
-      "319b1d2fd30faef845c0ae2fce09752ec65a2ce656a16de5e082f4a5c71370d0",
+      "900f3f7370687d566e2a6a845a849931495cc820a6003204afb5a4c22585a02a",
     );
   });
 

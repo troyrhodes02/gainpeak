@@ -8,6 +8,6 @@
  * tokens.
  */
 export const splashBackground = {
-  light: "#eef1f6",
-  dark: "#090a0d",
+  light: "#f5f5f5",
+  dark: "#101114",
 } as const;

@@ -52,7 +52,8 @@ describe("Surface (the Layered card)", () => {
     );
     const card = screen.getByTestId("card");
     const style = flat(card.props.style);
-    expect(style.borderRadius).toBe(20);
+    // Balanced (GainPeak E1, design.md §4.3): the card radius is 24.
+    expect(style.borderRadius).toBe(24);
     expect(style.backgroundColor).toBe(colors.dark.surface);
     expect(style.borderColor).toBe(colors.dark.cardRing);
     expect(style.shadowOpacity).toBeGreaterThan(0);
@@ -97,7 +98,7 @@ describe("Surface edge cases (A1 review)", () => {
       right: 0,
       bottom: 0,
       overflow: "hidden",
-      borderRadius: 19,
+      borderRadius: 23,
     });
     expect(l.width).toBeUndefined();
     expect(l.height).toBeUndefined();
@@ -121,7 +122,7 @@ describe("Surface edge cases (A1 review)", () => {
     const inner = outer.children[0] as unknown as { props: { style: unknown } };
     const i = flat(inner.props.style);
     expect(i.overflow).toBe("hidden");
-    expect(i.borderRadius).toBe(20);
+    expect(i.borderRadius).toBe(24);
     expect(i.borderColor).toBe(colors.light.cardRing);
     expect(i.marginTop).toBeUndefined();
   });
@@ -159,16 +160,24 @@ describe("Ring", () => {
 
 describe("type roles and section labels", () => {
   it("a role sets size, line height, Geist weight and tracking", () => {
+    // Balanced (GainPeak E1, design.md §4.2): display 46 / 52 at 500.
     expect(roleStyle("display")).toEqual({
-      fontSize: 48,
-      lineHeight: 56,
+      fontSize: 46,
+      lineHeight: 52,
       fontFamily: "Geist_500Medium",
-      letterSpacing: -1.92,
+      letterSpacing: -1.84,
     });
-    expect(roleStyle("label")).toMatchObject({
+    // Labels are sentence case at 500 now, never uppercase.
+    expect(roleStyle("label")).toEqual({
       fontSize: typeScale.label.size,
-      fontFamily: "Geist_600SemiBold",
-      textTransform: "uppercase",
+      lineHeight: 16,
+      fontFamily: "Geist_500Medium",
+      letterSpacing: 0,
+    });
+    // The greeting is the one role in Geist Light (300).
+    expect(roleStyle("greeting")).toMatchObject({
+      fontSize: 24,
+      fontFamily: "Geist_300Light",
     });
   });
 
@@ -198,7 +207,7 @@ describe("elevationStyle", () => {
     const s = elevation.dark.card[0];
     expect(elevationStyle(theme, "card")).toEqual({
       shadowColor: "#000000",
-      shadowOpacity: 0xf2 / 255,
+      shadowOpacity: 0xd9 / 255,
       shadowRadius: (s.blur + s.spread) / 2,
       shadowOffset: { width: 0, height: s.y },
     });

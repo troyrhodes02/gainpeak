@@ -55,7 +55,7 @@ describe("photo, camera, and video permissions", () => {
       (p) => Array.isArray(p) && p[0] === "expo-image-picker",
     ) as [string, Record<string, string>];
     expect(picker[1].cameraPermission).toBe(
-      "Overload uses the camera only when you take a photo or video for a progress card.",
+      "GainPeak uses the camera only when you take a photo or video for a progress card.",
     );
     expect(picker[1].microphonePermission).toMatch(/without sound/);
     expect(picker[1].photosPermission).toMatch(/feedback.*progress card/);

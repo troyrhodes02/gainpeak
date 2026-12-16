@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { OverloadLockup } from "@/components/brand/overload-lockup";
+import { GainPeakLockup } from "@/components/brand/gainpeak-lockup";
 
 /**
  * The frame every unauthenticated screen shares (Accounts design doc §4):
@@ -17,7 +17,7 @@ export function AuthCard({
     <main className="flex min-h-dvh items-center justify-center p-6">
       <div className="w-full max-w-sm space-y-8">
         <p className="flex justify-center">
-          <OverloadLockup size="lg" />
+          <GainPeakLockup size="lg" />
         </p>
         <div className="space-y-4 rounded-lg border border-border bg-card p-6">
           {children}

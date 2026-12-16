@@ -265,16 +265,22 @@ describe("focus outline contrast (A6; WCAG 2.4.13's 3:1)", () => {
     );
 
   it.each(["light", "dark"] as const)(
-    "%s: a menu or select item's offset outline lands on the popover (3.29:1 dark, 5.46:1 light)",
+    "%s: a menu or select item's offset outline lands on the popover (4.32:1 dark, 3.68:1 light)",
     (scheme) => {
       expect(ratio(scheme, "ring", "popover")).toBeGreaterThanOrEqual(3);
     },
   );
 
-  it("the accent hover fill would not hold an inset outline in dark (2.93:1), which is why none sits on it", () => {
-    expect(ratio("dark", "ring", "accent")).toBeLessThan(3);
-    expect(ratio("dark", "ring", "accent")).toBeCloseTo(2.93, 2);
-    expect(ratio("dark", "ring", "popover")).toBeCloseTo(3.29, 2);
+  // GainPeak 2.0 E1 (design.md §4.5): with the GainPeak ring (brand blue) the
+  // accent hover fill now holds an outline in both themes. The no-inset-outline
+  // guard below still refuses one there: it stays stricter than it must.
+  it("the accent hover fill holds an outline in dark (3.86:1) and light (3.20:1)", () => {
+    expect(ratio("dark", "ring", "accent")).toBeGreaterThanOrEqual(3);
+    expect(ratio("dark", "ring", "accent")).toBeCloseTo(3.86, 2);
+    expect(ratio("light", "ring", "accent")).toBeGreaterThanOrEqual(3);
+    expect(ratio("light", "ring", "accent")).toBeCloseTo(3.2, 2);
+    expect(ratio("dark", "ring", "popover")).toBeCloseTo(4.32, 2);
+    expect(ratio("light", "ring", "popover")).toBeCloseTo(3.68, 2);
   });
 
   it.each(["light", "dark"] as const)(
@@ -284,8 +290,13 @@ describe("focus outline contrast (A6; WCAG 2.4.13's 3:1)", () => {
     },
   );
 
-  it("a selected row's accent wash would not hold it at a dark card's top (2.78:1)", () => {
-    expect(ratio("dark", "ring", "accentSoft", "surfaceTop")).toBeLessThan(3);
+  it("a selected row's accent wash holds it at a card's top (3.86:1 dark, 3.36:1 light)", () => {
+    expect(
+      ratio("dark", "ring", "accentSoft", "surfaceTop"),
+    ).toBeGreaterThanOrEqual(3);
+    expect(
+      ratio("light", "ring", "accentSoft", "surfaceTop"),
+    ).toBeGreaterThanOrEqual(3);
   });
 
   it.each([
@@ -302,7 +313,7 @@ describe("focus outline contrast (A6; WCAG 2.4.13's 3:1)", () => {
     },
   );
 
-  it("primary would not: 2.78:1 on the wash at a dark card's top", () => {
+  it("primary would not: 2.75:1 on the wash at a dark card's top", () => {
     expect(ratio("dark", "primary", "accentSoft", "surfaceTop")).toBeLessThan(
       3,
     );

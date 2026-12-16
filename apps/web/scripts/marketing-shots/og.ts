@@ -8,7 +8,7 @@
  *   npx tsx scripts/marketing-shots/og.ts --base-url <preview origin> \
  *     --linked-dir <linked dir> [--execute]
  *
- * 1. The lockup: an element capture of the shipped OverloadLockup in the
+ * 1. The lockup: an element capture of the shipped GainPeakLockup in the
  *    preview's dark /welcome header, with TRANSPARENT_HEADER_CSS injected so
  *    only the mark and the word remain, at the device scale that draws the
  *    mark 56 px tall. The word is the deployment's own Geist, never retyped.

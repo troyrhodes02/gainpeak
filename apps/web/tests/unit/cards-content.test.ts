@@ -196,7 +196,7 @@ describe("privacy: only drawable fields reach the lines", () => {
 describe("accessible summary", () => {
   it("reads exactly what is drawn, in order, with spoken units", () => {
     expect(cardSummary(cardLines(goal, CARD_DEFAULT_SELECTION))).toBe(
-      "Progress card. Goal reached. Barbell Bench Press. 315 pounds, 1 rep. Reached with 320 pounds, 1 rep. Reached Nov 30, 2026. Overload",
+      "Progress card. Goal reached. Barbell Bench Press. 315 pounds, 1 rep. Reached with 320 pounds, 1 rep. Reached Nov 30, 2026. GainPeak",
     );
     expect(
       cardSummary(
@@ -206,7 +206,7 @@ describe("accessible summary", () => {
         }),
       ),
     ).toBe(
-      "Progress card. Logged set. Hack Squat. 1002.5 pounds, 8 reps. Overload",
+      "Progress card. Logged set. Hack Squat. 1002.5 pounds, 8 reps. GainPeak",
     );
   });
 });
@@ -342,11 +342,11 @@ describe("templates and backgrounds (R1, RD-25, RD-26)", () => {
     ).toEqual([String(goal.targetWeightLbs), String(goal.targetReps)]);
   });
 
-  it("the summary always names Overload: branding is on every card (RD-27)", () => {
+  it("the summary always names GainPeak: branding is on every card (RD-27, RD-E-23)", () => {
     for (const selection of ALL_SELECTIONS) {
       for (const source of [goal, set]) {
         expect(cardSummary(cardLines(source, selection))).toMatch(
-          /\. Overload$/,
+          /\. GainPeak$/,
         );
       }
     }

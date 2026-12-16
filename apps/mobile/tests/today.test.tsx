@@ -121,7 +121,7 @@ describe.each(["light", "dark"] as const)(
       expect(
         screen.getByRole("header", { name: "Good morning, Sam." }),
       ).toBeTruthy();
-      expect(screen.getByLabelText("Overload")).toBeTruthy();
+      expect(screen.getByLabelText("GainPeak")).toBeTruthy();
       expect(screen.getByText("Push")).toBeTruthy();
       expect(screen.getByText("2 exercises")).toBeTruthy();
       expect(screen.getByText("3 × 3–5")).toBeTruthy();

@@ -189,11 +189,22 @@ function recorder(): { ctx: Card2D; calls: Call[] } {
   return { ctx, calls };
 }
 
+/** The web's GainPeak mark (public/brand/gainpeak-mark.png): wide, 905 × 512. */
 const mark: CardImage & { name: string } = {
   name: "mark",
-  width: 512,
+  width: 905,
   height: 512,
 };
+
+/**
+ * Where the lockup's mark lands at a scale (RD-E-23): 44 tall at scale 1,
+ * at the image's proportions, centred in the 64 lockup row at (x, y).
+ */
+function markAt(x: number, y: number, scale: number) {
+  const h = Math.round(44 * scale);
+  const w = Math.round((h * mark.width) / mark.height);
+  return { x, y: y + (Math.round(64 * scale) - h) / 2, w, h };
+}
 const photo: CardImage & { name: string } = {
   name: "photo",
   width: 3024,
@@ -307,7 +318,7 @@ describe("what is drawn as text is exactly cardLines", () => {
       username: true,
     });
     expect(texts(draw(lines, style)).map((t) => t.text)).toEqual([
-      "Overload",
+      "GainPeak",
       "GOAL REACHED",
       "Barbell Bench Press",
       "315 lb × 1",
@@ -325,7 +336,7 @@ describe("what is drawn as text is exactly cardLines", () => {
     });
     const calls = draw(lines, "light");
     expect(texts(calls).map((t) => t.text)).toEqual([
-      "Overload",
+      "GainPeak",
       "LOGGED SET",
       "Hack Squat",
       "12 reps",
@@ -339,10 +350,14 @@ describe("what is drawn as text is exactly cardLines", () => {
 describe("branding", () => {
   it("Classic draws the mark at the safe-area corner, compact but plainly visible (RD-55)", () => {
     const calls = draw(cardLines(goal, CARD_DEFAULT_SELECTION), "dark");
-    const size = Math.round(64 * CLASSIC.lockup);
-    expect(size).toBeGreaterThanOrEqual(48);
+    // The GainPeak symbol is wide (RD-E-23): drawn by height, centred in the
+    // lockup row, never squashed into a square.
+    const at = markAt(96, 240, CLASSIC.lockup);
+    expect(at.h).toBeGreaterThanOrEqual(32);
+    expect(at.w).toBeGreaterThanOrEqual(56);
+    expect(at.w / at.h).toBeCloseTo(mark.width / mark.height, 1);
     expect(calls.filter((c) => c.op === "image")).toEqual([
-      { op: "image", name: "mark", x: 96, y: 240, w: size, h: size },
+      { op: "image", name: "mark", ...at },
     ]);
   });
 });
@@ -419,7 +434,7 @@ describe("layout", () => {
       (t) =>
         sizeOf(t.font) >= CLASSIC.name.at(-1)! &&
         sizeOf(t.font) <= CLASSIC.name[0] &&
-        t.text !== "Overload",
+        t.text !== "GainPeak",
     );
     expect(nameLines.length).toBeLessThanOrEqual(3);
     expect(sizeOf(nameLines[0].font)).toBe(CLASSIC.name.at(-1));
@@ -562,7 +577,7 @@ describe("templates × backgrounds × card types (R1, RD-25–RD-28)", () => {
         ...lines.stats.flatMap((st) => [st.label, st.value, st.unit]),
         lines.second && !shown.has(lines.second) ? lines.second : null,
         lines.meta,
-        "Overload",
+        "GainPeak",
       ].filter((t): t is string => t !== null);
     }
     return [
@@ -570,7 +585,7 @@ describe("templates × backgrounds × card types (R1, RD-25–RD-28)", () => {
       lines.result,
       lines.second,
       lines.meta,
-      "Overload",
+      "GainPeak",
     ].filter((t): t is string => t !== null);
   }
 
@@ -588,13 +603,13 @@ describe("templates × backgrounds × card types (R1, RD-25–RD-28)", () => {
         }
         expect(drawn).toContain(t);
       }
-      expect(drawn.filter((t) => t === "Overload")).toHaveLength(1);
+      expect(drawn.filter((t) => t === "GainPeak")).toHaveLength(1);
       // Mandatory branding: the mark is drawn on every card (RD-27).
       expect(
         calls.filter((c) => c.op === "image" && c.name === "mark"),
       ).toHaveLength(1);
       // No line the source doesn't have, no id, no other data.
-      const allowed = new Set([...expected(lines, template), "Overload"]);
+      const allowed = new Set([...expected(lines, template), "GainPeak"]);
       // Spotlight sets the name in capitals (RD-51); the words are the same.
       const name =
         template === "spotlight"
@@ -730,7 +745,9 @@ describe("templates × backgrounds × card types (R1, RD-25–RD-28)", () => {
         const mk = calls.find(
           (c) => c.op === "image" && c.name === "mark",
         ) as Extract<Call, { op: "image" }>;
-        expect([mk.x, mk.y]).toEqual([CARD_SAFE.left, CARD_SAFE.top]);
+        expect(mk).toMatchObject(
+          markAt(CARD_SAFE.left, CARD_SAFE.top, SPOTLIGHT_SIZE.lockup),
+        );
         const tag = find(calls, CARD_HIGHLIGHT_TAG);
         expect(tag.fill).toBe(SPOTLIGHT.slabText);
         expect(tag.x + tag.width).toBeLessThanOrEqual(CARD_SAFE.right);
@@ -1015,7 +1032,7 @@ describe("templates × backgrounds × card types (R1, RD-25–RD-28)", () => {
       "%s on a white frame: the wordmark keeps 3:1 and the bottom text 4.5:1 (review)",
       (template) => {
         const calls = draw(legPress, "photo", assets, template);
-        const word = texts(calls).find((t) => t.text === "Overload")!;
+        const word = texts(calls).find((t) => t.text === "GainPeak")!;
         // The wordmark (large text): along its whole height.
         for (const y of [word.y, word.y + sizeOf(word.font)]) {
           expect(
@@ -1047,7 +1064,7 @@ describe("templates × backgrounds × card types (R1, RD-25–RD-28)", () => {
         for (const background of CARD_BACKGROUNDS) {
           const calls = draw(legPress, background, assets, template);
           const drawn = texts(calls).map((t) => t.text);
-          expect(drawn).toContain("Overload");
+          expect(drawn).toContain("GainPeak");
           expect(
             calls.filter((c) => c.op === "image" && c.name === "mark"),
           ).toHaveLength(1);
@@ -1304,7 +1321,7 @@ describe("position: the information block in nine places (R4, RD-68 to RD-70)", 
   ) =>
     texts(calls).filter(
       (t) =>
-        t.text !== "Overload" &&
+        t.text !== "GainPeak" &&
         t.text !== CARD_HIGHLIGHT_TAG &&
         // Spotlight's meta line is its footer: part of the frame.
         !(template === "spotlight" && t.y >= 1600),
@@ -1362,7 +1379,7 @@ describe("position: the information block in nine places (R4, RD-68 to RD-70)", 
           ]).toEqual([where, 1]);
           expect([
             where,
-            texts(calls).filter((t) => t.text === "Overload").length,
+            texts(calls).filter((t) => t.text === "GainPeak").length,
           ]).toEqual([where, 1]);
           // Nothing leaves the safe area: Panel's own 72–1008 margins, the
           // others' 96–984; always 240–1640.
@@ -1467,7 +1484,9 @@ describe("position: the information block in nine places (R4, RD-68 to RD-70)", 
       const lockup = calls.find(
         (c) => c.op === "image" && c.name === "mark",
       ) as Extract<Call, { op: "image" }>;
-      expect([lockup.x, lockup.y]).toEqual([CARD_SAFE.left, CARD_SAFE.top]);
+      expect(lockup).toMatchObject(
+        markAt(CARD_SAFE.left, CARD_SAFE.top, CLASSIC.lockup),
+      );
     }
   });
 
@@ -1478,7 +1497,7 @@ describe("position: the information block in nine places (R4, RD-68 to RD-70)", 
       return texts(calls)
         .filter(
           (t) =>
-            t.text === "Overload" ||
+            t.text === "GainPeak" ||
             t.text === CARD_HIGHLIGHT_TAG ||
             t.y >= 1600,
         )

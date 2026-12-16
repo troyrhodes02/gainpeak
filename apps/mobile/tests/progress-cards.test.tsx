@@ -806,7 +806,7 @@ describe("the web view page and its bridge", () => {
         p.draws.filter((d) => d.canvas === c).map((d) => d.text),
       ).toContain(lines.eyebrow);
     }
-    expect(p.draws.filter((d) => d.text === "Overload")).toHaveLength(4);
+    expect(p.draws.filter((d) => d.text === "GainPeak")).toHaveLength(4);
   });
 
   it("a draw sends each page its own template; a swipe needs nothing", async () => {

@@ -93,8 +93,9 @@ describe("design tokens match globals.css", () => {
   it("every token has a light and a dark value", () => {
     const keys = (t: ColorTokens) => Object.keys(t).sort();
     expect(keys(colors.light)).toEqual(keys(colors.dark));
-    // The 21 shadcn/ui names plus the Overload 2.0 Layered tokens.
-    expect(keys(colors.light)).toHaveLength(51);
+    // The 21 shadcn/ui names plus the design tokens (GainPeak E1 added
+    // `brand` and `selectionHalo` to Layered's 30).
+    expect(keys(colors.light)).toHaveLength(53);
     // tokens.ts is a native fingerprint input; later colors live apart (RD-25).
     expect(Object.keys(statusColors.light)).toEqual(
       Object.keys(statusColors.dark),
@@ -124,6 +125,19 @@ describe("design tokens match globals.css", () => {
     );
   });
 
+  it("the named component radii in the theme equal the shared radius tokens", () => {
+    for (const name of [
+      "control",
+      "field",
+      "panel",
+      "editor",
+      "card",
+      "sheet",
+    ] as const) {
+      expect(css).toContain(`--radius-${name}: ${radius[name]}px;`);
+    }
+  });
+
   it("elevation in every block equals the shared elevation tokens", () => {
     expect(elevationTokens(block(/^:root\s*\{/m))).toEqual(
       shadowLists("light"),
@@ -143,14 +157,19 @@ describe("design tokens match globals.css", () => {
     });
   });
 
-  it("the shadcn/ui names map onto the Layered values (RD-3)", () => {
+  it("the shadcn/ui names map onto the design values (RD-3; the ring is brand, GainPeak E1)", () => {
     for (const c of [colors.light, colors.dark]) {
       expect(c.background).toBe(c.canvas);
       expect(c.card).toBe(c.surface);
       expect(c.secondary).toBe(c.surfaceRaised);
       expect(c.muted).toBe(c.surfaceRaised);
       expect(c.mutedForeground).toBe(c.textSecondary);
-      expect(c.ring).toBe(c.primary);
+      // The focus ring is brand blue at full strength (design.md §4.1), not
+      // the text-bearing primary.
+      expect(c.ring).toBe(c.brand);
+      // Balanced cards are flat (RD-E-13), and the card ring is the edge.
+      expect(c.surfaceTop).toBe(c.surface);
+      expect(c.cardRing).toBe(c.edge);
       expect(c.progress).toBe(c.progressText);
       expect(c.deload).toBe(c.deloadText);
       expect(c.border).toBe(c.edgeStrong);
