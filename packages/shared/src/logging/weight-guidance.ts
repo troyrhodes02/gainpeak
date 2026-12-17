@@ -15,9 +15,17 @@
  *    "Use 185 lb", or "Replace 175 with 185 lb" over a weight they typed.
  *    It is offered only before the card's first saved set, and never when the
  *    box already holds that number. Nothing is saved by it.
+ *
+ * Weight Units (A4c design Screen 3): with a `unit`, the box, the offer and
+ * the suggestion are all in that unit ("Use 102.5 kg"); pounds by default.
+ * A suggestion above the largest weight the unit accepts (GainPeak
+ * RD-E-102) is still the server's number to read, but it is not offered for
+ * the box, because the box would refuse it.
  */
-import { formatWeightLbs } from "./weight";
-import { offerCaption, type Offer } from "./set-entry";
+import { formatWeightLbs, weightMax } from "./weight";
+import { offerCaption, offerValue, type Offer } from "./set-entry";
+import { formatWeightWithUnit } from "../units/format";
+import type { WeightUnit } from "../units/weight-unit";
 
 /** The call kinds that ask the lifter to change the weight. */
 const CHANGE_CALLS = new Set([
@@ -38,6 +46,13 @@ export type WeightGuidanceInput = {
   callKind: string | null;
   /** The server's suggested load in lb (gated: null on Free), or null. */
   suggestedLbs: number | null;
+  /**
+   * Weight Units: the unit the box is typed in (pounds by default), and the
+   * suggestion in it (`SuggestedLoadDto.byUnit[unit]`). Without `suggested`
+   * the pound number is used, which is only right in pounds.
+   */
+  unit?: WeightUnit;
+  suggested?: number | null;
   /** The exercise takes an external weight (not bodyweight). */
   externalLoad: boolean;
   /** A set is saved on this card already. */
@@ -47,12 +62,16 @@ export type WeightGuidanceInput = {
 export type WeightGuidance = {
   /** The caption under an untouched box, or null (typed, or nothing offered). */
   caption: string | null;
-  /** The one-tap action, or null when there is no number to apply. */
-  use: { lbs: number; label: string } | null;
+  /**
+   * The one-tap action, or null when there is no number to apply. `value` is
+   * the number for the box, in the input's unit; `lbs` is the server's pound
+   * suggestion it came from.
+   */
+  use: { lbs: number; value: number; label: string } | null;
 };
 
 /** A typed weight as a number ("182,5" → 182.5); null when it isn't one. */
-function typedLbs(typed: string): number | null {
+function typedNumber(typed: string): number | null {
   const t = typed.trim().replace(",", ".");
   if (t === "" || !/^\d*\.?\d*$/.test(t) || t === ".") return null;
   return Number(t);
@@ -61,13 +80,21 @@ function typedLbs(typed: string): number | null {
 export function weightGuidance(input: WeightGuidanceInput): WeightGuidance {
   const untouched = input.typed === null;
   const change = input.callKind !== null && CHANGE_CALLS.has(input.callKind);
+  const unit = input.unit ?? "lb";
+  // The suggestion in the box's unit: the server's per-unit number when
+  // given, else its pounds (the shipped behaviour).
+  const suggested =
+    input.suggestedLbs === null
+      ? null
+      : input.suggested !== undefined
+        ? input.suggested
+        : input.suggestedLbs;
 
   let caption: string | null = null;
   if (untouched && input.offer) {
     const lastTime = input.offer.source.kind === "working_weight";
     const alreadyThere =
-      input.suggestedLbs !== null &&
-      input.offer.weightLbs === input.suggestedLbs;
+      suggested !== null && offerValue(input.offer) === suggested;
     caption =
       change && lastTime && !alreadyThere
         ? NOT_ADJUSTED_CAPTION
@@ -80,20 +107,25 @@ export function weightGuidance(input: WeightGuidanceInput): WeightGuidance {
     input.externalLoad &&
     !input.anySaved &&
     lbs !== null &&
-    lbs > 0 &&
+    suggested !== null &&
+    suggested > 0 &&
+    suggested <= weightMax(unit) &&
     (input.callKind === "progress" || input.callKind === "scheduled_deload")
   ) {
     const inBox = untouched
-      ? (input.offer?.weightLbs ?? null)
-      : typedLbs(input.typed as string);
-    if (inBox !== lbs) {
-      const n = formatWeightLbs(lbs);
+      ? input.offer
+        ? offerValue(input.offer)
+        : null
+      : typedNumber(input.typed as string);
+    if (inBox !== suggested) {
+      const n = formatWeightWithUnit(suggested, unit);
       use = {
         lbs,
+        value: suggested,
         label:
           !untouched && inBox !== null
-            ? `Replace ${formatWeightLbs(inBox)} with ${n} lb`
-            : `Use ${n} lb`,
+            ? `Replace ${formatWeightLbs(inBox)} with ${n}`
+            : `Use ${n}`,
       };
     }
   }

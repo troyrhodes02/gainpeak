@@ -829,7 +829,11 @@ describe("ProfileTabs (design §6.1 item 4, §10; RD-B-25, RD-B-69)", () => {
         panels={{
           ...panels,
           highlights: (
-            <AchievementsSection achievements={many} todayIso={TODAY} />
+            <AchievementsSection
+              unit="lb"
+              achievements={many}
+              todayIso={TODAY}
+            />
           ),
         }}
       />,
@@ -871,7 +875,7 @@ describe("ProfileTabs (design §6.1 item 4, §10; RD-B-25, RD-B-69)", () => {
 
 describe("Highlights, achievements and blocks (design §6.3, §6.4; RD-B-6, RD-B-46, RD-B-48)", () => {
   it("a tile: the best set, New, and one sentence; no Pro value", () => {
-    render(<HighlightTile item={RDL} todayIso={TODAY} />);
+    render(<HighlightTile unit="lb" item={RDL} todayIso={TODAY} />);
     const a = $("a")!;
     expect(a.getAttribute("href")).toBe("/history/exercises/e-rdl");
     expect(a.getAttribute("aria-label")).toBe(
@@ -886,8 +890,8 @@ describe("Highlights, achievements and blocks (design §6.3, §6.4; RD-B-6, RD-B
   it("a machine's tile names your own gym; bodyweight reads BW with the year", () => {
     render(
       <>
-        <HighlightTile item={CHEST} todayIso={TODAY} />
-        <HighlightTile item={PULLUP} todayIso={TODAY} />
+        <HighlightTile unit="lb" item={CHEST} todayIso={TODAY} />
+        <HighlightTile unit="lb" item={PULLUP} todayIso={TODAY} />
       </>,
     );
     const [chest, pull] = $$("a");
@@ -902,7 +906,13 @@ describe("Highlights, achievements and blocks (design §6.3, §6.4; RD-B-6, RD-B
   });
 
   it("achievements: five rows, Show all (N) expands in place and moves focus", () => {
-    render(<AchievementsSection achievements={MILESTONES} todayIso={TODAY} />);
+    render(
+      <AchievementsSection
+        unit="lb"
+        achievements={MILESTONES}
+        todayIso={TODAY}
+      />,
+    );
     expect($("h2")!.textContent).toBe("Achievements");
     expect($$("li")).toHaveLength(5);
     const show = $$("button").find((b) => b.textContent === "Show all (7)")!;
@@ -917,6 +927,7 @@ describe("Highlights, achievements and blocks (design §6.3, §6.4; RD-B-6, RD-B
   it("achievement rows: the medal tile, title, date line and where each opens", () => {
     render(
       <AchievementsSection
+        unit="lb"
         achievements={SUMMARY.achievements}
         todayIso={TODAY}
       />,
@@ -932,7 +943,9 @@ describe("Highlights, achievements and blocks (design §6.3, §6.4; RD-B-6, RD-B
   });
 
   it("no achievements: the section is omitted", () => {
-    render(<AchievementsSection achievements={[]} todayIso={TODAY} />);
+    render(
+      <AchievementsSection unit="lb" achievements={[]} todayIso={TODAY} />,
+    );
     expect(container.innerHTML).toBe("");
   });
 

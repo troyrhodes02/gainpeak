@@ -1,3 +1,4 @@
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import Link from "next/link";
 import type { ActiveGoalDto } from "@overload/shared/contracts/goals";
 import {
@@ -23,11 +24,18 @@ import { Tag } from "@/components/layered/tag";
  * An archived exercise or gym is one neutral tag. The whole card opens the
  * goal. Every number arrives from the server.
  */
-export function GoalCard({ goal: g }: { goal: ActiveGoalDto }) {
+export function GoalCard({
+  goal: g,
+  unit,
+}: {
+  goal: ActiveGoalDto;
+  /** Weight Units: the e1RM line reads in the account's unit. */
+  unit: WeightUnit;
+}) {
   return (
     <Link
       href={`/goals/${g.goalId}`}
-      aria-label={goalCardSentence(g)}
+      aria-label={goalCardSentence(g, unit)}
       className="block h-full rounded-card"
     >
       <LayeredCard
@@ -52,7 +60,7 @@ export function GoalCard({ goal: g }: { goal: ActiveGoalDto }) {
             {goalContextArchived(g) ? <Tag>{GOALS_COPY.archived}</Tag> : null}
           </span>
           <span className="block text-[13px] text-text-secondary tabular-nums">
-            {goalCardMeta(g)}
+            {goalCardMeta(g, unit)}
           </span>
         </span>
       </LayeredCard>

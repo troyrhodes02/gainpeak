@@ -6,8 +6,11 @@
 import type { LoggedWorkoutDetailDto } from "../contracts/logging";
 import type { WorkoutEdit } from "../contracts/requests";
 import type { MuscleGroupValue } from "../exercises/taxonomy";
+import type { WeightDto, WeightInput } from "../contracts/units";
+import { setWeightIn } from "../units/dto";
+import type { WeightUnit } from "../units/weight-unit";
 import { checkLoggedReps } from "./reps";
-import { checkWeightLbs } from "./weight";
+import { checkWeight } from "./weight";
 import { nextDraftSetNumber } from "./corrections";
 
 export type DraftValues = { weight: string; reps: string; rir: number | null };
@@ -16,6 +19,12 @@ export type DraftSet = DraftValues & {
   loggedSetId: string | null;
   setNumber: number;
   original: DraftValues | null;
+  /**
+   * Weight Units: the stored weight of a saved set, as the server sent it
+   * (unit-aware reads only). A weight left as shown is sent back exactly as
+   * it was entered, in its own unit, so it is never rewritten (A4c §10.3).
+   */
+  stored?: WeightDto | null;
 };
 export type DraftExercise = {
   key: string;
@@ -50,13 +59,22 @@ const blank = (s: DraftValues) =>
   s.weight.trim() === "" && s.reps.trim() === "";
 const sameWeight = (a: string, b: string) =>
   a.trim() === "" && b.trim() === "" ? true : asNumber(a) === asNumber(b);
+/** A saved row's weight is still what the page loaded. */
+const weightUntouched = (s: DraftSet) =>
+  s.original !== null && sameWeight(s.weight, s.original.weight);
 const sameValues = (a: DraftValues, b: DraftValues) =>
   sameWeight(a.weight, b.weight) &&
   asNumber(a.reps) === asNumber(b.reps) &&
   a.rir === b.rir;
 
-/** The draft as the page loaded it. */
-export function initialDraft(detail: LoggedWorkoutDetailDto): DraftExercise[] {
+/**
+ * The draft as the page loaded it. Weight Units: weights are shown in `unit`
+ * (pounds by default), from the server's per-unit fields.
+ */
+export function initialDraft(
+  detail: LoggedWorkoutDetailDto,
+  unit: WeightUnit = "lb",
+): DraftExercise[] {
   return detail.exercises.map((ex) => ({
     key: ex.loggedExerciseId,
     loggedExerciseId: ex.loggedExerciseId,
@@ -74,8 +92,9 @@ export function initialDraft(detail: LoggedWorkoutDetailDto): DraftExercise[] {
     archived: ex.archived,
     added: ex.added === true,
     sets: ex.sets.map((s) => {
+      const weight = setWeightIn(s, unit);
       const values = {
-        weight: s.weightLbs === null ? "" : String(s.weightLbs),
+        weight: weight === null ? "" : String(weight),
         reps: String(s.reps),
         rir: s.rir,
       };
@@ -85,6 +104,7 @@ export function initialDraft(detail: LoggedWorkoutDetailDto): DraftExercise[] {
         setNumber: s.setNumber,
         ...values,
         original: values,
+        ...(s.weight !== undefined ? { stored: s.weight } : {}),
       };
     }),
   }));
@@ -102,13 +122,19 @@ export function ignoredBlank(ex: DraftExercise, i: number): boolean {
 }
 
 /** The shared field rules, for a new or changed row (design §6.6). */
-export function rowErrors(ex: DraftExercise, i: number): RowErrors | null {
+export function rowErrors(
+  ex: DraftExercise,
+  i: number,
+  unit: WeightUnit = "lb",
+): RowErrors | null {
   const s = ex.sets[i]!;
   if (s.loggedSetId && !isEdited(s)) return null;
   if (ignoredBlank(ex, i)) return null;
   const errors: RowErrors = {};
-  if (ex.requiresExternalWeight) {
-    const w = checkWeightLbs(asNumber(s.weight));
+  // A saved weight left as shown is sent back as it was entered (Weight
+  // Units), so it is not checked again in the shown unit.
+  if (ex.requiresExternalWeight && !weightUntouched(s)) {
+    const w = checkWeight(asNumber(s.weight), unit);
     if (!w.ok) errors.weight = w.message;
   }
   const r = checkLoggedReps(asNumber(s.reps));
@@ -117,10 +143,36 @@ export function rowErrors(ex: DraftExercise, i: number): RowErrors | null {
 }
 
 /** The draft as the edits Save changes sends (spec §8). */
-export function buildEdits(draft: DraftExercise[]): WorkoutEdit[] {
+export function buildEdits(
+  draft: DraftExercise[],
+  /**
+   * Weight Units: the unit the draft's weights were typed in. With it, every
+   * weight travels as `weight: { value, unit }` (a saved weight left as
+   * shown goes back exactly as it was entered); without it, the shipped
+   * `weightLbs`.
+   */
+  unit?: WeightUnit,
+): WorkoutEdit[] {
   const edits: WorkoutEdit[] = [];
+  const weightOf = (
+    ex: DraftExercise,
+    s: DraftSet,
+  ): { weightLbs: number | null } | { weight: WeightInput | null } => {
+    if (unit === undefined) {
+      return {
+        weightLbs: ex.requiresExternalWeight ? asNumber(s.weight) : null,
+      };
+    }
+    if (!ex.requiresExternalWeight) return { weight: null };
+    if (s.stored && weightUntouched(s)) {
+      return {
+        weight: { value: s.stored[s.stored.unit], unit: s.stored.unit },
+      };
+    }
+    return { weight: { value: asNumber(s.weight), unit } };
+  };
   const values = (ex: DraftExercise, s: DraftSet) => ({
-    weightLbs: ex.requiresExternalWeight ? asNumber(s.weight) : null,
+    ...weightOf(ex, s),
     reps: asNumber(s.reps),
     rir: s.rir,
   });

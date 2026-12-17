@@ -40,3 +40,35 @@ export function formatWeightWithUnit(value: number, unit: WeightUnit): string {
 export function weightIn(w: WeightDto, unit: WeightUnit): number {
   return w[unit];
 }
+
+/** The unit as a screen reader names it without a number: "pounds", "kilograms". */
+export function unitSpokenName(unit: WeightUnit): "pounds" | "kilograms" {
+  return unit === "kg" ? "kilograms" : "pounds";
+}
+
+/**
+ * A STORED weight's number as printed in the reader's unit (GainPeak
+ * RD-E-101). A stored weight is always above 0, but the one pound value
+ * whose kilograms round to 0.00 (0.01 lb is 0.0045 kg) would print "0",
+ * which reads as no weight at all, so it prints "<0.01". Every other value
+ * prints as `formatWeightLbs` does (trailing zeros trimmed), and pounds are
+ * never affected.
+ */
+export function formatStoredWeight(value: number): string {
+  return value === 0 ? "<0.01" : formatWeightLbs(value);
+}
+
+/** "100 kg", "220.46 lb", "<0.01 kg": a stored weight with its unit. */
+export function formatStoredWeightWithUnit(
+  value: number,
+  unit: WeightUnit,
+): string {
+  return `${formatStoredWeight(value)} ${unitLabel(unit)}`;
+}
+
+/** "100 kilograms", "less than 0.01 kilograms": a stored weight, spoken. */
+export function storedWeightSpoken(value: number, unit: WeightUnit): string {
+  return value === 0
+    ? `less than 0.01 ${unitSpokenName(unit)}`
+    : unitSpoken(value, unit);
+}

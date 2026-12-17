@@ -35,6 +35,7 @@ export default async function SetCardPage({
   return (
     <ProgressCardComposer
       initialSource={result.source}
+      unit={account.weightUnit}
       backHref={
         fromWorkout
           ? `/history/${result.source.loggedSessionId}`

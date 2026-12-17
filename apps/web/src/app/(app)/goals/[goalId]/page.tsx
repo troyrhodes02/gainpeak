@@ -37,7 +37,7 @@ export default async function GoalDetailPage({
   return (
     <>
       <CreatedToast show={sp.created === "1"} message="Goal set" />
-      <GoalDetailView goal={goal} />
+      <GoalDetailView goal={goal} unit={account.weightUnit} />
     </>
   );
 }

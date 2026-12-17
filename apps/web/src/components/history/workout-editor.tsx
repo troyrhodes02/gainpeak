@@ -62,6 +62,12 @@ export {
   initialDraft,
 } from "@overload/shared/logging/workout-draft";
 import { AddedTag } from "@/components/workout/added-tag";
+import {
+  formatStoredWeightWithUnit,
+  unitLabel,
+  unitSpokenName,
+} from "@overload/shared/units/format";
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 
 /**
  * Edit workout (Workout Corrections & Recovery, OVE-320, design §6.6): a
@@ -80,12 +86,19 @@ type Picker = { mode: "change"; key: string } | { mode: "add" } | null;
 export function WorkoutEditor({
   detail,
   candidates,
+  unit,
 }: {
   detail: LoggedWorkoutDetailDto;
   candidates: EditCandidate[];
+  /**
+   * Weight Units (A4c design Screen 5): the account's unit. Weights are shown
+   * and typed in it; a saved weight left as shown is sent back as it was
+   * entered, and a changed one as typed, with this unit.
+   */
+  unit: WeightUnit;
 }) {
   const router = useRouter();
-  const [draft, setDraft] = useState(() => initialDraft(detail));
+  const [draft, setDraft] = useState(() => initialDraft(detail, unit));
   const [picker, setPicker] = useState<Picker>(null);
   const [discardOpen, setDiscardOpen] = useState(false);
   const [failure, setFailure] = useState<
@@ -95,10 +108,10 @@ export function WorkoutEditor({
   const leaving = useRef(false);
   const backHref = `/history/${detail.loggedSessionId}`;
 
-  const edits = useMemo(() => buildEdits(draft), [draft]);
+  const edits = useMemo(() => buildEdits(draft, unit), [draft, unit]);
   const errors = useMemo(
-    () => draft.map((ex) => ex.sets.map((_, i) => rowErrors(ex, i))),
-    [draft],
+    () => draft.map((ex) => ex.sets.map((_, i) => rowErrors(ex, i, unit))),
+    [draft, unit],
   );
   const invalid = errors.some((rows) => rows.some((e) => e !== null));
   const dirty = edits.length > 0;
@@ -419,7 +432,7 @@ export function WorkoutEditor({
                         {ex.requiresExternalWeight ? (
                           <div className="flex-1 space-y-1">
                             <Label htmlFor={`${id}-w`} className="sr-only">
-                              Set {s.setNumber} weight in pounds
+                              Set {s.setNumber} weight in {unitSpokenName(unit)}
                             </Label>
                             <div className="flex items-center gap-1.5">
                               <Input
@@ -435,9 +448,21 @@ export function WorkoutEditor({
                                 className="h-11 tabular-nums"
                               />
                               <span className="text-sm text-muted-foreground">
-                                lbs
+                                {unitLabel(unit)}
                               </span>
                             </div>
+                            {s.stored &&
+                            s.stored.unit !== unit &&
+                            s.original &&
+                            s.weight === s.original.weight ? (
+                              <p className="text-xs text-muted-foreground tabular-nums">
+                                Logged as{" "}
+                                {formatStoredWeightWithUnit(
+                                  s.stored[s.stored.unit],
+                                  s.stored.unit,
+                                )}
+                              </p>
+                            ) : null}
                             {err?.weight ? (
                               <p className="text-xs text-destructive">
                                 {err.weight}

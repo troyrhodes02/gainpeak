@@ -93,6 +93,7 @@ export default async function WorkoutPage({
       activeGyms={gyms.map((g) => ({ id: g.id, name: g.name }))}
       progression={progression}
       initialExerciseId={typeof exercise === "string" ? exercise : null}
+      unit={account.weightUnit}
       // A Wing-It workout has no calls on any plan, so it needs no line.
       notice={
         workout.kind === "wing_it" ? null : line === "plan" ? (

@@ -4,9 +4,15 @@
  * both say the same thing. Pure and display-only: every number is the
  * server's own (`SpotlightDto`); nothing here estimates, ranks or judges, so
  * it imports no progression rule and the iPhone may use it (the
- * no-engine guard).
+ * no-engine guard). Weight Units (A4c design Screen 7): figures print in
+ * `unit` (pounds by default) from the server's per-unit fields; which lift
+ * is chosen, and whether a change reads as up, down or flat, are decided on
+ * canonical pounds, so they are the same in either unit.
  */
 import type { SpotlightDto, SpotlightSetDto } from "../contracts/views";
+import { loadValueIn, setWeightIn } from "../units/dto";
+import { formatStoredWeight, unitLabel } from "../units/format";
+import type { WeightUnit } from "../units/weight-unit";
 import type { ProgressionTag } from "./types";
 
 export const SPOTLIGHT_COPY = {
@@ -51,11 +57,13 @@ export function spotlightSourceLine(dto: Pick<SpotlightDto, "source">): string {
 
 /** "205 × 8" for a loaded set, "15" (reps) for a bodyweight one. */
 export function spotlightSetLabel(
-  set: Pick<SpotlightSetDto, "weightLbs" | "reps">,
+  set: Pick<SpotlightSetDto, "weightLbs" | "weight" | "reps">,
+  unit: WeightUnit = "lb",
 ): string {
-  return set.weightLbs === null
+  const weight = setWeightIn(set, unit);
+  return weight === null
     ? String(set.reps)
-    : `${formatNumber(set.weightLbs)} × ${set.reps}`;
+    : `${formatStoredWeight(weight)} × ${set.reps}`;
 }
 
 /** Whole pounds print without decimals; 102.5 stays 102.5. */
@@ -73,10 +81,10 @@ export type SpotlightFigure = {
   previous: string | null;
 };
 
-function setFigure(set: SpotlightSetDto): SpotlightFigure {
+function setFigure(set: SpotlightSetDto, unit: WeightUnit): SpotlightFigure {
   const bodyweight = set.weightLbs === null;
   return {
-    big: spotlightSetLabel(set),
+    big: spotlightSetLabel(set, unit),
     unit: bodyweight ? "reps" : null,
     caption: `${bodyweight ? "Most reps" : "Best set"} · ${set.dateLabel}`,
     previous: null,
@@ -88,22 +96,30 @@ function setFigure(set: SpotlightSetDto): SpotlightFigure {
  * and on Free, the e1RM (or most reps) otherwise, nothing for a lift without
  * enough history.
  */
-export function spotlightFigure(dto: SpotlightDto): SpotlightFigure | null {
+export function spotlightFigure(
+  dto: SpotlightDto,
+  unit: WeightUnit = "lb",
+): SpotlightFigure | null {
   if (dto.state === "insufficient") return null;
   if (dto.state === "new_best" || dto.state === "free" || !dto.value) {
     if (!dto.bestSet) return null;
-    const figure = setFigure(dto.bestSet);
+    const figure = setFigure(dto.bestSet, unit);
     const prev = dto.state === "new_best" ? dto.previousBest : null;
     return {
       ...figure,
       previous: prev
-        ? `Previous best ${spotlightSetLabel(prev)}${prev.weightLbs === null ? " reps" : ""} · ${prev.dateLabel}`
+        ? `Previous best ${spotlightSetLabel(prev, unit)}${prev.weightLbs === null ? " reps" : ""} · ${prev.dateLabel}`
         : null,
     };
   }
+  const reps = dto.value.unit === "reps";
   return {
-    big: formatNumber(dto.value.amount),
-    unit: dto.value.unit,
+    big: formatNumber(
+      reps
+        ? dto.value.amount
+        : loadValueIn(dto.value.amount, dto.value.amountByUnit, unit),
+    ),
+    unit: reps ? dto.value.unit : unitLabel(unit),
     caption: dto.value.caption,
     previous: null,
   };
@@ -111,7 +127,10 @@ export function spotlightFigure(dto: SpotlightDto): SpotlightFigure | null {
 
 export type ChangeTone = "up" | "down" | "flat";
 
-/** Neutral within ±1 lb, or at no change in reps (spec §12). */
+/**
+ * Neutral within ±1 lb, or at no change in reps (spec §12). Always judged on
+ * the canonical pound change, whatever unit it is shown in.
+ */
 export function changeTone(amount: number, unit: "lb" | "reps"): ChangeTone {
   if (unit === "lb" ? Math.abs(amount) <= 1 : amount === 0) return "flat";
   return amount > 0 ? "up" : "down";
@@ -124,16 +143,20 @@ export function changeTone(amount: number, unit: "lb" | "reps"): ChangeTone {
  */
 export function spotlightPill(
   dto: SpotlightDto,
+  unit: WeightUnit = "lb",
 ): { text: string; tone: ChangeTone } | null {
   if (!dto.change) return null;
-  const unit = dto.bodyweight ? "reps" : "lb";
-  const tone = changeTone(dto.change.amount, unit);
+  const tone = changeTone(dto.change.amount, dto.bodyweight ? "reps" : "lb");
   const since = `since ${dto.change.sinceLabel}`;
-  const magnitude = formatNumber(Math.abs(dto.change.amount));
+  const amount = dto.bodyweight
+    ? dto.change.amount
+    : loadValueIn(dto.change.amount, dto.change.amountByUnit, unit);
+  const magnitude = formatNumber(Math.abs(amount));
+  const word = dto.bodyweight ? "reps" : unitLabel(unit);
   const text =
     tone === "flat"
       ? `No change ${since}`
-      : `${tone === "up" ? "+" : "−"}${magnitude} ${unit} ${since}`;
+      : `${tone === "up" ? "+" : "−"}${magnitude} ${word} ${since}`;
   const prefix = dto.state === "new_best" && !dto.bodyweight ? "e1RM " : "";
   return { text: `${prefix}${text}`, tone };
 }

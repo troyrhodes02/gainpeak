@@ -26,13 +26,14 @@ const props = {
 
 describe("EditSetDialog trigger", () => {
   it("defaults to History's edit link", () => {
-    const html = renderToStaticMarkup(<EditSetDialog {...props} />);
+    const html = renderToStaticMarkup(<EditSetDialog unit="lb" {...props} />);
     expect(html).toMatch(/<button[^>]*>edit<\/button>/);
   });
 
   it("uses a supplied trigger instead", () => {
     const html = renderToStaticMarkup(
       <EditSetDialog
+        unit="lb"
         {...props}
         trigger={<button type="button">Set 2 row</button>}
       />,

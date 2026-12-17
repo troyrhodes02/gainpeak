@@ -174,7 +174,7 @@ export default async function HistoryPage({
         </div>
         <div className="hidden min-w-0 lg:block">
           {detail ? (
-            <WorkoutRecord detail={detail} pane />
+            <WorkoutRecord detail={detail} pane unit={account.weightUnit} />
           ) : (
             <p className="layered-card rounded-card p-6 text-center text-[15px] text-text-secondary">
               {HISTORY_COPY.chooseWorkout}

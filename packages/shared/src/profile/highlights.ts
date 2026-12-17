@@ -9,7 +9,9 @@
  * separate map that never reaches this module.
  */
 import type { LoggedExerciseListItemDto } from "../contracts/exercise-history";
-import { formatWeightLbs } from "../logging/weight";
+import { setWeightIn } from "../units/dto";
+import { formatStoredWeight, storedWeightSpoken } from "../units/format";
+import type { WeightUnit } from "../units/weight-unit";
 import { formatMonthDay } from "../plan/calendar";
 import { plural } from "../words";
 
@@ -63,15 +65,19 @@ export type HighlightTileWords = {
 export function highlightTileWords(
   item: LoggedExerciseListItemDto,
   todayIso: string,
+  unit: WeightUnit = "lb",
 ): HighlightTileWords | null {
   const best = item.bestSet;
   if (!best) return null;
   const date = formatMonthDay(best.dateIso, todayIso);
-  const weight =
-    best.weightLbs === null ? null : formatWeightLbs(best.weightLbs);
+  // Weight Units: the best set in `unit` (pounds by default).
+  const value = setWeightIn(best, unit);
+  const weight = value === null ? null : formatStoredWeight(value);
   const reps = plural(best.reps, "rep", "reps");
   const spoken =
-    weight === null ? `bodyweight for ${reps}` : `${weight} pounds for ${reps}`;
+    value === null
+      ? `bodyweight for ${reps}`
+      : `${storedWeightSpoken(value, unit)} for ${reps}`;
   const gym = item.kind === "machine" ? (item.machine?.gymName ?? null) : null;
   return {
     value: `${weight ?? "BW"} × ${best.reps}`,

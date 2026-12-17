@@ -1,11 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
-import ts from "typescript";
 import { RELEASE_NOTES } from "@overload/shared/release-notes/entries";
 import { INVITATION_COPY } from "@overload/shared/help/invitation";
 import { HELP_ARTICLES, visibleTexts } from "@overload/shared/help/catalog";
 import { TOUR_CONTENT } from "@overload/shared/tour/content";
 import { TOURS } from "@overload/shared/tour/tours";
+import { readableStrings } from "../support/readable-strings";
 
 /**
  * GainPeak 2.0's copy guard (O2-E E4; RD-E-1, RD-E-50, RD-E-60). The product
@@ -83,54 +83,7 @@ export function namesOverload(text: string): boolean {
 
 export type Finding = { file: string; line: number; text: string };
 
-/** Every string literal, template part and JSX text in one file's source. */
-export function readableStrings(
-  file: string,
-  source: string,
-): { line: number; text: string }[] {
-  const sf = ts.createSourceFile(
-    file,
-    source,
-    ts.ScriptTarget.Latest,
-    true,
-    file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
-  );
-  const out: { line: number; text: string }[] = [];
-  const isModulePath = (node: ts.Node) => {
-    const p = node.parent;
-    return (
-      ts.isImportDeclaration(p) ||
-      ts.isExportDeclaration(p) ||
-      ts.isExternalModuleReference(p) ||
-      ts.isLiteralTypeNode(p) ||
-      (ts.isCallExpression(p) &&
-        ts.isIdentifier(p.expression) &&
-        p.expression.text === "require")
-    );
-  };
-  const visit = (node: ts.Node) => {
-    let text: string | null = null;
-    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
-      if (!isModulePath(node)) text = node.text;
-    } else if (
-      ts.isTemplateHead(node) ||
-      ts.isTemplateMiddle(node) ||
-      ts.isTemplateTail(node) ||
-      ts.isJsxText(node)
-    ) {
-      text = node.text;
-    }
-    if (text !== null) {
-      out.push({
-        line: sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1,
-        text,
-      });
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(sf);
-  return out;
-}
+export { readableStrings };
 
 /** The strings in `source` that still name Overload once the allow-list is applied. */
 export function findOverload(file: string, source: string): Finding[] {

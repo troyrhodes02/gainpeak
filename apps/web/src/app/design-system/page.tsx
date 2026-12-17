@@ -343,7 +343,7 @@ export default function DesignSystemPage() {
         <Section title="Goal cards (A4 RD-A4-14)">
           <div className="grid gap-3 lg:grid-cols-2">
             {GALLERY_GOALS.map((g) => (
-              <GoalCard key={g.goalId} goal={g} />
+              <GoalCard key={g.goalId} goal={g} unit="lb" />
             ))}
           </div>
         </Section>

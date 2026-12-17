@@ -12,7 +12,13 @@
  */
 import type { CardSourceDto } from "../contracts/cards";
 import { formatGoalTarget } from "../goals/progress";
-import { formatWeightLbs } from "../logging/weight";
+import { setWeightIn, weightValueIn } from "../units/dto";
+import {
+  formatStoredWeight,
+  storedWeightSpoken,
+  unitLabel,
+} from "../units/format";
+import type { WeightUnit } from "../units/weight-unit";
 import { CARD_WORDMARK } from "./render";
 
 /** The layouts (R1, RD-25): composition differs, the content never does. */
@@ -98,8 +104,8 @@ const ALL_ON: CardSelection = {
 /**
  * One scoreboard figure for the Spotlight template (R1, RD-51): "WEIGHT"
  * 310 "lb", or "REPS" 11. The same numbers through the same formatter as
- * `result`, never a new value. Overload stores pounds only, so the unit is
- * "lb" or none (reps).
+ * `result`, never a new value. The unit is the card's ("lb" or "kg", Weight
+ * Units) or none (reps).
  */
 export type CardStat = {
   label: "WEIGHT" | "LOAD" | "REPS";
@@ -121,6 +127,13 @@ export type CardLines = {
   stats: readonly CardStat[];
   second: string | null;
   meta: string | null;
+  /**
+   * `result` and `second` as a screen reader says them ("100 kilograms,
+   * 5 reps"; A4c spec §10.2: a structured spoken line, not a rewrite of the
+   * drawn text). Never drawn. Absent only on hand-made lines, which are then
+   * read as drawn.
+   */
+  spoken?: { result: string; second: string | null };
 };
 
 export const CARD_EYEBROW = {
@@ -145,26 +158,53 @@ export function formatCardDate(iso: string): string {
   );
 }
 
-/** "225 lb × 5", or "12 reps" / "1 rep" for a bodyweight set. */
-export function formatCardSet(weightLbs: number | null, reps: number): string {
-  if (weightLbs === null) return `${reps} ${reps === 1 ? "rep" : "reps"}`;
-  return `${formatWeightLbs(weightLbs)} lb × ${reps}`;
+const repsWord = (reps: number) => `${reps} ${reps === 1 ? "rep" : "reps"}`;
+
+/**
+ * "225 lb × 5", or "12 reps" / "1 rep" for a bodyweight set. `weight` is
+ * in `unit` (pounds by default; Weight Units): "100 kg × 5".
+ */
+export function formatCardSet(
+  weight: number | null,
+  reps: number,
+  unit: WeightUnit = "lb",
+): string {
+  if (weight === null) return repsWord(reps);
+  return `${formatStoredWeight(weight)} ${unitLabel(unit)} × ${reps}`;
+}
+
+/** `formatCardSet` as a screen reader says it: "225 pounds, 5 reps". */
+export function spokenCardSet(
+  weight: number | null,
+  reps: number,
+  unit: WeightUnit = "lb",
+): string {
+  if (weight === null) return repsWord(reps);
+  return `${storedWeightSpoken(weight, unit)}, ${repsWord(reps)}`;
 }
 
 /**
- * The Spotlight scoreboard: WEIGHT (with lb) then REPS. A bodyweight set
- * has LOAD "Bodyweight" (the same word as its second line) then REPS.
+ * The Spotlight scoreboard: WEIGHT (with its unit) then REPS. A bodyweight
+ * set has LOAD "Bodyweight" (the same word as its second line) then REPS.
  */
-export function cardStats(weightLbs: number | null, reps: number): CardStat[] {
+export function cardStats(
+  weight: number | null,
+  reps: number,
+  unit: WeightUnit = "lb",
+): CardStat[] {
   const repsStat: CardStat = { label: "REPS", value: String(reps), unit: null };
-  if (weightLbs === null) {
+  if (weight === null) {
     return [
       { label: "LOAD", value: CARD_BODYWEIGHT, unit: null, word: true },
       repsStat,
     ];
   }
   return [
-    { label: "WEIGHT", value: formatWeightLbs(weightLbs), unit: "lb" },
+    {
+      label: "WEIGHT",
+      value: formatStoredWeight(weight),
+      unit: unitLabel(unit),
+    },
     repsStat,
   ];
 }
@@ -174,9 +214,15 @@ function trimmed(value: string | null): string | null {
   return t ? t : null;
 }
 
+/**
+ * What a card draws. Weight Units (A4c design Screen 7): weights are in
+ * `unit` (pounds by default), from the source's per-unit fields; a card is
+ * drawn in the unit chosen when it is made.
+ */
 export function cardLines(
   source: CardSourceDto,
   selection: CardSelection,
+  unit: WeightUnit = "lb",
 ): CardLines {
   const displayName = selection.displayName
     ? trimmed(source.identity.displayName)
@@ -191,16 +237,31 @@ export function cardLines(
       displayName,
       username ? `@${username}` : null,
     ].filter((p): p is string => p !== null);
+    const target = weightValueIn(
+      { weightLbs: source.targetWeightLbs, weight: source.targetWeight },
+      unit,
+    );
+    const achieved =
+      selection.achieved && source.achieved
+        ? weightValueIn(source.achieved, unit)
+        : null;
     return {
       eyebrow: CARD_EYEBROW.goal,
       name: source.exerciseName,
-      result: formatGoalTarget(source.targetWeightLbs, source.targetReps),
-      stats: cardStats(source.targetWeightLbs, source.targetReps),
+      result: formatGoalTarget(target, source.targetReps, unit),
+      stats: cardStats(target, source.targetReps, unit),
       second:
-        selection.achieved && source.achieved
-          ? `Reached with ${formatCardSet(source.achieved.weightLbs, source.achieved.reps)}`
+        achieved !== null && source.achieved
+          ? `Reached with ${formatCardSet(achieved, source.achieved.reps, unit)}`
           : null,
       meta: meta.length > 0 ? meta.join(" · ") : null,
+      spoken: {
+        result: spokenCardSet(target, source.targetReps, unit),
+        second:
+          achieved !== null && source.achieved
+            ? `Reached with ${spokenCardSet(achieved, source.achieved.reps, unit)}`
+            : null,
+      },
     };
   }
 
@@ -209,23 +270,17 @@ export function cardLines(
     displayName,
     username ? `@${username}` : null,
   ].filter((p): p is string => p !== null);
+  const weight = setWeightIn(source, unit);
+  const second = source.weightLbs === null ? CARD_BODYWEIGHT : null;
   return {
     eyebrow: CARD_EYEBROW.set,
     name: source.exerciseName,
-    result: formatCardSet(source.weightLbs, source.reps),
-    stats: cardStats(source.weightLbs, source.reps),
-    second: source.weightLbs === null ? CARD_BODYWEIGHT : null,
+    result: formatCardSet(weight, source.reps, unit),
+    stats: cardStats(weight, source.reps, unit),
+    second,
     meta: meta.length > 0 ? meta.join(" · ") : null,
+    spoken: { result: spokenCardSet(weight, source.reps, unit), second },
   };
-}
-
-/** A line as VoiceOver should read it: "315 lb × 1" → "315 pounds, 1 rep". */
-function spoken(text: string): string {
-  return text.replace(
-    /(\d+(?:\.\d+)?) lb × (\d+)/g,
-    (_m, w: string, r: string) =>
-      `${w} pounds, ${r} ${r === "1" ? "rep" : "reps"}`,
-  );
 }
 
 /** The accessible label of a card: exactly what it shows, in drawing order. */
@@ -236,8 +291,8 @@ export function cardSummary(lines: CardLines): string {
     "Progress card",
     eyebrow,
     lines.name,
-    spoken(lines.result),
-    lines.second ? spoken(lines.second) : null,
+    lines.spoken?.result ?? lines.result,
+    lines.spoken ? lines.spoken.second : lines.second,
     lines.meta,
     // Branding is on every card (RD-27): the word the renderer draws.
     CARD_WORDMARK,
@@ -251,10 +306,14 @@ export function cardSummary(lines: CardLines): string {
  * freshness check before every export. Compares every drawable line with
  * every switch on, so an identity or date change counts too.
  */
-export function sameCardContent(a: CardSourceDto, b: CardSourceDto): boolean {
+export function sameCardContent(
+  a: CardSourceDto,
+  b: CardSourceDto,
+  unit: WeightUnit = "lb",
+): boolean {
   return (
-    JSON.stringify(cardLines(a, ALL_ON)) ===
-    JSON.stringify(cardLines(b, ALL_ON))
+    JSON.stringify(cardLines(a, ALL_ON, unit)) ===
+    JSON.stringify(cardLines(b, ALL_ON, unit))
   );
 }
 

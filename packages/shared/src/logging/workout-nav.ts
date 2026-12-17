@@ -2,6 +2,9 @@ import type { ExerciseCardDto } from "../contracts/logging";
 import { formatRepTarget } from "../plan/rep-target";
 import { formatWeight, type Offer } from "./set-entry";
 import { openEndedSchemeLine } from "./wing-it";
+import { weightValueIn } from "../units/dto";
+import { formatStoredWeightWithUnit, unitSpoken } from "../units/format";
+import type { WeightUnit } from "../units/weight-unit";
 
 /**
  * The workout screen's navigation words (Overload 2.0 A3 workout, design
@@ -22,6 +25,7 @@ type Card = Pick<
   | "isGymVariable"
   | "weightContext"
   | "suggestedWeightLbs"
+  | "suggestedWeight"
   | "performedExerciseName"
 >;
 
@@ -189,17 +193,22 @@ export function endOfWorkout(
 /**
  * Up next's detail: the target, and the weight the server trusts for it
  * ("130 lb here" at this gym for a machine or cable; "185 lb last time"
- * otherwise). Never a weight the server didn't send as trusted.
+ * otherwise), in `unit` (pounds by default). Never a weight the server
+ * didn't send as trusted.
  */
-export function upNextDetail(card: Card): string {
+export function upNextDetail(card: Card, unit: WeightUnit = "lb"): string {
   const parts = [targetLine(card)];
   if (
     card.requiresExternalWeight &&
     card.weightContext === "trusted" &&
     card.suggestedWeightLbs !== null
   ) {
+    const weight = weightValueIn(
+      { weightLbs: card.suggestedWeightLbs, weight: card.suggestedWeight },
+      unit,
+    );
     parts.push(
-      `${formatWeight(card.suggestedWeightLbs)} lb ${card.isGymVariable ? "here" : "last time"}`,
+      `${formatStoredWeightWithUnit(weight, unit)} ${card.isGymVariable ? "here" : "last time"}`,
     );
   }
   return parts.join(" · ");
@@ -236,18 +245,22 @@ export function logSetValue(
   return `${formatWeight(weight)} × ${r}`;
 }
 
-/** "Log set 2, 185 pounds for 8 reps": the button's spoken name. */
+/**
+ * "Log set 2, 185 pounds for 8 reps": the button's spoken name, with the
+ * typed weight in `unit` (pounds by default): "100 kilograms for 8 reps".
+ */
 export function logSetSpoken(
   setNumber: number,
   weight: number | null,
   reps: string,
   needsWeight: boolean,
+  unit: WeightUnit = "lb",
 ): string {
   const value = logSetValue(weight, reps, needsWeight);
   if (!value) return `Log set ${setNumber}`;
   const r = Number(reps.trim());
   return needsWeight && weight !== null
-    ? `Log set ${setNumber}, ${formatWeight(weight)} pounds for ${plural(r, "rep", "reps")}`
+    ? `Log set ${setNumber}, ${unitSpoken(weight, unit)} for ${plural(r, "rep", "reps")}`
     : `Log set ${setNumber}, ${plural(r, "rep", "reps")}`;
 }
 

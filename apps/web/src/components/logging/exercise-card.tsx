@@ -6,7 +6,14 @@ import {
 } from "@overload/shared/logging/wing-it";
 import { AddedTag } from "@/components/workout/added-tag";
 import { checkLoggedReps } from "@overload/shared/logging/reps";
-import { checkWeightLbs } from "@overload/shared/logging/weight";
+import { checkWeight } from "@overload/shared/logging/weight";
+import { setWeightIn } from "@overload/shared/units/dto";
+import {
+  formatStoredWeight,
+  unitLabel,
+  unitSpokenName,
+} from "@overload/shared/units/format";
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import { formatRepTarget } from "@overload/shared/plan/rep-target";
 import {
   useEffect,
@@ -23,6 +30,7 @@ import {
   stepReps,
   stepSpoken,
   stepWeight,
+  weightSteps,
   REPS_STEP_LABEL,
 } from "@overload/shared/logging/increments";
 import {
@@ -53,6 +61,7 @@ import {
   formatWeight,
   loggedRowLabel,
   offerFor,
+  offerValue,
 } from "@overload/shared/logging/set-entry";
 import {
   setEntryFieldEm,
@@ -121,7 +130,17 @@ export type CardProgression = {
  * carried, R23), is part of the draft like the numbers, and is sent with them
  * on Log set — an untouched choice sends null ("not recorded"), never 0.
  */
-type Draft = { weight: string | null; reps: string; rir: number | null };
+type Draft = {
+  weight: string | null;
+  /**
+   * Weight Units (A4c §8.2): the unit the weight was typed in. A typed
+   * weight is never read in another unit: after a preference change the
+   * box goes back to the offer instead.
+   */
+  weightUnit?: WeightUnit;
+  reps: string;
+  rir: number | null;
+};
 
 /**
  * Typed values the runner keeps per exercise while the workout is open, so
@@ -165,9 +184,15 @@ const SET_FIELD_ROW = "flex min-w-0 items-baseline justify-center gap-[5px]";
  * the unit (15 px "lb" 14, "reps" 31), its 5 px gap and 4 px each side.
  * Browser zoom scales it with the box.
  */
-function numeralStyle(value: string, unit: "lb" | "reps", placeholder = "") {
+function numeralStyle(
+  value: string,
+  unit: WeightUnit | "reps",
+  placeholder = "",
+) {
   const em = setEntryFieldEm(value, placeholder);
-  const reserve = (unit === "lb" ? 14 : 31) + 5 + 8;
+  // The unit's width at 15 px: "lb" 14, "kg" 18, "reps" 31.
+  const unitWidth = unit === "lb" ? 14 : unit === "kg" ? 18 : 31;
+  const reserve = unitWidth + 5 + 8;
   return {
     fontSize: `min(${setEntryNumeralSize(value)}px, calc((100cqw - ${reserve}px) / ${em.toFixed(3)}))`,
     width: `${em.toFixed(3)}em`,
@@ -195,6 +220,7 @@ export function ExerciseCard({
   forward,
   end,
   draftStore,
+  unit,
 }: {
   exercise: ExerciseCardDto;
   gymLocked: boolean;
@@ -228,6 +254,12 @@ export function ExerciseCard({
   end?: React.ReactNode;
   /** Keeps this card's typed values while the lifter is on another card. */
   draftStore?: DraftStore;
+  /**
+   * Weight Units (A4c design Screen 3): the account's unit. Every weight on
+   * the card is shown, stepped and typed in it, and Log set sends the typed
+   * value with this unit (never read from the preference on the server).
+   */
+  unit: WeightUnit;
 }) {
   const router = useRouter();
   const needsWeight = exercise.requiresExternalWeight;
@@ -269,17 +301,33 @@ export function ExerciseCard({
     exercise.plannedSets,
     pendingExtra,
   );
-  const offer = offerFor({
-    requiresExternalWeight: needsWeight,
-    sets: exercise.sets,
-    workingWeightLbs: exercise.suggestedWeightLbs,
-    workingWeightFromBaseline: exercise.workingWeightFromBaseline,
-  });
-  const draft: Draft =
+  const offer = offerFor(
+    {
+      requiresExternalWeight: needsWeight,
+      sets: exercise.sets,
+      workingWeightLbs: exercise.suggestedWeightLbs,
+      workingWeight: exercise.suggestedWeight,
+      workingWeightFromBaseline: exercise.workingWeightFromBaseline,
+    },
+    unit,
+  );
+  const stored: Draft =
     active !== null ? (drafts[active] ?? EMPTY_DRAFT) : EMPTY_DRAFT;
+  // A weight typed in another unit (before a preference change) is dropped,
+  // never reinterpreted (A4c §8.2): the box shows the offer again.
+  const draft: Draft =
+    stored.weight !== null && (stored.weightUnit ?? "lb") !== unit
+      ? { ...stored, weight: null, weightUnit: undefined }
+      : stored;
   // An untouched box always shows the current offer; a typed one stays theirs.
   const weightValue =
-    draft.weight ?? (offer ? formatWeight(offer.weightLbs) : "");
+    draft.weight ?? (offer ? formatWeight(offerValue(offer)) : "");
+  // The server's suggestion in this unit (gated: absent on Free). An older
+  // server without per-unit numbers offers nothing in kilograms.
+  const suggestion = progression?.suggestion ?? null;
+  const suggestedInUnit = suggestion
+    ? (suggestion.byUnit?.[unit] ?? (unit === "lb" ? suggestion.lbs : null))
+    : null;
   // How the box relates to the call (Pitch 21g OVE-229; the iPhone card
   // uses the same rule): "last time's weight, not adjusted" under a change
   // call, and the server's number as a one-tap choice for the unsaved box.
@@ -287,13 +335,16 @@ export function ExerciseCard({
     offer,
     typed: active !== null ? draft.weight : null,
     callKind: progression?.recommendation?.kind ?? null,
-    suggestedLbs: progression?.suggestion?.lbs ?? null,
+    suggestedLbs: suggestedInUnit === null ? null : (suggestion?.lbs ?? null),
+    suggested: suggestedInUnit,
+    unit,
     externalLoad: needsWeight,
     anySaved,
   });
   const showCaption =
     needsWeight && draft.weight === null && guidance.caption !== null;
-  const weightStep = step ?? 5;
+  const weightStep =
+    step ?? weightSteps(exercise.equipmentType, unit).suggested;
   const repStart = openEnded ? 1 : exercise.plannedRepRange.min;
 
   // Focus only ever follows the lifter's own action (R13): after a confirmed
@@ -502,6 +553,7 @@ export function ExerciseCard({
         isGymVariable: exercise.isGymVariable,
         gymName: exercise.gymName,
         referenceIso,
+        unit,
       });
 
   function addExtraSet() {
@@ -513,7 +565,12 @@ export function ExerciseCard({
   function setDraft(n: number, patch: Partial<Draft>) {
     setDrafts((d) => ({
       ...d,
-      [n]: { ...(d[n] ?? EMPTY_DRAFT), ...patch },
+      [n]: {
+        ...(d[n] ?? EMPTY_DRAFT),
+        ...patch,
+        // A typed weight remembers its unit (A4c §8.2).
+        ...("weight" in patch ? { weightUnit: unit } : {}),
+      },
     }));
   }
 
@@ -529,8 +586,9 @@ export function ExerciseCard({
     const weight = readWeight(weightValue) ?? Number.NaN;
     const reps = Number(draft.reps);
     if (needsWeight) {
-      // The same rule the server applies (lib/logging/weight.ts, OVE-135).
-      const checked = checkWeightLbs(weight);
+      // The same rule the server applies (lib/logging/weight.ts, OVE-135),
+      // in the unit the box is typed in (A4c §12).
+      const checked = checkWeight(weight, unit);
       if (!checked.ok) {
         fail(n, { message: checked.message, field: "weight" });
         return;
@@ -554,7 +612,9 @@ export function ExerciseCard({
       const res = await logSetAction({
         loggedExerciseId: exercise.loggedExerciseId,
         setNumber: n,
-        weightLbs: needsWeight ? weight : null,
+        // Weight Units (A4c RD-U8): the typed value with its own unit, so
+        // the server never reads the preference to interpret it.
+        weight: needsWeight ? { value: weight, unit } : null,
         reps,
         rir: draft.rir,
       });
@@ -578,8 +638,10 @@ export function ExerciseCard({
         setNotice(res.error.message);
         return;
       }
-      if (details?.weightLbs) {
-        fail(n, { message: details.weightLbs, field: "weight" });
+      // A refused weight is reported under the field sent (RD-E-92).
+      const weightMessage = details?.weight ?? details?.weightLbs;
+      if (weightMessage) {
+        fail(n, { message: weightMessage, field: "weight" });
       } else if (details?.reps) {
         fail(n, { message: details.reps, field: "reps" });
       } else if (details?.rir) {
@@ -637,6 +699,7 @@ export function ExerciseCard({
                     ),
                 when: "today",
                 externalLoad: needsWeight,
+                unit,
               }}
             />
           </Panel>
@@ -679,6 +742,8 @@ export function ExerciseCard({
                   exerciseName={exercise.performedExerciseName}
                   requiresExternalWeight={needsWeight}
                   weightLbs={s.weightLbs}
+                  weight={s.weight}
+                  unit={unit}
                   reps={s.reps}
                   rir={s.rir}
                   trigger={
@@ -689,9 +754,11 @@ export function ExerciseCard({
                         {
                           setNumber: s.setNumber,
                           weightLbs: s.weightLbs,
+                          weight: s.weight,
                           reps: s.reps,
                         },
                         rirSpoken(s.rir),
+                        unit,
                       )}
                       className="flex min-h-11 w-full items-center rounded-panel px-3 text-left hover:bg-surface-raised"
                     >
@@ -703,8 +770,8 @@ export function ExerciseCard({
                           </>
                         ) : (
                           <>
-                            {formatWeight(s.weightLbs)} <SetUnit>lb</SetUnit> ×{" "}
-                            {s.reps}
+                            {formatStoredWeight(setWeightIn(s, unit) ?? 0)}{" "}
+                            <SetUnit>{unitLabel(unit)}</SetUnit> × {s.reps}
                           </>
                         )}
                         {suffix ? (
@@ -728,7 +795,7 @@ export function ExerciseCard({
 
             if (s.setNumber !== active) {
               const later =
-                offer && needsWeight ? formatWeight(offer.weightLbs) : null;
+                offer && needsWeight ? formatWeight(offerValue(offer)) : null;
               return (
                 // UX-03 (RD-E-41): no trailing "Next"; the row keeps its
                 // offered value, and Up next and Log set say what follows.
@@ -743,7 +810,7 @@ export function ExerciseCard({
                   >
                     {later ? (
                       <>
-                        {later} <SetUnit>lb</SetUnit> × –
+                        {later} <SetUnit>{unitLabel(unit)}</SetUnit> × –
                       </>
                     ) : (
                       "—"
@@ -763,7 +830,7 @@ export function ExerciseCard({
                 ? prefillHint(offer, draft.weight !== null)
                 : null;
             const nextWeight = (dir: 1 | -1) =>
-              stepWeight(weightValue, weightStep, dir);
+              stepWeight(weightValue, weightStep, dir, unit);
             const nextReps = (dir: 1 | -1) =>
               stepReps(draft.reps, dir, repStart);
             return (
@@ -799,7 +866,7 @@ export function ExerciseCard({
                           <span className={SET_FIELD_ROW}>
                             <input
                               ref={weightRef}
-                              aria-label={`Set ${s.setNumber} weight in pounds`}
+                              aria-label={`Set ${s.setNumber} weight in ${unitSpokenName(unit)}`}
                               aria-describedby={
                                 [
                                   showCaption ? captionId : "",
@@ -818,7 +885,7 @@ export function ExerciseCard({
                               // Sized to its digits, so the unit sits beside the
                               // number (design §9.4), and stepped down by length
                               // so "9999.99" fits (UX-02).
-                              style={numeralStyle(weightValue, "lb")}
+                              style={numeralStyle(weightValue, unit)}
                               value={weightValue}
                               // Read-only, not disabled, while saving: disabling the
                               // focused field would blur it and drop the phone
@@ -852,13 +919,13 @@ export function ExerciseCard({
                               aria-hidden
                               className="text-[15px] font-medium text-text-secondary"
                             >
-                              lb
+                              {unitLabel(unit)}
                             </span>
                           </span>
                         </label>
                         <StepperPill
-                          decreaseLabel={`Decrease weight by ${stepSpoken(weightStep)}`}
-                          increaseLabel={`Increase weight by ${stepSpoken(weightStep)}`}
+                          decreaseLabel={`Decrease weight by ${stepSpoken(weightStep, unit)}`}
+                          increaseLabel={`Increase weight by ${stepSpoken(weightStep, unit)}`}
                           canDecrease={nextWeight(-1) !== null}
                           canIncrease={nextWeight(1) !== null}
                           disabled={saving}
@@ -879,6 +946,7 @@ export function ExerciseCard({
                         >
                           <StepChip
                             equipment={exercise.equipmentType}
+                            unit={unit}
                             step={weightStep}
                             onChange={(v) => onStepChange?.(v)}
                             disabled={saving}
@@ -965,7 +1033,7 @@ export function ExerciseCard({
                       className="h-11 px-0.5"
                       onClick={() =>
                         setDraft(s.setNumber, {
-                          weight: formatWeight(guidance.use!.lbs),
+                          weight: formatWeight(guidance.use!.value),
                         })
                       }
                     >
@@ -1046,7 +1114,13 @@ export function ExerciseCard({
             aria-label={
               saving
                 ? `Saving set ${active}`
-                : logSetSpoken(active, weightNumber, draft.reps, needsWeight)
+                : logSetSpoken(
+                    active,
+                    weightNumber,
+                    draft.reps,
+                    needsWeight,
+                    unit,
+                  )
             }
             disabled={saving}
             // Keep focus (and the phone keyboard) in the field (R13).

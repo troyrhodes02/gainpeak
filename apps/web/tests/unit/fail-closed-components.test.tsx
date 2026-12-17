@@ -168,6 +168,7 @@ describe("ExerciseRecords", () => {
     const t = text(
       renderToStaticMarkup(
         <ExerciseRecords
+          unit="lb"
           records={withheldRecords}
           scopeName={null}
           planUnknown
@@ -182,7 +183,11 @@ describe("ExerciseRecords", () => {
   it("a resolved Free read still shows its locked tiles (RD-A6-6)", () => {
     const t = text(
       renderToStaticMarkup(
-        <ExerciseRecords records={withheldRecords} scopeName={null} />,
+        <ExerciseRecords
+          unit="lb"
+          records={withheldRecords}
+          scopeName={null}
+        />,
       ),
     );
     expect(t).toContain("Best e1RM · estimate");
@@ -194,6 +199,7 @@ describe("ExerciseTrend", () => {
   it("planUnknown: the Reps view alone, no segment and nothing locked", () => {
     const html = renderToStaticMarkup(
       <ExerciseTrend
+        unit="lb"
         e1rm={null}
         weight={null}
         reps={reps as never}
@@ -212,6 +218,7 @@ describe("ExerciseTrend", () => {
   it("a resolved Free read still draws the locked segments", () => {
     const html = renderToStaticMarkup(
       <ExerciseTrend
+        unit="lb"
         e1rm={null}
         weight={null}
         reps={reps as never}
@@ -227,6 +234,7 @@ describe("ExerciseTrend", () => {
     expect(
       renderToStaticMarkup(
         <ExerciseTrend
+          unit="lb"
           e1rm={null}
           weight={null}
           reps={null}
@@ -258,6 +266,7 @@ describe("ExerciseHistoryPage", () => {
     text(
       renderToStaticMarkup(
         <ExerciseHistoryPage
+          unit="lb"
           exercise={{
             id: "ex-1",
             name: "Barbell Bench Press",

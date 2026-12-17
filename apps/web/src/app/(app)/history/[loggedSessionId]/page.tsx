@@ -97,6 +97,7 @@ export default async function LoggedWorkoutPage({
           backHref={historyBackHref(detail.dateIso, sp)}
           savedNotice={sp.saved === "1"}
           todayIso={today}
+          unit={account.weightUnit}
         />
       </div>
     </section>

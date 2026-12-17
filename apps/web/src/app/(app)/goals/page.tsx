@@ -35,6 +35,7 @@ export default async function GoalsPage() {
       reached={reached}
       goals={goals}
       historyCount={historyCount}
+      unit={account.weightUnit}
     />
   );
 }

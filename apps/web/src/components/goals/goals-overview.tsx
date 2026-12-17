@@ -1,3 +1,4 @@
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import Link from "next/link";
 import { Plus, Target } from "lucide-react";
 import type {
@@ -26,10 +27,13 @@ export function GoalsOverview({
   reached,
   goals,
   historyCount,
+  unit,
 }: {
   reached: GoalReachedDto[];
   goals: ActiveGoalDto[];
   historyCount: number;
+  /** Weight Units: the account's unit for the cards' current-best lines. */
+  unit: WeightUnit;
 }) {
   const empty = goals.length === 0 && reached.length === 0;
   return (
@@ -85,7 +89,7 @@ export function GoalsOverview({
         <ul aria-label="Active goals" className="grid gap-3 lg:grid-cols-2">
           {goals.map((g) => (
             <li key={g.goalId}>
-              <GoalCard goal={g} />
+              <GoalCard goal={g} unit={unit} />
             </li>
           ))}
         </ul>

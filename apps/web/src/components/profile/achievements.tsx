@@ -1,5 +1,6 @@
 "use client";
 
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import { useEffect, useRef, useState } from "react";
 import { Medal } from "lucide-react";
 import type { AchievementDto } from "@overload/shared/contracts/profile";
@@ -49,17 +50,20 @@ function achievementKey(a: AchievementDto): string {
 export function AchievementRow({
   achievement,
   todayIso,
+  unit,
 }: {
   achievement: AchievementDto;
   todayIso: string;
+  /** Weight Units: a best set's weight reads in the account's unit. */
+  unit: WeightUnit;
 }) {
   return (
     <Row
       href={achievementHref(achievement)}
       lead={<IconTile icon={Medal} />}
-      title={achievementTitle(achievement)}
+      title={achievementTitle(achievement, unit)}
       subtitle={achievementDateLine(achievement, todayIso)}
-      label={achievementLabel(achievement, todayIso)}
+      label={achievementLabel(achievement, todayIso, unit)}
     />
   );
 }
@@ -74,9 +78,12 @@ export function AchievementRow({
 export function AchievementsSection({
   achievements,
   todayIso,
+  unit,
 }: {
   achievements: readonly AchievementDto[];
   todayIso: string;
+  /** Weight Units: the account's unit. */
+  unit: WeightUnit;
 }) {
   const [all, setAll] = useState(false);
   // Set by Show all, so focus moves once, after the rows it revealed render.
@@ -128,6 +135,7 @@ export function AchievementsSection({
         <GroupedList>
           {shown.map((a) => (
             <AchievementRow
+              unit={unit}
               key={achievementKey(a)}
               achievement={a}
               todayIso={todayIso}

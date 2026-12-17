@@ -1,3 +1,4 @@
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import Link from "next/link";
 import { Archive, CircleCheck, Share2 } from "lucide-react";
 import type { GoalDetailDto } from "@overload/shared/contracts/goals";
@@ -68,9 +69,16 @@ function ExerciseHistoryRow({ goal }: { goal: GoalDetailDto }) {
  * history, Share achievement for a reached goal, and Set a new goal when the
  * server allows one. Every number arrives from the server.
  */
-export function GoalDetailView({ goal }: { goal: GoalDetailDto }) {
+export function GoalDetailView({
+  goal,
+  unit,
+}: {
+  goal: GoalDetailDto;
+  /** Weight Units: the Best and Target rows read in the account's unit. */
+  unit: WeightUnit;
+}) {
   return goal.kind === "active" ? (
-    <ActiveGoal goal={goal} />
+    <ActiveGoal goal={goal} unit={unit} />
   ) : (
     <ArchivedGoal goal={goal} />
   );
@@ -78,8 +86,10 @@ export function GoalDetailView({ goal }: { goal: GoalDetailDto }) {
 
 function ActiveGoal({
   goal,
+  unit,
 }: {
   goal: Extract<GoalDetailDto, { kind: "active" }>;
+  unit: WeightUnit;
 }) {
   return (
     <section className="grid gap-5">
@@ -113,11 +123,18 @@ function ActiveGoal({
       <div className="grid gap-2">
         <GroupedList label="Progress">
           {goal.best ? (
-            <Row title={GOALS_COPY.best} subtitle={goalBestLine(goal.best)} />
+            <Row
+              title={GOALS_COPY.best}
+              subtitle={goalBestLine(goal.best, unit)}
+            />
           ) : null}
           <Row
             title={GOALS_COPY.target}
-            subtitle={goalTargetLine(goal.targetE1rm)}
+            subtitle={goalTargetLine(
+              goal.targetE1rm,
+              unit,
+              goal.targetE1rmByUnit,
+            )}
           />
         </GroupedList>
         <p className="px-1 text-[13px] text-text-secondary">

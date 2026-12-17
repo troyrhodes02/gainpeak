@@ -120,7 +120,9 @@ afterEach(() => {
 
 function render(w: WorkoutDto) {
   act(() =>
-    root.render(<WorkoutRunner workout={w} activeGyms={[]} progression={{}} />),
+    root.render(
+      <WorkoutRunner unit="lb" workout={w} activeGyms={[]} progression={{}} />,
+    ),
   );
 }
 

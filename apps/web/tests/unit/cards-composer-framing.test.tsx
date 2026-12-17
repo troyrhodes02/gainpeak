@@ -140,6 +140,7 @@ beforeEach(async () => {
   await act(async () => {
     root.render(
       <ProgressCardComposer
+        unit="lb"
         initialSource={SOURCE}
         backHref="/history"
         backLabel="Workout"

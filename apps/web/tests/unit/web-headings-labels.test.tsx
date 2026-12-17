@@ -176,6 +176,7 @@ describe("one h1 per page (A6 §10.1 item 4)", () => {
   it("the workout editor", () => {
     const html = renderToStaticMarkup(
       <WorkoutEditor
+        unit="lb"
         candidates={[]}
         detail={{
           loggedSessionId: "ls-1",

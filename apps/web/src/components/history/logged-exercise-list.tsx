@@ -1,5 +1,6 @@
 "use client";
 
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import { useMemo, useState, type ReactNode } from "react";
 import { ArrowUpDown, Check, Dumbbell, Search, X } from "lucide-react";
 import type { LoggedExerciseListDto } from "@overload/shared/contracts/exercise-history";
@@ -39,9 +40,12 @@ export function LoggedExerciseList({
   selectedWide = false,
   autoFocusSearch = false,
   notice = null,
+  unit,
 }: {
   data: LoggedExerciseListDto;
   todayIso: string;
+  /** Weight Units: the account's unit for the meta lines. */
+  unit: WeightUnit;
   /** The exercise the desktop detail pane shows. */
   selectedId?: string | null;
   /** An index route's default detail: marked from 1024 px only. */
@@ -163,7 +167,7 @@ export function LoggedExerciseList({
       ) : (
         <GroupedList>
           {shown.map((item) => {
-            const meta = loggedExerciseMeta(item, todayIso);
+            const meta = loggedExerciseMeta(item, todayIso, unit);
             const call = data.calls?.[item.exerciseId];
             const tag = listCallTag(call);
             return (

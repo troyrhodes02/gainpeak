@@ -13,9 +13,11 @@ import {
   Sparkles,
   Trash,
   User,
+  Weight,
   type LucideIcon,
 } from "lucide-react";
 import type { Appearance } from "@overload/shared/appearance/appearance";
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import type { IconConcept } from "@overload/shared/design/icons";
 import {
   settingsGroupsFor,
@@ -34,6 +36,7 @@ import {
 } from "@/components/layered/grouped-list";
 import { SectionLabel } from "@/components/layered/section-label";
 import { AppearanceSetting } from "@/components/settings/appearance-setting";
+import { UnitsSetting } from "@/components/settings/units-setting";
 import { ExportRow } from "@/components/settings/data-export-section";
 import { TakeTourRow } from "@/components/settings/take-tour-row";
 import { cn } from "@/lib/utils";
@@ -45,6 +48,7 @@ const ICONS: Partial<Record<IconConcept, LucideIcon>> = {
   timeZone: Clock,
   planAccess: BadgeCheck,
   appearance: Palette,
+  weightUnit: Weight,
   whatsNew: Sparkles,
   tour: Compass,
   help: CircleQuestionMark,
@@ -86,6 +90,8 @@ export type SettingsListProps = {
   /** Null when the plan read failed: the row shows without a label. */
   planLabel: string | null;
   appearance: Appearance;
+  /** The account's weight unit (A4c): the Units tiles' saved choice. */
+  weightUnit: WeightUnit;
 };
 
 /**
@@ -104,6 +110,7 @@ export function SettingsList({
   timeZone,
   planLabel,
   appearance,
+  weightUnit,
 }: SettingsListProps) {
   const groups = settingsGroupsFor("web").filter(
     (g) => g.id !== "admin" || isAdmin,
@@ -118,6 +125,8 @@ export function SettingsList({
     switch (def.id) {
       case "appearance":
         return <AppearanceSetting key={def.id} initial={appearance} />;
+      case "units":
+        return <UnitsSetting key={def.id} initial={weightUnit} />;
       case "tour":
         return <TakeTourRow key={def.id} />;
       case "export":

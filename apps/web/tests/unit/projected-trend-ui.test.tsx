@@ -82,6 +82,7 @@ describe("ExerciseTrend projected toggle", () => {
   it("offers the projected toggle on the e1RM view when a session can project", () => {
     const html = renderToStaticMarkup(
       <ExerciseTrend
+        unit="lb"
         e1rm={trend([260, null])}
         weight={trend()}
         reps={null}
@@ -95,6 +96,7 @@ describe("ExerciseTrend projected toggle", () => {
   it("offers no toggle when no session can project", () => {
     const html = renderToStaticMarkup(
       <ExerciseTrend
+        unit="lb"
         e1rm={trend([null, null])}
         weight={trend()}
         reps={null}

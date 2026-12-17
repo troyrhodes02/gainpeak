@@ -92,4 +92,28 @@ describe("goal target validation (spec §12)", () => {
       ["exerciseId", "gymId", "targetReps", "targetWeightLbs"].sort(),
     );
   });
+
+  it("Weight Units: the unit-aware form reads the target with its own unit", () => {
+    const fd = new FormData();
+    fd.set("exerciseId", EX);
+    fd.set("targetWeight", "102.5");
+    fd.set("targetWeightUnit", "kg");
+    fd.set("targetReps", "5");
+    fd.set("targetWeightLbs", "999");
+    const raw = goalInputFromFormData(fd);
+    expect(raw).toEqual({
+      exerciseId: EX,
+      gymId: "",
+      targetWeight: { value: "102.5", unit: "kg" },
+      targetReps: "5",
+    });
+    const parsed = parseGoalInput(raw);
+    expect(parsed.ok && parsed.value.targetWeightKg).toBe(102.5);
+    // An unknown unit is refused under the field, never read as pounds.
+    fd.set("targetWeightUnit", "stone");
+    expect(parseGoalInput(goalInputFromFormData(fd))).toMatchObject({
+      ok: false,
+      details: { targetWeight: expect.any(String) },
+    });
+  });
 });

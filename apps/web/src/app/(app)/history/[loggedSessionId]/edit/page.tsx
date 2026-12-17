@@ -25,9 +25,11 @@ export default async function EditWorkoutPage({
   const candidates = await listEditCandidates(account);
   return (
     <WorkoutEditor
-      key={detail.loggedSessionId}
+      // A unit change starts the draft again in the new unit.
+      key={`${detail.loggedSessionId}:${account.weightUnit}`}
       detail={detail}
       candidates={candidates}
+      unit={account.weightUnit}
     />
   );
 }

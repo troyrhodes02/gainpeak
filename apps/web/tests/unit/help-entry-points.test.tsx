@@ -138,7 +138,7 @@ const progression = (over: Partial<CardProgression> = {}): CardProgression => ({
 
 const renderCard = (p: CardProgression | undefined, c = card()) =>
   renderToStaticMarkup(
-    <ExerciseCard exercise={c} gymLocked={false} progression={p} />,
+    <ExerciseCard unit="lb" exercise={c} gymLocked={false} progression={p} />,
   );
 
 describe("the workout card (CX1 and CX3)", () => {
@@ -220,6 +220,7 @@ describe("the other web entry points (CX3)", () => {
     };
     const html = renderToStaticMarkup(
       <ExerciseTrend
+        unit="lb"
         e1rm={trend as never}
         weight={null}
         reps={null}
@@ -232,6 +233,7 @@ describe("the other web entry points (CX3)", () => {
     // A bodyweight lift's trend is reps, with no estimate to explain.
     const reps = renderToStaticMarkup(
       <ExerciseTrend
+        unit="lb"
         e1rm={null}
         weight={null}
         reps={trend as never}
@@ -276,6 +278,7 @@ describe("the exercise page (CX1 and CX3)", () => {
   const page = (h: ExerciseHistoryDto) =>
     renderToStaticMarkup(
       <ExerciseHistoryPage
+        unit="lb"
         exercise={{
           id: "ex-1",
           name: "Barbell Bench Press",

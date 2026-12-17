@@ -8,6 +8,9 @@ import { SegmentedControl } from "@/components/layered/segmented-control";
 import { LOCK_COPY } from "@overload/shared/entitlements/copy";
 import { Toggle } from "@/components/ui/toggle";
 import type { TrendDto } from "@overload/shared/progression/history-types";
+import { loadValueIn } from "@overload/shared/units/dto";
+import { unitLabel } from "@overload/shared/units/format";
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import { TrendChart } from "./trend-chart";
 
 type View = {
@@ -15,7 +18,7 @@ type View = {
   tab: string;
   /** Null: withheld on Free (a locked segment). */
   trend: TrendDto | null;
-  unit: "lb" | "reps";
+  unit: "lb" | "kg" | "reps";
   latestLabel: string;
   seriesName: string;
   single: (value: number) => string;
@@ -35,7 +38,32 @@ type View = {
  * so a null e1RM or Weight trend does not mean locked: those views are not
  * built at all, no segment reads "part of Pro", and Reps shows alone (with
  * no segmented control).
+ *
+ * Weight Units (A4c design Screen 7): the e1RM and Weight trends read in the
+ * account's unit (axis, tooltips, latest value and table), from each
+ * point's per-unit value; the line's shape is the same in either unit.
  */
+
+/** A weight trend in `unit`: each value from its per-unit twin. */
+function trendIn(trend: TrendDto | null, unit: WeightUnit): TrendDto | null {
+  if (!trend) return null;
+  return {
+    ...trend,
+    latest:
+      trend.latest === null
+        ? null
+        : loadValueIn(trend.latest, trend.latestByUnit, unit),
+    points: trend.points.map((p) => ({
+      ...p,
+      value: loadValueIn(p.value, p.valueByUnit, unit),
+      projected:
+        p.projected == null
+          ? p.projected
+          : loadValueIn(p.projected, p.projectedByUnit, unit),
+    })),
+  };
+}
+
 export function ExerciseTrend({
   e1rm,
   weight,
@@ -44,6 +72,7 @@ export function ExerciseTrend({
   noGymScope = false,
   externalLoad,
   planUnknown = false,
+  unit,
 }: {
   e1rm: TrendDto | null;
   weight: TrendDto | null;
@@ -56,7 +85,10 @@ export function ExerciseTrend({
   externalLoad?: boolean;
   /** The page could not check the plan: no e1RM or Weight view (RD-A6-48). */
   planUnknown?: boolean;
+  /** The account's unit for the e1RM and Weight views. */
+  unit: WeightUnit;
 }) {
+  const u = unitLabel(unit);
   const loaded = externalLoad ?? (e1rm !== null || weight !== null);
   const at = noGymScope
     ? " with no gym recorded"
@@ -69,21 +101,21 @@ export function ExerciseTrend({
     views.push({
       key: "e1rm",
       tab: "e1RM",
-      trend: e1rm,
-      unit: "lb",
+      trend: trendIn(e1rm, unit),
+      unit: u,
       latestLabel: "Current",
       seriesName: "e1RM",
-      single: (v) => `e1RM ${v} lb`,
+      single: (v) => `e1RM ${v} ${u}`,
       footnote: (n) => `${sessions(n)}${at} · Epley estimate`,
     });
     views.push({
       key: "weight",
       tab: "Weight",
-      trend: weight,
-      unit: "lb",
+      trend: trendIn(weight, unit),
+      unit: u,
       latestLabel: "Last",
       seriesName: "Heaviest working set",
-      single: (v) => `${v} lb`,
+      single: (v) => `${v} ${u}`,
       footnote: (n) => `${sessions(n)}${at} · heaviest working set`,
     });
     if (reps) views.push(loadedRepsView(reps, sessions, at));

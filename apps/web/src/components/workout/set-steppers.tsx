@@ -4,12 +4,13 @@ import { useState } from "react";
 import { Check, ChevronDown, Minus, Plus } from "lucide-react";
 import type { EquipmentValue } from "@overload/shared/exercises/taxonomy";
 import {
-  formatStep,
   stepChipLabel,
   stepSpoken,
   stepSuggestionLine,
   weightSteps,
 } from "@overload/shared/logging/increments";
+import { formatWeightWithUnit } from "@overload/shared/units/format";
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import {
   Popover,
   PopoverContent,
@@ -83,24 +84,27 @@ export function StepperPill({
  */
 export function StepChip({
   equipment,
+  unit,
   step,
   onChange,
   disabled,
 }: {
   equipment: EquipmentValue | null | undefined;
+  /** Weight Units (A4c design §5.1): the steps are the unit's own plates. */
+  unit: WeightUnit;
   step: number;
   onChange: (step: number) => void;
   disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const { options } = weightSteps(equipment);
+  const { options } = weightSteps(equipment, unit);
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button
           type="button"
           disabled={disabled}
-          aria-label={`Weight step, ${stepSpoken(step)}. Change step`}
+          aria-label={`Weight step, ${stepSpoken(step, unit)}. Change step`}
           className="relative flex h-8 min-w-0 items-center gap-0.5 rounded-[16px] bg-surface pr-[7px] pl-2.5 text-[13.5px] font-semibold whitespace-nowrap tabular-nums inset-ring inset-ring-edge-strong before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] dark:bg-surface-strong"
         >
           {stepChipLabel(step)}
@@ -114,7 +118,7 @@ export function StepChip({
         <p className="px-2.5 pt-1.5 pb-2 text-[13px] text-text-secondary">
           Step for − and +
           <br />
-          {stepSuggestionLine(equipment)}
+          {stepSuggestionLine(equipment, unit)}
         </p>
         <div role="radiogroup" aria-label="Weight step">
           {options.map((o) => (
@@ -123,6 +127,8 @@ export function StepChip({
               type="button"
               role="radio"
               aria-checked={o === step}
+              // Spoken with the unit's word (A4c design §10): "2.5 kilograms".
+              aria-label={stepSpoken(o, unit)}
               onClick={() => {
                 onChange(o);
                 setOpen(false);
@@ -132,7 +138,7 @@ export function StepChip({
                 o === step && "bg-accent-soft text-accent-text",
               )}
             >
-              {formatStep(o)} lb
+              {formatWeightWithUnit(o, unit)}
               {o === step ? <Check aria-hidden className="size-4" /> : null}
             </button>
           ))}

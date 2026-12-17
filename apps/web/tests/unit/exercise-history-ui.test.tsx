@@ -33,6 +33,7 @@ const set = (weightLbs: number, reps: number, dateLabel: string) => ({
 describe("ExerciseRecords", () => {
   const html = renderToStaticMarkup(
     <ExerciseRecords
+      unit="lb"
       scopeName={null}
       records={{
         kind: "loaded",
@@ -73,6 +74,7 @@ describe("ExerciseRecords", () => {
   it("names the gym for a machine", () => {
     const m = renderToStaticMarkup(
       <ExerciseRecords
+        unit="lb"
         scopeName="Downtown Gym"
         records={{
           kind: "loaded",
@@ -90,6 +92,7 @@ describe("ExerciseRecords", () => {
     const b = text(
       renderToStaticMarkup(
         <ExerciseRecords
+          unit="lb"
           scopeName={null}
           records={{
             kind: "bodyweight",
@@ -150,6 +153,7 @@ describe("SessionHistoryList", () => {
   ];
   const html = renderToStaticMarkup(
     <SessionHistoryList
+      unit="lb"
       rows={rows}
       page={{ page: 1, pageSize: 10, total: 14, totalPages: 2 }}
       hrefFor={(p) => `/exercises/x?sessionsPage=${p}`}
@@ -202,6 +206,7 @@ describe("SessionHistoryList", () => {
     const n = text(
       renderToStaticMarkup(
         <SessionHistoryList
+          unit="lb"
           rows={[sessionRow({ call: "none", gymName: null })]}
           page={{ page: 1, pageSize: 10, total: 1, totalPages: 1 }}
           hrefFor={(p) => `/exercises/x?sessionsPage=${p}`}
@@ -221,6 +226,7 @@ describe("SessionHistoryList", () => {
     const b = text(
       renderToStaticMarkup(
         <SessionHistoryList
+          unit="lb"
           rows={[
             sessionRow({
               workingSets: [
@@ -293,7 +299,7 @@ describe("ExerciseGoals", () => {
 
   it("the active goal with the Goals numbers, then past goals; rows open the goal", () => {
     const html = renderToStaticMarkup(
-      <ExerciseGoals goals={goals} newGoalHref={null} />,
+      <ExerciseGoals unit="lb" goals={goals} newGoalHref={null} />,
     );
     const t = text(html);
     expect(t).toContain("225 lb × 5 93% Best 185 × 10 · Fri, Oct 9");
@@ -306,7 +312,11 @@ describe("ExerciseGoals", () => {
   it("no goal: offers the existing form only when eligible", () => {
     const none = { ...goals, active: null, past: [], newGoalEligible: true };
     const html = renderToStaticMarkup(
-      <ExerciseGoals goals={none} newGoalHref="/goals/new/ex?gymId=g" />,
+      <ExerciseGoals
+        unit="lb"
+        goals={none}
+        newGoalHref="/goals/new/ex?gymId=g"
+      />,
     );
     expect(text(html)).toBe("Goals No goal on this lift. Set a goal");
     expect(html).toContain('href="/goals/new/ex?gymId=g"');
@@ -315,6 +325,7 @@ describe("ExerciseGoals", () => {
   it("bodyweight says why there are none", () => {
     const html = renderToStaticMarkup(
       <ExerciseGoals
+        unit="lb"
         goals={{
           active: null,
           past: [],
@@ -346,6 +357,7 @@ describe("ExerciseTrend", () => {
   it("loaded: e1RM and Weight tabs; one point is a sentence, never a chart", () => {
     const html = renderToStaticMarkup(
       <ExerciseTrend
+        unit="lb"
         e1rm={trend([234])}
         weight={trend([185])}
         reps={null}
@@ -368,6 +380,7 @@ describe("ExerciseTrend", () => {
     const t = text(
       renderToStaticMarkup(
         <ExerciseTrend
+          unit="lb"
           e1rm={trend([240, 247])}
           weight={trend([185, 185])}
           reps={null}
@@ -384,6 +397,7 @@ describe("ExerciseTrend", () => {
     const t = text(
       renderToStaticMarkup(
         <ExerciseTrend
+          unit="lb"
           e1rm={trend([240, 247])}
           weight={null}
           reps={null}
@@ -399,6 +413,7 @@ describe("ExerciseTrend", () => {
   it("bodyweight: one Reps view, no tabs, no load", () => {
     const html = renderToStaticMarkup(
       <ExerciseTrend
+        unit="lb"
         e1rm={null}
         weight={null}
         reps={trend([18, 20])}

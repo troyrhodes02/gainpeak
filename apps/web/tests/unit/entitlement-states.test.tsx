@@ -349,7 +349,14 @@ const DAY: DashboardTodayDto = {
 
 describe("Today's workout card", () => {
   it("Free: the todayPlan note and no call", () => {
-    draw(<WorkoutCard day={DAY} progression={[FREE_CALL]} wingItHref={null} />);
+    draw(
+      <WorkoutCard
+        unit="lb"
+        day={DAY}
+        progression={[FREE_CALL]}
+        wingItHref={null}
+      />,
+    );
     expectNote("todayPlan");
     expect(text()).not.toContain("Try 185 lb today");
   });
@@ -357,13 +364,22 @@ describe("Today's workout card", () => {
   // Capability-gated: this part takes no display state, so each column
   // renders the same gated answer (see the header).
   it.each(PRO_ACCESS)("%s: the call and no note", () => {
-    draw(<WorkoutCard day={DAY} progression={[PRO_CALL]} wingItHref={null} />);
+    draw(
+      <WorkoutCard
+        unit="lb"
+        day={DAY}
+        progression={[PRO_CALL]}
+        wingItHref={null}
+      />,
+    );
     expect(notes()).toHaveLength(0);
     expect(text()).toContain("Progress");
   });
 
   it("unknown (the withoutPro read, no calls): no note, no lock, no plan word", () => {
-    draw(<WorkoutCard day={DAY} progression={[]} wingItHref={null} />);
+    draw(
+      <WorkoutCard unit="lb" day={DAY} progression={[]} wingItHref={null} />,
+    );
     expect(notes()).toHaveLength(0);
     expect(text()).not.toMatch(PLAN_WORDS);
   });
@@ -420,7 +436,7 @@ const FREE_SPOTLIGHT = spotlight({
 
 describe("the Spotlight", () => {
   it("Free: the boxed lock line, with the lock in place of the sparkles (RD-A6-47)", () => {
-    draw(<SpotlightCard spotlight={FREE_SPOTLIGHT} />);
+    draw(<SpotlightCard unit="lb" spotlight={FREE_SPOTLIGHT} />);
     const line = host.querySelector('[data-testid="spotlight-locked"]')!;
     expect(line.textContent).toBe(LOCK_COPY.spotlight);
     expect(line.getAttribute("data-boxed")).toBe("true");
@@ -432,7 +448,12 @@ describe("the Spotlight", () => {
   });
 
   it("Free, bodyweight: the bodyweight lock words", () => {
-    draw(<SpotlightCard spotlight={{ ...FREE_SPOTLIGHT, bodyweight: true }} />);
+    draw(
+      <SpotlightCard
+        unit="lb"
+        spotlight={{ ...FREE_SPOTLIGHT, bodyweight: true }}
+      />,
+    );
     expect(
       host.querySelector('[data-testid="spotlight-locked"]')!.textContent,
     ).toBe(LOCK_COPY.spotlightBodyweight);
@@ -441,7 +462,7 @@ describe("the Spotlight", () => {
   // Capability-gated: this part takes no display state, so each column
   // renders the same gated answer (see the header).
   it.each(PRO_ACCESS)("%s: the value and the call, no lock", () => {
-    draw(<SpotlightCard spotlight={spotlight()} />);
+    draw(<SpotlightCard unit="lb" spotlight={spotlight()} />);
     expect(text()).toContain("Add 5 lb next time");
     expect(host.querySelector('[data-testid="spotlight-locked"]')).toBeNull();
     expect(host.querySelector(".lucide-lock")).toBeNull();
@@ -497,6 +518,7 @@ describe("the workout's exercise card", () => {
   it("Free: the exerciseCard note and no call", () => {
     draw(
       <ExerciseCard
+        unit="lb"
         exercise={CARD}
         gymLocked={false}
         progression={{
@@ -517,6 +539,7 @@ describe("the workout's exercise card", () => {
   it.each(PRO_ACCESS)("%s: the call and no note", () => {
     draw(
       <ExerciseCard
+        unit="lb"
         exercise={CARD}
         gymLocked={false}
         progression={{
@@ -532,7 +555,7 @@ describe("the workout's exercise card", () => {
   });
 
   it("unknown (skipProgression, no progression): logging, no note, no plan word", () => {
-    draw(<ExerciseCard exercise={CARD} gymLocked={false} />);
+    draw(<ExerciseCard unit="lb" exercise={CARD} gymLocked={false} />);
     expect(notes()).toHaveLength(0);
     expect(text()).not.toMatch(PLAN_WORDS);
   });
@@ -763,6 +786,7 @@ describe("History → Exercises", () => {
   it("Free: the historyExercises note, with its title, and no tag", () => {
     draw(
       <LoggedExerciseList
+        unit="lb"
         data={{ ...LIST, locked: "progression_insights" }}
         todayIso="2026-12-09"
       />,
@@ -777,6 +801,7 @@ describe("History → Exercises", () => {
   it.each(PRO_ACCESS)("%s: the tags and no note", () => {
     draw(
       <LoggedExerciseList
+        unit="lb"
         data={{ ...LIST, calls: { "ex-bench": "progress" } }}
         todayIso="2026-12-09"
       />,
@@ -786,7 +811,7 @@ describe("History → Exercises", () => {
   });
 
   it("unknown (calls: false): no tag, no note, no plan word", () => {
-    draw(<LoggedExerciseList data={LIST} todayIso="2026-12-09" />);
+    draw(<LoggedExerciseList unit="lb" data={LIST} todayIso="2026-12-09" />);
     expect(notes()).toHaveLength(0);
     expect(text()).not.toMatch(PLAN_WORDS);
   });
@@ -845,6 +870,7 @@ const exercisePage = (
   extra: { planUnknown?: boolean } = {},
 ) => (
   <ExerciseHistoryPage
+    unit="lb"
     exercise={{
       id: "ex-1",
       name: "Barbell Bench Press",

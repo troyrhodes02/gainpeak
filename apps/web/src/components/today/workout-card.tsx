@@ -1,3 +1,4 @@
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import Link from "next/link";
 import { MapPin, Play } from "lucide-react";
 import type { DashboardTodayDto } from "@overload/shared/contracts/logging";
@@ -35,8 +36,11 @@ export function WorkoutCard({
   day,
   progression,
   wingItHref,
+  unit,
 }: {
   day: DashboardTodayDto;
+  /** Weight Units: the account's unit for the suggested loads. */
+  unit: WeightUnit;
   /** One per exercise, in list order (gated on the server). */
   progression: PlannedProgressionDto[];
   /** Wing-It's start link for the actions row, or null when it lives elsewhere. */
@@ -156,7 +160,7 @@ export function WorkoutCard({
                         Weight set once the gym is chosen
                       </p>
                     ) : p.suggestion ? (
-                      <SuggestedLoad suggestion={p.suggestion} />
+                      <SuggestedLoad suggestion={p.suggestion} unit={unit} />
                     ) : p.recommendation ? (
                       <p className="text-[13.5px] text-text-secondary">
                         {p.recommendation.action}

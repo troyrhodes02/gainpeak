@@ -1,5 +1,6 @@
 "use client";
 
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import { useEffect, useState } from "react";
 import type { LoggedExerciseListDto } from "@overload/shared/contracts/exercise-history";
 import { loadLoggedExercisesAction } from "@/app/(app)/history/actions";
@@ -20,9 +21,12 @@ export const LIST_PANE_QUERY = "(min-width: 1024px)";
 export function LoggedExerciseListPane({
   todayIso,
   selectedId,
+  unit,
 }: {
   todayIso: string;
   selectedId: string;
+  /** Weight Units: the account's unit for the meta lines. */
+  unit: WeightUnit;
 }) {
   const [data, setData] = useState<LoggedExerciseListDto | null>(null);
   const [failed, setFailed] = useState(false);
@@ -84,6 +88,7 @@ export function LoggedExerciseListPane({
     <LoggedExerciseList
       data={data}
       todayIso={todayIso}
+      unit={unit}
       selectedId={selectedId}
     />
   );

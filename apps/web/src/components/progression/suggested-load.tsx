@@ -1,3 +1,4 @@
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import type { SuggestedLoadDto } from "@overload/shared/progression/types";
 import { suggestedLoadLabel } from "@overload/shared/progression/suggested-load";
 
@@ -9,10 +10,13 @@ import { suggestedLoadLabel } from "@overload/shared/progression/suggested-load"
  */
 export function SuggestedLoad({
   suggestion,
+  unit,
 }: {
   suggestion: SuggestedLoadDto;
+  /** Weight Units: the hint reads in the account's unit ("Try 102.5 kg"). */
+  unit: WeightUnit;
 }) {
-  const label = suggestedLoadLabel(suggestion);
+  const label = suggestedLoadLabel(suggestion, unit);
   if (!label) return null;
   return (
     <span className="text-sm tabular-nums text-muted-foreground">{label}</span>

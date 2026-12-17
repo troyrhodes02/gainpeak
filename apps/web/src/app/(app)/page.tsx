@@ -31,6 +31,7 @@ import { SessionGoalRows } from "@/components/goals/session-goal-rows";
 import { dashboardShowsGoals } from "@overload/shared/goals/dashboard";
 import { CardioCards, CardioFocal } from "@/components/cardio/cardio-today";
 import { requireAccount } from "@/lib/data/account";
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import { checkPlan, logViewFailure } from "@/lib/entitlements/plan-check";
 import { getTodaySpotlight, getTodayView } from "@/lib/views/today";
 import { getThisWeek } from "@/lib/logging/this-week";
@@ -128,9 +129,12 @@ function TodayBlock({
   state,
   view,
   wingItHref,
+  unit,
 }: {
   state: DashboardTodayDto;
   view: TodayDto;
+  /** Weight Units: the account's unit. */
+  unit: WeightUnit;
   /** Overload 2.0 A3: Wing-It as the third quiet action, when it starts here. */
   wingItHref: string | null;
 }) {
@@ -162,6 +166,7 @@ function TodayBlock({
         day={state}
         progression={progression}
         wingItHref={wingItHref}
+        unit={unit}
       />
       {/* Cardio sits beneath the lifting workflow; lifting keeps the floor. */}
       <CardioCards entries={state.cardio} />
@@ -294,10 +299,12 @@ export default async function TodayPage() {
           and at the top of the right column (desktop, p3w-dToday-*). */}
       {spotlight ? (
         <Suspense fallback={<SpotlightSectionSkeleton />}>
-          <TodaySpotlight load={spotlight} />
+          <TodaySpotlight load={spotlight} unit={account.weightUnit} />
         </Suspense>
       ) : null}
-      {showGoals && view.goals ? <TodayGoals goals={view.goals} /> : null}
+      {showGoals && view.goals ? (
+        <TodayGoals goals={view.goals} unit={account.weightUnit} />
+      ) : null}
       <TodayRecent recent={view.recent ?? []} />
     </>
   );
@@ -384,7 +391,12 @@ export default async function TodayPage() {
         {withWeek(
           dash.below ? (
             <div inert className="opacity-50">
-              <TodayBlock state={dash.below} view={view} wingItHref={null} />
+              <TodayBlock
+                state={dash.below}
+                view={view}
+                wingItHref={null}
+                unit={account.weightUnit}
+              />
             </div>
           ) : dash.cardio.length > 0 ? (
             // Cardio never prompts; it waits, dimmed, until the lifting
@@ -406,10 +418,20 @@ export default async function TodayPage() {
       {header}
       {withWeek(
         dash.kind === "complete" ? (
-          <TodayBlock state={dash} view={view} wingItHref={null} />
+          <TodayBlock
+            state={dash}
+            view={view}
+            wingItHref={null}
+            unit={account.weightUnit}
+          />
         ) : (
           <div {...tourAnchor("today-day")}>
-            <TodayBlock state={dash} view={view} wingItHref={wingItHref} />
+            <TodayBlock
+              state={dash}
+              view={view}
+              wingItHref={wingItHref}
+              unit={account.weightUnit}
+            />
           </div>
         ),
       )}

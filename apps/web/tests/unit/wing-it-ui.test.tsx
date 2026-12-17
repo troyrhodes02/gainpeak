@@ -283,6 +283,7 @@ describe("the open-ended card", () => {
   const render = (c: ExerciseCardDto) =>
     renderToStaticMarkup(
       <ExerciseCard
+        unit="lb"
         exercise={c}
         gymLocked
         progression={undefined}

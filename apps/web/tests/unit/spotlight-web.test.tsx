@@ -90,7 +90,7 @@ const FREE = make({
 });
 
 function card(s: SpotlightDto) {
-  return renderToStaticMarkup(<SpotlightCard spotlight={s} />);
+  return renderToStaticMarkup(<SpotlightCard unit="lb" spotlight={s} />);
 }
 
 describe("SpotlightCard", () => {
@@ -287,14 +287,14 @@ describe("SpotlightCard", () => {
 
 describe("SpotlightSection", () => {
   it("nothing at all with no finished workout", () => {
-    expect(renderToStaticMarkup(<SpotlightSection spotlight={null} />)).toBe(
-      "",
-    );
+    expect(
+      renderToStaticMarkup(<SpotlightSection unit="lb" spotlight={null} />),
+    ).toBe("");
   });
 
   it("the failed line with a Retry when the read failed", () => {
     const html = renderToStaticMarkup(
-      <SpotlightSection spotlight={undefined} />,
+      <SpotlightSection unit="lb" spotlight={undefined} />,
     );
     expect(text(html)).toContain("Progress isn't available right now.");
     expect(html).toMatch(/<button[^>]*>Retry<\/button>/);
@@ -302,7 +302,9 @@ describe("SpotlightSection", () => {
   });
 
   it("the label with All exercises, then the card", () => {
-    const html = renderToStaticMarkup(<SpotlightSection spotlight={make()} />);
+    const html = renderToStaticMarkup(
+      <SpotlightSection unit="lb" spotlight={make()} />,
+    );
     expect(text(html)).toMatch(/^Progress All exercises ›/);
     expect(html).toContain('href="/history/exercises"');
   });

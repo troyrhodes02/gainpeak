@@ -9,7 +9,9 @@ import {
   formatBestSet,
   NEW_BEST_COPY,
 } from "@overload/shared/progression/logged-exercise-list";
-import { formatLoad } from "@overload/shared/progression/history-format";
+import { setWeightIn } from "@overload/shared/units/dto";
+import { formatStoredWeightWithUnit } from "@overload/shared/units/format";
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import { Button } from "@/components/ui/button";
 import { LayeredCard } from "@/components/layered/card";
 import { NewBestTag } from "@/components/layered/new-best-tag";
@@ -48,6 +50,7 @@ export function WorkoutRecord({
   savedNotice = false,
   pane = false,
   todayIso,
+  unit,
 }: {
   detail: LoggedWorkoutDetailDto;
   /** The page's back link (none in the desktop pane). */
@@ -56,6 +59,8 @@ export function WorkoutRecord({
   pane?: boolean;
   /** For "Your best was … on Nov 19"; the date carries a year otherwise. */
   todayIso?: string;
+  /** Weight Units (A4c design Screen 7): the account's unit. */
+  unit: WeightUnit;
 }) {
   // Sharing (Pitch 27) and cards (Pitch 28): a finished workout with a saved
   // set; the structure carries no numbers.
@@ -158,7 +163,7 @@ export function WorkoutRecord({
               {best ? (
                 <p className="text-[13.5px] leading-[18px] text-text-secondary tabular-nums">
                   {NEW_BEST_COPY.previous(
-                    formatBestSet(best.previousBest),
+                    formatBestSet(best.previousBest, unit),
                     formatMonthDay(best.previousBest.dateIso, ref),
                   )}
                 </p>
@@ -175,7 +180,7 @@ export function WorkoutRecord({
                       </span>
                       {s.weightLbs === null
                         ? `${s.reps} reps`
-                        : `${formatLoad(s.weightLbs)} lb × ${s.reps}`}
+                        : `${formatStoredWeightWithUnit(setWeightIn(s, unit) ?? 0, unit)} × ${s.reps}`}
                       {rirSuffix(s.rir) ? (
                         <span className="text-[13px] text-text-secondary">
                           {` ${rirSuffix(s.rir)}`}
@@ -210,6 +215,8 @@ export function WorkoutRecord({
                         exerciseName={ex.performedName}
                         requiresExternalWeight={ex.requiresExternalWeight}
                         weightLbs={s.weightLbs}
+                        weight={s.weight}
+                        unit={unit}
                         reps={s.reps}
                         rir={s.rir}
                       />

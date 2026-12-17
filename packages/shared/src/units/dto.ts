@@ -74,3 +74,15 @@ export function loadValueIn(
   if (byUnit) return byUnit[unit];
   return unit === "kg" ? round(lbsToKgExact(lbs)) : lbs;
 }
+
+/**
+ * `weightValueIn` for a value that may be a bodyweight null: a set, a best
+ * set or a record as the reader sees it in `unit`, or null for no load.
+ */
+export function setWeightIn(
+  dto: { weightLbs: number | null; weight?: WeightDto | null },
+  unit: WeightUnit,
+): number | null {
+  if (dto.weightLbs === null) return null;
+  return weightValueIn({ weightLbs: dto.weightLbs, weight: dto.weight }, unit);
+}

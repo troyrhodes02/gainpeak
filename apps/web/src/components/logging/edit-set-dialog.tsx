@@ -1,7 +1,14 @@
 "use client";
 
 import { REPS_MESSAGES } from "@overload/shared/logging/reps";
-import { checkWeightLbs } from "@overload/shared/logging/weight";
+import { checkWeight } from "@overload/shared/logging/weight";
+import type { WeightDto, WeightInput } from "@overload/shared/contracts/units";
+import { setWeightIn } from "@overload/shared/units/dto";
+import {
+  formatStoredWeightWithUnit,
+  unitLabel,
+} from "@overload/shared/units/format";
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -32,6 +39,13 @@ import { RirPicker } from "@/components/logging/rir-picker";
  * RIR can be changed or cleared. Save sends RIR only when the lifter changed
  * it (null when cleared — "not recorded", never 0); otherwise it is omitted,
  * so an edit to weight or reps never rewrites the stored RIR (review of #81).
+ *
+ * Weight Units (A4c design Screen 4; GainPeak preview §5 `EditSetSheet`): the
+ * weight is shown and typed in the account's unit ("Weight (kg)"). A set
+ * typed in the other unit is prefilled converted, with "Logged as 225 lb"
+ * under the field. A weight left as shown is sent back exactly as it was
+ * entered, in its own unit, so saving reps or RIR never changes how the set
+ * is stored; a different weight is sent as typed, with the shown unit.
  */
 export function EditSetDialog({
   loggedSetId,
@@ -39,6 +53,8 @@ export function EditSetDialog({
   exerciseName,
   requiresExternalWeight,
   weightLbs,
+  weight: storedWeight,
+  unit,
   reps,
   rir,
   trigger,
@@ -48,6 +64,10 @@ export function EditSetDialog({
   exerciseName: string;
   requiresExternalWeight: boolean;
   weightLbs: number | null;
+  /** The stored weight in both units and its entered unit (unit-aware reads). */
+  weight?: WeightDto | null;
+  /** The account's unit: the field's unit. */
+  unit: WeightUnit;
   reps: number;
   /** The stored reps in reserve; null = not recorded. */
   rir: number | null;
@@ -56,9 +76,18 @@ export function EditSetDialog({
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [weight, setWeight] = useState(
-    weightLbs === null ? "" : String(weightLbs),
-  );
+  const shown = setWeightIn({ weightLbs, weight: storedWeight }, unit);
+  const prefill = shown === null ? "" : String(shown);
+  // The set was typed in the other unit: say how it was logged.
+  const loggedAs =
+    storedWeight && storedWeight.unit !== unit
+      ? formatStoredWeightWithUnit(
+          storedWeight[storedWeight.unit],
+          storedWeight.unit,
+        )
+      : null;
+  const [weight, setWeight] = useState(prefill);
+  const showLoggedAs = loggedAs !== null && weight.trim() === prefill;
   const [repsValue, setRepsValue] = useState(String(reps));
   const [rirValue, setRirValue] = useState<number | null>(rir);
   const [error, setError] = useState<string | null>(null);
@@ -66,7 +95,7 @@ export function EditSetDialog({
 
   function onOpenChange(next: boolean) {
     if (next) {
-      setWeight(weightLbs === null ? "" : String(weightLbs));
+      setWeight(prefill);
       setRepsValue(String(reps));
       setRirValue(rir);
       setError(null);
@@ -77,12 +106,23 @@ export function EditSetDialog({
   function save() {
     const w = Number(weight);
     const r = Number(repsValue);
+    // A weight left as shown goes back as it was entered (A4c §10.3).
+    const untouched = weightLbs !== null && weight.trim() === prefill;
+    let typed: WeightInput | null = null;
     if (requiresExternalWeight) {
-      // The same rule the server applies (lib/logging/weight.ts, OVE-135).
-      const checked = checkWeightLbs(weight ? w : Number.NaN);
-      if (!checked.ok) {
-        setError(checked.message);
-        return;
+      if (untouched) {
+        typed = storedWeight
+          ? { value: storedWeight[storedWeight.unit], unit: storedWeight.unit }
+          : { value: weightLbs, unit: "lb" };
+      } else {
+        // The same rule the server applies (lib/logging/weight.ts, OVE-135),
+        // in the field's unit.
+        const checked = checkWeight(weight ? w : Number.NaN, unit);
+        if (!checked.ok) {
+          setError(checked.message);
+          return;
+        }
+        typed = { value: checked.value, unit };
       }
     }
     if (!repsValue || !Number.isInteger(r) || r <= 0) {
@@ -93,7 +133,7 @@ export function EditSetDialog({
     startTransition(async () => {
       const res = await editLoggedSetAction({
         loggedSetId,
-        weightLbs: requiresExternalWeight ? w : null,
+        weight: typed,
         reps: r,
         ...(rirValue !== rir ? { rir: rirValue } : {}),
       });
@@ -125,14 +165,27 @@ export function EditSetDialog({
         <div className="space-y-3 tabular-nums">
           {requiresExternalWeight ? (
             <div>
-              <Label htmlFor={`w-${loggedSetId}`}>Weight (lbs)</Label>
+              <Label htmlFor={`w-${loggedSetId}`}>
+                Weight ({unitLabel(unit)})
+              </Label>
               <Input
                 id={`w-${loggedSetId}`}
                 inputMode="decimal"
                 className="mt-1 h-11"
                 value={weight}
+                aria-describedby={
+                  showLoggedAs ? `w-${loggedSetId}-logged-as` : undefined
+                }
                 onChange={(e) => setWeight(e.target.value)}
               />
+              {showLoggedAs ? (
+                <p
+                  id={`w-${loggedSetId}-logged-as`}
+                  className="mt-1.5 text-[13px] text-text-secondary"
+                >
+                  Logged as {loggedAs}
+                </p>
+              ) : null}
             </div>
           ) : (
             <p className="text-xs text-muted-foreground">

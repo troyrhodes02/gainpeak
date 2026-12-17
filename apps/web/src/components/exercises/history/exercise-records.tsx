@@ -3,7 +3,14 @@ import type {
   RecordSetDto,
 } from "@overload/shared/progression/history-types";
 import { ChevronRight } from "lucide-react";
-import { formatLoad } from "@overload/shared/progression/history-format";
+import { loadValueIn, weightValueIn } from "@overload/shared/units/dto";
+import {
+  formatStoredWeight,
+  storedWeightSpoken,
+  unitLabel,
+  unitSpoken,
+} from "@overload/shared/units/format";
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import { RecordTile } from "@/components/layered/record-tile";
 import { Pagination } from "@/components/layered/pagination";
 import {
@@ -24,6 +31,10 @@ import {
  * records means withheld (RD-A6-6). With `planUnknown` (Overload 2.0 A6,
  * RD-A6-48) the plan was never checked, so neither Pro tile is drawn: Best
  * set and Heaviest weight stay, and nothing reads "Part of Pro".
+ *
+ * Weight Units (A4c design Screen 7): every weight and the e1RM read in the
+ * account's unit, from the server's per-unit fields. Records are still found
+ * on the canonical pounds, so the same sets are records in either unit.
  */
 export function ExerciseRecords({
   records,
@@ -31,8 +42,11 @@ export function ExerciseRecords({
   planUnknown = false,
   recordsPage = null,
   recordsHref,
+  unit,
 }: {
   records: ExerciseRecordsDto;
+  /** The account's unit. */
+  unit: WeightUnit;
   /** The gym, for a machine or cable; null otherwise. */
   scopeName: string | null;
   /** The page could not check the plan: no Pro tile is drawn (RD-A6-48). */
@@ -84,43 +98,56 @@ export function ExerciseRecords({
   const repPage = repRecords
     ? slicePage(repRecords, recordsPage, DEFAULT_PAGE_SIZE)
     : null;
-  const loads = repRecords?.map((r) => r.weightLbs) ?? [];
+  // The load range, ordered on the canonical pounds and printed in `unit`.
+  const sorted = [...(repRecords ?? [])].sort(
+    (a, b) => a.weightLbs - b.weightLbs,
+  );
+  const lightest = sorted[0];
+  const heaviestRecord = sorted[sorted.length - 1];
+  const inUnit = (r: RecordSetDto) =>
+    formatStoredWeight(weightValueIn(r, unit));
   const range =
-    loads.length === 0
+    !lightest || !heaviestRecord
       ? null
-      : Math.min(...loads) === Math.max(...loads)
-        ? `at ${formatLoad(loads[0])} lb`
-        : `${formatLoad(Math.min(...loads))}–${formatLoad(Math.max(...loads))} lb`;
+      : lightest.weightLbs === heaviestRecord.weightLbs
+        ? `at ${inUnit(lightest)} ${unitLabel(unit)}`
+        : `${inUnit(lightest)}–${inUnit(heaviestRecord)} ${unitLabel(unit)}`;
+  const e1rm =
+    bestE1rm === null
+      ? null
+      : loadValueIn(bestE1rm, records.bestE1rmByUnit, unit);
+  const spokenSet = (set: RecordSetDto) =>
+    `${storedWeightSpoken(weightValueIn(set, unit), unit)} for ${set.reps}`;
   return (
     <section aria-labelledby="records-heading" className="grid gap-2">
       {heading}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <RecordTile
           label="Best set"
-          value={<SetText set={bestSet} />}
-          unit="lb"
+          value={<SetText set={bestSet} unit={unit} />}
+          unit={unitLabel(unit)}
           note={bestSet.dateLabel}
-          spoken={`Best set, ${formatLoad(bestSet.weightLbs)} pounds for ${bestSet.reps}, ${bestSet.dateLabel}`}
+          spoken={`Best set, ${spokenSet(bestSet)}, ${bestSet.dateLabel}`}
         />
         {planUnknown ? null : (
           <RecordTile
             label="Best e1RM · estimate"
             locked={bestE1rm === null}
-            value={bestE1rm ?? undefined}
-            unit="lb"
+            value={e1rm ?? undefined}
+            unit={unitLabel(unit)}
             note={
               <>
-                from <SetText set={bestSet} />
+                from <SetText set={bestSet} unit={unit} />
               </>
             }
-            spoken={`Best e1RM, an estimate, ${bestE1rm} pounds, from ${formatLoad(bestSet.weightLbs)} for ${bestSet.reps}`}
+            spoken={`Best e1RM, an estimate, ${e1rm === null ? "" : unitSpoken(e1rm, unit)}, from ${formatStoredWeight(weightValueIn(bestSet, unit))} for ${bestSet.reps}`}
           />
         )}
         <RecordTile
           label="Heaviest weight"
-          value={<SetText set={heaviest} />}
+          value={<SetText set={heaviest} unit={unit} />}
           note={heaviest.dateLabel}
-          spoken={`Heaviest weight, ${formatLoad(heaviest.weightLbs)} pounds for ${heaviest.reps}, ${heaviest.dateLabel}`}
+          spoken={`Heaviest weight, ${spokenSet(heaviest)}, ${heaviest.dateLabel}`}
         />
         {planUnknown ? null : (
           <RecordTile
@@ -169,7 +196,9 @@ export function ExerciseRecords({
                     key={`${r.weightLbs}-${r.reps}`}
                     className="border-t border-edge"
                   >
-                    <td className="py-2">{formatLoad(r.weightLbs)} lb</td>
+                    <td className="py-2">
+                      {inUnit(r)} {unitLabel(unit)}
+                    </td>
                     <td className="py-2 text-right">{r.reps}</td>
                     <td className="py-2 text-right text-[13px] text-text-secondary">
                       {r.dateLabel}
@@ -193,10 +222,10 @@ export function ExerciseRecords({
   );
 }
 
-function SetText({ set }: { set: RecordSetDto }) {
+function SetText({ set, unit }: { set: RecordSetDto; unit: WeightUnit }) {
   return (
     <>
-      {formatLoad(set.weightLbs)} × {set.reps}
+      {formatStoredWeight(weightValueIn(set, unit))} × {set.reps}
     </>
   );
 }

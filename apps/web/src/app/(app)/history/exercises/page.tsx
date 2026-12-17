@@ -51,6 +51,7 @@ export default async function HistoryExercisesPage({
       <div className="grid gap-6 lg:grid-cols-[380px_minmax(0,1fr)] lg:items-start">
         <div className="min-w-0">
           <LoggedExerciseList
+            unit={account.weightUnit}
             data={data}
             todayIso={today}
             selectedId={detail ? detail.exercise.id : null}
@@ -62,6 +63,7 @@ export default async function HistoryExercisesPage({
         {detail ? (
           <div className="hidden min-w-0 lg:block">
             <ExerciseHistoryPage
+              unit={account.weightUnit}
               {...detail}
               sp={{}}
               basePath={`/history/exercises/${detail.exercise.id}`}
