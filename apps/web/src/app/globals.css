@@ -383,20 +383,21 @@
 
 /*
   The set-entry number box (UX-02, RD-E-40; design.md §3.6, §6.4): one 62 px
-  box, radius 14, focused or not. Its 1.5 px border is always there and only
-  changes colour (transparent → the full-strength ring) on focus, so nothing
-  moves. Unfocused, a 1 px edgeStrong underline runs from 22% to 78%, 3 px
+  box, radius 14, focused or not. Focus adds only a 1.5 px inset ring in the
+  full-strength ring colour, painted as an inset shadow (no layout, so
+  nothing moves; Chromium floors a 1.5 px border to 1 px, a shadow keeps
+  it). Unfocused, a 1 px edgeStrong underline runs from 22% to 78%, 3 px
   above the bottom; focus hides it and fills the box (surface in dark,
   surfaceRaised in light).
 */
 @utility set-field {
   position: relative;
+  container-type: inline-size;
   display: flex;
   align-items: center;
   justify-content: center;
   height: 62px;
   border-radius: 14px;
-  border: 1.5px solid transparent;
   &::after {
     content: "";
     position: absolute;
@@ -408,7 +409,7 @@
     pointer-events: none;
   }
   &:focus-within {
-    border-color: var(--ring);
+    box-shadow: inset 0 0 0 1.5px var(--ring);
     background-color: var(--surface-raised);
   }
   &:focus-within::after {

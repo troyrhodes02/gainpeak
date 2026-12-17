@@ -6,10 +6,14 @@
  * The numeral is `typeScale.display` (46 at weight 500) for a value of up to
  * four characters ("185", "1000", "45.5"), then steps down so the whole
  * value and its unit always fit the half-width box: 40 at five ("102.5"), 34
- * at six ("102.25") and 30 at seven or more ("9999.99"). Measured in E2 with
- * Geist 500, tabular figures and −0.04em tracking (the widths below), against
- * the box's content width at 390 pt (about 115 pt) less the unit ("kg", the
- * widest weight unit, 15 + 3 pt; "reps" 25 + 4 pt).
+ * at six ("102.25") and 30 at seven or more ("9999.99"). Measured in E2 on
+ * the preview with Geist 500, tabular figures and −0.04em tracking (the
+ * widths below): the widest value at each step is 105 ("1000" at 46), 98,
+ * 103 and 108 ("9999.99" at 30), which fit the box's numeral room at 390 pt
+ * (about 112 pt once the unit and its gap are taken: "lb" 13, "kg" 17,
+ * "reps" 31 at 15 px). Where the room is smaller (a narrower screen or a
+ * longer unit), `fittedSetEntryNumeralSize` steps further down rather than
+ * clipping.
  */
 
 /** The display size for each value length; the last step takes any longer value. */
@@ -33,10 +37,14 @@ export const SET_ENTRY_BOX = {
 
 /**
  * Measured advance widths in em of Geist 500 with tabular figures at −0.04em
- * tracking: a digit 0.46, the decimal point (and a thousands comma) 0.21.
+ * tracking (Chromium, the E2 preview): a digit 0.572, the decimal point (and
+ * a thousands comma) 0.173.
  */
-const DIGIT_EM = 0.46;
-const POINT_EM = 0.21;
+const DIGIT_EM = 0.572;
+const POINT_EM = 0.173;
+
+/** The smallest a numeral steps to when its room is narrow. */
+const SET_ENTRY_NUMERAL_MIN = 20;
 
 /** The characters a value shows: what the lifter typed, minus spaces. */
 function shown(value: string): string {
@@ -63,7 +71,9 @@ export function setEntryNumeralEm(value: string): number {
  * The numeral size at the lifter's text size (iPhone Dynamic Type): the step
  * grown by the text scale up to `SET_ENTRY_TEXT_SCALE_CAP`, and never wider
  * than `availableWidth` (the box's content width less its unit) when that is
- * known. Never below the step, so the default size is exactly the step.
+ * known, so a value never clips: it steps below its step only when the room
+ * is too narrow for it (never below 20). With the room the box has at
+ * 390 pt, the default size is exactly the step.
  */
 export function fittedSetEntryNumeralSize(
   value: string,
@@ -82,5 +92,5 @@ export function fittedSetEntryNumeralSize(
   if (!opts.availableWidth || opts.availableWidth <= 0 || em === 0)
     return Math.round(grown);
   const fit = Math.floor(opts.availableWidth / em);
-  return Math.max(step, Math.min(Math.round(grown), fit));
+  return Math.max(SET_ENTRY_NUMERAL_MIN, Math.min(Math.round(grown), fit));
 }

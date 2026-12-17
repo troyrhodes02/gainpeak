@@ -139,13 +139,14 @@ type FocusIntent =
 /**
  * The inline set editor's weight and reps box (UX-02, RD-E-40; GainPeak
  * design.md §3.6, §6.4; `set-field` in globals.css): one 62 px box, radius
- * 14, the same whether focused or not. Its 1.5 px border is always drawn and
- * only changes colour, transparent to the full-strength `ring` (4.73:1 on
- * the dark focused fill, 3.44:1 on the light one), so focus moves nothing;
+ * 14, the same whether focused or not. Focus adds only a 1.5 px inset ring
+ * (an inset shadow) in the full-strength `ring` (4.73:1 on the dark focused
+ * fill, 3.44:1 on the light one), which takes no layout, so focus moves
+ * nothing;
  * the unfocused 1 px underline hides on focus. The number and its unit sit
  * on one baseline in an inner row centred in the box. This box replaces the
- * global outline (the input switches it off); forced colors drop the
- * border's colour, so there the label draws the usual outline in
+ * global outline (the input switches it off); forced colors drop shadows,
+ * so there the label draws the usual outline in
  * `Highlight`.
  */
 const SET_FIELD_FRAME =
@@ -158,13 +159,19 @@ const SET_FIELD_ROW = "flex min-w-0 items-baseline justify-center gap-[5px]";
  * The typed numeral's style (UX-02): the display size stepped down by the
  * value's length (46, 40, 34, 30; shared with the iPhone), a line box equal
  * to the font size so the glyphs centre in the box, and a width that fits
- * the value so the unit sits beside it. Browser zoom scales it with the box.
+ * the value so the unit sits beside it. The box is a size container, so a
+ * box narrower than the value's room at its step (a narrow phone, a long
+ * unit) steps the numeral further down instead of clipping it: `reserve` is
+ * the unit (15 px "lb" 14, "reps" 31), its 5 px gap and 4 px each side.
+ * Browser zoom scales it with the box.
  */
-function numeralStyle(value: string, placeholder = "") {
+function numeralStyle(value: string, unit: "lb" | "reps", placeholder = "") {
   const shown = value || placeholder || "0";
+  const em = Math.max(setEntryNumeralEm(shown), setEntryNumeralEm("00")) + 0.1;
+  const reserve = (unit === "lb" ? 14 : 31) + 5 + 8;
   return {
-    fontSize: setEntryNumeralSize(value),
-    width: `${Math.max(setEntryNumeralEm(shown), setEntryNumeralEm("00")) + 0.1}em`,
+    fontSize: `min(${setEntryNumeralSize(value)}px, calc((100cqw - ${reserve}px) / ${em.toFixed(3)}))`,
+    width: `${em.toFixed(3)}em`,
   };
 }
 
@@ -812,7 +819,7 @@ export function ExerciseCard({
                               // Sized to its digits, so the unit sits beside the
                               // number (design §9.4), and stepped down by length
                               // so "9999.99" fits (UX-02).
-                              style={numeralStyle(weightValue)}
+                              style={numeralStyle(weightValue, "lb")}
                               value={weightValue}
                               // Read-only, not disabled, while saving: disabling the
                               // focused field would blur it and drop the phone
@@ -897,7 +904,7 @@ export function ExerciseCard({
                               SET_FIELD_INPUT,
                               "placeholder:font-normal placeholder:text-text-secondary/60",
                             )}
-                            style={numeralStyle(draft.reps, "–")}
+                            style={numeralStyle(draft.reps, "reps", "–")}
                             value={draft.reps}
                             readOnly={saving}
                             aria-disabled={saving || undefined}

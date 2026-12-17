@@ -1552,8 +1552,12 @@ function NumberField({
 
 /** The number box's margin in its column (`r3.js` 310: `margin: 0 8px`). */
 const NUMBER_BOX_MARGIN = 8;
-/** The number's room from the box's own edge, each side. */
-const NUMBER_BOX_INSET = 6;
+/**
+ * The number's room from the box's own edge, each side. With it, the room at
+ * 390 pt (about 108 beside "lb") holds every step at its full size up to six
+ * characters; anything narrower steps the numeral down, never clipping it.
+ */
+const NUMBER_BOX_INSET = 4;
 
 /**
  * The bar above the keypad (design §8). Done, on the right where the thumb

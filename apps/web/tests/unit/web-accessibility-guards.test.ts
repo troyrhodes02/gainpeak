@@ -180,8 +180,8 @@ describe("web focus (A6 §10.1 item 2)", () => {
 
   // UX-02 (RD-E-40; GainPeak design.md §3.6, §6.4) replaces the A6
   // underline (RD-A6-101) with the r3a-workoutKb number box: the focus
-  // indicator is the box's 1.5 px border in the full-strength ring.
-  it("the set editor's fields draw a 1.5 px ring border on focus that moves nothing, and the outline in forced colors", () => {
+  // indicator is a 1.5 px inset ring in the full-strength ring colour.
+  it("the set editor's fields draw a 1.5 px inset ring on focus that moves nothing, and the outline in forced colors", () => {
     const card = read(
       path.join(WEB_SRC, "components/logging/exercise-card.tsx"),
     );
@@ -196,19 +196,24 @@ describe("web focus (A6 §10.1 item 2)", () => {
         "forced-colors:has-[:focus-visible]:outline-[Highlight]",
       ]),
     );
-    // No outline box in normal colors: the border is the indicator.
+    // No outline box in normal colors: the inset ring is the indicator.
     expect(cls.filter((c) => /outline/.test(c))).toEqual(
       cls.filter((c) => c.startsWith("forced-colors:")),
     );
-    // The box: one height, a border that is always 1.5 px and only changes
-    // colour (transparent → ring) on focus, so focus shifts nothing; the
-    // underline hides on focus. Never the primary or accentEdge colour.
+    // The box: one height and no border; focus adds only a 1.5 px inset ring
+    // drawn as an inset shadow, which takes no layout, so focus shifts
+    // nothing (a 1.5 px border is floored to 1 px by Chromium, measured on
+    // the E2 preview); the underline hides on focus. Never the primary or
+    // accentEdge colour.
     const util = css.match(/@utility set-field \{([\s\S]*?)\n\}/)?.[1];
     expect(util).toBeDefined();
     expect(util).toMatch(/height: 62px;/);
-    expect(util).toMatch(/border: 1\.5px solid transparent;/);
-    expect(util).toMatch(/&:focus-within \{\s*border-color: var\(--ring\);/);
-    expect(util).not.toMatch(/border-width|padding|accent-edge|--primary/);
+    expect(util).toMatch(
+      /&:focus-within \{\s*box-shadow: inset 0 0 0 1\.5px var\(--ring\);/,
+    );
+    expect(util).not.toMatch(
+      /border(-width|-color|-style)?:|padding|accent-edge|--primary/,
+    );
     expect(util).toMatch(/&:focus-within::after \{\s*display: none;/);
     // Both fields use it, and nothing else draws their frame.
     expect(card.match(/<label className=\{SET_FIELD_FRAME\}>/g)).toHaveLength(

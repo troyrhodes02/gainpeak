@@ -161,10 +161,11 @@ describe("first set, history exists", () => {
     expect(html).toContain('enterKeyHint="done"');
     // A3 workout §9.7: Log set is the pinned pill under the card; Enter in
     // reps still saves. The fields are the display numerals (§9.4), at 46
-    // for a value of up to four characters (UX-02, RD-E-40).
+    // for a value of up to four characters (UX-02, RD-E-40), stepped further
+    // down only when the box is too narrow for it (a container-width cap).
     expect(html).toMatch(/<button[^>]*aria-label="Log set 1"/);
     expect(html).toMatch(
-      /aria-label="Set 1 weight in pounds"[^>]*font-size:46px/,
+      /aria-label="Set 1 weight in pounds"[^>]*font-size:min\(46px, calc\(\(100cqw - 27px\)/,
     );
   });
 });
