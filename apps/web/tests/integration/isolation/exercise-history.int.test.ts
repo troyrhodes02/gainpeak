@@ -134,7 +134,13 @@ describe("exercise history across accounts", () => {
       records: null,
       sessions: { rows: [], total: 0 },
     });
-    expect(JSON.stringify(theirs)).not.toMatch(/Downtown|140|145/);
+    // B's own answer names the shared library exercise's id, which is random
+    // and may contain "140" or "145": mask that one id, nothing of A's.
+    const text = JSON.stringify(theirs);
+    expect(text).not.toContain(gymId);
+    expect(text.replaceAll(libraryId, "<exercise>")).not.toMatch(
+      /Downtown|\b14[05]\b/,
+    );
     expect(await getExerciseGoals(b, libraryId)).toMatchObject({
       active: null,
       past: [],
