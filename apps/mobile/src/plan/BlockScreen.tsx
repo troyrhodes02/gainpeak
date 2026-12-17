@@ -398,7 +398,7 @@ function DayRow({
       {session ? (
         <SessionRow
           session={session}
-          label={d.short.toUpperCase()}
+          label={d.short}
           spokenDay={d.long}
           editable={editable}
           onOpen={onOpen}
@@ -420,7 +420,7 @@ function DayRow({
             accessibilityLabel={`${d.long}, rest day`}
             style={{ flex: 1, flexDirection: "row", gap: spacing.sm }}
           >
-            <DayLabel text={d.short.toUpperCase()} />
+            <DayLabel text={d.short} />
             <Text tone="muted">Rest</Text>
           </View>
           {editable ? (

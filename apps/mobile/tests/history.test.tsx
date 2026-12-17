@@ -628,8 +628,8 @@ describe("moving through all-time history", () => {
   });
 
   it("the date column is the server's date, never shifted by the device zone", () => {
-    expect(dateColumn("2026-11-09")).toEqual({ weekday: "MON", day: "9" });
-    expect(dateColumn("2026-07-08")).toEqual({ weekday: "WED", day: "8" });
+    expect(dateColumn("2026-11-09")).toEqual({ weekday: "Mon", day: "9" });
+    expect(dateColumn("2026-07-08")).toEqual({ weekday: "Wed", day: "8" });
   });
 
   it("an empty account reads as empty, with the shared header", async () => {

@@ -547,10 +547,13 @@ function MaybeAnchor({
   return <TourAnchor name="history-first-row">{children}</TourAnchor>;
 }
 
-/** A server date's column: "MON" over "9" (the server's date, UTC-formatted). */
+/**
+ * A server date's column: "Mon" over "9" (the server's date, UTC-formatted).
+ * Sentence case since GainPeak E3 (Balanced day cells, design.md §3.2).
+ */
 export function dateColumn(iso: string): { weekday: string; day: string } {
   const parts = dateColumnParts(iso);
-  return { weekday: parts.weekday.toUpperCase(), day: parts.day };
+  return { weekday: parts.weekday, day: parts.day };
 }
 
 /**

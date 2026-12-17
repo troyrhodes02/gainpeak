@@ -49,8 +49,7 @@ export function GuidedTours({
     >
       <Text
         ref={headerRef}
-        variant="label"
-        tone="muted"
+        variant="sectionTitle"
         accessibilityRole="header"
       >
         {HELP_COPY.guidedTours}
