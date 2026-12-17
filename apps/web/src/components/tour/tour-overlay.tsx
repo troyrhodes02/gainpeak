@@ -22,6 +22,11 @@ import {
  * page and the card shows the next title over a skeleton line. A note step
  * (Overload 2.0 A5, RD-A5-17) is a centred card over the whole scrim, with
  * no spotlight. The counter line names the running tour.
+ *
+ * GainPeak 2.0 E6 (RD-E-80): focus stays on Next across steps so the keyboard
+ * can move fast, so each later step is announced through a polite live region
+ * ("Plan, step 2 of 5"); the first is announced by the dialog opening. Reduce
+ * Motion removes the card's fade and the skeleton's pulse.
  */
 
 type Props = {
@@ -184,6 +189,19 @@ export function TourOverlay({
     if (target && visible) primaryRef.current?.focus();
   }, [target, step.id, visible]);
 
+  // A later step is announced once it is shown (focus stays on Next, so a
+  // screen reader would otherwise say nothing). The first step is the
+  // dialog's own title, announced as it opens.
+  const lastShown = useRef<string | null>(null);
+  const [announcement, setAnnouncement] = useState("");
+  useEffect(() => {
+    if (!target || !visible) return;
+    const previous = lastShown.current;
+    lastShown.current = step.id;
+    if (previous === null || previous === step.id) return;
+    setAnnouncement(`${step.title}, step ${position} of ${total}`);
+  }, [target, visible, step.id, step.title, position, total]);
+
   return (
     <DialogPrimitive.Root open modal>
       <DialogPrimitive.Portal>
@@ -251,6 +269,14 @@ export function TourOverlay({
           <p className="text-xs font-medium text-muted-foreground tabular-nums">
             {tourTitle} · <span className="sr-only">step </span>
             {position} of {total}
+          </p>
+          <p
+            aria-live="polite"
+            aria-atomic="true"
+            data-tour-announce=""
+            className="sr-only"
+          >
+            {announcement}
           </p>
           <DialogPrimitive.Title className="text-base font-semibold">
             {step.title}

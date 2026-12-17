@@ -9,6 +9,8 @@
  * replay their tours, and every run records only its outcome (the latest
  * outcome of any tour, RD-A5-50).
  */
+import fs from "node:fs";
+import path from "node:path";
 import { act, useEffect, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
@@ -19,8 +21,13 @@ const mockPush = jest.fn((url: string) => {
   mockRouteListeners.forEach((listen) => listen());
 });
 const mockRefresh = jest.fn();
+const mockPrefetch = jest.fn();
 jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push: mockPush, refresh: mockRefresh }),
+  useRouter: () => ({
+    push: mockPush,
+    refresh: mockRefresh,
+    prefetch: mockPrefetch,
+  }),
   // The tour's own moves are read from window.location; a constant pathname
   // means no navigation is mistaken for a foreign one here.
   usePathname: () => "/",
@@ -36,7 +43,7 @@ jest.mock("@/app/(app)/tour-actions", () => ({
 }));
 jest.mock("sonner", () => ({ toast: { error: jest.fn() } }));
 
-import { TOUR_ANCHORS } from "@/lib/tour/steps";
+import { TOUR_ANCHORS, tourSteps } from "@/lib/tour/steps";
 import { TourProvider } from "@/components/tour/tour-provider";
 import { useTour } from "@/components/tour/tour-context";
 import { ArticleTourButton, GuidedTours } from "@/components/help/tour-cards";
@@ -239,6 +246,185 @@ describe("each tour runs start to finish (desktop)", () => {
   });
 });
 
+/**
+ * GainPeak 2.0 E6 (RD-E-80): a tour remembers where it was launched from
+ * and goes back there on Done, Skip tour and Escape: Help home, a topic's
+ * article (its query kept), an article's Take the tour, or Today for the
+ * invitation's and the automatic run.
+ */
+describe("a tour returns to where it was launched (RD-E-80)", () => {
+  const escape = async () => {
+    await act(async () => {
+      card()!.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
+    });
+    await flush();
+  };
+
+  it.each([
+    ["Done", "/you/help"],
+    ["Skip tour", "/you/help"],
+    ["Escape", "/you/help"],
+    ["Done", "/you/help/edit-a-finished-workout?topic=history"],
+    ["Skip tour", "/you/help/edit-a-finished-workout?topic=history"],
+    ["Escape", "/you/help/edit-a-finished-workout?topic=history"],
+  ])("%s from %s", async (how, origin) => {
+    await mount(<ArticleTourButton tourId="fix-logged-workout" />);
+    window.history.pushState(null, "", origin);
+    const b = host.querySelector<HTMLButtonElement>(
+      '[data-tour-start="fix-logged-workout"]',
+    )!;
+    b.focus();
+    await act(async () => b.click());
+    await flush();
+    expect(window.location.pathname).toBe("/history");
+    if (how === "Done") await nextToDone();
+    else if (how === "Escape") await escape();
+    else await press("Skip tour");
+    expect(card()).toBeNull();
+    expect(window.location.pathname + window.location.search).toBe(origin);
+    expect(mockRecord.mock.calls).toEqual([
+      [how === "Done" ? "completed" : "skipped"],
+    ]);
+    expect(document.activeElement).toBe(b);
+  });
+
+  it("the automatic first run, skipped on another screen, goes back to where it opened", async () => {
+    window.history.pushState(null, "", "/?welcome=1");
+    await mount(null, true);
+    await press("Next");
+    await press("Skip tour");
+    expect(window.location.pathname + window.location.search).toBe(
+      "/?welcome=1",
+    );
+    expect(mockRecord.mock.calls).toEqual([["skipped"]]);
+  });
+
+  it("replay stays available: the same tour runs again from the screen it returned to", async () => {
+    await mount(<GuidedTours layout="grid" />);
+    window.history.pushState(null, "", "/you/help");
+    const card1 = () =>
+      host.querySelector<HTMLButtonElement>(
+        '[data-tour-start="share-friend"]',
+      )!;
+    await act(async () => card1().click());
+    await flush();
+    await nextToDone();
+    expect(window.location.pathname).toBe("/you/help");
+    await act(async () => card1().click());
+    await flush();
+    expect(counterLine()).toBe("Share with a friend · step 1 of 5");
+    await press("Skip tour");
+    expect(window.location.pathname).toBe("/you/help");
+    expect(mockRecord.mock.calls).toEqual([["completed"], ["skipped"]]);
+  });
+});
+
+describe("speed and smoothness (RD-E-80)", () => {
+  it("prefetches the screens the tour visits when it starts", async () => {
+    await mount(null);
+    window.history.pushState(null, "", "/you/help");
+    await act(async () => api!.start("whats-moved"));
+    await flush();
+    expect(mockPrefetch.mock.calls.map((c) => c[0]).sort()).toEqual([
+      "/",
+      "/history",
+      "/plan",
+      "/you",
+    ]);
+  });
+
+  it("a step on the same screen is shown at once, with no loading frame between cards", async () => {
+    await mount(null);
+    await act(async () => api!.start("share-friend"));
+    await flush();
+    expect(title()).toBe("You");
+    const loadingSeen: boolean[] = [];
+    const observer = new MutationObserver(() => {
+      loadingSeen.push(
+        [...(card()?.querySelectorAll("p") ?? [])].some(
+          (p) => p.textContent === "Loading",
+        ),
+      );
+    });
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+    });
+    await press("Next");
+    await press("Next");
+    observer.disconnect();
+    expect(title()).toBe("Shared with you");
+    expect(loadingSeen).not.toContain(true);
+    // One move, to You for the first step; none between the cards on it.
+    expect(mockPush.mock.calls).toEqual([["/you"]]);
+  });
+
+  it("each later step is announced politely; the first is the dialog's own title", async () => {
+    await mount(null);
+    await act(async () => api!.start("share-friend"));
+    await flush();
+    const live = () =>
+      document.querySelector<HTMLElement>("[data-tour-announce]")!;
+    expect(live().getAttribute("aria-live")).toBe("polite");
+    // A desktop card shows once placed, on the next frame.
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 40));
+    });
+    expect(live().textContent).toBe("");
+    await press("Next");
+    expect(live().textContent).toBe("Friends, step 2 of 5");
+    await press("Back");
+    expect(live().textContent).toBe("You, step 1 of 5");
+  });
+
+  it("Reduce Motion removes the card's fade", async () => {
+    await mount(null);
+    await act(async () => api!.start("share-friend"));
+    await flush();
+    expect(card()!.className).toMatch(/motion-reduce:animate-none!/);
+  });
+});
+
+describe("an active workout is never touched (RD-E-80)", () => {
+  it("no step lives in a workout, and a run calls nothing but the tour's own outcome", async () => {
+    for (const t of TOURS) {
+      for (const step of tourSteps(t.id)) {
+        expect(step.route).not.toMatch(/^\/(log|workout)/);
+      }
+    }
+    // A run started while a workout is open elsewhere goes back to it.
+    await mount(<ArticleTourButton tourId="first-workout" />);
+    window.history.pushState(null, "", "/log/ls-1");
+    const b = host.querySelector<HTMLButtonElement>(
+      '[data-tour-start="first-workout"]',
+    )!;
+    await act(async () => b.click());
+    await flush();
+    await nextToDone();
+    expect(window.location.pathname).toBe("/log/ls-1");
+    expect(mockRecord.mock.calls).toEqual([["completed"]]);
+    expect(mockOffered).not.toHaveBeenCalled();
+    expect(mockPush.mock.calls.map((c) => c[0])).toEqual(["/", "/log/ls-1"]);
+  });
+
+  it("the provider's only server actions are the two tour writes", () => {
+    const src = fs.readFileSync(
+      path.resolve(__dirname, "../../src/components/tour/tour-provider.tsx"),
+      "utf8",
+    );
+    const actions = [...src.matchAll(/from "(@\/app\/[^"]+)"/g)].map(
+      (m) => m[1],
+    );
+    expect(actions).toEqual(["@/app/(app)/tour-actions"]);
+    expect(src).toMatch(
+      /import \{\s*markTourOfferedAction,\s*recordTourOutcomeAction,\s*\} from "@\/app\/\(app\)\/tour-actions";/,
+    );
+  });
+});
+
 describe("note steps (RD-A5-17)", () => {
   it("are centred cards with no spotlight, on their own route", async () => {
     await mount(null);
@@ -313,16 +499,21 @@ describe("replay from Help", () => {
     expect(document.activeElement).toBe(plan);
   });
 
-  it("Skip keeps the lifter in place and brings focus back to the card", async () => {
+  it("Skip goes back to the Help screen the tour started from and brings focus back to the card (RD-E-80)", async () => {
     await mount(<GuidedTours layout="grid" />);
+    window.history.pushState(null, "", "/you/help?section=tours");
     const plan = host.querySelector<HTMLButtonElement>(
       '[data-tour-start="plan-week"]',
     )!;
     plan.focus();
     await act(async () => plan.click());
     await flush();
+    expect(window.location.pathname).toBe("/plan");
     await press("Skip tour");
     expect(mockRecord.mock.calls).toEqual([["skipped"]]);
+    expect(window.location.pathname + window.location.search).toBe(
+      "/you/help?section=tours",
+    );
     expect(document.activeElement).toBe(plan);
   });
 

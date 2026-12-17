@@ -51,19 +51,40 @@ export type TourAnchorEntry = {
   readonly scroller: TourScroller | null;
 };
 
-/** The registered anchors, newest registration first per name. */
+/**
+ * The registered anchors, newest registration first per name. It also says
+ * when anything changed (an anchor registered, left, or was laid out), so a
+ * tour looking for its target looks again at once instead of on its next
+ * poll (GainPeak 2.0 E6, RD-E-80).
+ */
 export class TourRegistry {
   private readonly entries = new Map<string, TourAnchorEntry[]>();
+  private readonly listeners = new Set<() => void>();
 
   register(entry: TourAnchorEntry): () => void {
     const list = this.entries.get(entry.name) ?? [];
     this.entries.set(entry.name, [entry, ...list]);
+    this.changed();
     return () => {
       const now = this.entries.get(entry.name) ?? [];
       const rest = now.filter((e) => e !== entry);
       if (rest.length) this.entries.set(entry.name, rest);
       else this.entries.delete(entry.name);
+      this.changed();
     };
+  }
+
+  /** Calls `listener` on every change until the returned function runs. */
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  /** An anchor registered, left, or was laid out. */
+  changed(): void {
+    for (const listener of [...this.listeners]) listener();
   }
 
   get(name: string): TourAnchorEntry | null {
@@ -141,7 +162,14 @@ function RegisteredAnchor({
     ),
   );
   return (
-    <View ref={ref} collapsable={false} style={style}>
+    <View
+      ref={ref}
+      collapsable={false}
+      style={style}
+      // Laid out (or moved within its parent): a tour waiting for it looks
+      // again now (RD-E-80).
+      onLayout={() => registry.changed()}
+    >
       {children}
     </View>
   );

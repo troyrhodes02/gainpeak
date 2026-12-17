@@ -2,8 +2,11 @@
  * Pitch 21k spec §7.4 (RD-5, RD-6): reading the root navigation state.
  */
 import {
+  hrefPath,
   onlyAboveTabRoot,
   overTabs,
+  routeHref,
+  screensAboveTabRoot,
   tabAtRoot,
   type NavState,
 } from "../src/tour/navigation";
@@ -134,5 +137,71 @@ describe("onlyAboveTabRoot (Overload 2.0 A5, RD-A5-16)", () => {
     const inner = state.routes[0].state as { index: number };
     inner.index = 0;
     expect(onlyAboveTabRoot(state, "more", helpOrSettings)).toBe(false);
+  });
+});
+
+/**
+ * GainPeak 2.0 E6 (RD-E-80): the Help screens a tour started from, as hrefs
+ * it opens again when the run ends.
+ */
+describe("routeHref and screensAboveTabRoot", () => {
+  it("names each Help screen again, params filled and kept", () => {
+    expect(routeHref("more", { name: "help/index" })).toBe("/more/help");
+    expect(
+      routeHref("more", {
+        name: "help/index",
+        params: { section: "tours" },
+      }),
+    ).toBe("/more/help?section=tours");
+    expect(
+      routeHref("more", {
+        name: "help/[articleId]",
+        params: { articleId: "add-friends" },
+      }),
+    ).toBe("/more/help/add-friends");
+    expect(
+      routeHref("more", {
+        name: "help/topic/[topicId]",
+        params: { topicId: "plans", __internal_expo_router_no_animation: "1" },
+      }),
+    ).toBe("/more/help/topic/plans");
+    expect(routeHref("more", { name: "settings" })).toBe("/more/settings");
+  });
+
+  it("null when a dynamic segment has no value", () => {
+    expect(routeHref("more", { name: "help/[articleId]" })).toBeNull();
+    expect(
+      routeHref("more", {
+        name: "help/[articleId]",
+        params: { articleId: "" },
+      }),
+    ).toBeNull();
+  });
+
+  it("the screens above the focused tab's root, bottom first", () => {
+    const more: NavState = {
+      index: 2,
+      routes: [
+        { name: "index" },
+        { name: "settings" },
+        { name: "help/index", params: { section: "tours" } },
+      ],
+    };
+    expect(screensAboveTabRoot(tabs({ more }), "more")).toEqual([
+      "/more/settings",
+      "/more/help?section=tours",
+    ]);
+    expect(screensAboveTabRoot(tabs({ more: stack("index") }), "more")).toEqual(
+      [],
+    );
+    // Another tab focused: nothing.
+    const state = tabs({ more });
+    (state.routes[0].state as { index: number }).index = 0;
+    expect(screensAboveTabRoot(state, "more")).toEqual([]);
+  });
+
+  it("hrefPath drops the query string", () => {
+    expect(hrefPath("/more/help?section=tours")).toBe("/more/help");
+    expect(hrefPath("/more/help/x")).toBe("/more/help/x");
   });
 });

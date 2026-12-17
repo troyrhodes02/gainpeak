@@ -26,7 +26,12 @@ import {
   stepsForLayout,
   type TourLayout,
 } from "@/lib/tour/engine";
-import { isAvailable, waitForTarget, type Shown } from "@/lib/tour/dom";
+import {
+  findNow,
+  isAvailable,
+  waitForTarget,
+  type Shown,
+} from "@/lib/tour/dom";
 import {
   markTourOfferedAction,
   recordTourOutcomeAction,
@@ -45,11 +50,18 @@ import { TourOverlay } from "./tour-overlay";
  *
  * It opens the first-run tour by itself once per mount when the server says
  * the account is due (`autoStart`), and spends that offer the moment its card
- * opens (R8). Done records "completed" and returns to where the run started;
- * Skip tour, Escape, and a navigation the tour didn't make record "skipped"
- * and stay put (R7, R17, R18). Replays (Help's tour cards, an article's Take
- * the tour) record their outcome too, the latest outcome of any tour
- * (RD-A5-50), and never re-arm the automatic offer.
+ * opens (R8). A run remembers where it started (GainPeak 2.0 E6, RD-E-80):
+ * Done records "completed", Skip tour and Escape record "skipped", and both
+ * go back there, so a tour started from Help (a tour card, an article's Take
+ * the tour) ends on that same Help screen with focus on the control that
+ * started it. Only a navigation the tour didn't make (browser Back) records
+ * "skipped" and stays where the lifter went (R17). Replays record their
+ * outcome too, the latest outcome of any tour (RD-A5-50), and never re-arm
+ * the automatic offer.
+ *
+ * Speed (RD-E-80): the tour's routes are prefetched when it starts, a step
+ * whose target is already on screen is shown at once (no loading frame), and
+ * a target is looked for on each DOM change rather than on a fixed timer.
  */
 
 type Source = "auto" | "replay";
@@ -189,20 +201,21 @@ export function TourProvider({
   }, [commit]);
 
   const finish = useCallback(
-    (outcome: "completed" | "skipped") => {
+    (outcome: "completed" | "skipped", opts?: { stay?: boolean }) => {
       const ending = close();
       if (!ending) return;
-      const navigates =
-        outcome === "completed" && currentUrl() !== ending.origin;
-      // Done's navigation starts at once, so the screen it lands on may be
+      // Done, Skip tour and Escape go back to where the run started (RD-E-80);
+      // a navigation the lifter made (`stay`) is left alone (R17).
+      const navigates = !opts?.stay && currentUrl() !== ending.origin;
+      // The way back starts at once, so the screen it lands on may be
       // rendered before the outcome is saved (Today would still find the
       // Overload 2.0 invitation due). Once it is saved, that screen is
       // rendered again from the server (A5 RD-A5-135).
       void recordOutcome(outcome).then((saved) => {
         if (saved && navigates) router.refresh();
       });
-      // Before Done's navigation, so the screen it lands on already knows
-      // the tour is bringing focus back (Help's Guided tours heading).
+      // Before the way back, so the screen it lands on already knows the
+      // tour is bringing focus back (Help's Guided tours heading).
       if (ending.returnFocus) returningRef.current = true;
       if (navigates) router.push(ending.origin);
       // After the dialog (and its focus trap) has unmounted.
@@ -240,9 +253,16 @@ export function TourProvider({
           return;
         }
         const step = base.steps[index];
+        const from = window.location.pathname;
+        // Already on screen (a step on the same route): shown at once, with
+        // no loading frame between the two cards (RD-E-80).
+        const now = from === step.route ? findNow(step) : null;
+        if (now) {
+          commit({ ...base, skipped, index, target: now, shown: true });
+          return;
+        }
         const loading: Run = { ...base, skipped, index, target: null };
         commit(loading);
-        const from = window.location.pathname;
         if (from !== step.route) router.push(step.route);
         const found = await waitForTarget(step, {
           timeoutMs: TOUR_TARGET_TIMEOUT_MS,
@@ -257,7 +277,7 @@ export function TourProvider({
         // cancelled the pending navigation): end the run, never push on (R17).
         const at = window.location.pathname;
         if (at !== step.route && at !== from) {
-          finish("skipped");
+          finish("skipped", { stay: true });
           return;
         }
         skipped = new Set(skipped).add(step.id);
@@ -291,6 +311,11 @@ export function TourProvider({
             ? null
             : active,
       };
+      // Every screen the tour visits starts loading now, so each step's
+      // route is (mostly) ready by the time Next gets there (RD-E-80).
+      for (const route of new Set(offered.map((s) => s.route))) {
+        if (route !== window.location.pathname) router.prefetch(route);
+      }
       if (base.source === "auto" && !offerSpent.current) {
         // The card opens now (loading the first step), so the automatic
         // offer is spent now (R8): even a run where no target ever appears
@@ -300,7 +325,7 @@ export function TourProvider({
       }
       void go(base, startIndex(offered, opts?.from), 1);
     },
-    [go, stepsFor],
+    [go, router, stepsFor],
   );
 
   // The automatic first-run tour, "Your first workout" (RD-A5-18): once per
@@ -320,7 +345,9 @@ export function TourProvider({
     lastPath.current = pathname;
     const current = runRef.current;
     if (!current) return;
-    if (pathname !== current.steps[current.index].route) finish("skipped");
+    if (pathname !== current.steps[current.index].route) {
+      finish("skipped", { stay: true });
+    }
   }, [pathname, finish]);
 
   // Crossing md mid-run re-picks the target, or moves past a step the new

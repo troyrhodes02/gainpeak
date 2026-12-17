@@ -1,4 +1,4 @@
-import type { TourTab } from "./types";
+import { TOUR_TAB_PATHS, type TourTab } from "./types";
 
 /**
  * Reading the root navigation state for the tour (Pitch 21k spec §7.4). Pure
@@ -10,6 +10,7 @@ import type { TourTab } from "./types";
 
 export type NavRoute = {
   readonly name: string;
+  readonly params?: Readonly<Record<string, unknown>>;
   readonly state?: NavState;
 };
 export type NavState = {
@@ -88,4 +89,91 @@ export function onlyAboveTabRoot(
   const top = route.state?.index ?? routes.length - 1;
   if (top !== routes.length - 1) return false;
   return routes.slice(1).every((r) => allowed(r.name));
+}
+
+/**
+ * Params React Navigation and Expo Router keep on a route for themselves
+ * (nested-navigation instructions and `__…` internals): never part of an href.
+ */
+const NAVIGATION_PARAMS = new Set([
+  "screen",
+  "params",
+  "initial",
+  "state",
+  "#",
+]);
+
+/**
+ * The href that opens a screen of a tab's stack again (GainPeak 2.0 E6,
+ * RD-E-80): its route name with each `[param]` filled from its params
+ * (`help/[articleId]` + `{ articleId: "x" }` → `/more/help/x`), a trailing
+ * `index` dropped, and every other plain param kept as a query string
+ * (`?section=tours`). Null when a dynamic segment has no value.
+ */
+export function routeHref(tab: TourTab, route: NavRoute): string | null {
+  const params = route.params ?? {};
+  const used = new Set<string>();
+  const segments: string[] = [];
+  for (const part of route.name.split("/")) {
+    const dynamic = /^\[(?:\.\.\.)?([^\]]+)\]$/.exec(part);
+    if (!dynamic) {
+      segments.push(part);
+      continue;
+    }
+    const key = dynamic[1];
+    const value = params[key];
+    const values = Array.isArray(value) ? value : [value];
+    if (
+      values.length === 0 ||
+      values.some((v) => typeof v !== "string" || !v)
+    ) {
+      return null;
+    }
+    used.add(key);
+    segments.push(values.map((v) => encodeURIComponent(v as string)).join("/"));
+  }
+  if (segments[segments.length - 1] === "index") segments.pop();
+  const query = Object.entries(params)
+    .filter(
+      ([key, value]) =>
+        !used.has(key) &&
+        !key.startsWith("__") &&
+        !NAVIGATION_PARAMS.has(key) &&
+        typeof value === "string",
+    )
+    .map(
+      ([key, value]) =>
+        `${encodeURIComponent(key)}=${encodeURIComponent(value as string)}`,
+    )
+    .join("&");
+  const path = [TOUR_TAB_PATHS[tab], ...segments].join("/");
+  return query ? `${path}?${query}` : path;
+}
+
+/**
+ * The screens stacked above the focused tab's root, bottom first, as hrefs
+ * (GainPeak 2.0 E6, RD-E-80): where a tour started from Help goes back to.
+ * Empty when `tab` isn't the focused tab, its stack is at its root, or a
+ * screen can't be named again.
+ */
+export function screensAboveTabRoot(
+  state: NavState | undefined,
+  tab: TourTab,
+): string[] {
+  const route = focused(tabsState(state));
+  if (route?.name !== tab) return [];
+  const routes = route.state?.routes ?? [];
+  const hrefs: string[] = [];
+  for (const r of routes.slice(1)) {
+    const href = routeHref(tab, r);
+    if (!href) return [];
+    hrefs.push(href);
+  }
+  return hrefs;
+}
+
+/** An href's pathname, as `usePathname` reports it (no query string). */
+export function hrefPath(href: string): string {
+  const q = href.indexOf("?");
+  return q < 0 ? href : href.slice(0, q);
 }
