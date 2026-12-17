@@ -10,6 +10,7 @@ import { NewBestTag } from "../ui/NewBestTag";
 import { Surface } from "../ui/Surface";
 import { Text } from "../ui/Text";
 import { useTheme } from "../ui/ThemeProvider";
+import { useWeightUnit } from "../units/weight-unit";
 
 /**
  * The summary's New best set card (Overload 2.0 A4 design §10 entry 2,
@@ -32,9 +33,11 @@ export function NewBestSetCard({
   onMakeCard: () => void;
 }) {
   const { spacing } = useTheme();
-  const set = formatBestSet(best);
+  // Weight Units: the sets in the account's unit (A4c design Screen 7).
+  const unit = useWeightUnit();
+  const set = formatBestSet(best, unit);
   const previous = NEW_BEST_COPY.previous(
-    formatBestSet(best.previousBest),
+    formatBestSet(best.previousBest, unit),
     formatMonthDay(best.previousBest.dateIso, referenceIso),
   );
   return (

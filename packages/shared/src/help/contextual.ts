@@ -18,7 +18,7 @@ import type {
   RirEffect,
 } from "../progression/types";
 import type { HelpPlatform, HelpText } from "./types";
-import { HELP_VALUES, plainHelpText } from "./values";
+import { HELP_VALUES, plainHelpText, UNITS_ARTICLE_ID } from "./values";
 import { progressIncrement } from "../progression/config";
 import { formatWeightWithUnit } from "../units/format";
 import type { WeightUnit } from "../units/weight-unit";
@@ -37,7 +37,8 @@ export type HelpContextId =
   | "exercise.trend"
   | "plan.lockLine"
   | "plan.toFinish"
-  | "settings.privacy";
+  | "settings.privacy"
+  | "settings.units";
 
 export type HelpContext = {
   /** The article the "?" opens; for a call, the default when no call is known. */
@@ -124,6 +125,14 @@ export const HELP_CONTEXTS: Readonly<Record<HelpContextId, HelpContext>> = {
     articleId: "profile-privacy",
     label: "About Profile & privacy",
     platforms: BOTH,
+  },
+  // Weight Units (A4c S6; GainPeak E8c-2): the iPhone Units screen's footer
+  // "?". The web's Units tiles sit on the Settings page, whose Help link
+  // already lists the article.
+  "settings.units": {
+    articleId: UNITS_ARTICLE_ID,
+    label: "About units",
+    platforms: ["ios"],
   },
 };
 

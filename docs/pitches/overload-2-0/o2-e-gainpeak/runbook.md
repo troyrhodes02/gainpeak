@@ -40,7 +40,7 @@ E9 replaces this section with the exact checklist, limited to what phase E chang
 - [ ] **Tours:** started from Help, each returns to Help on finish, skip and dismiss.
 - [ ] **Landing:** three photo bands, readable in light and dark, at phone and desktop widths.
 - [ ] **Effort photo lettering (RD-E-89):** on the effort band, confirm the faint generated pseudo-lettering on the lifter's belt and the nearest plate is acceptable as it is. It is not retouched without your approval; if you want it removed, supply a corrected master under the same name.
-- [ ] **Weight units:** switch to kg and back; a kg set reads back exactly; history, records, goals and cards follow; nothing logged changes.
+- [ ] **Weight units:** switch to kg and back; a kg set reads back exactly; history, records, goals and cards follow; nothing logged changes. The iPhone steps are in §8.
 - [ ] **Entitlements:** "Pro — Complimentary" on your account; genuine Free on the non-staging preview; nothing starts a checkout.
 - [ ] Reduce Motion, Reduce Transparency, larger text, light, dark and system.
 
@@ -193,3 +193,40 @@ DO $$ BEGIN
 END $$;
 COMMIT;
 ```
+
+## 8. Weight units on iPhone and guidance (E8c-2): your device checks
+
+E8c-2 ships the iPhone's weight units by a staging OTA on the E1 development build (no new build: the runtime is unchanged), plus the help article and the What's New entry on both clients. A run can't tap a phone, so each check below is yours. Use a staging account with some logged history in pounds (a `npm run dev:test-account` account works), Pro or the included Pro, so the calls show.
+
+**Settings → Units**
+
+- [ ] You → Settings: the App group reads Appearance, **Units** (value "lb"), What's New, Take a tour. Units has the scale icon.
+- [ ] Units opens a list, **Pounds (lb)** and **Kilograms (kg)**, with a check on the saved one and the footer "Weights show and are typed in this unit. Your logged sets don't change." Tap Kilograms: the check moves at once, with a light selection haptic. Tap quickly back and forth: the last tap is what stays (check the web Settings too).
+- [ ] With Airplane Mode on, a tap puts the check back and shows "Couldn't save your units. Try again."
+- [ ] VoiceOver on Units: each row is read with its selected state.
+- [ ] Under the list, **About units ?** opens the "Use kilograms or pounds" article in the help sheet.
+
+**Workout in kilograms**
+
+- [ ] Start or resume a workout. A barbell lift's weight box says kg; the step chip reads "± 2.5" and is spoken "Weight step, 2.5 kilograms"; its sheet title is "Barbell: 2.5 kg suggested" with 1.25, 2.5 and 5. − and + move by the step.
+- [ ] Type 4535.92: it fits the box. 4535.93 is refused with "Enter a weight of 4,535.92 kg or less."
+- [ ] **The untouched pre-fill (RD-E-112).** On a lift whose last set or last time was 180 lb, the box shows 81.65 kg. Log the set without touching the weight. In History (switch Units back to pounds) the set reads exactly **180 lb**, not 180.01, and no new best set appears for it.
+- [ ] The Log set button is spoken "Log set 2, 100 kilograms for 8 reps"; a Pro call reads "Try 102.5 kg today (+2.5 kg)" or similar; Up next and Last time print kilograms.
+
+**Corrections and goals**
+
+- [ ] History → a workout with a set typed in pounds → edit that set: the field says Weight (kg), shows the converted value and, under it, **Logged as 225 lb** (the set's own value). Change only the reps and save: switch to pounds and the set still reads 225 lb. Type a new weight and save: the Logged as line is gone and the set reads back exactly in kg.
+- [ ] Edit workout: weights show in kg; save with only reps changed and nothing about the weights changes.
+- [ ] Goals → New goal: "Target weight (kg)"; save 100 kg × 5; the goal reads "100 kg × 5"; switch to pounds: "220.46 lb × 5", with the same percent.
+
+**Reading surfaces**
+
+- [ ] Today (Spotlight, the workout card's suggestions, goals), History (week and the workout archive, a workout's detail), Exercise History (records, the e1RM chart's axis and readout, sessions) and a progress card made in kilograms all print kg. VoiceOver reads chart and record values as "kilograms", never "k g".
+- [ ] Change Units on the web, then bring the app to the foreground: every screen re-reads in the new unit (and the reverse).
+
+**Older builds and guidance**
+
+- [ ] If you still have a build older than E8c-2 installed anywhere (TestFlight 1.0.0 (5), say, against Production later), it keeps showing pounds only; nothing to check on staging unless one is at hand.
+- [ ] What's New (Settings → What's New, both clients) lists **Kilograms are here**. It is not a dialog, like the other GainPeak 2.0 entries.
+- [ ] Help: search "kg" or "switch to kilograms" finds **Use kilograms or pounds**; its Open Units link opens the Units screen on iPhone and the Units tiles on the web. "Why the + and − steps change by equipment" and the Progress and deload-week articles give both units.
+

@@ -127,6 +127,15 @@ const storedSet = (over: Partial<LoggedSetDto> = {}): LoggedSetDto => ({
   ...over,
 });
 
+/** A PATCH body as the server stores it: a pound weight is `weightLbs`. */
+const asStored = (body: unknown): Partial<LoggedSetDto> => {
+  const { weight, ...rest } = (body ?? {}) as {
+    weight?: { value: number; unit: "lb" | "kg" } | null;
+  };
+  if (weight === undefined) return rest;
+  return { ...rest, weightLbs: weight === null ? null : weight.value };
+};
+
 const oneCard = (over: Partial<ExerciseCardDto> = {}) =>
   view(workout({ exercises: [card(over)] }));
 
@@ -250,51 +259,51 @@ describe("the edit-set model", () => {
   });
 
   it("sends rir only when it changed, and null when it was cleared", () => {
-    expect(editSetBody(original, { weightLbs: 260, reps: 5, rir: 2 })).toEqual({
-      weightLbs: 260,
-      reps: 5,
-    });
-    expect(editSetBody(original, { weightLbs: 255, reps: 5, rir: 3 })).toEqual({
-      weightLbs: 255,
-      reps: 5,
-      rir: 3,
-    });
+    const lb = (value: number) => ({ value, unit: "lb" as const });
+    expect(editSetBody(original, { weight: lb(260), reps: 5, rir: 2 })).toEqual(
+      { weight: lb(260), reps: 5 },
+    );
+    expect(editSetBody(original, { weight: lb(255), reps: 5, rir: 3 })).toEqual(
+      { weight: lb(255), reps: 5, rir: 3 },
+    );
     expect(
-      editSetBody(original, { weightLbs: 255, reps: 5, rir: null }),
-    ).toEqual({ weightLbs: 255, reps: 5, rir: null });
+      editSetBody(original, { weight: lb(255), reps: 5, rir: null }),
+    ).toEqual({ weight: lb(255), reps: 5, rir: null });
     // 0 is a real value, different from "not recorded".
     expect(
       editSetBody(
         { ...original, rir: null },
-        { weightLbs: 255, reps: 5, rir: 0 },
+        { weight: lb(255), reps: 5, rir: 0 },
       ),
-    ).toEqual({ weightLbs: 255, reps: 5, rir: 0 });
+    ).toEqual({ weight: lb(255), reps: 5, rir: 0 });
   });
 
   it("a bodyweight set never sends a weight", () => {
     const body = editSetBody(
       { requiresExternalWeight: false, rir: null },
-      { weightLbs: null, reps: 9, rir: null },
+      { weight: null, reps: 9, rir: null },
     );
     expect(body).toEqual({ reps: 9 });
+    expect("weight" in body).toBe(false);
     expect("weightLbs" in body).toBe(false);
   });
 
   it("knows when nothing changed", () => {
-    expect(editSetChanged(original, { weightLbs: 255, reps: 5, rir: 2 })).toBe(
-      false,
-    );
-    expect(editSetChanged(original, { weightLbs: 255, reps: 6, rir: 2 })).toBe(
-      true,
-    );
-    expect(
-      editSetChanged(original, { weightLbs: 255, reps: 5, rir: null }),
-    ).toBe(true);
+    const changed = (draft: {
+      weightText: string;
+      reps: number;
+      rir: number | null;
+    }) => editSetChanged(original, draft, "lb");
+    expect(changed({ weightText: "255", reps: 5, rir: 2 })).toBe(false);
+    expect(changed({ weightText: "255", reps: 6, rir: 2 })).toBe(true);
+    expect(changed({ weightText: "255", reps: 5, rir: null })).toBe(true);
+    expect(changed({ weightText: "260", reps: 5, rir: 2 })).toBe(true);
     // A bodyweight lift has no weight to change.
     expect(
       editSetChanged(
         { requiresExternalWeight: false, weightLbs: null, reps: 9, rir: null },
-        { weightLbs: Number.NaN, reps: 9, rir: null },
+        { weightText: "", reps: 9, rir: null },
+        "lb",
       ),
     ).toBe(false);
   });
@@ -323,7 +332,7 @@ describe("reps in reserve on the card", () => {
     await fireEvent.press(logButton(1));
     await waitFor(() => expect(writes()).toHaveLength(1));
     const [, , body] = writes()[0]!;
-    expect(body).toEqual({ weightLbs: 255, reps: 5 });
+    expect(body).toEqual({ weight: { value: 255, unit: "lb" }, reps: 5 });
     expect("rir" in (body as object)).toBe(false);
   });
 
@@ -352,7 +361,7 @@ describe("reps in reserve on the card", () => {
         [
           "PUT",
           "/logged-exercises/le-bench/sets/1",
-          { weightLbs: 255, reps: 5, rir: 2 },
+          { weight: { value: 255, unit: "lb" }, reps: 5, rir: 2 },
         ],
       ]),
     );
@@ -368,7 +377,11 @@ describe("reps in reserve on the card", () => {
     await fireEvent.press(chip(1, "0"));
     await fireEvent.press(logButton(1));
     await waitFor(() => expect(writes()).toHaveLength(1));
-    expect(writes()[0]![2]).toEqual({ weightLbs: 255, reps: 5, rir: 0 });
+    expect(writes()[0]![2]).toEqual({
+      weight: { value: 255, unit: "lb" },
+      reps: 5,
+      rir: 0,
+    });
   });
 
   it("the saved row shows its RIR, and the next set starts with none chosen", async () => {
@@ -517,7 +530,7 @@ describe("extra sets", () => {
             saved(4, { weightLbs: 260, reps: 4, extra: true }),
           ],
         });
-        return storedSet({ id: "set-4", setNumber: 4, ...(body as object) });
+        return storedSet({ id: "set-4", setNumber: 4, ...asStored(body) });
       },
     });
     await openWorkout();
@@ -538,7 +551,7 @@ describe("extra sets", () => {
         [
           "PUT",
           "/logged-exercises/le-bench/sets/4",
-          { weightLbs: 260, reps: 4 },
+          { weight: { value: 260, unit: "lb" }, reps: 4 },
         ],
       ]),
     );
@@ -612,7 +625,7 @@ describe("E1 Edit set", () => {
   it("opens on the stored values, and Save waits for a change", async () => {
     serve({ "/workouts/ls-1": stored() });
     await openEdit();
-    expect((await screen.findByLabelText("Weight (lbs)")).props.value).toBe(
+    expect((await screen.findByLabelText("Weight in pounds")).props.value).toBe(
       "255",
     );
     expect(screen.getByLabelText("Reps").props.value).toBe("5");
@@ -630,24 +643,28 @@ describe("E1 Edit set", () => {
     serve({
       "/workouts/ls-1": stored(),
       "/sets/set-1": ({ body }: { body?: unknown }) =>
-        storedSet({ rir: 2, ...(body as object) }),
+        storedSet({ rir: 2, ...asStored(body) }),
     });
     await openEdit();
     await fireEvent.changeText(
-      await screen.findByLabelText("Weight (lbs)"),
+      await screen.findByLabelText("Weight in pounds"),
       "257,5",
     );
     await fireEvent.changeText(screen.getByLabelText("Reps"), "6");
     await fireEvent.press(save());
     await waitFor(() => expect(mockRouter.back).toHaveBeenCalledTimes(1));
     expect(writes()).toEqual([
-      ["PATCH", "/sets/set-1", { weightLbs: 257.5, reps: 6 }],
+      [
+        "PATCH",
+        "/sets/set-1",
+        { weight: { value: 257.5, unit: "lb" }, reps: 6 },
+      ],
     ]);
   });
 
   it("changing only the RIR sends it; clearing it sends null", async () => {
     const patch = jest.fn(({ body }: { body?: unknown }) =>
-      storedSet({ ...(body as object) }),
+      storedSet({ ...asStored(body) }),
     );
     serve({ "/workouts/ls-1": stored(), "/sets/set-1": patch });
     await openEdit();
@@ -659,7 +676,7 @@ describe("E1 Edit set", () => {
     expect(writes()[0]).toEqual([
       "PATCH",
       "/sets/set-1",
-      { weightLbs: 255, reps: 5, rir: null },
+      { weight: { value: 255, unit: "lb" }, reps: 5, rir: null },
     ]);
   });
 
@@ -673,7 +690,7 @@ describe("E1 Edit set", () => {
     });
     await openEdit();
     expect(await screen.findByText("Bodyweight — reps only.")).toBeTruthy();
-    expect(screen.queryByLabelText("Weight (lbs)")).toBeNull();
+    expect(screen.queryByLabelText("Weight in pounds")).toBeNull();
     await fireEvent.changeText(screen.getByLabelText("Reps"), "10");
     await fireEvent.press(save());
     await waitFor(() => expect(writes()).toHaveLength(1));
@@ -686,14 +703,17 @@ describe("E1 Edit set", () => {
     serve({ "/workouts/ls-1": stored() });
     await openEdit();
     await fireEvent.changeText(
-      await screen.findByLabelText("Weight (lbs)"),
+      await screen.findByLabelText("Weight in pounds"),
       "255.125",
     );
     await fireEvent.press(save());
     expect(
       await screen.findByText("Use at most two decimal places."),
     ).toBeTruthy();
-    await fireEvent.changeText(screen.getByLabelText("Weight (lbs)"), "255");
+    await fireEvent.changeText(
+      screen.getByLabelText("Weight in pounds"),
+      "255",
+    );
     await fireEvent.changeText(screen.getByLabelText("Reps"), "0");
     await fireEvent.press(save());
     expect(await screen.findByText("Enter reps above 0.")).toBeTruthy();
@@ -707,7 +727,7 @@ describe("E1 Edit set", () => {
       "/workouts/ls-1": stored(),
       "/sets/set-1": ({ body }: { body?: unknown }) => {
         if (!online) throw new ApiError("network", "offline");
-        return storedSet({ rir: 2, ...(body as object) });
+        return storedSet({ rir: 2, ...asStored(body) });
       },
     });
     await openEdit();
@@ -724,8 +744,8 @@ describe("E1 Edit set", () => {
     await fireEvent.press(save());
     await waitFor(() => expect(mockRouter.back).toHaveBeenCalledTimes(1));
     expect(writes()).toEqual([
-      ["PATCH", "/sets/set-1", { weightLbs: 255, reps: 7 }],
-      ["PATCH", "/sets/set-1", { weightLbs: 255, reps: 7 }],
+      ["PATCH", "/sets/set-1", { weight: { value: 255, unit: "lb" }, reps: 7 }],
+      ["PATCH", "/sets/set-1", { weight: { value: 255, unit: "lb" }, reps: 7 }],
     ]);
   });
 
@@ -834,7 +854,7 @@ describe("correcting from the logged workout (H2)", () => {
     serve({ "/history/ls-1": record() });
     await openRecord();
     const row = screen.getByRole("button", {
-      name: "Set 1, 175 lbs × 8 · 2 RIR",
+      name: "Set 1, 175 lb × 8 · 2 RIR",
     });
     expect(row.props.accessibilityHint).toBe("Opens this set to correct it");
     await fireEvent.press(row);
@@ -847,7 +867,7 @@ describe("correcting from the logged workout (H2)", () => {
     serve({
       "/history/ls-1": record(),
       "/sets/set-1": ({ body }: { body?: unknown }) =>
-        storedSet({ weightLbs: 175, reps: 8, rir: 2, ...(body as object) }),
+        storedSet({ weightLbs: 175, reps: 8, rir: 2, ...asStored(body) }),
     });
     await render(
       <Providers>
@@ -858,15 +878,22 @@ describe("correcting from the logged workout (H2)", () => {
         />
       </Providers>,
     );
-    expect((await screen.findByLabelText("Weight (lbs)")).props.value).toBe(
+    expect((await screen.findByLabelText("Weight in pounds")).props.value).toBe(
       "175",
     );
     expect(screen.getByText("Tuesday, November 10")).toBeTruthy();
-    await fireEvent.changeText(screen.getByLabelText("Weight (lbs)"), "177.5");
+    await fireEvent.changeText(
+      screen.getByLabelText("Weight in pounds"),
+      "177.5",
+    );
     await fireEvent.press(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(mockRouter.back).toHaveBeenCalledTimes(1));
     expect(writes()).toEqual([
-      ["PATCH", "/sets/set-1", { weightLbs: 177.5, reps: 8 }],
+      [
+        "PATCH",
+        "/sets/set-1",
+        { weight: { value: 177.5, unit: "lb" }, reps: 8 },
+      ],
     ]);
     // The workout read was never needed.
     expect(

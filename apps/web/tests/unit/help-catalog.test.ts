@@ -22,8 +22,8 @@ import { readingMinutes, updatedLabel } from "@overload/shared/help/reading";
 /**
  * Overload 2.0 A5 (spec §8.3, §9, §15 `help-catalog.test.ts`; RD-A5-2,
  * RD-A5-24, RD-A5-43, RD-A5-69): the catalogue is valid, holds exactly the
- * 62 articles of spec §9 (64 with Overload 2.0 B's `your-profile` and C's
- * `show-to-friends`) in the eight topics, and an iPhone reader never sees a price, a
+ * 62 articles of spec §9 (65 with Overload 2.0 B's `your-profile`, C's
+ * `show-to-friends` and A4c's `use-kilograms-or-pounds`) in the eight topics, and an iPhone reader never sees a price, a
  * purchase word or a purchase link.
  */
 
@@ -41,6 +41,8 @@ const SPEC_ARTICLES: Record<string, [string, string][]> = {
     ["log-your-first-workout", "Log your first workout"],
     ["what-is-rir", "What is RIR?"],
     ["step-sizes", "Why the + and − steps change by equipment"],
+    // Weight Units (A4c design §12; GainPeak E8c-2).
+    ["use-kilograms-or-pounds", "Use kilograms or pounds"],
     ["move-between-exercises", "Move between exercises"],
     ["swap-an-exercise", "Swap an exercise before you log"],
     ["correct-an-exercise", "Correct an exercise after logging"],
@@ -232,9 +234,9 @@ describe("the catalogue's shape (spec §9)", () => {
     ]);
   });
 
-  it("holds the 62 articles of spec §9, B's your-profile and C's show-to-friends, in order, with their titles", () => {
+  it("holds the 62 articles of spec §9, B's your-profile, C's show-to-friends and A4c's use-kilograms-or-pounds, in order, with their titles", () => {
     const expected = Object.values(SPEC_ARTICLES).flat();
-    expect(HELP_ARTICLES).toHaveLength(64);
+    expect(HELP_ARTICLES).toHaveLength(65);
     expect(HELP_ARTICLES.map((a) => [a.id, a.title])).toEqual(expected);
     for (const [topic, list] of Object.entries(SPEC_ARTICLES)) {
       expect(articlesInTopic(topic as never, "web").map((a) => a.id)).toEqual(
@@ -250,13 +252,13 @@ describe("the catalogue's shape (spec §9)", () => {
     }
   });
 
-  it("counts per platform: 64 on the web, 62 on iPhone; Friends and sharing 9; Account and Pro 8 and 6", () => {
+  it("counts per platform: 65 on the web, 63 on iPhone; Logging 13; Friends and sharing 9; Account and Pro 8 and 6", () => {
     const counts = (pl: "web" | "ios") =>
       HELP_TOPICS.map((t) => articlesInTopic(t.id, pl).length);
-    expect(counts("web")).toEqual([6, 12, 9, 10, 6, 9, 8, 4]);
-    expect(counts("ios")).toEqual([6, 12, 9, 10, 6, 9, 6, 4]);
-    expect(articlesFor("web")).toHaveLength(64);
-    expect(articlesFor("ios")).toHaveLength(62);
+    expect(counts("web")).toEqual([6, 13, 9, 10, 6, 9, 8, 4]);
+    expect(counts("ios")).toEqual([6, 13, 9, 10, 6, 9, 6, 4]);
+    expect(articlesFor("web")).toHaveLength(65);
+    expect(articlesFor("ios")).toHaveLength(63);
   });
 
   it("includes every article an earlier slice deferred to A5 (A2, A3b, A4b, A4)", () => {
@@ -276,10 +278,23 @@ describe("the catalogue's shape (spec §9)", () => {
     }
   });
 
-  it("describes no unshipped units preference (RD-A5-20)", () => {
+  // RD-A5-20 kept kilograms out of Help until the preference shipped. Since
+  // Weight Units (A4c S6; GainPeak E8c-2) a reader may use either unit, so
+  // every weight an article prints names both, and the units article says
+  // where the choice is.
+  it("every weight an article prints names both units (A4c S6)", () => {
+    const lb = /\d\s?lb\b/;
+    const kg = /\d\s?kg\b/;
     for (const a of HELP_ARTICLES) {
-      expect(visibleTexts(a, "web").join(" ")).not.toMatch(/\bkg\b|kilogram/i);
+      for (const pl of ["web", "ios"] as const) {
+        const text = visibleTexts(a, pl).join(" ");
+        expect([a.id, pl, lb.test(text)]).toEqual([a.id, pl, kg.test(text)]);
+      }
     }
+    const units = helpArticle("use-kilograms-or-pounds", "ios")!;
+    expect(visibleTexts(units, "ios").join(" ")).toMatch(
+      /Settings[\s\S]*Units[\s\S]*Pounds \(lb\)[\s\S]*Kilograms \(kg\)/,
+    );
   });
 
   it("reading time and the updated label come from the article", () => {

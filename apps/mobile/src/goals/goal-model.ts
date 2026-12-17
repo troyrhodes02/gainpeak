@@ -8,6 +8,10 @@ import {
   goalOutcomeLine,
   goalScopeFootnote,
 } from "@overload/shared/goals/goal-card";
+import { formatGoalTarget } from "@overload/shared/goals/progress";
+import { weightValueIn } from "@overload/shared/units/dto";
+import { storedWeightSpoken } from "@overload/shared/units/format";
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 
 /**
  * Goals' pure presentation (Pitch 21i design G1–G5). Every number is the
@@ -25,11 +29,38 @@ export function progressText(g: Pick<ActiveGoalDto, "percent">): string {
   return g.percent === null ? "No performance recorded yet" : `${g.percent}%`;
 }
 
+/** A goal's target weight in `unit`, from the server's per-unit field. */
+function targetIn(
+  g: Pick<GoalContextDto, "targetWeightLbs" | "targetWeight">,
+  unit: WeightUnit,
+): number {
+  return weightValueIn(
+    { weightLbs: g.targetWeightLbs, weight: g.targetWeight },
+    unit,
+  );
+}
+
+/**
+ * The target as the lifter reads it: "225 lb × 5", "100 kg × 5" (A4c design
+ * Screen 6). Built here from the per-unit field rather than the server's
+ * `targetLabel`, so it follows a unit change at once, with every other
+ * number on the screen.
+ */
+export function goalTargetText(
+  g: Pick<GoalContextDto, "targetWeightLbs" | "targetWeight" | "targetReps">,
+  unit: WeightUnit = "lb",
+): string {
+  return formatGoalTarget(targetIn(g, unit), g.targetReps, unit);
+}
+
 /** One VoiceOver sentence per active goal. */
-export function activeGoalLabel(g: ActiveGoalDto): string {
+export function activeGoalLabel(
+  g: ActiveGoalDto,
+  unit: WeightUnit = "lb",
+): string {
   const parts = [
     goalTitle(g),
-    g.targetLabel.replace(" lb × ", " pounds times "),
+    `${storedWeightSpoken(targetIn(g, unit), unit)} times ${g.targetReps}`,
     g.percent === null ? "no performance recorded yet" : `${g.percent} percent`,
   ];
   if (g.exerciseArchived) parts.push("exercise archived");
@@ -76,6 +107,7 @@ export function newGoalHref(
 /** The Goal-reached card's words (the web's GoalReachedCard). */
 export function reachedCopy(
   g: GoalReachedDto | (GoalContextDto & { alreadyReached: boolean }),
+  unit: WeightUnit = "lb",
 ): {
   title: string;
   line: string;
@@ -83,19 +115,22 @@ export function reachedCopy(
 } {
   return {
     title: "Goal reached",
-    line: `${g.exerciseName} · ${g.targetLabel}${g.gymName ? ` at ${g.gymName}` : ""}`,
+    line: `${g.exerciseName} · ${goalTargetText(g, unit)}${g.gymName ? ` at ${g.gymName}` : ""}`,
     note: g.alreadyReached ? "Your history already meets this target." : null,
   };
 }
 
 /** The archive confirmation (no undo, as on the web). */
-export function archiveGoalConfirmation(g: GoalContextDto): {
+export function archiveGoalConfirmation(
+  g: GoalContextDto,
+  unit: WeightUnit = "lb",
+): {
   title: string;
   message: string;
 } {
   return {
     title: "Archive this goal?",
-    message: `${g.exerciseName} ${g.targetLabel} moves to your goal history. This can't be undone.`,
+    message: `${g.exerciseName} ${goalTargetText(g, unit)} moves to your goal history. This can't be undone.`,
   };
 }
 

@@ -36,6 +36,7 @@ import {
 } from "../gates/Gates";
 import { LaunchingScreen } from "../ui/StateView";
 import { ThemeProvider, useThemeContext } from "../ui/ThemeProvider";
+import { useWeightUnitRefresh, weightUnitOf } from "../units/weight-unit";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -120,6 +121,11 @@ function Gatekeeper({
     upgradeRequiredSeen,
     stagingAccess: stagingAccessAllowed(),
   });
+
+  // Weight Units (GainPeak E8c-2): a changed unit, from Settings → Units or
+  // seen at a foreground `GET /me` after a change on the web, refreshes
+  // every account read so the server's text follows it.
+  useWeightUnitRefresh(me.data ? weightUnitOf(me.data) : undefined);
 
   // The account's appearance is authoritative once signed in (RD-10).
   const appearance = me.data?.appearance;

@@ -47,7 +47,7 @@ export function summaryRows(
   });
 }
 
-/** One saved set as History lists it: "1  185 lbs × 8 · 2 RIR · extra". */
+/** One saved set as History lists it: "1  185 lb × 8 · 2 RIR · extra". */
 export function setLine(
   s: LoggedWorkoutDetailDto["exercises"][number]["sets"][number],
   value: string,

@@ -177,8 +177,9 @@ function wingItServer() {
       const set = path.match(/^\/logged-exercises\/([^/]+)\/sets\/(\d+)$/);
       if (set && opts.method === "PUT") {
         const [, id, n] = set;
+        // The app sends the weight with its unit (Weight Units, RD-U8).
         const body = opts.body as {
-          weightLbs: number;
+          weight: { value: number; unit: "lb" | "kg" };
           reps: number;
           rir?: number | null;
         };
@@ -194,7 +195,7 @@ function wingItServer() {
         const stored: StoredSet = existing ?? {
           id: `${id}-s${n}`,
           setNumber: Number(n),
-          weightLbs: body.weightLbs,
+          weightLbs: body.weight.value,
           reps: body.reps,
           rir: body.rir ?? null,
         };
@@ -386,8 +387,8 @@ describe("a Wing-It exercise logs set after set on the iPhone", () => {
         <LoggedWorkoutScreen loggedSessionId="ls-w" inProgress={false} />
       </Providers>,
     );
-    expect(await screen.findByLabelText(/^Set 3, 220 lbs × 6/)).toBeTruthy();
-    expect(screen.getByLabelText(/^Set 1, 200 lbs × 10/)).toBeTruthy();
+    expect(await screen.findByLabelText(/^Set 3, 220 lb × 6/)).toBeTruthy();
+    expect(screen.getByLabelText(/^Set 1, 200 lb × 10/)).toBeTruthy();
     expect(screen.queryByText(/planned sets/)).toBeNull();
   });
 });
@@ -404,12 +405,15 @@ describe("planned workouts are unchanged", () => {
           );
         const m = path.match(/^\/logged-exercises\/le-bench\/sets\/(\d+)$/);
         if (m && opts.method === "PUT") {
-          const b = opts.body as { weightLbs: number; reps: number };
+          const b = opts.body as {
+            weight: { value: number; unit: "lb" };
+            reps: number;
+          };
           const s: LoggedSetDto = {
             id: `p${m[1]}`,
             loggedExerciseId: "le-bench",
             setNumber: Number(m[1]),
-            weightLbs: b.weightLbs,
+            weightLbs: b.weight.value,
             reps: b.reps,
             rir: null,
             createdAt: "2026-11-14T15:00:00.000Z",
@@ -587,12 +591,15 @@ describe("keypad Done and no automatic focus after a save (OVE-274)", () => {
           );
         const m = path.match(/^\/logged-exercises\/le-bench\/sets\/(\d+)$/);
         if (m && opts.method === "PUT") {
-          const b = opts.body as { weightLbs: number; reps: number };
+          const b = opts.body as {
+            weight: { value: number; unit: "lb" };
+            reps: number;
+          };
           const set: LoggedSetDto = {
             id: `p${m[1]}`,
             loggedExerciseId: "le-bench",
             setNumber: Number(m[1]),
-            weightLbs: b.weightLbs,
+            weightLbs: b.weight.value,
             reps: b.reps,
             rir: null,
             createdAt: "2026-11-14T15:00:00.000Z",

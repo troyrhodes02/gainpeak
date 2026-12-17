@@ -9,10 +9,17 @@ import type {
   TrendDto,
 } from "@overload/shared/contracts/exercise-history";
 import {
-  formatLoad,
   formatRirLine,
   formatSetLine,
 } from "@overload/shared/progression/history-format";
+import { loadValueIn, weightValueIn } from "@overload/shared/units/dto";
+import {
+  formatStoredWeight,
+  storedWeightSpoken,
+  unitLabel,
+  unitSpokenName,
+} from "@overload/shared/units/format";
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import { chipFor, type InsightChip } from "../workout/insight-model";
 
 /**
@@ -121,10 +128,30 @@ export type SessionLines = {
   label: string;
 };
 
-/** One session's lines, exactly as logged (the web's list). */
+/**
+ * A row's sets as the shared printer takes them (the web's own helper):
+ * the typed kilograms kept, so a set typed in kg prints exactly.
+ */
+function printed(row: SessionRowDto) {
+  const set = (s: SessionRowDto["extraSets"][number]) => ({
+    weightLbs: s.weightLbs,
+    weightKg: s.weight?.unit === "kg" ? s.weight.kg : null,
+    reps: s.reps,
+  });
+  return {
+    workingSets: row.workingSets.map(set),
+    extraSets: row.extraSets.map(set),
+  };
+}
+
+/**
+ * One session's lines, exactly as logged (the web's list); weights in `unit`
+ * (pounds by default; Weight Units).
+ */
 export function sessionLines(
   row: SessionRowDto,
   externalLoad: boolean,
+  unit: WeightUnit = "lb",
 ): SessionLines {
   const head = [
     row.dateLabel,
@@ -135,7 +162,7 @@ export function sessionLines(
   ]
     .filter(Boolean)
     .join(" · ");
-  const sets = formatSetLine(row, externalLoad);
+  const sets = formatSetLine(printed(row), externalLoad, unit);
   const rir = formatRirLine(row.workingSets);
   const notCounted =
     row.call === "not_counted"
@@ -165,7 +192,8 @@ export type TrendView =
       /** A loaded lift's Reps trend: the reps of each session's best set. */
       bestSetReps?: boolean;
       trend: TrendDto;
-      unit: "lb" | "reps";
+      /** The weight unit of an e1RM or Weight series; "reps" otherwise. */
+      unit: WeightUnit | "reps";
       title: string;
       latestLabel: string;
     }
@@ -173,15 +201,42 @@ export type TrendView =
   | { kind: "locked" }
   | null;
 
-export function trendViewOf(h: ExerciseHistoryDto): TrendView {
+/**
+ * A weight trend in `unit` (Weight Units, A4c design Screen 7): each value
+ * from its per-unit twin (the web's own rule), so the axis, readout and
+ * latest value read in the account's unit; the line's shape is the same in
+ * either unit.
+ */
+export function trendInUnit(trend: TrendDto, unit: WeightUnit): TrendDto {
+  return {
+    ...trend,
+    latest:
+      trend.latest === null
+        ? null
+        : loadValueIn(trend.latest, trend.latestByUnit, unit),
+    points: trend.points.map((p) => ({
+      ...p,
+      value: loadValueIn(p.value, p.valueByUnit, unit),
+      projected:
+        p.projected == null
+          ? p.projected
+          : loadValueIn(p.projected, p.projectedByUnit, unit),
+    })),
+  };
+}
+
+export function trendViewOf(
+  h: ExerciseHistoryDto,
+  unit: WeightUnit = "lb",
+): TrendView {
   if (!h.hasHistory || !h.selectedScope) return null;
   if (h.externalLoad) {
     if (!h.trend.e1rm) return { kind: "locked" };
     return {
       kind: "series",
       series: "e1rm",
-      trend: h.trend.e1rm,
-      unit: "lb",
+      trend: trendInUnit(h.trend.e1rm, unit),
+      unit,
       title: "e1RM",
       latestLabel: "Current",
     };
@@ -232,11 +287,12 @@ export function trendSentence(
   if (pts.length === 0) return "No finished workouts yet.";
   if (pts.length === 1) {
     const v = pts[0].value;
+    const u = view.unit === "reps" ? "reps" : unitLabel(view.unit);
     const single =
       view.series === "e1rm"
-        ? `e1RM ${v} lb`
+        ? `e1RM ${v} ${u}`
         : view.series === "weight"
-          ? `${v} lb`
+          ? `${v} ${u}`
           : `${v} reps`;
     return `One session so far: ${single}. The trend starts at two.`;
   }
@@ -321,14 +377,17 @@ export function isNoGymScope(h: ExerciseHistoryDto): boolean {
 }
 
 /** Everything X2 shows, from one answer. */
-export function historySections(view: ExerciseHistoryViewDto) {
+export function historySections(
+  view: ExerciseHistoryViewDto,
+  unit: WeightUnit = "lb",
+) {
   const h = view.history;
   return {
     empty: !h.hasHistory,
     next: nextLines(h),
     locked: h.locked !== null,
     records: h.records,
-    trend: trendViewOf(h),
+    trend: trendViewOf(h, unit),
     sessions: h.sessions,
     goals: view.goals,
   };
@@ -356,8 +415,9 @@ export const TREND_LOCKED_COPY = LOCK_COPY.trend;
  */
 export function trendSegments(
   h: ExerciseHistoryDto,
-  opts: { planUnknown?: boolean } = {},
+  opts: { planUnknown?: boolean; unit?: WeightUnit } = {},
 ): { segments: TrendSegment[]; initial: TrendSegment["key"] } | null {
+  const unit = opts.unit ?? "lb";
   if (!h.hasHistory || !h.selectedScope) return null;
   const series = (
     key: TrendSegment["key"],
@@ -367,8 +427,8 @@ export function trendSegments(
       ? {
           kind: "series",
           series: "e1rm",
-          trend,
-          unit: "lb",
+          trend: trendInUnit(trend, unit),
+          unit,
           title: "e1RM",
           latestLabel: "Current",
         }
@@ -376,8 +436,8 @@ export function trendSegments(
         ? {
             kind: "series",
             series: "weight",
-            trend,
-            unit: "lb",
+            trend: trendInUnit(trend, unit),
+            unit,
             title: "Weight",
             latestLabel: "Last",
           }
@@ -434,8 +494,8 @@ export type RecordTileView = {
   spoken: string;
 };
 
-const spokenSet = (weightLbs: number, reps: number) =>
-  `${formatLoad(weightLbs)} pounds for ${reps}`;
+const spokenSet = (weight: number, reps: number, unit: WeightUnit) =>
+  `${storedWeightSpoken(weight, unit)} for ${reps}`;
 
 /**
  * The records as tiles (A4 design H5, RD-A4-10): Best set, Best e1RM,
@@ -445,8 +505,12 @@ const spokenSet = (weightLbs: number, reps: number) =>
  */
 export function recordTiles(
   r: ExerciseRecordsDto,
-  opts: { planUnknown?: boolean } = {},
+  opts: { planUnknown?: boolean; unit?: WeightUnit } = {},
 ): RecordTileView[] {
+  // Weight Units (A4c design Screen 7): every record in the account's unit,
+  // the displayed record being the chosen set's own value.
+  const unit = opts.unit ?? "lb";
+  const u = unitLabel(unit);
   if (r.kind === "bodyweight") {
     return [
       {
@@ -462,15 +526,17 @@ export function recordTiles(
   }
   const best = r.bestSet;
   const heavy = r.heaviest;
+  const bestWeight = weightValueIn(best, unit);
+  const heavyWeight = weightValueIn(heavy, unit);
   const tiles: RecordTileView[] = [
     {
       key: "best-set",
       label: "Best set",
-      value: `${formatLoad(best.weightLbs)} × ${best.reps}`,
+      value: `${formatStoredWeight(bestWeight)} × ${best.reps}`,
       unit: null,
       note: best.dateLabel,
       locked: false,
-      spoken: `Best set, ${spokenSet(best.weightLbs, best.reps)}, ${best.dateLabel}`,
+      spoken: `Best set, ${spokenSet(bestWeight, best.reps, unit)}, ${best.dateLabel}`,
     },
     r.bestE1rm === null
       ? {
@@ -485,20 +551,20 @@ export function recordTiles(
       : {
           key: "best-e1rm",
           label: "Best e1RM",
-          value: String(r.bestE1rm),
-          unit: "lb",
+          value: String(loadValueIn(r.bestE1rm, r.bestE1rmByUnit, unit)),
+          unit: u,
           note: `estimate · ${best.dateLabel}`,
           locked: false,
-          spoken: `Best estimated 1RM, ${r.bestE1rm} pounds, estimate from ${best.dateLabel}`,
+          spoken: `Best estimated 1RM, ${loadValueIn(r.bestE1rm, r.bestE1rmByUnit, unit)} ${unitSpokenName(unit)}, estimate from ${best.dateLabel}`,
         },
     {
       key: "heaviest",
       label: "Heaviest",
-      value: formatLoad(heavy.weightLbs),
-      unit: "lb",
+      value: formatStoredWeight(heavyWeight),
+      unit: u,
       note: `for ${heavy.reps} · ${heavy.dateLabel}`,
       locked: false,
-      spoken: `Heaviest, ${spokenSet(heavy.weightLbs, heavy.reps)}, ${heavy.dateLabel}`,
+      spoken: `Heaviest, ${spokenSet(heavyWeight, heavy.reps, unit)}, ${heavy.dateLabel}`,
     },
   ];
   if (r.repRecords === null) {
@@ -512,13 +578,18 @@ export function recordTiles(
       spoken: "Rep records, part of Pro",
     });
   } else if (r.repRecords.length > 0) {
-    const loads = r.repRecords.map((x) => x.weightLbs);
-    const lo = Math.min(...loads);
-    const hi = Math.max(...loads);
-    const range =
+    // The lightest and heaviest records, chosen on canonical pounds and
+    // printed as each set reads in `unit`.
+    const sorted = [...r.repRecords].sort((a, b) => a.weightLbs - b.weightLbs);
+    const lo = formatStoredWeight(weightValueIn(sorted[0]!, unit));
+    const hi = formatStoredWeight(
+      weightValueIn(sorted[sorted.length - 1]!, unit),
+    );
+    const range = lo === hi ? `${hi} ${u}` : `${lo}–${hi} ${u}`;
+    const spokenRange =
       lo === hi
-        ? `${formatLoad(hi)} lb`
-        : `${formatLoad(lo)}–${formatLoad(hi)} lb`;
+        ? `${hi} ${unitSpokenName(unit)}`
+        : `${lo} to ${hi} ${unitSpokenName(unit)}`;
     tiles.push({
       key: "rep-records",
       label: "Rep records",
@@ -526,7 +597,7 @@ export function recordTiles(
       unit: null,
       note: range,
       locked: false,
-      spoken: `Rep records, ${r.repRecords.length}, from ${range.replace("–", " to ").replace("lb", "pounds")}`,
+      spoken: `Rep records, ${r.repRecords.length}, from ${spokenRange}`,
     });
   }
   // Overload 2.0 A6 (RD-A6-12): with the plan unknown, the two Pro tiles

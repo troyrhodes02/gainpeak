@@ -72,6 +72,7 @@ export type HelpDestinationId =
   | "shared"
   | "openShared"
   | "settings"
+  | "units"
   | "accountDetails"
   | "profilePrivacy"
   | "shownToFriends"

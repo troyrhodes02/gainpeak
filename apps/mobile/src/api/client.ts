@@ -1,3 +1,7 @@
+import {
+  WEIGHT_UNITS_HEADER,
+  WEIGHT_UNITS_HEADER_VALUE,
+} from "@overload/shared/contracts/units";
 import { APP_VERSION, ENV } from "../config/env";
 import { bypassHeaderFor, readStagingKey } from "../staging-access/key";
 import { classifyResponse, type RawResponse } from "./classify";
@@ -5,7 +9,10 @@ import { ApiError, MESSAGES } from "./errors";
 
 /**
  * The one client for `/api/mobile/v1` (spec §6). Every request carries
- * `X-Overload-App-Version`, an authenticated request carries the bearer
+ * `X-Overload-App-Version` and, since Weight Units (A4c spec §11.2, RD-U9;
+ * GainPeak E8c-2), `X-Overload-Weight-Units: 1`, which says this JavaScript
+ * reads the unit fields, so the server prints its text in the account's unit
+ * and adds the per-unit siblings. An authenticated request carries the bearer
  * token, and a 401 gets exactly one refresh-and-retry. Nothing is logged
  * except the method, path, status, and code: never a header, a body, or a
  * token.
@@ -67,6 +74,7 @@ export function createApiClient(deps: ClientDeps) {
       ...opts.headers,
       Accept: "application/json",
       "X-Overload-App-Version": deps.appVersion,
+      [WEIGHT_UNITS_HEADER]: WEIGHT_UNITS_HEADER_VALUE,
       ...bypassHeaderFor(url, await deps.stagingKey()),
     };
     if (opts.body !== undefined) headers["Content-Type"] = "application/json";

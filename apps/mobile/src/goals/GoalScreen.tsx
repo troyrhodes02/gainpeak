@@ -17,6 +17,7 @@ import { Chip } from "../ui/Surface";
 import { Symbol } from "../ui/Symbol";
 import { Text } from "../ui/Text";
 import { useTheme } from "../ui/ThemeProvider";
+import { useWeightUnit } from "../units/weight-unit";
 import { changeFailureMessage } from "../workout/messages";
 import { GoalReachedCard } from "./GoalReachedCard";
 import { CARD_COPY } from "@overload/shared/cards/copy";
@@ -41,6 +42,7 @@ import {
   newGoalTarget,
   outcomeLine,
   scopeFootnote,
+  goalTargetText,
 } from "./goal-model";
 
 /**
@@ -191,11 +193,14 @@ function ActiveBody({
   goal: Extract<GoalDetailDto, { kind: "active" }>;
 }) {
   const { spacing } = useTheme();
+  // Weight Units (A4c design Screen 6): the target, best and e1RMs in the
+  // account's unit; the percent is the same in either.
+  const unit = useWeightUnit();
   const archive = useArchiveGoal();
   const note = archivedNote(g);
 
   function confirmArchive() {
-    const ask = archiveGoalConfirmation(g);
+    const ask = archiveGoalConfirmation(g, unit);
     Alert.alert(ask.title, ask.message, [
       { text: "Cancel", style: "cancel" },
       {
@@ -239,7 +244,7 @@ function ActiveBody({
           />
         </View>
         <Text variant="title1" align="center">
-          {g.targetLabel}
+          {goalTargetText(g, unit)}
         </Text>
         {g.percent === null ? (
           <Text variant="caption" tone="muted" align="center">
@@ -249,11 +254,14 @@ function ActiveBody({
       </View>
       <GroupedList footer={scopeFootnote(g)}>
         {g.best ? (
-          <ListRow title={GOALS_COPY.best} subtitle={goalBestLine(g.best)} />
+          <ListRow
+            title={GOALS_COPY.best}
+            subtitle={goalBestLine(g.best, unit)}
+          />
         ) : null}
         <ListRow
           title={GOALS_COPY.target}
-          subtitle={goalTargetLine(g.targetE1rm)}
+          subtitle={goalTargetLine(g.targetE1rm, unit, g.targetE1rmByUnit)}
         />
       </GroupedList>
       {note ? <Banner tone="info" message={note} /> : null}
@@ -285,6 +293,7 @@ function ArchivedBody({
   goal: Extract<GoalDetailDto, { kind: "archived" }>;
 }) {
   const { colors, spacing } = useTheme();
+  const unit = useWeightUnit();
   const reached = g.outcome === "completed";
   return (
     <View style={{ gap: spacing.lg }}>
@@ -315,7 +324,7 @@ function ArchivedBody({
           </Text>
         </View>
         <Text variant="title1" align="center">
-          {g.targetLabel}
+          {goalTargetText(g, unit)}
         </Text>
         <Text variant="caption" tone="muted" align="center">
           {`Set ${g.createdLabel}`}

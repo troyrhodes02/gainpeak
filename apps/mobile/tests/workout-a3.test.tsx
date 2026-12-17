@@ -251,7 +251,7 @@ describe("the pinned Log set bar (design §9.7)", () => {
         [
           "PUT",
           "/logged-exercises/le-bench/sets/1",
-          { weightLbs: 255, reps: 5 },
+          { weight: { value: 255, unit: "lb" }, reps: 5 },
         ],
       ]),
     );

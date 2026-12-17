@@ -9,7 +9,9 @@ import {
   goalRingSpoken,
   goalRingValue,
 } from "@overload/shared/goals/goal-card";
+import { useWeightUnit } from "../units/weight-unit";
 import { Ring } from "../ui/Ring";
+import { goalTargetText } from "./goal-model";
 import { Chip, Surface } from "../ui/Surface";
 import { Text } from "../ui/Text";
 import { useTheme } from "../ui/ThemeProvider";
@@ -42,10 +44,13 @@ export function GoalCard({
   const { spacing } = useTheme();
   const { fontScale } = useWindowDimensions();
   const stacked = fontScale >= GOAL_CARD_STACK_SCALE;
+  // Weight Units (A4c design Screen 6): the target and e1RMs in the
+  // account's unit; the percent is the same in either.
+  const unit = useWeightUnit();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={goalCardSentence(g)}
+      accessibilityLabel={goalCardSentence(g, unit)}
       accessibilityHint="Opens this goal"
       onPress={onPress}
       style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
@@ -72,9 +77,9 @@ export function GoalCard({
           >
             {`Goal · ${g.exerciseName}`}
           </Text>
-          <Text variant="headline">{g.targetLabel}</Text>
+          <Text variant="headline">{goalTargetText(g, unit)}</Text>
           <Text variant="caption" tone="muted">
-            {goalCardMeta(g)}
+            {goalCardMeta(g, unit)}
           </Text>
           {goalContextArchived(g) ? (
             <View style={{ marginTop: spacing.xs }}>

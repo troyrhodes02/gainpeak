@@ -107,10 +107,9 @@ export const SETTINGS_ROWS: readonly SettingsGroupDef[] = [
         icon: "appearance",
         clients: BOTH,
       },
-      // Weight Units (A4c design §4, Screen 1): under Appearance. The web
-      // shows it from GainPeak E8c-1; the iPhone's Units screen joins in the
-      // iPhone slice (A4c S5), which adds "ios" here.
-      { id: "units", title: "Units", icon: "weightUnit", clients: ["web"] },
+      // Weight Units (A4c design §4, Screens 1 and 2): under Appearance, on
+      // the web (GainPeak E8c-1) and the iPhone (E8c-2).
+      { id: "units", title: "Units", icon: "weightUnit", clients: BOTH },
       { id: "whatsNew", title: "What's New", icon: "whatsNew", clients: BOTH },
       { id: "tour", title: "Take a tour", icon: "tour", clients: BOTH },
     ],

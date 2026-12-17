@@ -9,13 +9,12 @@ import type {
 import type { ExerciseGoalsDto } from "@overload/shared/contracts/goals";
 import { icons } from "@overload/shared/design/icons";
 import { formatRepTarget } from "@overload/shared/plan/rep-target";
-import { formatLoad } from "@overload/shared/progression/history-format";
 import { useExerciseHistory } from "../api/goals";
 import { ApiError } from "../api/errors";
 import { useExercise } from "../api/resources";
 import { useRefetchWhenFocused } from "../api/training";
 import { goalHref } from "../goals/GoalsScreen";
-import { newGoalHref } from "../goals/goal-model";
+import { goalTargetText, newGoalHref } from "../goals/goal-model";
 import { InsightBlock } from "../insights/InsightBlock";
 import { CallsFailedLine } from "../insights/CallsFailedLine";
 import { ProNote } from "../insights/ProNote";
@@ -41,6 +40,9 @@ import { StateView } from "../ui/StateView";
 import { Chip, Surface } from "../ui/Surface";
 import { Text } from "../ui/Text";
 import { useTheme } from "../ui/ThemeProvider";
+import { useWeightUnit } from "../units/weight-unit";
+import { weightValueIn } from "@overload/shared/units/dto";
+import { formatStoredWeightWithUnit } from "@overload/shared/units/format";
 import { useLargeText } from "../ui/dynamic-type";
 import { callView } from "../workout/insight-model";
 import { TrendChart } from "./TrendChart";
@@ -371,8 +373,11 @@ function HistoryBody({
   onListTop: (list: "sessions" | "records", y: number) => void;
 }) {
   const { spacing } = useTheme();
+  // Weight Units (A4c design Screen 7): records, sets, trend and goals in
+  // the account's unit.
+  const unit = useWeightUnit();
   const h = view.history;
-  const s = historySections(view);
+  const s = historySections(view, unit);
   const gymName = scopeName(h);
   const noGym = isNoGymScope(h);
   const [expanded, setExpanded] = useState<number | null>(null);
@@ -464,6 +469,7 @@ function HistoryBody({
                             : null,
                           when: "next",
                           externalLoad: h.externalLoad,
+                          unit,
                         }}
                       />
                     </View>
@@ -587,7 +593,8 @@ function SessionRow({
   href: string | null;
 }) {
   const { colors, spacing } = useTheme();
-  const lines = sessionLines(row, externalLoad);
+  const unit = useWeightUnit();
+  const lines = sessionLines(row, externalLoad, unit);
   const call = sessionCall(row.call);
   const content = (
     <View style={{ gap: spacing.xxs }}>
@@ -682,8 +689,9 @@ function Records({
 }) {
   const { spacing } = useTheme();
   const large = useLargeText();
+  const unit = useWeightUnit();
   const [allReps, setAllReps] = useState(false);
-  const tiles = recordTiles(records, { planUnknown });
+  const tiles = recordTiles(records, { planUnknown, unit });
   // Two across, or one per row at accessibility sizes (A6 RD-A6-31).
   const pairs = tileRows(tiles, large);
   const reps =
@@ -733,7 +741,7 @@ function Records({
           {repPage.items.map((r) => (
             <ListRow
               key={`${r.weightLbs}-${r.reps}`}
-              title={`${formatLoad(r.weightLbs)} lb`}
+              title={formatStoredWeightWithUnit(weightValueIn(r, unit), unit)}
               value={`× ${r.reps}`}
             />
           ))}
@@ -770,6 +778,7 @@ function Goals({
   gym: { id: string; archived: boolean } | null;
 }) {
   const { spacing } = useTheme();
+  const unit = useWeightUnit();
   if (goals.bodyweight && !goals.active && goals.past.length === 0) {
     return (
       <View style={{ gap: spacing.sm }}>
@@ -786,7 +795,7 @@ function Goals({
       <GroupedList>
         {goals.active ? (
           <ListRow
-            title={goals.active.targetLabel}
+            title={goalTargetText(goals.active, unit)}
             subtitle={goals.active.gymName ?? undefined}
             value={
               goals.active.percent === null
@@ -822,7 +831,7 @@ function Goals({
         {goals.past.map((g) => (
           <ListRow
             key={g.goalId}
-            title={g.targetLabel}
+            title={goalTargetText(g, unit)}
             subtitle={`${g.outcome === "completed" ? "Reached" : "Archived"} ${g.archivedLabel}`}
             accessory={overWorkout ? "none" : "chevron"}
             onPress={

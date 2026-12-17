@@ -24,6 +24,7 @@ import { useTheme } from "../ui/ThemeProvider";
 import { fewerSetsConfirmation } from "../workout/exercise-actions";
 import { haptic } from "../ui/haptics";
 import { setValueLabel } from "../workout/labels";
+import { useWeightUnit } from "../units/weight-unit";
 import { changeFailureMessage } from "../workout/messages";
 import { editSetHref, editWorkoutHref, workoutHref } from "../workout/routes";
 import { EDIT_COPY } from "@overload/shared/logging/corrections";
@@ -128,6 +129,8 @@ export function LoggedWorkoutScreen({
   stack?: Exclude<HistoryStack, "root">;
 }) {
   const { colors, spacing } = useTheme();
+  // Weight Units: every weight in the account's unit (A4c design Screen 7).
+  const unit = useWeightUnit();
   const today = useAccountToday();
   const query = useLoggedWorkout(loggedSessionId);
   // The History row only says to ASK: whether it is still in progress is the
@@ -306,7 +309,7 @@ export function LoggedWorkoutScreen({
                       <NewBestTag variant="card" />
                       <Text variant="caption" tone="muted">
                         {NEW_BEST_COPY.previous(
-                          formatBestSet(e.newBestSet.previousBest),
+                          formatBestSet(e.newBestSet.previousBest, unit),
                           formatMonthDay(
                             e.newBestSet.previousBest.dateIso,
                             today,
@@ -323,7 +326,7 @@ export function LoggedWorkoutScreen({
                         <ListRow
                           key={s.loggedSetId}
                           title={`Set ${s.setNumber}`}
-                          value={setValueLabel(s)}
+                          value={setValueLabel(s, unit)}
                           accessory="chevron"
                           accessibilityHint="Opens this set to correct it"
                           onPress={() =>

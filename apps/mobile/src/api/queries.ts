@@ -14,6 +14,8 @@ import type {
   UpdateAppearanceResponseDto,
 } from "@overload/shared/contracts/account";
 import type { Appearance } from "@overload/shared/appearance/appearance";
+import type { UpdateWeightUnitResponseDto } from "@overload/shared/contracts/units";
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import { useApi } from "./ApiProvider";
 import { ApiError } from "./errors";
 import { resetProNotes } from "../insights/pro-note-store";
@@ -128,4 +130,45 @@ export function setCachedAppearance(
   client.setQueryData<MeDto>(QUERY_KEYS.me, (me) =>
     me ? { ...me, appearance } : me,
   );
+}
+
+/**
+ * Save the weight unit (A4c spec §11.2: `PUT /me/weight-unit`, an absolute
+ * write). The caller (Settings → Units) serializes saves and writes the `me`
+ * cache only for the last choice, as Appearance does.
+ */
+export function useUpdateWeightUnit() {
+  const api = useApi();
+  return useMutation<UpdateWeightUnitResponseDto, ApiError, WeightUnit>({
+    mutationFn: (weightUnit) =>
+      api.request<UpdateWeightUnitResponseDto>("/me/weight-unit", {
+        method: "PUT",
+        body: { weightUnit },
+      }),
+  });
+}
+
+export function setCachedWeightUnit(
+  client: ReturnType<typeof useQueryClient>,
+  weightUnit: WeightUnit,
+): void {
+  client.setQueryData<MeDto>(QUERY_KEYS.me, (me) =>
+    me ? { ...me, weightUnit } : me,
+  );
+}
+
+/**
+ * After the account's unit changes (GainPeak E8c-2): every account read is
+ * marked stale, so the screens on view refetch and the rest refetch when
+ * they next open. Numbers already re-render from the per-unit fields the
+ * moment the `me` cache changes (RD-U10); the refetch brings the server's
+ * text ("Try 102.5 kg today") in the new unit. `me` (the source of the
+ * change) and the app config (not an account read) are left alone.
+ */
+export function refreshForWeightUnit(client: QueryClient): Promise<void> {
+  return client.invalidateQueries({
+    predicate: (query) =>
+      query.queryKey[0] !== QUERY_KEYS.appConfig[0] &&
+      query.queryKey[0] !== QUERY_KEYS.me[0],
+  });
 }

@@ -7,6 +7,7 @@ import { Surface } from "../ui/Surface";
 import { Text } from "../ui/Text";
 import { fontFamily } from "../ui/theme";
 import { useTheme } from "../ui/ThemeProvider";
+import { useWeightUnit } from "../units/weight-unit";
 import { inRows } from "./profile-model";
 
 /**
@@ -29,7 +30,8 @@ export function HighlightTile({
   onPress: () => void;
 }) {
   const { colors, spacing } = useTheme();
-  const words = highlightTileWords(item, todayIso);
+  const unit = useWeightUnit();
+  const words = highlightTileWords(item, todayIso, unit);
   if (!words) return null;
   return (
     <Pressable

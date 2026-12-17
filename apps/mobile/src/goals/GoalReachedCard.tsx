@@ -10,6 +10,7 @@ import { Surface } from "../ui/Surface";
 import { Symbol } from "../ui/Symbol";
 import { Text } from "../ui/Text";
 import { useTheme } from "../ui/ThemeProvider";
+import { useWeightUnit } from "../units/weight-unit";
 import {
   firstSightOfReached,
   newGoalHref,
@@ -34,7 +35,8 @@ export function GoalReachedCard({
 }) {
   const { colors, spacing } = useTheme();
   const acknowledge = useAcknowledgeGoal();
-  const copy = reachedCopy(goal);
+  const unit = useWeightUnit();
+  const copy = reachedCopy(goal, unit);
   useEffect(() => {
     if (firstSightOfReached(goal.goalId)) void haptic.success();
   }, [goal.goalId]);

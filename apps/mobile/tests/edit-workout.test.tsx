@@ -262,7 +262,7 @@ describe("Edit workout (OVE-320)", () => {
             {
               kind: "edit_set",
               loggedSetId: "s-2",
-              weightLbs: 185,
+              weight: { value: 185, unit: "lb" },
               reps: 7,
               rir: null,
             },

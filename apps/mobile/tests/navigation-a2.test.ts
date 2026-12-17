@@ -87,6 +87,8 @@ describe("Settings (Overload 2.0 A4, RD-A4-16): rows moved, routes kept", () => 
     "time-zone.tsx",
     "plan.tsx",
     "appearance.tsx",
+    // Weight Units (E8c-2): a new route, kept from here on.
+    "units.tsx",
     "whats-new.tsx",
     // Overload 2.0 A5: a folder now (help/index.tsx), the same /more/help.
     "help.tsx",

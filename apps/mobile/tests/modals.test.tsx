@@ -214,14 +214,14 @@ describe("modals over the workout", () => {
       ),
     );
     // The stored values, read from the workout the screen already holds.
-    expect((await screen.findByLabelText("Weight (lbs)")).props.value).toBe(
+    expect((await screen.findByLabelText("Weight in pounds")).props.value).toBe(
       "255",
     );
     expect(screen.getByLabelText("Reps").props.value).toBe("5");
     await back();
     // The workout was never unmounted: what was typed is still there.
     expect(screen.getByLabelText("Set 2 reps").props.value).toBe("6");
-    expect(screen.queryByLabelText("Weight (lbs)")).toBeNull();
+    expect(screen.queryByLabelText("Weight in pounds")).toBeNull();
   });
 
   it("Swap opens for the exercise that asked, and back changes nothing", async () => {
@@ -255,14 +255,14 @@ describe("modals over History and Today", () => {
     await open(`/history/${ID}`);
     await fireEvent.press(
       await screen.findByRole("button", {
-        name: "Set 1, 255 lbs × 5 · 2 RIR",
+        name: "Set 1, 255 lb × 5 · 2 RIR",
       }),
     );
     expect((await screen.findByLabelText("Reps")).props.value).toBe("5");
     expect(screen.getByText("Saturday, November 14")).toBeTruthy();
     await back();
     expect(
-      screen.getByRole("button", { name: "Set 1, 255 lbs × 5 · 2 RIR" }),
+      screen.getByRole("button", { name: "Set 1, 255 lb × 5 · 2 RIR" }),
     ).toBeTruthy();
   });
 

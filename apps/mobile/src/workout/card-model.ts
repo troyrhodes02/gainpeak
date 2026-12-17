@@ -11,6 +11,7 @@ import type {
   WorkoutDto,
 } from "@overload/shared/contracts/logging";
 import { unfinishedExercises as sharedUnfinished } from "@overload/shared/logging/workout-nav";
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 
 /**
  * The logging card's model (Pitch 21e spec §7, RD-8). No I/O and no training
@@ -38,14 +39,27 @@ export function trustedWorkingWeight(card: ExerciseCardDto): number | null {
  * nothing. Bodyweight is never offered a weight. Drafts and failed saves are
  * not in `card.sets`, so they can never set the offer.
  */
-export function cardOffer(card: ExerciseCardDto): Offer | null {
-  return offerFor({
-    requiresExternalWeight: card.requiresExternalWeight,
-    sets: card.sets,
-    workingWeightLbs: trustedWorkingWeight(card),
-    // The gym baseline is no longer a weight source (PAI RD-9).
-    workingWeightFromBaseline: false,
-  });
+export function cardOffer(
+  card: ExerciseCardDto,
+  /**
+   * Weight Units (A4c design Screen 3): the unit the box is typed in. With
+   * it the offer carries its `value` in that unit and the weight exactly as
+   * it was `entered` (RD-E-112); without it, the shipped pound offer.
+   */
+  unit?: WeightUnit,
+): Offer | null {
+  const trusted = trustedWorkingWeight(card);
+  return offerFor(
+    {
+      requiresExternalWeight: card.requiresExternalWeight,
+      sets: card.sets,
+      workingWeightLbs: trusted,
+      workingWeight: trusted === null ? null : card.suggestedWeight,
+      // The gym baseline is no longer a weight source (PAI RD-9).
+      workingWeightFromBaseline: false,
+    },
+    unit,
+  );
 }
 
 /**
@@ -93,6 +107,8 @@ export function cardContext(
     WorkoutDto,
     "sessionName" | "scheduledDeloadWeek" | "scheduledFor"
   >,
+  /** Weight Units: the unit the sets print in (pounds by default). */
+  unit?: WeightUnit,
 ): { line: string; reference: string | null } {
   // Open-ended (Pitch 25 RD-26): last time as reference, no rep range.
   if (card.openEnded === true) {
@@ -102,6 +118,7 @@ export function cardContext(
         isGymVariable: card.isGymVariable,
         gymName: card.gymName,
         referenceIso: workout.scheduledFor,
+        unit,
       }),
       reference: null,
     };
@@ -115,6 +132,7 @@ export function cardContext(
     isGymVariable: card.isGymVariable,
     gymName: card.gymName,
     referenceIso: workout.scheduledFor,
+    unit,
   });
 }
 

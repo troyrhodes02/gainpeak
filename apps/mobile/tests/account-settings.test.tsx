@@ -244,6 +244,7 @@ describe("S1 Settings (Overload 2.0 A4 design §9; was Pitch 27C RD-17)", () => 
       "Time zone",
       "Plan & access",
       "Appearance",
+      "Units",
       "What's New",
       "Take a tour",
       "Help & guides",
@@ -273,6 +274,8 @@ describe("S1 Settings (Overload 2.0 A4 design §9; was Pitch 27C RD-17)", () => 
       [/^Time zone/, "/more/profile"],
       [/^Plan & access/, "/more/plan"],
       [/^Appearance/, "/more/appearance"],
+      // Weight Units (E8c-2): Settings → Units.
+      [/^Units/, "/more/units"],
       ["What's New", "/more/whats-new"],
       ["Help & guides", "/more/help"],
       ["Send feedback", "/feedback"],

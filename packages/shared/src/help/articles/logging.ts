@@ -1,5 +1,6 @@
 /** Help topic "Logging workouts" (spec §9), in display order. */
 import type { HelpArticle } from "../types";
+import { UNITS_ARTICLE_ID } from "../values";
 import {
   IOS,
   REVIEWED,
@@ -107,23 +108,80 @@ export const LOGGING_ARTICLES: readonly HelpArticle[] = [
       ),
       h("The steps"),
       p(
-        "Barbells, EZ bars and cables: {{barStepOptionsLb}} lb, starting at {{barStepLb}} lb.",
+        "Barbells, EZ bars and cables: {{barStepOptionsLb}} lb, starting at {{barStepLb}} lb, or {{barStepOptionsKg}} kg, starting at {{barStepKg}} kg.",
       ),
-      p("Dumbbells start at {{dumbbellStepLb}} lb."),
+      p("Dumbbells start at {{dumbbellStepLb}} lb or {{dumbbellStepKg}} kg."),
       p(
-        "Pin-loaded machines: {{machineStepOptionsLb}} lb, starting at {{machineStepLb}} lb. Plate-loaded machines start at {{plateLoadedStepLb}} lb.",
+        "Pin-loaded machines: {{machineStepOptionsLb}} lb, starting at {{machineStepLb}} lb, or {{machineStepOptionsKg}} kg, starting at {{machineStepKg}} kg. Plate-loaded machines start at {{plateLoadedStepLb}} lb or {{plateLoadedStepKg}} kg.",
       ),
-      p("Bands and other small loads: {{smallLoadStepOptionsLb}} lb."),
-      p("Reps always move by {{repsStep}}."),
+      p(
+        "Bands and other small loads: {{smallLoadStepOptionsLb}} lb, or {{smallLoadStepOptionsKg}} kg.",
+      ),
+      p(
+        "The steps follow the unit you chose in Settings → Units, and the kilogram steps are real plates, never converted pounds. Reps always move by {{repsStep}}.",
+      ),
       callout(
-        "It only changes what one tap does. You can always type any weight, and when GainPeak says Progress it suggests +{{progressIncrementLb}} lb, whatever the step.",
+        "It only changes what one tap does. You can always type any weight, and when GainPeak says Progress it suggests +{{progressIncrementLb}} lb, or +{{progressIncrementKg}} kg in kilograms, whatever the step.",
         { lead: "A step is not a training rule." },
       ),
     ],
     deepLinks: [],
-    related: ["log-your-first-workout", "how-calls-work"],
+    related: ["log-your-first-workout", "how-calls-work", UNITS_ARTICLE_ID],
     audience: "all",
-    lastReviewed: REVIEWED,
+    lastReviewed: "2026-12-17", // GainPeak 2.0 E8c-2: kilograms (A4c S6).
+  },
+  {
+    // Weight Units (A4c design §12, S6; GainPeak E8c-2). Every weight in its
+    // own placeholder, so the steps and the Progress and deload steps come
+    // from the constants the stepper and the engine use.
+    id: UNITS_ARTICLE_ID,
+    title: "Use kilograms or pounds",
+    summary:
+      "Choose pounds or kilograms once in Settings → Units, and every weight you type, step and read follows it, while your logged sets stay as you entered them.",
+    topic: "logging",
+    questions: [
+      "how do i switch to kilograms",
+      "change weight units",
+      "can i log in kg",
+      "why does my set say logged as",
+      "will switching units change my history",
+    ],
+    synonyms: [
+      "kg",
+      "kilos",
+      "kilograms",
+      "pounds",
+      "lbs",
+      "metric",
+      "units",
+      "logged as",
+    ],
+    body: [
+      p(
+        "You choose whether your account reads weights in pounds or in kilograms, and both the web and the iPhone follow that choice. Choosing it changes how weights are shown and typed, never what you logged.",
+      ),
+      steps([
+        "Open **Settings**.",
+        "Under App, choose **Units**.",
+        "Choose **Pounds (lb)** or **Kilograms (kg)**.",
+      ]),
+      h("What follows your unit"),
+      p(
+        "The weight box, the **−** and **+** steps, the weight to try, Last time, History, records, the e1RM trend, goals and progress cards. In kilograms a bar steps by real plates, starting at {{barStepKg}} kg, and Progress suggests +{{progressIncrementKg}} kg (+{{progressIncrementLb}} lb in pounds). A planned deload week rounds down to the nearest {{loadStepKg}} kg, or {{loadStepLb}} lb.",
+      ),
+      h("Your history stays as you typed it"),
+      p(
+        "A set keeps the unit you typed it in. Switch units and it's shown converted, to two decimal places at most, and switching back shows exactly what you typed. When you edit a set typed in the other unit, **Logged as** under the weight shows how you entered it, and saving without changing the weight leaves it exactly as it was.",
+      ),
+      callout(
+        "Calls, goal percentages and records are worked out the same way in either unit, so switching never changes one.",
+        { lead: "Switching is only a view." },
+      ),
+    ],
+    deepLinks: [{ destination: "units" }],
+    related: ["step-sizes", "how-calls-work", "edit-a-finished-workout"],
+    audience: "all",
+    lastReviewed: "2026-12-17",
   },
   {
     id: "move-between-exercises",

@@ -1,27 +1,35 @@
 import { ActionSheetIOS, Pressable } from "react-native";
 import type { EquipmentValue } from "@overload/shared/exercises/taxonomy";
 import {
-  formatStep,
   stepChipLabel,
   stepSpoken,
   stepSuggestionLine,
   weightSteps,
 } from "@overload/shared/logging/increments";
+import { formatWeightWithUnit } from "@overload/shared/units/format";
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import { haptic } from "../ui/haptics";
 import { Text } from "../ui/Text";
 import { useTheme } from "../ui/ThemeProvider";
 import { useLargeText } from "../ui/dynamic-type";
 
-/** The step sheet's rows: "2.5 lb", "5 lb ✓", "10 lb", then Cancel. */
+/**
+ * The step sheet's rows: "2.5 lb", "5 lb ✓", "10 lb", then Cancel; in
+ * kilograms the unit's own plates (A4c design §5.1): "1.25 kg", "2.5 kg ✓",
+ * "5 kg".
+ */
 export function stepSheetOptions(
   equipment: EquipmentValue | null | undefined,
   step: number,
+  unit: WeightUnit = "lb",
 ): { options: string[]; steps: number[] } {
-  const steps = [...weightSteps(equipment).options];
+  const steps = [...weightSteps(equipment, unit).options];
   return {
     steps,
     options: [
-      ...steps.map((s) => `${formatStep(s)} lb${s === step ? " ✓" : ""}`),
+      ...steps.map(
+        (s) => `${formatWeightWithUnit(s, unit)}${s === step ? " ✓" : ""}`,
+      ),
       "Cancel",
     ],
   };
@@ -34,11 +42,14 @@ export function stepSheetOptions(
  */
 export function StepChip({
   equipment,
+  unit = "lb",
   step,
   disabled,
   onChange,
 }: {
   equipment: EquipmentValue | null | undefined;
+  /** Weight Units: the unit the steps are in (A4c design §5.1). */
+  unit?: WeightUnit;
   step: number;
   disabled?: boolean;
   onChange: (step: number) => void;
@@ -46,11 +57,11 @@ export function StepChip({
   const { colors, radius, spacing, scheme } = useTheme();
   const large = useLargeText();
   function open() {
-    const { options, steps } = stepSheetOptions(equipment, step);
+    const { options, steps } = stepSheetOptions(equipment, step, unit);
     ActionSheetIOS.showActionSheetWithOptions(
       {
         title: "Step for − and +",
-        message: stepSuggestionLine(equipment),
+        message: stepSuggestionLine(equipment, unit),
         options,
         cancelButtonIndex: steps.length,
       },
@@ -66,7 +77,7 @@ export function StepChip({
     <Pressable
       testID="step-chip"
       accessibilityRole="button"
-      accessibilityLabel={`Weight step, ${stepSpoken(step)}`}
+      accessibilityLabel={`Weight step, ${stepSpoken(step, unit)}`}
       accessibilityHint="Changes how much minus and plus move the weight. The weight stays as it is."
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}

@@ -964,8 +964,8 @@ describe("a logged workout (H2)", () => {
     );
     expect(await screen.findByText("Wednesday, July 8 · Old Gym")).toBeTruthy();
     expect(screen.getByText("Barbell Bench Press · archived")).toBeTruthy();
-    expect(screen.getByLabelText("Set 1, 205 lbs × 8 · 2 RIR")).toBeTruthy();
-    expect(screen.getByLabelText("Set 3, 185 lbs × 10 · extra")).toBeTruthy();
+    expect(screen.getByLabelText("Set 1, 205 lb × 8 · 2 RIR")).toBeTruthy();
+    expect(screen.getByLabelText("Set 3, 185 lb × 10 · extra")).toBeTruthy();
     expect(screen.getByText("Chin-Up · swapped from Pull-Up")).toBeTruthy();
     expect(screen.getByLabelText("Not done")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Resume workout" })).toBeNull();

@@ -12,6 +12,8 @@ import {
 } from "@overload/shared/settings/rows";
 import { planRowValue } from "../../../account/plan-model";
 import { useMe } from "../../../api/queries";
+import { unitLabel, unitName } from "@overload/shared/units/format";
+import { weightUnitOf } from "../../../units/weight-unit";
 import { useMySocial } from "../../../api/social";
 import { useSession } from "../../../auth/session";
 import { APP_VERSION, BUILD_NUMBER, ENV } from "../../../config/env";
@@ -68,6 +70,7 @@ export default function SettingsScreen() {
       value?: string;
       accessory?: ListRowAccessory;
       tone?: "default" | "destructive";
+      accessibilityLabel?: string;
     },
   ) => {
     const def = settingsRow(id);
@@ -80,6 +83,7 @@ export default function SettingsScreen() {
         iconTile={icons[def.icon].sf}
         accessory={props.accessory ?? "chevron"}
         tone={props.tone}
+        accessibilityLabel={props.accessibilityLabel}
         onPress={props.onPress}
       />
     );
@@ -122,6 +126,16 @@ export default function SettingsScreen() {
           {row("appearance", {
             value: APPEARANCE_LABELS[preference],
             onPress: () => router.push("/more/appearance"),
+          })}
+          {/* Weight Units (A4c design Screen 2): the row's value is the
+              account's unit, shown once `me` has loaded. */}
+          {row("units", {
+            value: me.data ? unitLabel(weightUnitOf(me.data)) : undefined,
+            // Spoken as the word, never the letters (A4c design §10).
+            accessibilityLabel: me.data
+              ? `${settingsRow("units").title}, ${unitName(weightUnitOf(me.data))}`
+              : undefined,
+            onPress: () => router.push("/more/units"),
           })}
           {row("whatsNew", { onPress: () => router.push("/more/whats-new") })}
           {/* Overload 2.0 A5 (RD-A5-19): opens Help at Guided tours. */}

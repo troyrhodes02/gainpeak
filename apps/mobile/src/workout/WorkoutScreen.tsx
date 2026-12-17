@@ -74,6 +74,7 @@ import {
   type LogSetState,
 } from "./ExerciseCard";
 import { callForCard, insightFor } from "./insight-model";
+import { useWeightUnit } from "../units/weight-unit";
 import { useKeepAboveKeyboard } from "./keep-above-keyboard";
 import { changeFailureMessage } from "./messages";
 import { addExerciseHref, loggedWorkoutHref, summaryHref } from "./routes";
@@ -168,6 +169,8 @@ export function WorkoutScreen({
   const insets = useSafeAreaInsets();
   const keyboardShown = useKeyboardShown();
   const reduceMotion = useReduceMotion();
+  // Weight Units (A4c design Screen 3): the account's unit for every card.
+  const unit = useWeightUnit();
   const query = useWorkout(loggedSessionId);
   const complete = useCompleteWorkout();
   const [index, setIndex] = useState<number | null>(null);
@@ -313,6 +316,7 @@ export function WorkoutScreen({
       ? {
           callKind: currentCall.recommendation.kind,
           suggestedLbs: currentCall.suggestion?.lbs ?? null,
+          suggestedByUnit: currentCall.suggestion?.byUnit ?? null,
         }
       : null;
   // A5 CX1: the help sheet explains the call exactly as the card shows it,
@@ -331,6 +335,7 @@ export function WorkoutScreen({
               ),
           when: "today",
           externalLoad: current.requiresExternalWeight,
+          unit,
         }
       : null;
   const finishable = canFinish(workout);
@@ -424,8 +429,12 @@ export function WorkoutScreen({
   }
 
   const subtitle = workoutSubtitle(workout);
+  // A chosen step is kept per exercise and per unit, so a unit change starts
+  // at that unit's suggested step (2.5 kg on a bar; GainPeak RD-E-107).
+  const stepKey = (card: WorkoutDto["exercises"][number]) =>
+    `${unit}:${card.loggedExerciseId}`;
   const stepFor = (card: WorkoutDto["exercises"][number]) =>
-    steps[card.loggedExerciseId] ?? weightSteps(card.equipmentType).suggested;
+    steps[stepKey(card)] ?? weightSteps(card.equipmentType, unit).suggested;
 
   return (
     // The card's "?" open their sheets here, beside the screen and outside
@@ -534,7 +543,7 @@ export function WorkoutScreen({
                 onKeyboardDismissed={forgetKeyboard}
                 step={stepFor(current)}
                 onStepChange={(step) =>
-                  setSteps((s) => ({ ...s, [current.loggedExerciseId]: step }))
+                  setSteps((s) => ({ ...s, [stepKey(current)]: step }))
                 }
                 onLogSetChange={setLogState}
                 logSetRef={logSetRef}
@@ -803,7 +812,8 @@ function UpNext({
   onPress: () => void;
 }) {
   const { colors, spacing } = useTheme();
-  const detail = upNextDetail(card);
+  const unit = useWeightUnit();
+  const detail = upNextDetail(card, unit);
   return (
     <Pressable
       accessibilityRole="button"
