@@ -1,6 +1,6 @@
 /**
  * GainPeak 2.0 phase F, F3: LANDING-02, the landing's progression demo
- * (design.md §4; spec RD-F-36 to RD-F-38). Its verdicts are the real
+ * (design.md §5; spec RD-F-36 to RD-F-38). Its verdicts are the real
  * engine's, worded by the one recommendation builder, on labelled sample
  * data; and the design-system gallery's gate, which the F2 previews shared.
  */
@@ -55,6 +55,18 @@ describe("LANDING-02: the demo's verdicts are the real engine's (brief §5; F3 R
     expect(d.recommendation.evidence).toBe(
       "A set below 6 reps, 2 sessions running",
     );
+  });
+
+  it("the picker's hints say what the sample shows, in the engine's terms", () => {
+    expect(demo.scenarios.map((s) => [s.label, s.hint])).toEqual([
+      ["Progress", "All sets at the top, twice"],
+      ["Hold", "At the top last time only"],
+      ["Deload", "A set below the range, twice"],
+    ]);
+    // Hold: the engine read the top once (last time), not twice.
+    expect(
+      evaluateSample(DEMO_SAMPLES.hold.sessions).decision.evidence.kind,
+    ).toBe("hold_top_once");
   });
 
   it("every state equals the engine's own call on the same sample", () => {

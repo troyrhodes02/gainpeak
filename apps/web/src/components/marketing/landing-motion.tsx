@@ -4,7 +4,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * The landing's motion root (GainPeak 2.0 phase F, F3; design.md §4, RD-F-35).
+ * The landing's motion root (GainPeak 2.0 phase F, F3; design.md §5, RD-F-35).
  * It renders `.landing` (the scope of the landing rules in marketing.css)
  * and, once hydrated, arms the one-time reveals: every `[data-reveal]`
  * element already on screen, or scrolled past, is marked shown FIRST; then
@@ -12,8 +12,9 @@ import { cn } from "@/lib/utils";
  * without Reduce Motion), and one IntersectionObserver marks each of the
  * rest shown as it enters. So nothing on screen ever blinks, and with
  * JavaScript off nothing is hidden. Reduce Motion: never armed, so nothing
- * is ever hidden. Keyboard focus reveals too: a `focusin` inside a
- * still-hidden element shows it (and every hidden reveal around it) at once.
+ * is ever hidden (and nothing observed). Keyboard focus reveals too: a
+ * `focusin` inside a still-hidden reveal shows it, and every hidden reveal
+ * that contains it, at once.
  */
 export function LandingMotion({
   children,

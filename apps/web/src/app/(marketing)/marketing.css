@@ -1,15 +1,15 @@
 /*
-  The public pages' own CSS (GainPeak 2.0 phase F, F3; design.md §4, spec
+  The public pages' own CSS (GainPeak 2.0 phase F, F3; design.md §5, spec
   RD-F-41). Imported by the (marketing) layout only, so the signed-in app,
   the gallery and globals.css are untouched. Colours come from the token
   variables or the forced-colours system colours only.
 
-  1. The floating glass header capsule's forced-colours fallback. Reduce
-     Transparency and missing blur support are the `glass` utility's own
-     fallbacks (`glassSolid`).
+  1. The floating glass header capsule: the focus scroll margin and the
+     forced-colours fallback. Reduce Transparency and missing blur support
+     are the `glass` utility's own fallbacks (`glassSolid`).
   2. The landing (scoped under `.landing`, which LandingMotion renders):
-     one-time reveals, the hero's first paint, the photo bands' scroll ease,
-     and the progression demo's CSS-only switch.
+     one-time reveals below the hero, the photo bands' scroll ease, and the
+     progression demo's CSS-only switch.
 
   Motion rules (brief §8, §9): transform and opacity only; nothing loops;
   nothing hides content unless JavaScript armed it (`data-armed`) or the
@@ -19,8 +19,15 @@
   easing is the shared standard/emphasis preset, cubic-bezier(0.2, 0, 0, 1).
 */
 
-/* ── 1. The header capsule under Windows High Contrast ─────────────────── */
+/* ── 1. The header capsule ─────────────────────────────────────────────── */
 
+/* A focused element scrolled into view never lands under the sticky
+   capsule: 80 px clears it (12 or 16 px inset + 52 px + a margin). */
+html:has(.marketing-capsule) {
+  scroll-padding-top: 5rem;
+}
+
+/* Under Windows High Contrast. */
 @media (forced-colors: active) {
   .marketing-capsule {
     backdrop-filter: none;
@@ -37,8 +44,9 @@
   overflow-x: clip;
 }
 
-/* One-time reveals (LandingMotion arms them). */
-@media (prefers-reduced-motion: no-preference) {
+/* One-time reveals below the hero (LandingMotion arms them). Screen only:
+   a printed page never inherits a hidden state. */
+@media screen and (prefers-reduced-motion: no-preference) {
   .landing [data-reveal] {
     transition:
       opacity 280ms cubic-bezier(0.2, 0, 0, 1),
@@ -55,36 +63,8 @@
   }
 }
 
-/* The hero's first paint: pure CSS, so it also plays without JavaScript. */
-@keyframes landing-rise {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 10px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-/* Transform only: the hero capture (the LCP image) paints at once. */
-@keyframes landing-settle {
-  from {
-    transform: translate3d(0, 16px, 0) scale(0.985);
-  }
-  to {
-    transform: none;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .landing .landing-rise {
-    animation: landing-rise 520ms cubic-bezier(0.2, 0, 0, 1) both;
-    animation-delay: calc(var(--i, 0) * 70ms);
-  }
-  .landing .landing-settle {
-    animation: landing-settle 700ms cubic-bezier(0.2, 0, 0, 1) both;
-    animation-delay: 120ms;
-  }
-}
+/* The hero has no entrance motion: its words, actions and capture paint at
+   once, so nothing delays the largest paint on a phone (RD-F-44). */
 
 /* Each band's photograph eases from a slight zoom as it crosses the screen. */
 @keyframes landing-photo-ease {

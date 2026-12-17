@@ -175,7 +175,7 @@ Over the plain canvas the capsule reads as nearly solid; it shows translucency w
 
 ### 5.3 Sections as layered sheets (A)
 
-- After the hero, each section is a sheet that overlaps the one above by its own radius: 40 px curve and overlap on phones, 64 px from 768 px, a 1 px `edge` hairline along the curve, alternating `surface` and `canvas` (today surface, call canvas, log canvas, gyms surface, friends canvas, help surface, plans canvas, platforms surface).
+- After the hero, each section is a sheet that overlaps the one above by its own radius: 40 px curve and overlap on phones, 64 px from 768 px (larger than every radius token, so one documented constant, RD-F-45), a 1 px `edge` hairline along the curve, alternating `surface` and `canvas` (today surface, call canvas, log canvas, gyms surface, friends canvas, help surface, plans canvas, platforms surface).
 - The three photo bands are dark sheets with the same curve; the next sheet curves back over the bottom of each photograph (extra bottom room from 768 px). The scrims, the phone photo zone, the text-safe area and the contrast measurements are unchanged.
 - Layout, not animation: the curves hold under Reduce Motion and cost nothing on slow phones.
 
@@ -183,19 +183,19 @@ Over the plain canvas the capsule reads as nearly solid; it shows translucency w
 
 | What | How | Without JS | Reduce Motion |
 |---|---|---|---|
-| Hero | Words rise 10 px in a 70 ms stagger (≤ 520 ms); the Today capture settles (transform only, so the LCP image paints at once) | Plays (CSS) | None |
-| Section reveals | One IntersectionObserver (`LandingMotion`): words fade and rise 12 px, captures rise 20 px, 70 ms stagger, once. Anything on screen or above it when the script arms is shown first; keyboard focus inside a hidden element shows it at once | Nothing is hidden (the hidden state needs `data-armed`, which only the script sets) | Never armed |
+| Hero | None: the label, headline, lead, actions and Today capture paint at once, so nothing delays the largest paint on a phone (RD-F-44) | Static | None |
+| Section reveals (below the hero) | One IntersectionObserver (`LandingMotion`): words fade and rise 12 px, captures rise 20 px, 70 ms stagger, once. Anything on screen or above it when the script arms is shown first; keyboard focus inside a hidden element shows it at once | Nothing is hidden (the hidden state needs `data-armed`, which only the script sets). Print never hides (the rule is screen-only) | Never armed |
 | Photographs | Each band's photograph eases from 1.06 to 1 as it crosses the screen (scroll timeline) | Static | None |
 | Demo | After a switch (never on first render) the marks and the result settle (≤ 200 ms) | Switches instantly | Switches instantly |
 
-Transform and opacity only, nothing loops, no scroll-jacking, no pinning. The page never scrolls sideways (`overflow-x: clip` on the landing root). This replaces the accepted landing's 8 px `Reveal` (D RD-D-98) on the landing, which hid content until hydration.
+Transform and opacity only, nothing loops, no scroll-jacking, no pinning. No public page scrolls sideways (`overflow-x: clip` on the landing root and on the public frame's root, RD-F-46). A focused element scrolled into view stops 80 px from the top, clear of the sticky capsule (RD-F-47). This replaces the accepted landing's 8 px `Reveal` (D RD-D-98) on the landing, which hid content until hydration.
 
 ### 5.5 The call: the progression demo (B, streamlined)
 
 - The section's words, then the demo in a card, then the Exercise capture (desktop form from 1024 px, phone form below, as before). From 1024 px the capture sits left of the words and the demo spans the full width under them; on phones the order is words, demo, capture.
 - The demo (LANDING-02, `concepts.md` §5): Barbell Bench Press, 3 sets of 6–8, three sample histories, labelled "Example — sample numbers, not your data", the Pro chip and the Plans title. Verdicts are the real engine's, computed on the server.
-- **Picker:** the native radio group styled as the solid segmented control (not glass). Hints show from 1024 px.
-- **Below 1024 px:** one result card (the tag or "Hold", the action, the reason, and on Progress the trend-check line), with the logged sets behind **Show the sets** (a disclosure whose chevron turns).
+- **Picker:** the native radio group styled as the solid segmented control (not glass; `field` and `md` radii). Hints show from 1024 px and are exactly true of each sample in the engine's terms: "All sets at the top, twice", "At the top last time only", "A set below the range, twice".
+- **Below 1024 px:** one result card (the tag or "Hold", the action, the reason, and on Progress the trend-check line), with the logged sets behind **Show the sets** (a disclosure whose chevron turns; open or closed, it stays that way across scenarios, RD-F-48).
 - **From 1024 px:** the three steps side by side: 1 · Logged sets, 2 · The call, 3 · Next time.
 - **Read marks:** the two sessions the call reads are raised; on Progress the earlier session the e1RM trend check reads is dashed; each row says which to screen readers.
 - **No rolling number.** The owner deferred number odometers with the microinteractions, so the action changes in place.

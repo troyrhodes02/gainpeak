@@ -842,8 +842,10 @@ describe("recommendations come from the engine, in one voice (Smarter & Explaina
       .map(relPath);
     expect(callers).toEqual([DEMO]);
     const demo = read(path.join(REPO_ROOT, DEMO));
+    // Server-only, so the engine can never ship to the browser through it.
+    expect(demo).toMatch(/^import "server-only";$/m);
     expect(demo).not.toMatch(
-      /from\s+["'](@\/lib\/(data|db|auth|supabase)|@prisma\/client|server-only)/,
+      /from\s+["'](@\/lib\/(data|db|auth|supabase)|@prisma\/client)/,
     );
     expect(demo).not.toMatch(/\b(requireAccount|account\.db|prisma)\b/);
   });

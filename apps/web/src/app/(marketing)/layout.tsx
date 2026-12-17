@@ -16,7 +16,7 @@ import "./marketing.css";
  */
 export default function MarketingLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col bg-background text-foreground">
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-background text-foreground">
       <SkipLink />
       <MarketingHeader />
       <main id={MAIN_ID} className="flex-1 outline-none">

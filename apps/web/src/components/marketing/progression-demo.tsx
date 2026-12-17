@@ -11,7 +11,7 @@ import { ProgressionDemoEnhancer } from "./progression-demo-enhancer";
 
 /**
  * LANDING-02, the landing's progression demonstration in The call (GainPeak
- * 2.0 phase F, F3; design.md §4, spec RD-F-36 to RD-F-38). A server
+ * 2.0 phase F, F3; design.md §5, spec RD-F-36 to RD-F-38). A server
  * component: every figure and sentence arrives computed by the real engine
  * and the one recommendation builder (`lib/marketing/progression-demo.ts`),
  * at render on the server; this file only lays them out. Sample numbers,
@@ -28,8 +28,9 @@ import { ProgressionDemoEnhancer } from "./progression-demo-enhancer";
  * - Every session the verdict read is marked, in words for screen readers:
  *   the two the rule read, and on a Progress call the earlier one the e1RM
  *   trend check also read, with a visible sentence.
- * - The only script is `ProgressionDemoEnhancer`: the polite announcement and
- *   the one-time settle after a switch. No rolling number (RD-F-37).
+ * - The only script is `ProgressionDemoEnhancer`: the polite announcement,
+ *   the one-time settle after a switch, and "Show the sets" staying open (or
+ *   closed) across scenarios. No rolling number (RD-F-37).
  * - Optional: nothing here gates signup.
  */
 
@@ -225,7 +226,7 @@ function Panel({
           <Action scenario={s} className="text-[17px] leading-6" />
         </div>
         <Why scenario={s} />
-        <details className="group mt-1">
+        <details data-demo-sets className="group mt-1">
           <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-md text-[14px] font-medium text-accent-text [&::-webkit-details-marker]:hidden">
             <ChevronRight
               aria-hidden
@@ -296,14 +297,14 @@ export function ProgressionDemo({
 
       <fieldset
         data-demo-picker
-        className="grid grid-cols-3 gap-1 rounded-[14px] bg-surface-raised p-1 ring-1 ring-edge ring-inset"
+        className="grid grid-cols-3 gap-1 rounded-field bg-surface-raised p-1 ring-1 ring-edge ring-inset"
       >
         <legend className="sr-only">Sample history</legend>
         {data.scenarios.map((s, i) => (
           <label
             key={s.id}
             className={cn(
-              "flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-[10px] px-2 py-1.5 text-center text-text-secondary transition-colors duration-150 hover:text-foreground motion-reduce:transition-none",
+              "flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-md px-2 py-1.5 text-center text-text-secondary transition-colors duration-150 hover:text-foreground motion-reduce:transition-none",
               "has-[:checked]:bg-accent-soft has-[:checked]:text-accent-text",
               "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring",
             )}

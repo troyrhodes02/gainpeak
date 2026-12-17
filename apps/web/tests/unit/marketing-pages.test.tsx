@@ -470,11 +470,27 @@ describe("landing (Overload 2.0 D, design §5; spec §8.3, §8.4, §11.1)", () =
       path.join(REPO_ROOT, "src/app/(marketing)/marketing.css"),
       "utf8",
     );
-    for (const hide of css.match(/[^{}]*opacity: 0;[^{}]*/g) ?? []) {
-      expect(hide).not.toMatch(/^\s*\.landing \[data-reveal\]/m);
+    // Every rule that sets opacity 0 is either gated on data-armed or a
+    // keyframe's starting step: capture each rule's selector and check it.
+    const bare = css.replace(/\/\*[\s\S]*?\*\//g, "");
+    const hiders = [...bare.matchAll(/([^{}]+)\{[^{}]*opacity:\s*0;/g)].map(
+      (m) => m[1].trim(),
+    );
+    expect(hiders.length).toBeGreaterThan(0);
+    for (const selector of hiders) {
+      expect([
+        selector,
+        selector.includes("[data-armed]") || /^(from|0%)$/.test(selector),
+      ]).toEqual([selector, true]);
     }
-    expect(css).toMatch(
+    expect(bare).toMatch(
       /\.landing\[data-armed\] \[data-reveal\]:not\(\[data-in\]\) \{\s*opacity: 0;/,
+    );
+    // The armed hiding is screen-only, so a printed page shows everything.
+    const armed = bare.indexOf(".landing[data-armed]");
+    const media = bare.lastIndexOf("@media", armed);
+    expect(bare.slice(media, bare.indexOf("{", media)).trim()).toBe(
+      "@media screen and (prefers-reduced-motion: no-preference)",
     );
     const motion = fs.readFileSync(
       path.join(REPO_ROOT, "src/components/marketing/landing-motion.tsx"),
@@ -500,9 +516,10 @@ describe("landing (Overload 2.0 D, design §5; spec §8.3, §8.4, §11.1)", () =
     // declare no animation, transition or transform except a keyframe's.
     let rest = "";
     let i = 0;
-    const OPEN = "@media (prefers-reduced-motion: no-preference)";
+    const OPEN = /@media [^{]*prefers-reduced-motion: no-preference[^{]*\{/g;
     while (i < css.length) {
-      const at = css.indexOf(OPEN, i);
+      OPEN.lastIndex = i;
+      const at = OPEN.exec(css)?.index ?? -1;
       if (at < 0) {
         rest += css.slice(i);
         break;
@@ -523,6 +540,44 @@ describe("landing (Overload 2.0 D, design §5; spec §8.3, §8.4, §11.1)", () =
     expect(css).toContain("@supports (animation-timeline: view())");
     expect(css).toMatch(/\.landing \{\s*overflow-x: clip;/);
     expect(css).not.toMatch(/backdrop-filter: blur|#[0-9a-f]{3,8}\b|rgba?\(/i);
+  });
+
+  it("the hero paints at once: no entrance fade, rise or delay on its words, actions or capture (RD-F-44)", async () => {
+    const html = await page("welcome", off({ signupMode: "public" }));
+    const hero = html.slice(
+      html.indexOf('aria-labelledby="hero"'),
+      html.indexOf('aria-labelledby="today"'),
+    );
+    expect(hero).toContain('id="hero"');
+    expect(hero).not.toMatch(/data-reveal|landing-rise|landing-settle|--i:/);
+    // (The CTA's Suspense skeleton may pulse; that is a placeholder, not an
+    // entrance: nothing in the hero starts hidden or waits.)
+    expect(hero).not.toMatch(
+      /\bopacity-0\b|\bdelay-|animation-delay|\bin-fade/,
+    );
+    const css = fs.readFileSync(
+      path.join(REPO_ROOT, "src/app/(marketing)/marketing.css"),
+      "utf8",
+    );
+    expect(css).not.toMatch(/landing-rise|landing-settle/);
+  });
+
+  it("the sticky capsule never hides a focused element: the page scrolls with room for it", () => {
+    const css = fs.readFileSync(
+      path.join(REPO_ROOT, "src/app/(marketing)/marketing.css"),
+      "utf8",
+    );
+    expect(css).toMatch(
+      /html:has\(\.marketing-capsule\) \{\s*scroll-padding-top: 5rem;/,
+    );
+    // The public frame never scrolls sideways, and stays a non-scrolling box
+    // (clip, not hidden) so the sticky header keeps working.
+    const layout = fs.readFileSync(
+      path.join(REPO_ROOT, "src/app/(marketing)/layout.tsx"),
+      "utf8",
+    );
+    expect(layout).toMatch(/className="[^"]*\boverflow-x-clip\b/);
+    expect(layout).not.toMatch(/overflow-(x-)?hidden/);
   });
 
   it("the header capsule is the one glass surface, with an opaque fallback in forced colors (RD-F-33)", () => {

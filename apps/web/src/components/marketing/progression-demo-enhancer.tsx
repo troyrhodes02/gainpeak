@@ -12,7 +12,10 @@ import { useEffect, useRef } from "react";
  *   sentence in `data-announcement`, written on the server);
  * - `data-demo-touched` on the demo after the first switch, which lets the
  *   result settle in on later switches (marketing.css; never on first
- *   render, never under Reduce Motion).
+ *   render, never under Reduce Motion);
+ * - "Show the sets" keeps its open or closed state across scenarios: each
+ *   scenario's panel has its own disclosure, so a toggle is copied to the
+ *   others (`toggle` does not bubble, so it is caught on the way down).
  *
  * It listens on the demo's root, so a choice made before hydration simply
  * stands: there is no state to reconcile.
@@ -31,8 +34,22 @@ export function ProgressionDemoEnhancer() {
       live.textContent = input.dataset.announcement ?? "";
       root.setAttribute("data-demo-touched", "");
     };
+    const onToggle = (event: Event) => {
+      const sets = event.target;
+      if (!(sets instanceof HTMLDetailsElement)) return;
+      if (!sets.hasAttribute("data-demo-sets")) return;
+      for (const other of root.querySelectorAll<HTMLDetailsElement>(
+        "details[data-demo-sets]",
+      )) {
+        if (other !== sets && other.open !== sets.open) other.open = sets.open;
+      }
+    };
     root.addEventListener("change", onChange);
-    return () => root.removeEventListener("change", onChange);
+    root.addEventListener("toggle", onToggle, true);
+    return () => {
+      root.removeEventListener("change", onChange);
+      root.removeEventListener("toggle", onToggle, true);
+    };
   }, []);
 
   return <p ref={ref} aria-live="polite" className="sr-only" />;

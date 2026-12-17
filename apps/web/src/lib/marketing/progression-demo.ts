@@ -1,3 +1,4 @@
+import "server-only";
 import {
   DELOAD_CONSECUTIVE_SESSIONS,
   PROGRESS_CONSECUTIVE_SESSIONS,
@@ -20,7 +21,7 @@ import { LANDING_SECTIONS } from "@/lib/marketing/copy";
 
 /**
  * LANDING-02, the landing's progression demonstration (GainPeak 2.0 phase F,
- * brief §5; design.md §4, spec RD-F-30 on). Pure, server-side, and on SAMPLE DATA ONLY: a
+ * brief §5; design.md §5, spec RD-F-30 on). Pure, server-side, and on SAMPLE DATA ONLY: a
  * predetermined lifter's Barbell Bench Press with three selectable recent
  * histories. Each verdict is not written down here: it is computed by the
  * real shared engine (`evaluateReactiveDecision`) and worded by the one
@@ -126,7 +127,7 @@ export const DEMO_SAMPLES: Record<
   },
   hold: {
     label: "Hold",
-    hint: "At the top once",
+    hint: "At the top last time only",
     sessions: [
       { weightLbs: 180, reps: [8, 8, 8] },
       { weightLbs: 185, reps: [8, 7, 7] },
@@ -135,7 +136,7 @@ export const DEMO_SAMPLES: Record<
   },
   deload: {
     label: "Deload",
-    hint: "Below the range, twice",
+    hint: "A set below the range, twice",
     sessions: [
       { weightLbs: 185, reps: [8, 8, 7] },
       { weightLbs: 185, reps: [6, 5, 5] },

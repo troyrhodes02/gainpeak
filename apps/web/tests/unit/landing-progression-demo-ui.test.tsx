@@ -10,7 +10,7 @@ import { buildProgressionDemo } from "@/lib/marketing/progression-demo";
 
 /**
  * GainPeak 2.0 phase F, F3: the landing's progression demo and motion root
- * in a DOM (design.md §4; spec RD-F-35 to RD-F-38). The demo is server
+ * in a DOM (design.md §5; spec RD-F-35 to RD-F-38). The demo is server
  * markup that works through native radios (CSS picks the panel); its one
  * script announces a switch and never the first render; a choice made
  * before hydration stands; every session row says what read it; the reveal
@@ -155,6 +155,25 @@ it("phones get one result card with the sets behind Show the sets; 1024 px gets 
   expect(steps.textContent).toContain("1 · Logged sets");
   expect(steps.textContent).toContain("2 · The call");
   expect(steps.textContent).toContain("3 · Next time");
+});
+
+it("Show the sets stays open (or closed) across scenarios", () => {
+  hydrateDemo();
+  const sets = () => [
+    ...host.querySelectorAll<HTMLDetailsElement>("details[data-demo-sets]"),
+  ];
+  expect(sets()).toHaveLength(3);
+  expect(sets().every((d) => !d.open)).toBe(true);
+  act(() => {
+    sets()[0].open = true;
+    sets()[0].dispatchEvent(new Event("toggle"));
+  });
+  expect(sets().every((d) => d.open)).toBe(true);
+  act(() => {
+    sets()[1].open = false;
+    sets()[1].dispatchEvent(new Event("toggle"));
+  });
+  expect(sets().every((d) => !d.open)).toBe(true);
 });
 
 describe("LandingMotion", () => {

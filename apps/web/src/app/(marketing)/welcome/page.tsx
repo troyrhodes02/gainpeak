@@ -51,7 +51,7 @@ export const metadata = publicPageMetadata({
 
 /**
  * The landing page (Overload 2.0 D, design §5; spec §8.4; GainPeak 2.0 E7
- * photo bands; GainPeak 2.0 F3, the owner-approved hybrid, design.md §4 and
+ * photo bands; GainPeak 2.0 F3, the owner-approved hybrid, design.md §5 and
  * spec RD-F-30 on). Product-led: real captures of the demo account (D spec
  * §9) beside words from `lib/marketing/copy.ts`, each tied to the claim
  * ledger (D spec §7). The order is design §5.12 with E7's effort band: hero,
@@ -67,11 +67,12 @@ export const metadata = publicPageMetadata({
  *   server by the real engine on labelled sample numbers, with the live
  *   Exercise capture.
  * - Motion is one-time and quiet (marketing.css, scoped under `.landing`):
- *   the hero's words rise and its capture settles on first paint (CSS); each
- *   section's words and captures settle as they arrive (LandingMotion, one
- *   observer, armed only after hydration so nothing is hidden without
- *   JavaScript); each band's photograph eases from a slight zoom on a scroll
- *   timeline where supported. All of it is off under Reduce Motion.
+ *   the hero paints at once with no entrance motion, so nothing delays the
+ *   largest paint (RD-F-44); each later section's words and captures settle
+ *   as they arrive (LandingMotion, one observer, armed only after hydration
+ *   so nothing is hidden without JavaScript); each band's photograph eases
+ *   from a slight zoom on a scroll timeline where supported. All of it is
+ *   off under Reduce Motion.
  *
  * A server component. The calls to action (`ModeCta`) and the Pro card's
  * availability (`ProAvailability`) resolve on the server per request and
@@ -90,12 +91,17 @@ const BAND_TITLE =
 /** Body words over a photo band: the band's (dark) foreground (design.md §9). */
 const BAND_BODY = "text-[17px] leading-[26px] text-foreground";
 
-/** A sheet's curved top: it overlaps the sheet above by its own radius. */
+/**
+ * A sheet's curved top: it overlaps the sheet above by its own radius. The
+ * curve (40 px, 64 px from 768 px) is larger than every radius token (the
+ * largest, `sheet`, is 28 px), so it is this one documented constant
+ * (RD-F-45).
+ */
 const CURVE = "relative -mt-10 rounded-t-[40px] md:-mt-16 md:rounded-t-[64px]";
 /** Room under a band for the next sheet's overlap, from 768 px. */
 const BAND_ROOM = "md:pb-36";
 
-/** A stagger step for `data-reveal` and `.landing-rise` (marketing.css). */
+/** A stagger step for `data-reveal` (marketing.css). */
 function step(i: number): CSSProperties {
   return { "--i": i } as CSSProperties;
 }
@@ -282,7 +288,7 @@ export default function LandingPage() {
 
   return (
     <LandingMotion>
-      {/* ── 5.1 Hero: its words rise, its capture settles (first paint) ── */}
+      {/* ── 5.1 Hero: paints at once, with no entrance motion (RD-F-44) ── */}
       <section
         aria-labelledby="hero"
         className="relative z-0 -mt-16 bg-[radial-gradient(80%_60%_at_50%_0%,var(--color-canvas-wash),transparent_70%)] pt-16 pb-16 md:-mt-17 md:pt-17"
@@ -294,44 +300,23 @@ export default function LandingPage() {
           )}
         >
           <div className="flex flex-col gap-5 lg:col-span-5">
-            <div className="landing-rise" style={step(0)}>
-              <SectionLabel as="p">{HERO.label}</SectionLabel>
-            </div>
+            <SectionLabel as="p">{HERO.label}</SectionLabel>
             <h1
               id="hero"
               className="text-[36px] leading-[42px] font-semibold tracking-[-0.03em] lg:text-[48px] lg:leading-[56px]"
             >
-              <span
-                className="landing-rise block text-foreground"
-                style={step(1)}
-              >
-                {titleA}
-              </span>
+              <span className="block text-foreground">{titleA}</span>
               {titleRest.length > 0 ? (
-                <span
-                  className="landing-rise block text-text-secondary"
-                  style={step(2)}
-                >
+                <span className="block text-text-secondary">
                   {titleRest.join(" ")}
                 </span>
               ) : null}
             </h1>
-            <p className={cn(BODY, "landing-rise")} style={step(3)}>
-              {HERO.body}
-            </p>
-            <div className="landing-rise" style={step(4)}>
-              <ModeCta placement="hero" />
-            </div>
+            <p className={BODY}>{HERO.body}</p>
+            <ModeCta placement="hero" />
           </div>
           <figure className="flex flex-col items-center gap-2.5 lg:col-span-7">
-            <div className="landing-settle w-full">
-              <ScreenshotPair
-                desktop="today"
-                phone="today"
-                from="md"
-                priority
-              />
-            </div>
+            <ScreenshotPair desktop="today" phone="today" from="md" priority />
             <figcaption className="text-[13px] leading-[18px] text-text-secondary">
               {HERO.caption}
             </figcaption>

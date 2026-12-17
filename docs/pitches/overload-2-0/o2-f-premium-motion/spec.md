@@ -133,14 +133,14 @@ Web `week-pager.tsx`: the disabled chevron's class is `text-edge-strong` (was `t
 | Path | Change |
 |---|---|
 | `src/app/(marketing)/welcome/page.tsx` | The hybrid: sheets, bands as sheets, the demo in The call, `LandingMotion` root, data-attribute reveals |
-| `src/app/(marketing)/layout.tsx` | Imports `./marketing.css` |
-| `src/app/(marketing)/marketing.css` (new) | The capsule's forced-colours fallback; the landing's rules scoped under `.landing` (reveals, hero first paint, band photo ease, the demo's CSS switch, forced colours) |
+| `src/app/(marketing)/layout.tsx` | Imports `./marketing.css`; `overflow-x-clip` on the frame's root (RD-F-46) |
+| `src/app/(marketing)/marketing.css` (new) | The capsule's focus scroll room and forced-colours fallback; the landing's rules scoped under `.landing` (screen-only reveals below the hero, band photo ease, the demo's CSS switch, forced colours) |
 | `src/components/marketing/marketing-frame.tsx` | The floating capsule header |
 | `src/components/marketing/photo-band.tsx` | Optional `className`, `photoClassName`, `contentClassName` (defaults unchanged) |
 | `src/components/marketing/landing-motion.tsx` (new, client) | The one-observer reveal root |
 | `src/components/marketing/progression-demo.tsx` (new, server) | The demo's markup |
-| `src/components/marketing/progression-demo-enhancer.tsx` (new, client) | The announcement and the settle marker |
-| `src/lib/marketing/progression-demo.ts` (moved from `lib/marketing/concepts/`) | Sample data → the real engine and builder, on the server; the odometer split removed |
+| `src/components/marketing/progression-demo-enhancer.tsx` (new, client) | The announcement, the settle marker and the shared "Show the sets" state |
+| `src/lib/marketing/progression-demo.ts` (moved from `lib/marketing/concepts/`) | Sample data → the real engine and builder, on the server (`import "server-only"`); the odometer split removed |
 | `src/components/marketing/reveal.tsx` | Removed (its one user is replaced) |
 | `src/app/design-system/landing/**`, `src/components/marketing/concepts/**`, `src/lib/marketing/concepts/**` | Removed (RD-F-40) |
 
@@ -148,15 +148,15 @@ Web `week-pager.tsx`: the disabled chevron's class is `text-edge-strong` (was `t
 
 - `tests/unit/landing-progression-demo.test.ts`: the verdicts against the engine (state, tag, exact action and evidence; equality with `evaluateReactiveDecision`; one changed rep flips Progress to Hold; the trend check and Week 1 at 185 lb → stalled; announcements), and the gallery's gate.
 - `tests/unit/landing-progression-demo-ui.test.tsx` (jsdom): the no-JS markup, the radio group, the announcement on a switch and never on first render, a pre-hydration choice standing, the spoken read marks, the phone and 1024 px layouts, and `LandingMotion` (on-screen first, never armed under Reduce Motion, focus reveal).
-- `tests/unit/marketing-pages.test.tsx`: the reveal hides nothing in the server markup; every movement in `marketing.css` is inside `no-preference`; the capsule's forced-colours rule and the picker's outline; no other glass on the landing; The call carries the demo (radios, panels, the empty live region, both Exercise forms, no rolling number); the sheets' order and the bands as dark sheets; the truth-check file list extended to the new files.
+- `tests/unit/marketing-pages.test.tsx`: the reveal hides nothing in the server markup, every `opacity: 0` rule's selector is gated on `[data-armed]` or is a keyframe step, and the armed rule is screen-only; the hero has no entrance motion; the capsule's scroll room and the frame's `overflow-x-clip`; every movement in `marketing.css` is inside `no-preference`; the capsule's forced-colours rule and the picker's outline; no other glass on the landing; The call carries the demo (radios, panels, the empty live region, both Exercise forms, no rolling number); the sheets' order and the bands as dark sheets; the truth-check file list extended to the new files.
 - `tests/unit/marketing-routing-cta.test.ts`: the capsule's fit (mark alone below 390 px, the insets).
 - `tests/unit/landing-photo-contrast.test.ts`: the band's own classes still lead.
-- `tests/unit/invariant-guards.test.ts`: the demo's new path as the engine's one caller outside the read layer.
+- `tests/unit/invariant-guards.test.ts`: the demo's new path as the engine's one caller outside the read layer, marked `server-only`.
 - The screenshot baselines (`e2e/visual/public-pages.spec.ts`, `help-public.spec.ts`) change and are regenerated from the PR preview by the coordinator; their specs need no selector change.
 
 ### F3.4 Acceptance
 
-1. The landing reads as one continuous page of curved sheets; the bands are dark sheets with a gentle photo ease; nothing scrolls sideways at 320–1440 px.
+1. The landing reads as one continuous page of curved sheets; the bands are dark sheets with a gentle photo ease; nothing scrolls sideways at 320–1440 px on `/`, `/welcome`, `/pricing` or `/help`. The hero paints with no entrance motion.
 2. The header is a floating glass capsule on every public page; both actions fit from 320 px; it is opaque under Reduce Transparency and forced colours.
 3. The call's demo works with mouse, touch, keyboard and screen readers, and with JavaScript off; on phones it is the picker and one result card with the sets on request.
 4. Reduce Motion: nothing moves and nothing is hidden. No JavaScript: every section is visible.
@@ -208,6 +208,11 @@ Web `week-pager.tsx`: the disabled chevron's class is `text-edge-strong` (was `t
 | RD-F-41 | **The public pages' CSS lives in `src/app/(marketing)/marketing.css`**, imported by the marketing layout and scoped (`.marketing-capsule`, `.landing`). `globals.css` and the tokens are untouched. | Keeps landing motion out of the app's global CSS; the layout, not the page, imports it because the unit tests render the page without a CSS loader. | Coordinator brief; judgement |
 | RD-F-42 | **The landing never scrolls sideways:** `overflow-x: clip` on the landing root (not `hidden`, so the sticky header still works), and no sideways reveal offsets. | The F2 review found a 24 px sideways reveal widening the page on phones. | F2 review |
 | RD-F-43 | **Test updates, none weakened:** RD-D-93's fit test moves to 390 px with the capsule; the old reveal test is replaced by tests of the new reveal and of `marketing.css`; the truth-check list gains the new files; the engine guard follows the demo's new path; the band test checks the band's classes lead. | Each test keeps or tightens its invariant under the new design. | CLAUDE.md (no weakened assertions) |
+| RD-F-44 | **The hero has no entrance motion** (supersedes RD-F-35's hero rise and settle): its label, headline, lead, actions and Today capture paint at once; the reveals stay for the sections below it, and the hero's keyframes are removed. | The PR preview measured `/welcome` LCP at a 452 ms median against the old 336 ms; the hero holds the largest paint, so it must not wait on a fade or delay. | PR #549 review; brief §9 (mobile performance is a gate) |
+| RD-F-45 | **Radii from tokens, one curve constant:** the picker is `rounded-field` (14 px) with `rounded-md` (10 px) options; the sheets' 40 / 64 px curve is larger than every radius token (the largest, `sheet`, is 28 px), so it stays one documented constant (`CURVE` in the landing page). | Token-only styling where a token exists. | `overload-design-system`; PR #549 review |
+| RD-F-46 | **No public page scrolls sideways:** `overflow-x: clip` on the public frame's root as well as the landing (clip, not hidden, so the sticky capsule keeps working). The capture's overflow sweep covers `/pricing` and `/help` too. | The capsule is on every public page, so its fit is checked on more than the landing. | PR #549 review |
+| RD-F-47 | **Focus is never hidden under the capsule:** `html:has(.marketing-capsule) { scroll-padding-top: 5rem }` (the 12 or 16 px inset, the 52 px capsule and a margin). Reveal hiding is `@media screen` only, so a printed page shows every section. | WCAG 2.4.11 (focus not obscured); print. | PR #549 review |
+| RD-F-48 | **"Show the sets" keeps its state across scenarios:** each scenario's disclosure is copied to the others on toggle by the existing enhancer (no new script). Hints are worded in the engine's terms and exactly true of each sample ("At the top last time only"; "A set below the range, twice"). | Switching scenarios should not close what the lifter opened; the hints must not overstate. | PR #549 review |
 
 ## Open Questions
 
