@@ -76,7 +76,7 @@ export default async function LoggedWorkoutPage({
             earlierHref={
               week.prevWeekStart ? weekHref(week.prevWeekStart) : null
             }
-            // History looks back: no Later week past this week (the plan's
+            // History looks back: Next week stops at this week (the plan's
             // coming weeks are on Plan and the calendar).
             laterHref={
               week.nextWeekStart && !week.isThisWeek

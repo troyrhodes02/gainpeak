@@ -13,8 +13,9 @@ import type { TrendDto } from "@overload/shared/progression/history-types";
 
 /**
  * Overload 2.0 A4 (spec §13, web components): History's segments are links
- * with `aria-current`; Workouts shows one week at a time (GainPeak 2.0 E5a:
- * Earlier and Later week replace it; the archive below pages); desktop selection marks `aria-current`; History →
+ * with `aria-current`; Workouts shows one week at a time (GainPeak 2.0 E5a;
+ * phase F UX-06: the week pager's chevrons replace it, This week returns; the
+ * archive below pages); desktop selection marks `aria-current`; History →
  * Exercises searches, sorts, and shows its empty and no-match states, with
  * call tags only when the server sent `calls` (Pro) and one Pro note when it
  * withheld them (Free); the exercise page's trend locks e1RM and Weight on
@@ -176,8 +177,8 @@ describe("WeekBrowser (GainPeak 2.0 E5a RD-E-73: one week at a time)", () => {
       root.render(<WeekBrowser week={week()} todayIso={TODAY} {...links} />),
     );
     const text = host.textContent ?? "";
-    expect(text).toContain("This week");
-    expect(text).toContain("Strength Block · Week 3 of 6");
+    expect(title()).toBe("Week 3 of 6");
+    expect(detail()).toEqual(["Dec 7 – 13", "·", "Strength Block"]);
     expect(text).toContain("Upper A");
     expect(text).toContain("Northside · 12 sets");
     expect(text).toContain("New best");
@@ -207,27 +208,44 @@ describe("WeekBrowser (GainPeak 2.0 E5a RD-E-73: one week at a time)", () => {
     expect(text).not.toContain("New best");
   });
 
-  it("Earlier week and Later week are links that replace the week; nothing loads more", () => {
+  const pager = () => host.querySelector('nav[aria-label="Weeks"]')!;
+  /** The visible title (the spoken phrase is a separate sr-only span). */
+  const title = () => host.querySelector("h2 > [aria-hidden]")!.textContent;
+  /** The detail line's parts: the range, the separator, the block context. */
+  const detail = () =>
+    [...host.querySelector("h2 + p")!.children].map((c) => c.textContent);
+  const chevron = (name: string) =>
+    pager().querySelector(`[aria-label="${name}"]`)!;
+
+  it("the pager's chevrons and This week are links that replace the week; nothing loads more", () => {
     act(() =>
       root.render(
         <WeekBrowser
-          week={lastWeek({ nextWeekStart: "2026-12-07" })}
+          week={lastWeek({
+            prevWeekStart: "2026-11-23",
+            nextWeekStart: "2026-12-07",
+          })}
           todayIso={TODAY}
-          earlierHref={null}
+          earlierHref="/history?week=2026-11-23"
           laterHref="/history"
           thisWeekHref="/history"
         />,
       ),
     );
-    const nav = host.querySelector('nav[aria-label="Weeks"]')!;
-    const anchors = [...nav.querySelectorAll("a")].map((a) => [
+    const anchors = [...pager().querySelectorAll("a")].map((a) => [
+      a.getAttribute("aria-label"),
       a.textContent,
       a.getAttribute("href"),
     ]);
     expect(anchors).toEqual([
-      ["Back to this week", "/history"],
-      ["Later week", "/history"],
+      ["Previous week", "", "/history?week=2026-11-23"],
+      ["Next week", "", "/history"],
+      ["Back to this week", "This week", "/history"],
     ]);
+    // The old wordy controls are gone.
+    for (const old of ["Earlier week", "Later week"]) {
+      expect(host.textContent).not.toContain(old);
+    }
     expect(host.textContent).toContain("Lower B");
     expect(host.textContent).toContain("Riverside · 9 sets");
     // The cumulative scroll is gone (PAG-01): no button adds a week.
@@ -235,14 +253,276 @@ describe("WeekBrowser (GainPeak 2.0 E5a RD-E-73: one week at a time)", () => {
     expect(host.textContent).not.toContain("Show the week before");
   });
 
-  it("this week: Earlier week only", () => {
+  it("this week: Previous week is a link; Next week is shown disabled; no This week", () => {
     act(() =>
       root.render(<WeekBrowser week={week()} todayIso={TODAY} {...links} />),
     );
-    const nav = host.querySelector('nav[aria-label="Weeks"]')!;
-    expect([...nav.querySelectorAll("a")].map((a) => a.textContent)).toEqual([
-      "Earlier week",
-    ]);
+    expect(chevron("Previous week").tagName).toBe("A");
+    const next = chevron("Next week");
+    expect(next.tagName).toBe("SPAN");
+    expect(next.getAttribute("role")).toBe("link");
+    expect(next.getAttribute("aria-disabled")).toBe("true");
+    expect(next.hasAttribute("href")).toBe(false);
+    expect(next.hasAttribute("tabindex")).toBe(false);
+    expect(next.className).toContain("text-input-edge");
+    expect(
+      pager().querySelector('[aria-label="Back to this week"]'),
+    ).toBeNull();
+  });
+
+  it("the earliest week: Previous week is disabled; Next week and This week are links", () => {
+    act(() =>
+      root.render(
+        <WeekBrowser
+          week={lastWeek()}
+          todayIso={TODAY}
+          earlierHref={null}
+          laterHref="/history"
+          thisWeekHref="/history"
+        />,
+      ),
+    );
+    expect(chevron("Previous week").getAttribute("aria-disabled")).toBe("true");
+    expect(chevron("Next week").getAttribute("href")).toBe("/history");
+    expect(
+      pager().querySelector('a[aria-label="Back to this week"]')!.textContent,
+    ).toBe("This week");
+  });
+
+  it("the label is the week section's heading, between the chevrons in the Weeks landmark, in a polite live region that says the whole phrase", () => {
+    act(() =>
+      root.render(<WeekBrowser week={week()} todayIso={TODAY} {...links} />),
+    );
+    const section = host.querySelector("section")!;
+    const heading = host.querySelector(
+      `#${section.getAttribute("aria-labelledby")}`,
+    )!;
+    expect(heading.tagName).toBe("H2");
+    expect(heading.getAttribute("tabindex")).toBe("-1");
+    // RD-F-12: the heading stays inside the landmark, between the chevrons.
+    expect(pager().contains(heading)).toBe(true);
+    expect(
+      [...pager().querySelectorAll("a, [role=link]")].map((a) =>
+        a.getAttribute("aria-label"),
+      ),
+    ).toEqual(["Previous week", "Next week"]);
+    // RD-F-2: the heading's name (and the section's) is the spoken phrase;
+    // the visible title and detail are hidden so nothing is read twice.
+    const spoken = heading.querySelector(".sr-only")!;
+    expect(spoken.textContent).toBe(
+      "Week 3 of 6, This week, Dec 7 – 13, Strength Block",
+    );
+    expect(
+      heading.querySelector("[aria-hidden]")!.getAttribute("aria-hidden"),
+    ).toBe("true");
+    const region = heading.closest('[aria-live="polite"]')!;
+    expect(region.getAttribute("aria-atomic")).toBe("true");
+    const line = region.querySelector("p")!;
+    expect(line.getAttribute("aria-hidden")).toBe("true");
+    expect(line.getAttribute("title")).toBe("Dec 7 – 13 · Strength Block");
+    // RD-F-13: one line; the range never shortens, the block context does.
+    expect(line.className).toContain("whitespace-nowrap");
+    const [range, , block] = [...line.children];
+    expect(range.className).toContain("shrink-0");
+    expect(block.className).toContain("truncate");
+  });
+
+  it.each([
+    ["this week (Next disabled)", null],
+    ["an older week (both links, This week shown)", "/history"],
+  ])(
+    "visual order, %s: one row whose direct children are Previous, the label, Next",
+    (_name, laterHref) => {
+      act(() =>
+        root.render(
+          <WeekBrowser
+            week={laterHref ? lastWeek() : week()}
+            todayIso={TODAY}
+            earlierHref="/history?week=2026-11-23"
+            laterHref={laterHref}
+            thisWeekHref={laterHref}
+          />,
+        ),
+      );
+      const row = pager().querySelector("[data-week-pager-row]")!;
+      const kids = [...row.children];
+      expect(kids).toHaveLength(3);
+      expect(kids[0].getAttribute("aria-label")).toBe("Previous week");
+      expect(kids[1].querySelector("h2")).not.toBeNull();
+      expect(kids[2].getAttribute("aria-label")).toBe("Next week");
+      // The row is the 44 | label | 44 grid, with no subgrid placement.
+      expect(row.className).toContain(
+        "grid-cols-[2.75rem_minmax(0,1fr)_2.75rem]",
+      );
+      expect(pager().innerHTML).not.toContain("subgrid");
+      // DOM order: Previous before the heading, the heading before Next.
+      const heading = row.querySelector("h2")!;
+      const FOLLOWING = Node.DOCUMENT_POSITION_FOLLOWING;
+      expect(kids[0].compareDocumentPosition(heading) & FOLLOWING).toBe(
+        FOLLOWING,
+      );
+      expect(heading.compareDocumentPosition(kids[2]) & FOLLOWING).toBe(
+        FOLLOWING,
+      );
+      // This week, when shown, is under the row (not inside it), centred.
+      const back = pager().querySelector('a[aria-label="Back to this week"]');
+      if (laterHref) {
+        expect(row.contains(back)).toBe(false);
+        expect(back!.className).toContain("justify-self-center");
+      } else {
+        expect(back).toBeNull();
+      }
+    },
+  );
+
+  it("disabled chevrons use the inputEdge token (RD-F-14); enabled ones textSecondary", () => {
+    act(() =>
+      root.render(<WeekBrowser week={week()} todayIso={TODAY} {...links} />),
+    );
+    expect(chevron("Next week").className).toContain("text-input-edge");
+    expect(chevron("Next week").className).not.toContain("text-edge-strong");
+    expect(chevron("Previous week").className).toContain("text-text-secondary");
+  });
+
+  it("a week outside the active block (a block boundary): Last week over the range and the block it holds", () => {
+    act(() =>
+      root.render(
+        <WeekBrowser
+          week={lastWeek()}
+          todayIso={TODAY}
+          earlierHref={null}
+          laterHref="/history"
+          thisWeekHref="/history"
+        />,
+      ),
+    );
+    expect(title()).toBe("Last week");
+    expect(detail()).toEqual(["Nov 30 – Dec 6", "·", "Base Block"]);
+  });
+
+  it("no block that week and nothing logged: the range over Between blocks", () => {
+    act(() =>
+      root.render(
+        <WeekBrowser
+          week={lastWeek({
+            weekStart: "2026-11-16",
+            weekEnd: "2026-11-22",
+            view: { kind: "logged", blocks: [], days: [] },
+          })}
+          todayIso={TODAY}
+          earlierHref="/history?week=2026-11-09"
+          laterHref="/history?week=2026-11-23"
+          thisWeekHref="/history"
+        />,
+      ),
+    );
+    expect(title()).toBe("Nov 16 – 22");
+    expect(detail()).toEqual(["Between blocks"]);
+    expect(host.textContent).toContain("Nothing logged this week.");
+  });
+
+  describe("focus across weeks (RD-F-15)", () => {
+    const at = (
+      weekStart: string,
+      hrefs: {
+        earlierHref: string | null;
+        laterHref: string | null;
+        thisWeekHref: string | null;
+      },
+    ) =>
+      act(() =>
+        root.render(
+          <WeekBrowser
+            week={
+              weekStart === "2026-12-07"
+                ? week()
+                : lastWeek({
+                    weekStart,
+                    weekEnd: "2026-12-06",
+                    view: {
+                      kind: "logged",
+                      blocks: [],
+                      days: [],
+                    },
+                  })
+            }
+            todayIso={TODAY}
+            {...hrefs}
+          />,
+        ),
+      );
+    const click = (el: Element) =>
+      act(() => {
+        (el as HTMLElement).focus();
+        el.dispatchEvent(
+          new MouseEvent("click", { bubbles: true, cancelable: true }),
+        );
+      });
+
+    it("a chevron that stays a link keeps its node and focus when the week changes", () => {
+      at("2026-11-30", {
+        earlierHref: "/history?week=2026-11-23",
+        laterHref: "/history",
+        thisWeekHref: "/history",
+      });
+      const prev = chevron("Previous week");
+      const nav = pager();
+      click(prev);
+      expect(document.activeElement).toBe(prev);
+      at("2026-11-23", {
+        earlierHref: "/history?week=2026-11-16",
+        laterHref: "/history?week=2026-11-30",
+        thisWeekHref: "/history",
+      });
+      expect(pager()).toBe(nav);
+      expect(chevron("Previous week")).toBe(prev);
+      expect(document.activeElement).toBe(prev);
+    });
+
+    it("This week goes away: focus moves to the week's heading, not the page", () => {
+      at("2026-11-30", {
+        earlierHref: "/history?week=2026-11-23",
+        laterHref: "/history",
+        thisWeekHref: "/history",
+      });
+      click(pager().querySelector('a[aria-label="Back to this week"]')!);
+      at("2026-12-07", {
+        earlierHref: "/history?week=2026-11-30",
+        laterHref: null,
+        thisWeekHref: null,
+      });
+      expect(document.activeElement).toBe(host.querySelector("h2"));
+    });
+
+    it("a chevron that reaches its bound: focus moves to the heading", () => {
+      at("2026-11-30", {
+        earlierHref: "/history?week=2026-11-23",
+        laterHref: "/history",
+        thisWeekHref: "/history",
+      });
+      click(chevron("Next week"));
+      at("2026-12-07", {
+        earlierHref: "/history?week=2026-11-30",
+        laterHref: null,
+        thisWeekHref: null,
+      });
+      expect(chevron("Next week").getAttribute("aria-disabled")).toBe("true");
+      expect(document.activeElement).toBe(host.querySelector("h2"));
+    });
+
+    it("a week that changes for another reason never takes focus", () => {
+      at("2026-11-30", {
+        earlierHref: "/history?week=2026-11-23",
+        laterHref: "/history",
+        thisWeekHref: "/history",
+      });
+      at("2026-12-07", {
+        earlierHref: "/history?week=2026-11-30",
+        laterHref: null,
+        thisWeekHref: null,
+      });
+      expect(document.activeElement).toBe(document.body);
+    });
   });
 
   it("desktop selection: the shown workout's row is marked", () => {
