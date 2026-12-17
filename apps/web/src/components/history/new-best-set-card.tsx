@@ -40,7 +40,7 @@ export function NewBestSetCard({
       <p className="mt-1.5 text-[13.5px] leading-[18px] text-text-secondary">
         {exerciseName}
       </p>
-      <p className="text-[44px] leading-[48px] font-semibold tracking-[-0.02em] tabular-nums">
+      <p className="text-[44px] leading-[48px] font-medium tracking-[-0.04em] tabular-nums">
         {set}
       </p>
       <p className="text-[13.5px] leading-[18px] text-text-secondary tabular-nums">

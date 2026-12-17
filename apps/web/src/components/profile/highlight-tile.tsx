@@ -27,7 +27,7 @@ export function HighlightTile({
       href={item.historyHref}
       aria-label={words.a11y}
       data-testid="highlight-tile"
-      className="layered-card grid min-h-[96px] content-start gap-1.5 rounded-card p-4 text-card-foreground hover:bg-surface-raised"
+      className="layered-card grid min-h-[96px] content-start gap-1.5 rounded-card px-3.5 py-3 text-card-foreground hover:bg-surface-raised md:p-4"
     >
       <span className="truncate text-[13.5px] leading-[18px] text-text-secondary">
         {item.name}

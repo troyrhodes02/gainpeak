@@ -56,8 +56,17 @@ export function SectionHeading({
   level?: 2 | 3;
 }) {
   const El = level === 3 ? "h3" : "h2";
+  // Balanced (GainPeak design.md §3.2): a section is the 17 / 500
+  // sentence-case sectionTitle; a group under it (level 3) steps down to
+  // 15 / 500 in textSecondary, so the two never read as peers.
   return (
-    <El className="mb-2 text-[17px] leading-[22px] font-medium tracking-[-0.01em] text-foreground">
+    <El
+      className={
+        level === 3
+          ? "mb-2 text-[15px] leading-5 font-medium text-text-secondary"
+          : "mb-2 text-[17px] leading-[22px] font-medium tracking-[-0.01em] text-foreground"
+      }
+    >
       {children}
     </El>
   );
