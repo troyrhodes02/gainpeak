@@ -111,12 +111,12 @@ export const SHOTS: Record<ShotId, Shot> = {
     phone: captured(
       "exercise",
       "phone",
-      "/history/exercises/<Barbell Bench Press id>",
+      "/history/exercises/<Barbell Bench Press - Medium Grip id>",
     ),
     desktop: captured(
       "exercise",
       "desktop",
-      "/history/exercises/<Barbell Bench Press id>",
+      "/history/exercises/<Barbell Bench Press - Medium Grip id>",
     ),
   },
   workout: {
@@ -132,7 +132,7 @@ export const SHOTS: Record<ShotId, Shot> = {
     desktop: captured(
       "history",
       "desktop",
-      "/history/<most recent finished workout id>",
+      "/history/<most recent finished workout id>?from=list",
     ),
   },
   profile: {
