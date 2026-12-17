@@ -1,13 +1,14 @@
 "use client";
 
 import {
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
 } from "react";
-import { Sparkles } from "lucide-react";
+import { ChevronRight, Sparkles } from "lucide-react";
 import { Tag } from "@/components/layered/tag";
 import { CallTag } from "@/components/progression/call-tag";
 import type {
@@ -29,6 +30,11 @@ import { cn } from "@/lib/utils";
  *   radio shows through CSS (`:has`, concepts.css), so the demo works before
  *   hydration and with JavaScript off; without `:has` every scenario is
  *   listed one after another (the static version).
+ * - The radios are uncontrolled (`defaultChecked`): a choice made before
+ *   hydration stands, and the island adopts it once it hydrates.
+ * - Every session the verdict read is marked, in words for screen readers:
+ *   the two the rule read, and on a Progress call the earlier one the e1RM
+ *   trend check also read (with a visible sentence saying so).
  * - JavaScript adds only the polite announcement and, on a switch (never on
  *   first render), the demo-only odometer roll and the marks' short settle.
  *   Reduce Motion: the switch is instant.
@@ -117,22 +123,34 @@ function Sessions({
       {scenario.sessions.map((s) => (
         <li
           key={s.label}
-          data-read={s.read || undefined}
+          data-read={s.readBy ?? undefined}
           className={cn(
-            "flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-control px-2.5 py-2",
-            s.read && "layered-card",
+            "flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-control border px-2.5 py-2",
+            s.readBy === "call"
+              ? "layered-card border-transparent"
+              : s.readBy === "trend"
+                ? "border-dashed border-input-edge"
+                : "border-transparent",
           )}
         >
           <span className="w-18 shrink-0 text-[13px] leading-[18px] text-text-secondary">
             {s.label}
+            <span className="sr-only">
+              {s.readBy === "call"
+                ? ", read by the call"
+                : s.readBy === "trend"
+                  ? ", read by the trend check"
+                  : ", not read"}
+            </span>
           </span>
           <span className="w-15 shrink-0 text-[14px] leading-5 font-medium tabular-nums">
             {s.weightLabel}
           </span>
           <span className="flex gap-1.5">
             {s.reps.map((r, i) => {
-              const marked = s.read && r.mark !== null;
-              const mark = s.read ? r.mark : null;
+              const read = s.readBy === "call";
+              const marked = read && r.mark !== null;
+              const mark = read ? r.mark : null;
               return (
                 <span
                   key={i}
@@ -165,7 +183,17 @@ function Sessions({
   );
 }
 
-function Legend({ repMin, repMax }: { repMin: number; repMax: number }) {
+/** The visual key (each row also says what read it, in words). */
+function Legend({
+  scenario,
+  repMin,
+  repMax,
+}: {
+  scenario: DemoScenario;
+  repMin: number;
+  repMax: number;
+}) {
+  const trend = scenario.sessions.some((s) => s.readBy === "trend");
   return (
     <p
       aria-hidden
@@ -180,6 +208,9 @@ function Legend({ repMin, repMax }: { repMin: number; repMax: number }) {
         Below {repMin}
       </span>
       <span>Raised: the sessions the call reads</span>
+      {trend ? (
+        <span>Dashed: an earlier session the trend check reads</span>
+      ) : null}
     </p>
   );
 }
@@ -228,9 +259,16 @@ function Action({
 
 function Why({ scenario }: { scenario: DemoScenario }) {
   return (
-    <p className="text-[15px] leading-[21px] text-text-secondary tabular-nums">
-      {scenario.recommendation.evidence}
-    </p>
+    <>
+      <p className="text-[15px] leading-[21px] text-text-secondary tabular-nums">
+        {scenario.recommendation.evidence}
+      </p>
+      {scenario.trendNote ? (
+        <p className="text-[13.5px] leading-[19px] text-text-secondary tabular-nums">
+          {scenario.trendNote}
+        </p>
+      ) : null}
+    </>
   );
 }
 
@@ -244,9 +282,20 @@ export function ProgressionDemo({
   className?: string;
 }) {
   const name = useId();
+  const picker = useRef<HTMLFieldSetElement>(null);
   const [selected, setSelected] = useState<DemoScenarioId>(
     data.scenarios[0].id,
   );
+
+  // The radios are uncontrolled: a choice made before hydration stays
+  // checked; adopt it once (quietly: no announcement, no roll).
+  useEffect(() => {
+    const checked = picker.current?.querySelector<HTMLInputElement>(
+      "input[type=radio]:checked",
+    );
+    const id = checked?.value as DemoScenarioId | undefined;
+    if (id && id !== data.scenarios[0].id) setSelected(id);
+  }, [data.scenarios]);
   const [previous, setPrevious] = useState<DemoScenarioId | null>(null);
   const [spoken, setSpoken] = useState("");
   const byId = new Map(data.scenarios.map((s) => [s.id, s]));
@@ -290,6 +339,7 @@ export function ProgressionDemo({
       </div>
 
       <fieldset
+        ref={picker}
         data-lc-picker
         className={cn(
           "grid grid-cols-3 gap-1 p-1",
@@ -299,7 +349,7 @@ export function ProgressionDemo({
         )}
       >
         <legend className="sr-only">Sample history</legend>
-        {data.scenarios.map((s) => (
+        {data.scenarios.map((s, i) => (
           <label
             key={s.id}
             className={cn(
@@ -315,7 +365,7 @@ export function ProgressionDemo({
               name={name}
               value={s.id}
               data-lc-choice={s.id}
-              checked={selected === s.id}
+              defaultChecked={i === 0}
               onChange={() => choose(s.id)}
             />
             <span className="text-[15px] leading-5 font-medium">{s.label}</span>
@@ -352,7 +402,12 @@ export function ProgressionDemo({
                 </div>
                 <Why scenario={s} />
                 <details className="group mt-1">
-                  <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-md text-[14px] font-medium text-accent-text">
+                  <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-md text-[14px] font-medium text-accent-text [&::-webkit-details-marker]:hidden">
+                    <ChevronRight
+                      aria-hidden
+                      strokeWidth={2}
+                      className="size-4 transition-transform group-open:rotate-90 motion-reduce:transition-none"
+                    />
                     Show the sets
                   </summary>
                   <div className="mt-1">
@@ -361,7 +416,11 @@ export function ProgressionDemo({
                       repMin={data.repMin}
                       repMax={data.repMax}
                     />
-                    <Legend repMin={data.repMin} repMax={data.repMax} />
+                    <Legend
+                      scenario={s}
+                      repMin={data.repMin}
+                      repMax={data.repMax}
+                    />
                   </div>
                 </details>
               </div>
@@ -375,7 +434,11 @@ export function ProgressionDemo({
                     repMax={data.repMax}
                   />
                   <div className="px-1">
-                    <Legend repMin={data.repMin} repMax={data.repMax} />
+                    <Legend
+                      scenario={s}
+                      repMin={data.repMin}
+                      repMax={data.repMax}
+                    />
                   </div>
                 </div>
                 <div

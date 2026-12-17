@@ -27,6 +27,7 @@ import { FeatureLists } from "@/components/billing/feature-lists";
 import { proFeatures } from "@overload/shared/billing/features";
 import { LOCK_COPY } from "@overload/shared/entitlements/copy";
 import { MAIN_ID, SkipLink } from "@/components/shell/skip-link";
+import { previewRoutesAllowed } from "@/lib/env/preview-routes";
 import { FriendsGallery } from "./friends-gallery";
 import { PrivacyGallery } from "./privacy-gallery";
 import { ProfileGallery } from "./profile-gallery";
@@ -157,7 +158,7 @@ export default function DesignSystemPage() {
   // time). Fails closed: shown only on a Preview build or off Vercel, so a
   // Production build — or a Vercel build missing its system variables —
   // prerenders not-found (A1 review).
-  if (!galleryAllowed()) notFound();
+  if (!previewRoutesAllowed()) notFound();
   return (
     <>
       <SkipLink />
@@ -530,12 +531,4 @@ function AccessibilityGallery() {
       </LayeredCard>
     </Section>
   );
-}
-
-/** Preview builds and non-Vercel builds (local, tests) only. */
-function galleryAllowed(
-  env: Record<string, string | undefined> = process.env,
-): boolean {
-  if (env.VERCEL_ENV) return env.VERCEL_ENV === "preview";
-  return !env.VERCEL;
 }

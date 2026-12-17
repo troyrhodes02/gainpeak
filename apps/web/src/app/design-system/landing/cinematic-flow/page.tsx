@@ -28,7 +28,7 @@ import {
   ScreenshotPair,
   ScreenshotSwitch,
 } from "@/components/marketing/screenshot-frame";
-import { conceptsAllowed } from "@/lib/marketing/concepts/gate";
+import { previewRoutesAllowed } from "@/lib/env/preview-routes";
 import { buildProgressionDemo } from "@/lib/marketing/concepts/progression-demo";
 import {
   EFFORT_BAND,
@@ -117,7 +117,7 @@ function Feature({
 }
 
 export default function CinematicFlowConcept() {
-  if (!conceptsAllowed()) notFound();
+  if (!previewRoutesAllowed()) notFound();
   const s = LANDING_SECTIONS;
   const demo = buildProgressionDemo();
   const band = "relative -mt-10 rounded-t-[40px] md:-mt-16 md:rounded-t-[64px]";

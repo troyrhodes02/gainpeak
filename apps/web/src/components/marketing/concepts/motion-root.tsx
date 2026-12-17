@@ -11,7 +11,9 @@ import { cn } from "@/lib/utils";
  * concepts.css, and only without Reduce Motion), and one
  * IntersectionObserver marks each of the rest shown as it enters. So
  * nothing on screen ever blinks, and with JavaScript off nothing is hidden.
- * Reduce Motion: never armed, so nothing is ever hidden.
+ * Reduce Motion: never armed, so nothing is ever hidden. Keyboard focus
+ * reveals too: a `focusin` inside a still-hidden element shows it (and every
+ * hidden reveal around it) at once, so a focused control is never invisible.
  */
 export function MotionRoot({
   children,
@@ -49,8 +51,25 @@ export function MotionRoot({
       { rootMargin: "0px 0px -8% 0px", threshold: 0.12 },
     );
     for (const el of pending) observer.observe(el);
+    const onFocusIn = (event: FocusEvent) => {
+      let el =
+        event.target instanceof Element
+          ? event.target.closest<HTMLElement>("[data-lc-reveal]")
+          : null;
+      while (el && root.contains(el)) {
+        if (!el.hasAttribute("data-lc-in")) {
+          el.setAttribute("data-lc-in", "");
+          observer.unobserve(el);
+        }
+        el = el.parentElement?.closest<HTMLElement>("[data-lc-reveal]") ?? null;
+      }
+    };
+    root.addEventListener("focusin", onFocusIn);
     root.setAttribute("data-lc-armed", "");
-    return () => observer.disconnect();
+    return () => {
+      root.removeEventListener("focusin", onFocusIn);
+      observer.disconnect();
+    };
   }, []);
 
   return (

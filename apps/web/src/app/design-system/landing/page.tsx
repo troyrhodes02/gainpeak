@@ -4,8 +4,12 @@ import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { SectionLabel } from "@/components/layered/section-label";
 import { ConceptFrame } from "@/components/marketing/concepts/concept-frame";
-import { CONCEPTS } from "@/lib/marketing/concepts/catalog";
-import { conceptsAllowed } from "@/lib/marketing/concepts/gate";
+import {
+  CONCEPTS,
+  MEASURED_NOTE,
+  PROPOSED_HYBRID,
+} from "@/lib/marketing/concepts/catalog";
+import { previewRoutesAllowed } from "@/lib/env/preview-routes";
 
 export const metadata: Metadata = {
   title: "Landing concepts · GainPeak",
@@ -19,7 +23,7 @@ export const metadata: Metadata = {
  * Not-found on a Production build.
  */
 export default function LandingConceptsIndex() {
-  if (!conceptsAllowed()) notFound();
+  if (!previewRoutesAllowed()) notFound();
   return (
     <ConceptFrame concept={null} header="solid">
       <div className="mx-auto flex w-full max-w-300 flex-col gap-8 px-4 py-10 md:px-6 md:py-16 lg:px-8">
@@ -37,6 +41,9 @@ export default function LandingConceptsIndex() {
           <p className="layered-panel rounded-panel px-4 py-3 text-[15px] leading-[21px] text-foreground">
             The live landing page is unchanged. These previews exist only on
             staging and preview builds, and are hidden from search.
+          </p>
+          <p className="text-[15px] leading-[22px] text-foreground">
+            {PROPOSED_HYBRID}
           </p>
         </div>
         <ul className="grid gap-4 lg:grid-cols-3">
@@ -76,6 +83,9 @@ export default function LandingConceptsIndex() {
             </li>
           ))}
         </ul>
+        <p className="max-w-170 text-[13.5px] leading-[19px] text-text-secondary">
+          {MEASURED_NOTE}
+        </p>
       </div>
     </ConceptFrame>
   );

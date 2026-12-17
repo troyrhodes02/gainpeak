@@ -6,6 +6,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { STALL_WINDOW_SESSIONS } from "@overload/shared/progression/config";
 import { evaluateReactiveDecision } from "@overload/shared/progression/engine";
 import type { MarketingContext } from "@/lib/marketing/cta";
 import {
@@ -16,8 +17,12 @@ import {
   samplePerformances,
   splitAction,
 } from "@/lib/marketing/concepts/progression-demo";
-import { conceptsAllowed } from "@/lib/marketing/concepts/gate";
-import { CONCEPTS } from "@/lib/marketing/concepts/catalog";
+import { previewRoutesAllowed } from "@/lib/env/preview-routes";
+import {
+  CONCEPTS,
+  MEASURED_NOTE,
+  PROPOSED_HYBRID,
+} from "@/lib/marketing/concepts/catalog";
 
 const mockContext = jest.fn<Promise<MarketingContext>, []>();
 jest.mock("@/lib/marketing/context", () => ({
@@ -166,7 +171,10 @@ describe("LANDING-02: the demo's verdicts are the real engine's (brief §5)", ()
 
   it("marks the two sessions the rule reads, and each rep against 6–8", () => {
     for (const s of demo.scenarios) {
-      expect(s.sessions.map((x) => x.read)).toEqual([false, true, true]);
+      expect(s.sessions.slice(1).map((x) => x.readBy)).toEqual([
+        "call",
+        "call",
+      ]);
       expect(s.sessions.at(-1)?.label).toBe("Last time");
     }
     expect(byId.deload.sessions[2].reps.map((r) => r.mark)).toEqual([
@@ -179,9 +187,36 @@ describe("LANDING-02: the demo's verdicts are the real engine's (brief §5)", ()
     );
   });
 
-  it("announces the scenario, its action and its reason", () => {
+  it("shows every session the verdict read: Progress also depends on the e1RM trend check over Week 1", () => {
+    // The Progress call stands only because the e1RM rose across the last
+    // STALL_WINDOW_SESSIONS (Week 1 at 180 lb), so Week 1 is marked as read
+    // by the trend check and a visible sentence says so.
+    expect(STALL_WINDOW_SESSIONS).toBe(3);
+    expect(byId.progress.sessions[0].readBy).toBe("trend");
+    expect(byId.progress.trendNote).toBe(
+      "The trend check also reads Week 1: the estimated one-rep max rose across the last 3 sessions, so this is not a stall.",
+    );
+    // A hold or a deload never reaches the stall gate: Week 1 is unread.
+    for (const id of ["hold", "deload"] as const) {
+      expect(byId[id].sessions[0].readBy).toBeNull();
+      expect(byId[id].trendNote).toBeNull();
+    }
+    // Proof the trend matters: with Week 1 at 185 lb the e1RM is flat across
+    // the window, and the same two top sessions are flagged as a stall.
+    const flat = evaluateSample([
+      { weightLbs: 185, reps: [8, 8, 8] },
+      { weightLbs: 185, reps: [8, 8, 8] },
+      { weightLbs: 185, reps: [8, 8, 8] },
+    ]);
+    expect(flat.decision.state).toBe("stalled");
+  });
+
+  it("announces the scenario, its action, its reason and the trend check", () => {
     expect(byId.progress.announcement).toBe(
-      "Example: Progress. Try 190 lb next time (+5 lb). Why: 8 reps on every set, 2 sessions running.",
+      "Example: Progress. Try 190 lb next time (+5 lb). Why: 8 reps on every set, 2 sessions running. The trend check also reads Week 1: the estimated one-rep max rose across the last 3 sessions, so this is not a stall.",
+    );
+    expect(byId.hold.announcement).toBe(
+      `Example: Hold. Stay at 185 lb next time. Why: ${byId.hold.recommendation.evidence}.`,
     );
   });
 });
@@ -193,7 +228,7 @@ describe("the gate: like the gallery, never on Production", () => {
     [{ VERCEL: "1", VERCEL_ENV: "preview" }, true],
     [{}, true],
   ])("%j → %s", (vars, allowed) => {
-    expect(conceptsAllowed(vars)).toBe(allowed);
+    expect(previewRoutesAllowed(vars)).toBe(allowed);
   });
 
   it.each(Object.keys(PAGES) as (keyof typeof PAGES)[])(
@@ -335,6 +370,9 @@ describe.each(["a", "b", "c"] as const)("concept %s", (id) => {
 
   it("draws the preview switcher with this concept current", async () => {
     const html = await render(id);
+    expect(html).toContain(
+      'aria-label="Concept previews: A Cinematic Flow, B Interactive Product Story, C Glass &amp; Depth"',
+    );
     const concept = CONCEPTS.find((c) => c.id === id)!;
     expect(html).toMatch(
       new RegExp(
@@ -349,6 +387,11 @@ describe("the index", () => {
     const html = await render("index");
     for (const c of CONCEPTS) expect(html).toContain(`href="${c.href}"`);
     expect(text(html)).toContain("The live landing page is unchanged.");
+    // The recommendation and the measured costs, said plainly.
+    expect(text(html)).toContain(PROPOSED_HYBRID);
+    expect(text(html)).toContain(MEASURED_NOTE);
+    expect(PROPOSED_HYBRID).toContain("nearly solid");
+    for (const c of CONCEPTS) expect(c.cost).toMatch(/^Measured: .*Estimated /);
     expect(html.match(/<h1\b/g)).toHaveLength(1);
   });
 });

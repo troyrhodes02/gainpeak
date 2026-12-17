@@ -822,6 +822,32 @@ describe("recommendations come from the engine, in one voice (Smarter & Explaina
     expect(offenders).toEqual([]);
   });
 
+  it("outside the read layer, the engine has one sanctioned caller: the landing demo, on sample data only (O2-F F2)", () => {
+    // The rule above keeps pages and components away from the engine; the
+    // read layer (src/lib/progression) is its home. The one other lib caller
+    // is the landing concepts' progression demo (LANDING-02), allowed
+    // because it runs on the server over a fixed sample history, so the demo
+    // can never claim a call the product would not make, and it reads no
+    // account at all: no data layer, no Prisma, no session. A second caller,
+    // or this one reaching for account data, fails here.
+    const DEMO = "src/lib/marketing/concepts/progression-demo.ts";
+    const callers = walkCode()
+      .filter((f) => relPath(f).startsWith("src/lib/"))
+      .filter((f) => !relPath(f).startsWith("src/lib/progression/"))
+      .filter((f) =>
+        /@overload\/shared\/progression\/engine["']|evaluateReactive(Decision)?\s*\(/.test(
+          read(f),
+        ),
+      )
+      .map(relPath);
+    expect(callers).toEqual([DEMO]);
+    const demo = read(path.join(REPO_ROOT, DEMO));
+    expect(demo).not.toMatch(
+      /from\s+["'](@\/lib\/(data|db|auth|supabase)|@prisma\/client|server-only)/,
+    );
+    expect(demo).not.toMatch(/\b(requireAccount|account\.db|prisma)\b/);
+  });
+
   it("every recommendation sentence lives only in the builder (R4)", () => {
     const phrases =
       /go past|Stay at \$?\{?|Lower the weight|Back off |Hold steady|sessions running|Ready to add weight|hasn't risen/;

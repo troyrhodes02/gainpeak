@@ -15,6 +15,15 @@
   standard/emphasis cubic-bezier(0.2, 0, 0, 1).
 */
 
+/*
+  The concept root never scrolls sideways: a reveal's start offset or a wide
+  capture can never widen the page at 320–390 px. `clip`, not `hidden`, so
+  `.lc` stays a non-scrolling box and the sticky headers keep working.
+*/
+.lc {
+  overflow-x: clip;
+}
+
 /* ── One-time reveals (MotionRoot arms them; see motion-root.tsx) ───────── */
 
 .lc [data-lc-reveal] {
@@ -33,6 +42,11 @@
     opacity: 1;
     transform: translate3d(0, 20px, 0);
   }
+}
+
+/* Sideways slides only where the layout has room for them (lg+, two
+   columns); on phones and tablets they rise like every other reveal. */
+@media (prefers-reduced-motion: no-preference) and (min-width: 1024px) {
   .lc[data-lc-armed] [data-lc-reveal="from-start"]:not([data-lc-in]) {
     transform: translate3d(-24px, 0, 0);
   }
@@ -142,27 +156,13 @@
   }
 }
 
-/* ── C: glass rims keep an opaque fallback ─────────────────────────────── */
+/* ── Glass under Windows High Contrast (every `glass` surface here) ─────── */
 
-.lc .lc-glass-rim {
-  background-color: var(--glass);
-  backdrop-filter: blur(24px) saturate(180%);
-}
-@supports not (
-  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
-) {
-  .lc .lc-glass-rim {
-    background-color: var(--glass-solid);
-  }
-}
-@media (prefers-reduced-transparency: reduce) {
-  .lc .lc-glass-rim {
-    background-color: var(--glass-solid);
-    backdrop-filter: none;
-  }
-}
+/* The `glass` utility already turns solid under Reduce Transparency and
+   without blur support. Under forced colours its translucent fill and blur
+   would be dropped or misread: a plain Canvas surface with a visible edge. */
 @media (forced-colors: active) {
-  .lc .lc-glass-rim {
+  .lc .glass {
     backdrop-filter: none;
     background-color: Canvas;
     border: 1px solid CanvasText;
@@ -272,8 +272,13 @@
   }
 }
 
-/* Forced colours: marks keep a visible shape, not colour alone. */
+/* Forced colours: marks keep a visible shape, not colour alone, and the
+   checked picker option keeps a visible outline (its fill is dropped). */
 @media (forced-colors: active) {
+  .lc-demo [data-lc-picker] label:has(:checked) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
   .lc-demo [data-lc-mark="top"] {
     border: 2px solid CanvasText;
   }

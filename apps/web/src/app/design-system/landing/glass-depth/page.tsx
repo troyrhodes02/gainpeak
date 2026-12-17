@@ -30,7 +30,7 @@ import {
 } from "@/components/marketing/concepts/shots";
 import { ModeCta } from "@/components/marketing/mode-cta";
 import { ScreenshotFrame } from "@/components/marketing/screenshot-frame";
-import { conceptsAllowed } from "@/lib/marketing/concepts/gate";
+import { previewRoutesAllowed } from "@/lib/env/preview-routes";
 import { buildProgressionDemo } from "@/lib/marketing/concepts/progression-demo";
 import {
   EFFORT_BAND,
@@ -165,7 +165,7 @@ function DepthHero() {
 const CAROUSEL: readonly ShotId[] = ["today", "workout", "help", "profile"];
 
 export default function GlassDepthConcept() {
-  if (!conceptsAllowed()) notFound();
+  if (!previewRoutesAllowed()) notFound();
   const s = LANDING_SECTIONS;
   const demo = buildProgressionDemo();
 

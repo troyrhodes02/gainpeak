@@ -1,6 +1,7 @@
 import {
   DELOAD_CONSECUTIVE_SESSIONS,
   PROGRESS_CONSECUTIVE_SESSIONS,
+  STALL_WINDOW_SESSIONS,
 } from "@overload/shared/progression/config";
 import {
   evaluateReactiveDecision,
@@ -33,7 +34,8 @@ import { LANDING_SECTIONS } from "@/lib/marketing/copy";
  * the browser, and no visitor data is read — there is none. Every visible
  * figure is labelled as an example (`DEMO_LABEL`). The call is a Pro
  * capability (progression_insights); the demo says so in the landing's own
- * words (the Plans title).
+ * words (the Plans title). invariant-guards.test.ts pins this module as the
+ * engine's one caller outside the read layer, and that it reads no account.
  */
 
 export type DemoScenarioId = "progress" | "hold" | "deload";
@@ -51,8 +53,13 @@ export type DemoSession = {
   /** "185 lb": the load of every working set in this sample session. */
   weightLabel: string;
   reps: DemoRep[];
-  /** One of the sessions the call's two-session rule read. */
-  read: boolean;
+  /**
+   * What read this session: `call` for the two-session rule; `trend` for an
+   * earlier session the e1RM stall check also read (a Progress call is
+   * checked across the last STALL_WINDOW_SESSIONS before it stands); null
+   * when nothing read it.
+   */
+  readBy: "call" | "trend" | null;
 };
 
 export type DemoScenario = {
@@ -67,6 +74,12 @@ export type DemoScenario = {
   /** The visible tag, as the app draws it: none for a plain hold. */
   tag: ProgressionTag | null;
   recommendation: RecommendationDto;
+  /**
+   * When the e1RM stall check read sessions the rule did not, one plain
+   * sentence saying so (concepts.md §5): the demo shows every session the
+   * verdict depended on. Null otherwise.
+   */
+  trendNote: string | null;
   /**
    * The action split around its number, so the number can roll in the demo's
    * odometer: `before + value + after === recommendation.action`. `value` is
@@ -240,10 +253,32 @@ function scenario(id: DemoScenarioId): DemoScenario {
     DELOAD_CONSECUTIVE_SESSIONS,
   );
   const last = sample.sessions.length - 1;
+  // The engine's stall gate (engine.ts): a raw Progress (and so a final
+  // Progress or Stalled call) on a loaded lift with a full window compares
+  // the e1RM of the window's first and last sessions.
+  const trendChecked =
+    (decision.state === "progress" || decision.state === "stalled") &&
+    sample.sessions.length >= STALL_WINDOW_SESSIONS;
+  const label = (i: number) => (i === last ? "Last time" : `Week ${i + 1}`);
+  const readBy = (i: number): DemoSession["readBy"] =>
+    i > last - window
+      ? "call"
+      : trendChecked && i > last - STALL_WINDOW_SESSIONS
+        ? "trend"
+        : null;
+  const trendLabels = sample.sessions
+    .map((_, i) => (readBy(i) === "trend" ? label(i) : null))
+    .filter((x): x is string => x !== null);
+  const trendNote =
+    trendLabels.length === 0
+      ? null
+      : decision.state === "progress"
+        ? `The trend check also reads ${trendLabels.join(" and ")}: the estimated one-rep max rose across the last ${STALL_WINDOW_SESSIONS} sessions, so this is not a stall.`
+        : `The trend check also reads ${trendLabels.join(" and ")}: the estimated one-rep max did not rise across the last ${STALL_WINDOW_SESSIONS} sessions.`;
   const sessions: DemoSession[] = sample.sessions.map((s, i) => ({
-    label: i === last ? "Last time" : `Week ${i + 1}`,
+    label: label(i),
     weightLabel: formatWeightWithUnit(s.weightLbs, "lb"),
-    read: i > last - window,
+    readBy: readBy(i),
     reps: s.reps.map((reps) => ({
       reps,
       mark:
@@ -262,8 +297,9 @@ function scenario(id: DemoScenarioId): DemoScenario {
     state: decision.state,
     tag: tagFor(decision.state),
     recommendation,
+    trendNote,
     action: splitAction(recommendation.action, printedWeight),
-    announcement: `Example: ${sample.label}. ${recommendation.action}. Why: ${recommendation.evidence}.`,
+    announcement: `Example: ${sample.label}. ${recommendation.action}. Why: ${recommendation.evidence}.${trendNote ? ` ${trendNote}` : ""}`,
   };
 }
 

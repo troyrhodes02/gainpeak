@@ -27,7 +27,7 @@ import {
   PhoneShot,
   ScreenshotPair,
 } from "@/components/marketing/screenshot-frame";
-import { conceptsAllowed } from "@/lib/marketing/concepts/gate";
+import { previewRoutesAllowed } from "@/lib/env/preview-routes";
 import { buildProgressionDemo } from "@/lib/marketing/concepts/progression-demo";
 import {
   EFFORT_BAND,
@@ -113,7 +113,7 @@ function Feature({
 }
 
 export default function ProductStoryConcept() {
-  if (!conceptsAllowed()) notFound();
+  if (!previewRoutesAllowed()) notFound();
   const s = LANDING_SECTIONS;
   const demo = buildProgressionDemo();
 
@@ -163,7 +163,7 @@ export default function ProductStoryConcept() {
           aria-hidden
           className="absolute top-24 bottom-24 left-[calc(50%-38.5rem)] hidden w-0.5 rounded-full bg-edge xl:block forced-colors:hidden"
         >
-          <div className="lc-story-fill absolute inset-0 rounded-full bg-brand" />
+          <div className="lc-story-fill absolute inset-0 rounded-full bg-text-secondary" />
         </div>
 
         <Feature section={s.today} media={<PhoneShot shot="spotlight" />} />

@@ -26,14 +26,26 @@ import { MotionRoot } from "./motion-root";
  */
 export type HeaderShape = "bar" | "solid" | "capsule";
 
-function Lockup() {
+/**
+ * The lockup, or the mark alone where the actions need the room: below
+ * 360 px in the bars (as the live header), and below 390 px in C's capsule,
+ * whose insets leave 16 px less, so both actions fit at 360–389 px.
+ */
+function Lockup({ narrow }: { narrow: boolean }) {
   return (
     <Link href="/" className="shrink-0 rounded-md">
-      <GainPeakLockup size="md" className="max-[359px]:hidden" />
+      <GainPeakLockup
+        size="md"
+        className={narrow ? "max-[389px]:hidden" : "max-[359px]:hidden"}
+      />
       <GainPeakLockup
         size="md"
         markOnly
-        className="hidden max-[359px]:inline-flex"
+        className={
+          narrow
+            ? "hidden max-[389px]:inline-flex"
+            : "hidden max-[359px]:inline-flex"
+        }
       />
     </Link>
   );
@@ -45,10 +57,10 @@ function ConceptHeader({ shape }: { shape: HeaderShape }) {
       aria-label="Site"
       className={cn(
         "mx-auto flex h-14 max-w-300 items-center gap-4 px-4 md:gap-5 md:px-6 lg:px-8",
-        shape === "capsule" && "h-13 px-3 md:px-4 lg:px-5",
+        shape === "capsule" && "h-13 gap-3 px-3 md:px-4 lg:px-5",
       )}
     >
-      <Lockup />
+      <Lockup narrow={shape === "capsule"} />
       <SiteLinks />
       <div className="ml-auto hidden md:block">
         <ModeCta placement="header" />
@@ -79,19 +91,31 @@ function ConceptHeader({ shape }: { shape: HeaderShape }) {
   );
 }
 
-/** The fixed preview badge: which concept this is, and a hop to the others. */
+/**
+ * The preview switcher: which concept this is, and a hop to the others. An
+ * opaque surface (not glass), so its text keeps AA contrast over the photo
+ * bands. On phones it sits in the page's flow above the footer, so it can
+ * never cover the demo's picker or the carousel's controls; from md up it
+ * floats in the corner, with room left under the footer.
+ */
 function ConceptSwitcher({ current }: { current: ConceptId | null }) {
+  const name = `Concept previews: ${CONCEPTS.map((c) => `${c.letter} ${c.name}`).join(", ")}`;
   return (
     <nav
-      aria-label="Landing concepts"
-      className="glass layered-float fixed right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex items-center gap-0.5 rounded-full p-1 text-[13px] font-medium md:right-5 md:bottom-5"
+      aria-label={name}
+      className="layered-float mx-auto my-6 flex w-fit items-center gap-0.5 rounded-full bg-surface-raised p-1 text-[13px] font-medium md:fixed md:right-5 md:bottom-5 md:z-30 md:my-0"
     >
       <Link
         href={CONCEPTS_INDEX_HREF}
         aria-current={current === null ? "page" : undefined}
-        className="inline-flex min-h-11 items-center rounded-full px-3 text-text-secondary hover:text-foreground"
+        className={cn(
+          "inline-flex min-h-11 items-center rounded-full px-3",
+          current === null
+            ? "bg-accent-soft text-accent-text"
+            : "text-foreground hover:text-accent-text",
+        )}
       >
-        Preview
+        All previews
       </Link>
       {CONCEPTS.map((c) => {
         const on = c.id === current;
@@ -105,7 +129,7 @@ function ConceptSwitcher({ current }: { current: ConceptId | null }) {
               "inline-flex size-11 items-center justify-center rounded-full tabular-nums",
               on
                 ? "bg-accent-soft text-accent-text"
-                : "text-text-secondary hover:text-foreground",
+                : "text-foreground hover:text-accent-text",
             )}
           >
             {c.letter}
@@ -144,11 +168,11 @@ export function ConceptFrame({
       >
         {children}
       </main>
-      {/* Room under the footer so the fixed switcher never covers it. */}
-      <div className="pb-16">
+      <ConceptSwitcher current={concept} />
+      {/* Room under the footer (md+) so the floating switcher never covers it. */}
+      <div className="md:pb-16">
         <MarketingFooter />
       </div>
-      <ConceptSwitcher current={concept} />
     </MotionRoot>
   );
 }

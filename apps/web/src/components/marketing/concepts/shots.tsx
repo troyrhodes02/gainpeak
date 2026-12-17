@@ -65,6 +65,9 @@ export function ShotPicture({
         fetchPriority={priority ? "high" : undefined}
         decoding="async"
         className="block h-auto w-full"
+        // Element Timing: the capture script reads the hero frame's paint
+        // time from this, beside LCP (concepts.md §7).
+        {...(priority ? { elementtiming: "lc-hero" } : {})}
       />
     </picture>
   );
@@ -93,7 +96,7 @@ export function GlassPhoneShot({
     <div
       data-shot={shot}
       data-form="phone"
-      className={cn("lc-glass-rim layered-float rounded-[36px] p-2", className)}
+      className={cn("glass layered-float rounded-[36px] p-2", className)}
     >
       <div className="overflow-hidden rounded-[28px] bg-canvas">
         <ShotPicture
@@ -129,7 +132,7 @@ export function DesktopShot({
       data-form="desktop"
       className={cn(
         glass
-          ? "lc-glass-rim layered-float rounded-[28px] p-1.5"
+          ? "glass layered-float rounded-[28px] p-1.5"
           : "layered-card overflow-hidden rounded-card",
         className,
       )}
