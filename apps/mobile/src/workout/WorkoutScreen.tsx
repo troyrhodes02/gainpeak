@@ -45,6 +45,7 @@ import { DeloadWeekBanner } from "../insights/DeloadWeekBanner";
 import { useReduceMotion } from "../ui/useReduceMotion";
 import { Banner } from "../ui/Banner";
 import { Button } from "../ui/Button";
+import { tint } from "../ui/theme";
 import { haptic } from "../ui/haptics";
 import { SkeletonCard } from "../ui/Skeleton";
 import { LoadErrorState } from "../ui/LoadErrorState";
@@ -162,8 +163,10 @@ export function WorkoutScreen({
 }: {
   loggedSessionId: string;
 }) {
-  const { colors, spacing } = useTheme();
+  const theme = useTheme();
+  const { colors, spacing } = theme;
   const insets = useSafeAreaInsets();
+  const keyboardShown = useKeyboardShown();
   const reduceMotion = useReduceMotion();
   const query = useWorkout(loggedSessionId);
   const complete = useCompleteWorkout();
@@ -432,12 +435,22 @@ export function WorkoutScreen({
         options={{
           title: workout.sessionName,
           headerTitle: () => (
+            // Balanced header (`r3.js` 270–272): 16 / 600 over 13.
             <View style={{ alignItems: "center" }}>
-              <Text variant="headline" numberOfLines={1}>
+              <Text
+                variant="headline"
+                numberOfLines={1}
+                style={{ fontSize: 16, lineHeight: 20 }}
+              >
                 {workout.sessionName}
               </Text>
               {subtitle ? (
-                <Text variant="caption" tone="muted" numberOfLines={1}>
+                <Text
+                  variant="caption"
+                  tone="muted"
+                  numberOfLines={1}
+                  style={{ fontSize: 13, lineHeight: 16 }}
+                >
                   {subtitle}
                 </Text>
               ) : null}
@@ -601,16 +614,27 @@ export function WorkoutScreen({
               paddingTop: spacing.sm,
               paddingBottom: Math.max(insets.bottom, spacing.md),
               backgroundColor: colors.background,
+              // Above the keyboard, a hairline on top (`r3.js` 342).
+              borderTopWidth: keyboardShown ? 1 : 0,
+              borderTopColor: colors.edge,
             }}
           >
             {logState ? (
               <Button
+                // Balanced Log set (`r3.js` 335–337, 343): 56 tall (50 above
+                // the keyboard), the value after a thin separator.
+                style={{
+                  minHeight: keyboardShown
+                    ? theme.controlHeight.logSetKeyboard
+                    : theme.controlHeight.logSet,
+                }}
+                // The checkmark the board and the web carry (icon map: logSet).
+                icon={logState.saving ? undefined : icons.logSet.sf}
                 label={
-                  logState.saving
-                    ? "Saving…"
-                    : logState.value
-                      ? `Log set ${logState.setNumber}  |  ${logState.value}`
-                      : `Log set ${logState.setNumber}`
+                  logState.saving ? "Saving…" : `Log set ${logState.setNumber}`
+                }
+                detail={
+                  logState.saving ? undefined : (logState.value ?? undefined)
                 }
                 accessibilityLabel={
                   logState.saving
@@ -679,14 +703,19 @@ function Pager({
   index: number;
   onAll: () => void;
 }) {
-  const { colors, spacing } = useTheme();
+  const { colors, spacing, scheme } = useTheme();
   return (
     <View
+      testID="exercise-pager-row"
+      // At accessibility text sizes the position and All exercises no longer
+      // fit side by side: they wrap onto two lines instead of overlapping.
       style={{
         flexDirection: "row",
+        flexWrap: "wrap",
         alignItems: "center",
         justifyContent: "space-between",
-        gap: spacing.sm,
+        columnGap: spacing.sm,
+        rowGap: spacing.xs,
       }}
     >
       <View
@@ -709,21 +738,30 @@ function Pager({
               return (
                 <View
                   key={e.loggedExerciseId}
+                  // Balanced dots (`r3.js` 277–278): the current one an
+                  // 18-point brand pill, finished ones brand at the done
+                  // segments' strength, the rest `surfaceStrong`; no glow.
                   style={{
                     width: n === index ? 18 : 6,
                     height: 6,
                     borderRadius: 3,
                     backgroundColor:
-                      n === index || finished
-                        ? colors.primary
-                        : colors.edgeStrong,
+                      n === index
+                        ? colors.brand
+                        : finished
+                          ? tint(colors.brand, scheme === "dark" ? 0.42 : 0.34)
+                          : colors.surfaceStrong,
                   }}
                 />
               );
             })}
           </View>
         ) : null}
-        <Text variant="label" tone="muted" numberOfLines={1}>
+        <Text
+          variant="label"
+          tone="muted"
+          style={{ fontSize: 13, flexShrink: 1 }}
+        >
           {exercisePositionLabel(index, exercises.length)}
         </Text>
       </View>
@@ -745,7 +783,9 @@ function Pager({
           size={16}
           color={colors.foreground}
         />
-        <Text variant="callout">All exercises</Text>
+        <Text size="sm" weight="medium">
+          All exercises
+        </Text>
       </Pressable>
     </View>
   );
@@ -772,19 +812,29 @@ function UpNext({
       onPress={onPress}
       style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
     >
+      {/* Balanced Up next (`r3.js` 329–334): radius 22, 12 14 12 18; the
+          name 15.5 / 500, the detail 13. */}
       <Surface
+        radius={22}
         style={{
           flexDirection: "row",
           alignItems: "center",
-          gap: spacing.md,
-          paddingVertical: spacing.md,
+          gap: spacing.sm + 2,
+          paddingTop: spacing.md,
+          paddingBottom: spacing.md,
+          paddingLeft: 18,
+          paddingRight: 14,
         }}
       >
-        <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ flex: 1, gap: 1 }}>
           <Text variant="label" tone="muted">
             Up next
           </Text>
-          <Text variant="bodyStrong" numberOfLines={1}>
+          <Text
+            variant="bodyStrong"
+            numberOfLines={1}
+            style={{ fontSize: 15.5 }}
+          >
             {card.performedExerciseName}
           </Text>
         </View>
@@ -792,7 +842,7 @@ function UpNext({
           variant="caption"
           tone="muted"
           numberOfLines={2}
-          style={{ flexShrink: 1, textAlign: "right" }}
+          style={{ flexShrink: 1, textAlign: "right", fontSize: 13 }}
         >
           {detail}
         </Text>
@@ -858,4 +908,17 @@ function Frame({
       </ScrollView>
     </>
   );
+}
+
+/** Whether the keyboard is up (Log set is 50 tall above it, `r3.js` 343). */
+function useKeyboardShown(): boolean {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const subs = [
+      Keyboard.addListener("keyboardWillShow", () => setShown(true)),
+      Keyboard.addListener("keyboardWillHide", () => setShown(false)),
+    ];
+    return () => subs.forEach((sub) => sub.remove());
+  }, []);
+  return shown;
 }

@@ -14,7 +14,7 @@ export function TodayGoals({ goals }: { goals: TodayGoalsDto }) {
   const { reached, active, activeTotal } = goals;
   return (
     <section aria-label="Goals" className="space-y-3">
-      <div>
+      <div className="px-1 pt-2 lg:pt-0">
         <SectionLabel
           action={{
             label:

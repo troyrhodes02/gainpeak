@@ -18,7 +18,7 @@ import { ExerciseCard } from "@/components/logging/exercise-card";
 
 /**
  * Bodyweight logging UI: a pure bodyweight exercise renders reps entry only —
- * no weight input, no "lbs", no 0 to type — inside the same one-card/all-sets
+ * no weight input, no "lb", no 0 to type — inside the same one-card/all-sets
  * layout; an external-load exercise keeps weight + reps. Since Faster Logging
  * UX a logged set is text (never an input) and only the next set has fields.
  */
@@ -73,7 +73,8 @@ describe("ExerciseCard loading mode", () => {
   it("a bodyweight exercise renders no weight input — reps only, for every set", () => {
     const html = render(card({}));
     expect(html).not.toMatch(/weight in pounds/);
-    expect(html).not.toMatch(/>lbs</);
+    // GainPeak E2: rows print the "lb" unit (A4c RD-U13), never "lbs".
+    expect(html).not.toMatch(/>lbs?</);
     // Set 1 is logged: shown as "15 reps" text, not an input.
     expect(html).not.toContain('aria-label="Set 1 reps"');
     expect(html).toContain(
@@ -118,7 +119,8 @@ describe("ExerciseCard loading mode", () => {
     expect(html).not.toContain('aria-label="Set 1 weight in pounds"');
     expect(html).toContain('aria-label="Set 2 weight in pounds"');
     expect(html).toContain('aria-label="Set 2 reps"');
-    expect(html).toMatch(/>lbs</);
+    expect(html).toMatch(/>lb</);
+    expect(html).not.toMatch(/>lbs</);
     expect(html).toContain(
       'aria-label="Set 1, 185 pounds, 8 reps, logged. Correct this set"',
     );

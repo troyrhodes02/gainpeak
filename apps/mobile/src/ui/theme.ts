@@ -249,9 +249,13 @@ export function resolveScheme(
 }
 
 /**
- * A Layered elevation as iOS shadow props (design.md §2.3): the largest
- * shadow of the token's list, since a native view casts one shadow. Spread
- * has no native equivalent, so a negative spread shortens the radius.
+ * A Balanced elevation as iOS shadow props (GainPeak design.md §3.4): the
+ * largest shadow of the token's list, since a native view casts one shadow.
+ * Spread has no native equivalent: the web's negative spread tucks the shadow
+ * under the card so only a soft edge shows below it, while iOS casts it at
+ * the card's full size. So a negative spread shortens the radius, lifts the
+ * offset by half the spread and fades the opacity by the share of the blur
+ * the spread hides (light card: 14 → 4 pt, 0.30 → 0.11; PR #533 review).
  */
 export function elevationStyle(
   theme: Theme,
@@ -265,11 +269,14 @@ export function elevationStyle(
   const list = elevation[theme.scheme][level];
   const s = list[list.length - 1];
   const hex = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(s.color);
+  const tuck = Math.min(0, s.spread);
+  const alpha = hex?.[2] ? parseInt(hex[2], 16) / 255 : 1;
+  const hidden = s.blur > 0 ? Math.min(1, -tuck / s.blur) : 0;
   return {
     shadowColor: hex ? `#${hex[1]}` : s.color,
-    shadowOpacity: hex?.[2] ? parseInt(hex[2], 16) / 255 : 1,
-    shadowRadius: Math.max(1, (s.blur + Math.min(0, s.spread)) / 2),
-    shadowOffset: { width: s.x, height: s.y },
+    shadowOpacity: Math.round(alpha * (1 - hidden) * 1000) / 1000,
+    shadowRadius: Math.max(1, (s.blur + tuck) / 2),
+    shadowOffset: { width: s.x, height: Math.max(0, s.y + tuck / 2) },
   };
 }
 

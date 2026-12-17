@@ -1,7 +1,9 @@
 /**
- * The Layered ring (design.md §5.1): a 4 px `edge-strong` track and an
- * accent arc with round caps from 12 o'clock, at its final value (so Reduce
- * Motion needs nothing else). The centre is one line ("86%"), or a value over
+ * The Balanced ring (GainPeak design.md §3.8, r3.js lines 24–26, 141–147): a
+ * `surfaceStrong` track and a `brand` arc with round caps from 12 o'clock, at
+ * its final value (so Reduce Motion needs nothing else), with no drop-shadow
+ * (OD-15). At 0% a small `brand` dot marks the start, unless nothing is
+ * measured yet. The centre is one line ("86%"), or a value over
  * a smaller sublabel ("0" over "of 12", the workout card's set ring); the
  * accessible name says it in words.
  */
@@ -53,8 +55,17 @@ export function Ring({
           r={r}
           fill="none"
           strokeWidth={stroke}
-          className="stroke-edge-strong"
+          className="stroke-surface-strong"
         />
+        {v === 0 && !unmeasured ? (
+          <circle
+            data-ring-start
+            cx={size - stroke / 2}
+            cy={size / 2}
+            r={stroke / 2 + 0.5}
+            className="fill-brand"
+          />
+        ) : null}
         {v > 0 ? (
           <circle
             cx={size / 2}
@@ -65,19 +76,24 @@ export function Ring({
             strokeLinecap="round"
             strokeDasharray={`${c} ${c}`}
             strokeDashoffset={c * (1 - v)}
-            className="stroke-primary"
+            className="stroke-brand"
           />
         ) : null}
       </svg>
       {sublabel ? (
         <span className="grid justify-items-center leading-none tabular-nums">
           <span
-            className="font-semibold"
-            style={{ fontSize: Math.max(15, Math.round(size * 0.3)) }}
+            className="font-medium tracking-[-0.02em]"
+            style={{
+              fontSize: size >= 48 ? 17 : Math.max(13, Math.round(size * 0.3)),
+            }}
           >
             {label}
           </span>
-          <span className="mt-0.5 text-[11px] whitespace-nowrap text-text-secondary">
+          <span
+            className="mt-0.5 font-medium whitespace-nowrap text-text-secondary"
+            style={{ fontSize: size >= 48 ? 12 : 11 }}
+          >
             {sublabel}
           </span>
         </span>

@@ -72,7 +72,7 @@ export function AllExercisesSheet({
         <ScrollView
           contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
         >
-          <SectionLabel>{`${exercises.length} ${exercises.length === 1 ? "exercise" : "exercises"}`}</SectionLabel>
+          <SectionLabel variant="label">{`${exercises.length} ${exercises.length === 1 ? "exercise" : "exercises"}`}</SectionLabel>
           <Surface padded={false}>
             {exercises.map((e, n) => {
               const current = n === index;

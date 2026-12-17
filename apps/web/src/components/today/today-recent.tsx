@@ -14,7 +14,7 @@ export function TodayRecent({ recent }: { recent: RecentWorkoutDto[] }) {
   if (recent.length === 0) return null;
   return (
     <section aria-label="Recent" className="space-y-3">
-      <div>
+      <div className="px-1 pt-2 lg:pt-0">
         <SectionLabel action={{ label: "History", href: "/history" }}>
           Recent
         </SectionLabel>
@@ -25,7 +25,7 @@ export function TodayRecent({ recent }: { recent: RecentWorkoutDto[] }) {
             <li key={w.loggedSessionId}>
               <Link
                 href={`/history/${w.loggedSessionId}`}
-                className="flex min-h-14 items-center justify-between gap-3 px-4 py-2.5 hover:bg-surface-raised focus-visible:-outline-offset-2"
+                className="flex min-h-[52px] items-center justify-between gap-3 px-4 py-2 hover:bg-surface-raised focus-visible:-outline-offset-2"
               >
                 <span className="min-w-0">
                   <span className="block truncate text-[15px] font-medium">

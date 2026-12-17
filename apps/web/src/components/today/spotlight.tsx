@@ -46,9 +46,11 @@ export function SpotlightCard({ spotlight }: { spotlight: SpotlightDto }) {
       data-spotlight-state={s.state}
       className="block rounded-card"
     >
-      <LayeredCard hero className="grid gap-2.5">
+      {/* Balanced (GainPeak design.md §5.1): no top light line on the
+          Spotlight (the source draws none); the trend card's rhythm. */}
+      <LayeredCard className="grid gap-2.5">
         <span className="flex items-start justify-between gap-3">
-          <span className="text-xs leading-4 font-semibold tracking-[0.06em] text-text-secondary uppercase">
+          <span className="text-[12.5px] leading-4 font-medium text-text-secondary">
             {SPOTLIGHT_COPY.label}
           </span>
           <span className="text-right text-[13px] leading-4 text-text-secondary">
@@ -62,7 +64,7 @@ export function SpotlightCard({ spotlight }: { spotlight: SpotlightDto }) {
             </Tag>
           </span>
         ) : null}
-        <span className="block text-xl leading-[26px] font-semibold">
+        <span className="block text-[17px] leading-[22px] font-medium tracking-[-0.01em]">
           {s.exerciseName}
         </span>
 
@@ -77,11 +79,11 @@ export function SpotlightCard({ spotlight }: { spotlight: SpotlightDto }) {
             <span className="grid gap-0.5">
               <span
                 data-testid="spotlight-figure"
-                className="text-[44px] leading-[48px] font-semibold tracking-[-0.02em] tabular-nums"
+                className="text-[22px] leading-7 font-medium tracking-[-0.02em] tabular-nums"
               >
                 {figure.big}
                 {figure.unit ? (
-                  <span className="ml-1 text-[15px] font-medium tracking-normal text-text-secondary">
+                  <span className="ml-[3px] text-[13px] font-medium tracking-normal text-text-secondary">
                     {figure.unit}
                   </span>
                 ) : null}
@@ -114,12 +116,14 @@ export function SpotlightCard({ spotlight }: { spotlight: SpotlightDto }) {
           <span className="grid gap-1.5" data-testid="spotlight-call">
             <span className="flex flex-wrap items-center gap-2">
               <CallTag tag={call.tag} />
-              <span className="text-base leading-[22px] font-semibold">
+              <span className="text-[15px] leading-5 font-semibold">
                 {call.action}
               </span>
             </span>
             {call.reason ? (
-              <span className="text-sm text-text-secondary">{call.reason}</span>
+              <span className="text-[13.5px] leading-[18px] text-text-secondary">
+                {call.reason}
+              </span>
             ) : null}
           </span>
         ) : null}
@@ -132,7 +136,7 @@ export function SpotlightCard({ spotlight }: { spotlight: SpotlightDto }) {
           </LockLine>
         ) : null}
 
-        <span className="mt-0.5 flex min-h-[34px] items-center justify-end border-t border-edge pt-2.5 text-[15px] font-medium text-accent-text">
+        <span className="mt-0.5 flex min-h-[34px] items-center justify-end border-t border-edge pt-2.5 text-[14px] font-medium text-accent-text">
           {SPOTLIGHT_COPY.footer} ›
         </span>
       </LayeredCard>
@@ -158,7 +162,7 @@ export function SpotlightSkeleton() {
       {bar("h-[22px] w-48")}
       <span className="flex items-start justify-between">
         <span className="grid gap-1.5">
-          {bar("h-11 w-28 rounded-[10px]")}
+          {bar("h-7 w-28 rounded-[10px]")}
           {bar("h-3 w-20")}
         </span>
         {bar("h-6 w-32 rounded-full")}
@@ -217,7 +221,7 @@ export function SpotlightSection({
 export function SpotlightSlot({ children }: { children: ReactNode }) {
   return (
     <section aria-label={SPOTLIGHT_COPY.section} className="space-y-3">
-      <div className="lg:hidden">
+      <div className="px-1 pt-2 lg:hidden">
         <SectionLabel
           action={{
             label: `${SPOTLIGHT_COPY.allExercises} ›`,
@@ -247,7 +251,7 @@ export async function TodaySpotlight({
 export function SpotlightSectionSkeleton() {
   return (
     <div className="space-y-3">
-      <div className="lg:hidden">
+      <div className="px-1 pt-2 lg:hidden">
         <SectionLabel>{SPOTLIGHT_COPY.section}</SectionLabel>
       </div>
       <SpotlightSkeleton />

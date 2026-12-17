@@ -26,7 +26,10 @@ import { cn } from "@/lib/utils";
  * schedule actions directly under it. Every word of a call is the engine's
  * own (`recommendation.action`); a Free account's calls arrive locked and
  * show the one quiet upgrade note. Server-rendered; the actions are the only
- * client island.
+ * client island. Balanced (GainPeak design.md §5.1, r3a-today-*): the hero
+ * line, the 30/34 title at 500, the 14/500 gym line, 13.5 meta and targets,
+ * 15.5/500 rows at 7 px with edge dividers, the flat primary Start and the
+ * quiet 44/14 actions.
  */
 export function WorkoutCard({
   day,
@@ -65,7 +68,7 @@ export function WorkoutCard({
       ) : null}
       <div className="min-w-0 space-y-1 [grid-area:title]">
         {gym ? (
-          <p className="flex items-center gap-1.5 text-[15px] text-accent-text">
+          <p className="flex items-center gap-1.5 text-[14px] font-medium text-accent-text">
             <MapPin
               aria-hidden
               className="size-4 shrink-0"
@@ -74,10 +77,10 @@ export function WorkoutCard({
             <span className="truncate">{gym}</span>
           </p>
         ) : null}
-        <h2 className="text-[28px] leading-[34px] font-semibold tracking-[-0.02em]">
+        <h2 className="text-[30px] leading-[34px] font-medium tracking-[-0.025em]">
           {day.sessionName}
         </h2>
-        <p className="text-[13px] leading-[18px] text-text-secondary tabular-nums">
+        <p className="text-[13.5px] leading-[18px] text-text-secondary tabular-nums">
           {workoutMetaLine(day)}
         </p>
       </div>
@@ -92,7 +95,7 @@ export function WorkoutCard({
         </div>
       ) : null}
 
-      <div className="mt-4 [grid-area:list]">
+      <div className="mt-2 [grid-area:list]">
         <div
           aria-hidden
           className="hidden border-t border-edge py-2 text-[13px] text-text-secondary lg:grid lg:grid-cols-[minmax(0,1.2fr)_6rem_minmax(0,1.6fr)] lg:gap-4"
@@ -108,18 +111,18 @@ export function WorkoutCard({
             return (
               <li
                 key={i}
-                className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 py-2.5 lg:grid-cols-[minmax(0,1.2fr)_6rem_minmax(0,1.6fr)] lg:items-center lg:gap-4 lg:py-3.5"
+                className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 px-0.5 py-[7px] lg:grid-cols-[minmax(0,1.2fr)_6rem_minmax(0,1.6fr)] lg:items-center lg:gap-4 lg:py-3.5"
               >
                 <span
                   className={cn(
-                    "min-w-0 text-[15px] leading-[21px] font-medium",
+                    "min-w-0 text-[15.5px] leading-[21px] font-medium tracking-[-0.01em]",
                     e.done && "text-text-secondary",
                   )}
                 >
                   {e.done ? <span className="sr-only">Done: </span> : null}
                   {e.name}
                 </span>
-                <span className="text-right text-[13px] text-text-secondary lg:text-left lg:text-[15px] lg:text-foreground">
+                <span className="text-right text-[13.5px] whitespace-nowrap text-text-secondary lg:text-left lg:text-[15px] lg:text-foreground">
                   {e.scheme}
                 </span>
                 <div className="col-span-2 lg:col-span-1">
@@ -144,7 +147,7 @@ export function WorkoutCard({
                         ) : null}
                       </div>
                     ) : p.gymVariable ? (
-                      <p className="flex items-center gap-1.5 text-[13px] text-text-secondary">
+                      <p className="flex items-center gap-1.5 text-[13.5px] text-text-secondary">
                         <MapPin
                           aria-hidden
                           className="size-3.5"
@@ -155,7 +158,7 @@ export function WorkoutCard({
                     ) : p.suggestion ? (
                       <SuggestedLoad suggestion={p.suggestion} />
                     ) : p.recommendation ? (
-                      <p className="text-[13px] text-text-secondary">
+                      <p className="text-[13.5px] text-text-secondary">
                         {p.recommendation.action}
                       </p>
                     ) : null
@@ -173,7 +176,7 @@ export function WorkoutCard({
         </div>
       ) : null}
 
-      <div className="mt-4 space-y-2 [grid-area:start] lg:mt-0 lg:self-center">
+      <div className="mt-2.5 space-y-0.5 [grid-area:start] lg:mt-0 lg:self-center">
         <Button
           asChild
           size="xl"

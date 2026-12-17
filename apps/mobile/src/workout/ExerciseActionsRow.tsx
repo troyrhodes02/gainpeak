@@ -69,8 +69,10 @@ export function ExerciseActionsRow({
               minHeight: 52,
               alignItems: "center",
               justifyContent: "center",
-              gap: 2,
-              borderRadius: radius.panel,
+              // Balanced actions (`r3.js` 327–328): radius 18, the icon
+              // in `text` over a 12.5 / 500 label in `textSecondary`.
+              gap: 5,
+              borderRadius: radius.panel + 2,
               backgroundColor: pressed
                 ? tint(colors.primary, 0.1)
                 : "transparent",
@@ -82,7 +84,7 @@ export function ExerciseActionsRow({
               size={20}
               color={colors.foreground}
             />
-            <Text variant="caption" numberOfLines={1}>
+            <Text variant="label" tone="muted" numberOfLines={1}>
               {a.label}
             </Text>
           </Pressable>

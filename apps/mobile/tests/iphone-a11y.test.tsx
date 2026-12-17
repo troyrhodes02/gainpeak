@@ -1055,13 +1055,31 @@ describe("Targets (§10.2 item 7; RD-A6-32)", () => {
     const style = flat(action.props.style);
     expect(SECTION_ACTION_HEIGHT).toBe(44);
     expect(style.minHeight).toBe(44);
-    expect(style.marginVertical).toBe(-10);
+    // GainPeak E2: a screen's section header is the 17-point sectionTitle in
+    // a 28-point row, so the action reaches 8 points above and below it.
+    expect(style.marginVertical).toBe(-8);
     // Its reach is its own frame: padding toward the label, no slop past
     // the row's edge, and nothing past its right.
     expect(action.props.hitSlop).toBeUndefined();
     expect(style.paddingLeft).toBe(10);
     expect(style.paddingRight ?? 0).toBe(0);
     expect(style.marginRight ?? 0).toBe(0);
+  });
+
+  it("an in-card label's action is 44 points tall in its 24-point row", async () => {
+    await render(
+      <Providers>
+        <SectionLabel
+          variant="label"
+          action={{ label: "See all", onPress: () => {} }}
+        >
+          Trend
+        </SectionLabel>
+      </Providers>,
+    );
+    const style = flat(screen.getByTestId("section-label-action").props.style);
+    expect(style.minHeight).toBe(44);
+    expect(style.marginVertical).toBe(-10);
   });
 
   it("the exercise actions sit 8 points apart", async () => {

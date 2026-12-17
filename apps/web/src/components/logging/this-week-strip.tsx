@@ -75,9 +75,11 @@ export function TodayScheduleActions({
   if (!t && !wingItHref) return null;
   const item = cn(
     "inline-flex h-11 items-center gap-1.5 rounded-full text-[14px] transition-colors [&_svg]:size-4",
+    // Balanced (design.md §3.5): quiet 44/14 in textSecondary on phones; the
+    // desktop pills are the secondary shape (an inset edgeStrong ring).
     pills
-      ? "border border-edge-strong bg-surface-raised px-4 text-foreground hover:bg-surface-inset"
-      : "px-2 text-[13.5px] text-text-secondary hover:bg-surface-raised hover:text-foreground",
+      ? "px-4 font-medium text-foreground inset-ring inset-ring-edge-strong hover:bg-surface-raised [&_svg]:text-text-secondary"
+      : "px-3 font-medium text-text-secondary hover:bg-surface-raised hover:text-foreground",
   );
   return (
     <div
@@ -138,7 +140,7 @@ export function TodayScheduleActions({
  *
  * Overload 2.0 A3: drawn as the one block card (design.md §5.2 BlockCard):
  * the block's name and "Week 4 of 6", the seven day cells (still the tabs
- * that pick the day shown below), a dashed divider, the block's week
+ * that pick the day shown below), a solid divider (Balanced), the block's week
  * segments, and the Deload tag with the next deload week's date. Today's
  * swap and skip moved into the workout card (TodayScheduleActions).
  */
@@ -214,23 +216,23 @@ export function ThisWeekStrip({
     <WeekActionsContext value={{ today: todayAdjustable, open: setDialog }}>
       <section
         aria-labelledby="this-week-heading"
-        className="layered-card rounded-card p-4 md:p-6"
+        className="layered-card rounded-card px-3.5 pt-[13px] pb-3 md:px-[22px] md:pt-5 md:pb-[18px]"
         {...tourAnchor("today-block")}
       >
-        <div className="flex items-baseline justify-between gap-3">
+        <div className="flex items-baseline justify-between gap-3 px-1 md:px-0.5">
           <h2
             id="this-week-heading"
-            className="min-w-0 truncate text-xs leading-4 font-semibold tracking-[0.06em] text-text-secondary uppercase md:text-[13px]"
+            className="min-w-0 truncate text-[15px] leading-5 font-medium tracking-[-0.01em] md:text-[17px]"
           >
             {blockTitle(week)}
             <span className="sr-only">, this week</span>
           </h2>
-          <p className="shrink-0 text-[15px] font-medium text-accent-text tabular-nums">
+          <p className="shrink-0 text-[14px] font-medium text-accent-text tabular-nums">
             Week {week.weekNumber} of {week.lengthWeeks}
           </p>
         </div>
         <div
-          className="mt-3 -mx-1.5 grid grid-cols-7 gap-0.5 md:mx-0 md:gap-2"
+          className="mt-2 -mx-2 grid grid-cols-7 gap-0 md:mx-0 md:mt-3.5 md:gap-2"
           role="tablist"
           aria-labelledby="this-week-heading"
           onKeyDown={onKeyDown}
@@ -247,14 +249,15 @@ export function ThisWeekStrip({
             />
           ))}
         </div>
-        <div
-          aria-hidden
-          className="my-3.5 border-t border-dashed border-edge-strong"
-        />
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div aria-hidden className="mt-2.5 border-t border-edge md:mt-4" />
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 px-1 pt-2.5 md:gap-x-3.5 md:px-0.5 md:pt-3.5">
           <ol
             aria-label={`Block weeks, week ${week.weekNumber} of ${week.lengthWeeks}`}
-            className="flex min-w-32 flex-1 items-start gap-1 md:gap-1.5"
+            // The board's 111-pt bar on the phone (at most 112, at least 80),
+            // so the deload tag and its date stay on the same row at 390
+            // (measured on the preview); a narrower phone wraps them below.
+            // The desktop bar fills the row.
+            className="flex max-w-28 min-w-20 flex-1 basis-20 items-start gap-1 md:max-w-none md:min-w-32 md:basis-auto md:gap-1.5"
           >
             {segments.map((s) => (
               <li key={s.week} className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -262,19 +265,22 @@ export function ThisWeekStrip({
                   aria-hidden
                   data-state={s.state}
                   className={cn(
-                    "h-1.5 rounded-full",
+                    // Balanced segments (design.md §3.8): future
+                    // surfaceStrong, done brand at 42% (light 34%), current
+                    // brand, deload deloadSegment; no glow (OD-15).
+                    "h-1.5 rounded-full md:h-2",
                     s.deload
                       ? "bg-deload-segment"
                       : s.state === "past"
-                        ? "bg-primary/55"
+                        ? "bg-brand/34 dark:bg-brand/42"
                         : s.state === "current"
-                          ? "bg-primary"
-                          : "bg-surface-inset",
+                          ? "bg-brand"
+                          : "bg-surface-strong",
                   )}
                 />
                 <span
                   className={cn(
-                    "hidden text-xs tabular-nums md:block",
+                    "hidden text-xs font-medium tabular-nums md:block",
                     s.state === "current"
                       ? "font-semibold text-accent-text"
                       : s.deload
@@ -296,7 +302,7 @@ export function ThisWeekStrip({
             ))}
           </ol>
           {deload ? (
-            <p className="flex items-center gap-2 text-[13px] text-text-secondary tabular-nums">
+            <p className="flex items-center gap-2.5 text-[13px] font-medium whitespace-nowrap text-text-secondary tabular-nums">
               <Tag tone="deload">Deload</Tag>
               {deload}
             </p>
@@ -308,7 +314,7 @@ export function ThisWeekStrip({
         id="this-week-panel"
         role="tabpanel"
         aria-label={selected.isToday ? "Today" : selected.dayLabel}
-        className="space-y-6"
+        className="space-y-3"
       >
         {selected.isToday ? (
           children
@@ -381,39 +387,42 @@ export function DayCell({
       aria-current={day.isToday ? "date" : undefined}
       data-testid={`week-day-${day.dateIso}`}
       className={cn(
-        // Design.md §5.2: weekday, date, planned label; today a solid accent
-        // cell (no glow, OD-15); desktop draws raised tiles.
-        "flex min-h-18 min-w-0 flex-col items-center justify-center gap-0.5 rounded-panel px-0 py-2 md:px-0.5 text-center transition-colors md:min-h-20 md:ring-1",
+        // Balanced (GainPeak design.md §3.2, §3.8): weekday 12/500, date
+        // 18/23 at 500, label 12/500, radius 15; today a flat primary cell
+        // (no glow and no inset highlight, OD-15); a selected day that isn't
+        // today is accentSoft with a 1 px accentEdge ring; desktop draws
+        // raised tiles with an inset edge (r3.js 187).
+        "flex min-h-11 min-w-0 flex-col items-center justify-center rounded-[15px] px-0 pt-1.5 pb-[7px] text-center transition-colors md:min-h-20 md:rounded-panel md:px-0.5 md:pt-2.5 md:pb-[11px] md:ring-1 md:ring-inset",
         day.isToday
           ? "bg-primary text-primary-foreground md:ring-transparent"
           : cn(
               "md:bg-surface-raised md:ring-edge hover:bg-surface-raised",
               selected &&
-                "ring-2 ring-accent-edge md:ring-2 md:ring-accent-edge",
+                "bg-accent-soft ring-1 ring-accent-edge ring-inset hover:bg-accent-soft md:bg-accent-soft md:ring-1 md:ring-accent-edge",
             ),
       )}
     >
       <span
         className={cn(
-          "text-[12px] leading-4",
-          day.isToday ? "text-primary-foreground/85" : "text-text-secondary",
+          "text-[12px] leading-4 font-medium",
+          day.isToday ? "text-primary-foreground" : "text-text-secondary",
         )}
       >
         {day.weekday}
       </span>
       <span
         className={cn(
-          "text-[19px] leading-6 tabular-nums md:text-xl",
-          day.isToday || w ? "font-semibold" : "text-text-secondary",
+          "text-[18px] leading-[23px] tabular-nums md:text-[20px] md:leading-[26px]",
+          day.isToday || w ? "font-medium" : "text-text-secondary",
         )}
       >
         {day.dayOfMonth}
       </span>
       <span
         className={cn(
-          "flex w-full min-w-0 items-center justify-center gap-0.5 text-[11.5px] leading-4 tracking-[-0.01em] md:text-[12px] md:tracking-normal",
+          "flex w-full min-w-0 items-center justify-center gap-0.5 text-[12px] leading-4 font-medium tracking-[-0.035em] md:text-[13px] md:tracking-[-0.01em]",
           day.isToday
-            ? "text-primary-foreground md:font-medium"
+            ? "font-semibold text-primary-foreground"
             : w
               ? "text-foreground"
               : "text-text-secondary",

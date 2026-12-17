@@ -6,6 +6,7 @@ import {
   Keyboard,
   Pressable,
   TextInput,
+  useWindowDimensions,
   View,
   type HostInstance,
   type TextInputInstance,
@@ -46,25 +47,32 @@ import {
   useSetSkipped,
 } from "../api/training";
 import { announce, useAnnounce } from "../ui/announce";
-import { setNumeralStyle, useLargeText } from "../ui/dynamic-type";
+import { useLargeText } from "../ui/dynamic-type";
 import { Button } from "../ui/Button";
 import { haptic } from "../ui/haptics";
 import { Ring } from "../ui/Ring";
 import { Symbol } from "../ui/Symbol";
 import { Text } from "../ui/Text";
-import { Surface } from "../ui/Surface";
+import { Surface, TopLight } from "../ui/Surface";
 import { AddedTag } from "./AddedTag";
 import { HelpButton } from "../help/HelpButton";
 import { InsightBlock } from "../insights/InsightBlock";
 import type { InsightView } from "./insight-model";
-import { fontFamily, roleStyle, tint } from "../ui/theme";
+import { fontFamily, roleStyle } from "../ui/theme";
+import {
+  fittedSetEntryNumeralSize,
+  setEntryFieldEm,
+  setEntryNumeralEm,
+  SET_ENTRY_BOX,
+  SET_ENTRY_TEXT_SCALE_CAP,
+} from "@overload/shared/design/set-entry";
 import { useTheme } from "../ui/ThemeProvider";
 import type { CardSwipe } from "./card-swipe";
 import { ExerciseActionsRow } from "./ExerciseActionsRow";
 import { fewerSetsConfirmation, showMoreActions } from "./exercise-actions";
 import { RirPicker } from "./RirPicker";
 import { StepChip } from "./StepChip";
-import { loggedSetAnnouncement, setValueLabel, setValueSpoken } from "./labels";
+import { loggedSetAnnouncement, setValueParts, setValueSpoken } from "./labels";
 import { changeFailureMessage, needsRefresh } from "./messages";
 import {
   addExerciseHref,
@@ -215,7 +223,7 @@ export function ExerciseCard({
   /** Keeps this card's typed values while the lifter is on another card. */
   draftStore?: DraftStore;
 }) {
-  const { colors, radius, spacing } = useTheme();
+  const { colors, radius, spacing, scheme } = useTheme();
   const large = useLargeText();
   const client = useQueryClient();
   const logSet = useLogSet();
@@ -292,11 +300,6 @@ export function ExerciseCard({
   const changing = setSkipped.isPending || editPlanned.isPending;
   const context = cardContext(card, workout);
   const ring = exerciseRing(card);
-  // The first unlogged row after the current one reads "Next".
-  const nextRow =
-    active === null
-      ? null
-      : (rows.find((r) => !r.saved && r.setNumber > active)?.setNumber ?? null);
 
   // The pinned Log set (design §9.7): what it shows for this card.
   const weightNow = needsWeight ? readWeight(weightText) : null;
@@ -581,8 +584,11 @@ export function ExerciseCard({
     if (fieldError?.field === "reps") setFieldError(null);
   }
 
+  // An upcoming row's offered value (`r3.js` 297, `.set.up`): "185 lb × –".
   const offeredRest =
-    needsWeight && offer ? `${formatWeight(offer.weightLbs)} lbs × –` : "—";
+    needsWeight && offer
+      ? { lead: formatWeight(offer.weightLbs), unit: " lb", tail: " × –" }
+      : { lead: "—", unit: "", tail: "" };
 
   const accessibilityActions = [
     ...(navigation?.previous
@@ -599,7 +605,9 @@ export function ExerciseCard({
         onTouchCancel={swipe?.onTouchEnd}
         style={swipe?.style}
       >
-        <Surface style={{ gap: spacing.md }}>
+        {/* Balanced exercise card (`r3.js` 283–286, 617): the hero light
+            on top; the name in title2 (23 / 500), the target at 13.5. */}
+        <Surface hero style={{ gap: spacing.md }}>
           <View style={{ flexDirection: "row", gap: spacing.sm }}>
             <View style={{ flex: 1, gap: spacing.xxs }}>
               {/* A3b (design §3): above the name, this workout only. */}
@@ -630,10 +638,19 @@ export function ExerciseCard({
                   gap: spacing.xs,
                 }}
               >
-                <Text variant="callout" tone="muted" style={{ flexShrink: 1 }}>
-                  {`${isOpenEnded(card) ? "" : "Target "}${targetLine(card)}${
-                    needsWeight ? "" : " · bodyweight, reps only"
-                  }${card.isGymVariable && card.gymName ? ` · ${card.gymName}` : ""}`}
+                <Text variant="caption" tone="muted" style={{ flexShrink: 1 }}>
+                  {isOpenEnded(card) ? "" : "Target "}
+                  <Text
+                    variant="caption"
+                    style={{ fontFamily: fontFamily.medium }}
+                  >
+                    {targetLine(card)}
+                  </Text>
+                  {`${needsWeight ? "" : " · bodyweight, reps only"}${
+                    card.isGymVariable && card.gymName
+                      ? ` · ${card.gymName}`
+                      : ""
+                  }`}
                 </Text>
                 {/* A5 CX3: a machine or cable keeps its weight per gym. */}
                 {card.isGymVariable && needsWeight ? (
@@ -654,7 +671,8 @@ export function ExerciseCard({
                 label={ring.value}
                 sublabel={ring.of}
                 accessibilityLabel={ring.ariaLabel}
-                size={52}
+                size={48}
+                stroke={3.5}
               />
             ) : null}
             {mode !== "unavailable" ? (
@@ -724,7 +742,8 @@ export function ExerciseCard({
                     borderRadius: radius.panel,
                     borderWidth: 1,
                     borderColor: colors.edge,
-                    padding: spacing.md,
+                    paddingVertical: spacing.md,
+                    paddingHorizontal: 14,
                   }}
                 >
                   <View
@@ -770,7 +789,7 @@ export function ExerciseCard({
                     size={14}
                     color={colors.mutedForeground}
                   />
-                  <Text size="sm" tone="muted" style={{ flex: 1 }}>
+                  <Text variant="caption" tone="muted" style={{ flex: 1 }}>
                     {context.line}
                   </Text>
                 </View>
@@ -781,7 +800,9 @@ export function ExerciseCard({
                   <View
                     style={{
                       backgroundColor: colors.surfaceRaised,
-                      borderRadius: radius.lg,
+                      borderRadius: radius.panel,
+                      borderWidth: 1,
+                      borderColor: colors.edge,
                       paddingHorizontal: spacing.md,
                       paddingVertical: spacing.sm,
                     }}
@@ -800,7 +821,8 @@ export function ExerciseCard({
                 ) : null}
               </View>
 
-              <View style={{ gap: spacing.xs }}>
+              {/* Balanced set rows (`r3.js` 292–293): 44 tall, 2 apart. */}
+              <View style={{ gap: 2 }}>
                 {rows.map((s) =>
                   s.saved ? (
                     <LoggedRow
@@ -832,15 +854,22 @@ export function ExerciseCard({
                       onTouchStart={swipe?.markNoSwipe}
                       style={{
                         gap: spacing.sm,
-                        padding: spacing.md,
-                        borderRadius: radius.panel,
+                        padding: spacing.sm + 2,
+                        marginVertical: 2,
+                        borderRadius: radius.editor,
                         borderWidth: 1,
                         borderColor: colors.accentEdge,
-                        // The accent wash and edge mark the current set, as
-                        // on the web; no glow (OD-15, OVE-347).
-                        backgroundColor: colors.accentSoft,
+                        // The Balanced current set (design.md §3.6): raised
+                        // in dark, white in light, the 1-point accent edge
+                        // and the 4-point selection halo; no glow (OD-15).
+                        backgroundColor:
+                          scheme === "dark"
+                            ? colors.surfaceRaised
+                            : colors.surface,
                       }}
                     >
+                      <SelectionHalo radius={radius.editor} />
+                      <TopLight inset={24} />
                       <View
                         style={{
                           flexDirection: "row",
@@ -849,7 +878,11 @@ export function ExerciseCard({
                           gap: spacing.sm,
                         }}
                       >
-                        <Text variant="label" tone="primary">
+                        <Text
+                          variant="caption"
+                          tone="primary"
+                          style={{ fontFamily: fontFamily.semibold }}
+                        >
                           {`Set ${s.setNumber}${s.extra ? " · extra" : ""} · Now`}
                         </Text>
                         {(() => {
@@ -965,10 +998,11 @@ export function ExerciseCard({
                             }}
                           >
                             <Text
-                              size="sm"
+                              variant="caption"
                               tone="muted"
                               accessibilityElementsHidden
                               importantForAccessibility="no"
+                              style={{ fontFamily: fontFamily.medium }}
                             >
                               {REPS_STEP_LABEL}
                             </Text>
@@ -1034,25 +1068,26 @@ export function ExerciseCard({
                       key={s.setNumber}
                       accessible
                       accessibilityLabel={`Set ${s.setNumber}${s.extra ? ", extra" : ""}, not logged yet`}
-                      style={{
-                        flexDirection: "row",
-                        alignItems: "center",
-                        gap: spacing.sm,
-                        minHeight: 44,
-                        paddingHorizontal: spacing.sm,
-                      }}
+                      style={setRowStyle(radius.panel)}
                     >
-                      <Text tone="muted" style={setNumeralStyle(large)}>
-                        Set {s.setNumber}
+                      <SetLabel large={large}>{`Set ${s.setNumber}`}</SetLabel>
+                      {/* UX-03 (RD-E-41): no trailing "Next" here; Up next,
+                          the next exercise and Log set say what comes. */}
+                      <Text
+                        tone="muted"
+                        style={[
+                          setValueText,
+                          { fontFamily: fontFamily.regular },
+                        ]}
+                      >
+                        {offeredRest.lead}
+                        {offeredRest.unit ? (
+                          <Text tone="muted" style={setUnitText}>
+                            {offeredRest.unit}
+                          </Text>
+                        ) : null}
+                        {offeredRest.tail}
                       </Text>
-                      <Text tone="muted" style={{ flex: 1 }}>
-                        {offeredRest}
-                      </Text>
-                      {s.setNumber === nextRow ? (
-                        <Text size="sm" tone="muted">
-                          Next
-                        </Text>
-                      ) : null}
                     </View>
                   ),
                 )}
@@ -1103,7 +1138,10 @@ export function ExerciseCard({
 
 /**
  * − and + around a middle control (the step chip, or "± 1"), each a
- * 44-point round button that says its step (design §9.4).
+ * 44-point round button that says its step (design §9.4). The Balanced
+ * capsule (`r3.js` 319–321): 44 tall, a pill, `surfaceInset` in dark and
+ * `surfaceRaised` in light, with an inset 1-point `edge` drawn over it (so
+ * the buttons keep their 44 points).
  */
 function Stepper({
   decrease,
@@ -1114,7 +1152,7 @@ function Stepper({
   increase: { label: string; disabled: boolean; onPress: () => void };
   children: React.ReactNode;
 }) {
-  const { colors, radius, spacing } = useTheme();
+  const { colors, radius, scheme } = useTheme();
   const button = (b: typeof decrease, symbol: "plus" | "minus") => (
     <Pressable
       accessibilityRole="button"
@@ -1128,7 +1166,11 @@ function Stepper({
         borderRadius: 22,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: pressed ? colors.surfaceInset : "transparent",
+        backgroundColor: pressed
+          ? scheme === "dark"
+            ? colors.surfaceStrong
+            : colors.surfaceInset
+          : "transparent",
         opacity: b.disabled ? 0.4 : 1,
       })}
     >
@@ -1142,19 +1184,126 @@ function Stepper({
   );
   return (
     <View
+      testID="stepper"
       style={{
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
         borderRadius: radius.full,
-        backgroundColor: colors.surfaceInset,
-        paddingHorizontal: spacing.xxs,
+        backgroundColor:
+          scheme === "dark" ? colors.surfaceInset : colors.surfaceRaised,
       }}
     >
+      <InsetEdge radius={22} color={colors.edge} width={1} />
       {button(decrease, icons.decrease.sf)}
       <View style={{ flexShrink: 1, alignItems: "center" }}>{children}</View>
       {button(increase, icons.increase.sf)}
     </View>
+  );
+}
+
+/**
+ * A ring drawn over a view's edge without taking layout space: the stepper's
+ * inset edge, and the number box's focus outline (which only changes color,
+ * so nothing moves on focus: UX-02, RD-E-40).
+ */
+function InsetEdge({
+  radius,
+  color,
+  width,
+  testID,
+}: {
+  radius: number;
+  color: string;
+  width: number;
+  testID?: string;
+}) {
+  return (
+    <View
+      pointerEvents="none"
+      testID={testID}
+      style={{
+        position: "absolute",
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        borderRadius: radius,
+        borderWidth: width,
+        borderColor: color,
+      }}
+    />
+  );
+}
+
+/**
+ * The current set's 4-point `selectionHalo` ring, outside its 1-point accent
+ * edge (design.md §3.6, the source's `--lit` minus its blurred shadow: OD-15).
+ * The only element with this ring. Drawn as a border, never a shadow: iOS
+ * has no shadow spread.
+ */
+function SelectionHalo({ radius }: { radius: number }) {
+  const { colors } = useTheme();
+  return (
+    <View
+      pointerEvents="none"
+      testID="selection-halo"
+      style={{
+        position: "absolute",
+        top: -5,
+        left: -5,
+        right: -5,
+        bottom: -5,
+        borderRadius: radius + 5,
+        borderWidth: 4,
+        borderColor: colors.selectionHalo,
+      }}
+    />
+  );
+}
+
+/** A set row's shape (`r3.js` 293): 44 tall, radius 16, 12 points in. */
+function setRowStyle(corner: number) {
+  return {
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
+    gap: 8,
+    minHeight: 44,
+    paddingHorizontal: 12,
+    borderRadius: corner,
+  };
+}
+
+/** A row's value: 18 / 500, −0.01em (`r3.js` 295). */
+const setValueText = {
+  flex: 1,
+  fontSize: 18,
+  lineHeight: 22,
+  letterSpacing: -0.18,
+  fontFamily: fontFamily.medium,
+};
+
+/** Its unit ("lb", "reps"): 13.5 / 400 in the secondary color (`r3.js` 296). */
+const setUnitText = {
+  fontSize: 13.5,
+  lineHeight: 18,
+  letterSpacing: 0,
+  fontFamily: fontFamily.regular,
+};
+
+/** "Set 2": 13.5 / 500 in the secondary color, 56 wide (`r3.js` 294). */
+function SetLabel({ large, children }: { large: boolean; children: string }) {
+  return (
+    <Text
+      variant="caption"
+      tone="muted"
+      style={[
+        { fontFamily: fontFamily.medium },
+        large ? { minWidth: 56 } : { width: 56 },
+      ]}
+    >
+      {children}
+    </Text>
   );
 }
 
@@ -1170,10 +1319,11 @@ function LoggedRow({
   set: ExerciseCardDto["sets"][number];
   onPress?: () => void;
 }) {
-  const { colors, radius, spacing } = useTheme();
+  const { colors, radius } = useTheme();
   const large = useLargeText();
   const shown = { ...set, reps: set.reps ?? 0 };
   const rir = rirSpoken(set.rir);
+  const parts = setValueParts(shown);
   return (
     <Pressable
       accessibilityRole={onPress ? "button" : undefined}
@@ -1182,28 +1332,31 @@ function LoggedRow({
       disabled={!onPress}
       onPress={onPress}
       style={({ pressed }) => ({
-        flexDirection: "row",
-        alignItems: "center",
-        gap: spacing.sm,
-        minHeight: 44,
-        paddingHorizontal: spacing.sm,
-        borderRadius: radius.lg,
-        backgroundColor: pressed ? tint(colors.primary, 0.1) : "transparent",
+        ...setRowStyle(radius.panel),
+        backgroundColor: pressed ? colors.surfaceRaised : "transparent",
       })}
     >
-      <Text tone="muted" style={setNumeralStyle(large)}>
-        Set {set.setNumber}
+      <SetLabel large={large}>{`Set ${set.setNumber}`}</SetLabel>
+      <Text style={setValueText}>
+        {parts.lead}
+        <Text tone="muted" style={setUnitText}>
+          {parts.unit}
+        </Text>
+        {parts.tail}
+        {parts.suffix ? (
+          <Text tone="muted" style={setUnitText}>
+            {parts.suffix}
+          </Text>
+        ) : null}
       </Text>
-      <Text weight="medium" style={{ flex: 1 }}>
-        {setValueLabel(shown)}
-      </Text>
+      {/* Done (`r3.js` 297–298): the check in accent text, the word in text. */}
       <Symbol
         name="checkmark"
         size={14}
-        color={colors.primaryText}
+        color={colors.accentText}
         weight="semibold"
       />
-      <Text size="sm" tone="primary">
+      <Text variant="caption" style={{ fontFamily: fontFamily.medium }}>
         Done
       </Text>
     </Pressable>
@@ -1227,9 +1380,25 @@ type NumberFieldProps = {
 };
 
 /**
- * The editor's number (design §9.4): the `display` numeral with its unit over
- * an underline, a real text field (tapping selects the value, so typing
- * replaces it).
+ * The editor's number (design §9.4; UX-02, RD-E-40, GainPeak design.md §6.4):
+ * a real text field (tapping selects the value, so typing replaces it) in
+ * one box, 62 tall and radius 14, focused or not.
+ *
+ * - The focus outline is always there, 1.5 points, drawn over the box: clear
+ *   at rest, the full-strength `ring` when focused, `destructive` when the
+ *   value was refused. Only its color changes, so nothing moves.
+ * - At rest a 1-point `edgeStrong` underline runs from 22% to 78%, 3 points
+ *   above the bottom; focus hides it and fills the box (`surface` in dark,
+ *   `surfaceRaised` in light).
+ * - The number and its unit share a baseline in an inner row that is centred
+ *   in the box. The field has no `lineHeight` and no vertical padding: iOS
+ *   sizes a single-line field from Geist's own line (ascender 1.005,
+ *   descender 0.295), whose space above the digits (1.005 − 0.71 cap) equals
+ *   the space below them, so the numerals sit in the middle of the box.
+ * - The numeral is 46 at weight 500 up to four characters, stepping down by
+ *   length (40, 34, 30) so "9999.99" fits (`setEntryNumeralSize`). Larger
+ *   text grows it up to 1.3×, never past the box's width; the box grows
+ *   taller rather than clipping.
  */
 function NumberField({
   barId,
@@ -1245,69 +1414,140 @@ function NumberField({
   onFocusChange,
   ref,
 }: NumberFieldProps) {
-  const { colors, radius, spacing } = useTheme();
+  const { colors, scheme } = useTheme();
+  const { fontScale } = useWindowDimensions();
   const [hasFocus, setHasFocus] = useState(false);
+  const [boxWidth, setBoxWidth] = useState(0);
+  const [unitWidth, setUnitWidth] = useState(0);
   const display = roleStyle("display");
+  // The field is as wide as its value plus 0.1 em of caret room (the web
+  // does the same), so iOS never scrolls a long value to show the caret and
+  // clip its first digit. That room comes out of the box's measured room.
+  const widthEm = numberFieldEm(value);
+  const valueEm = setEntryNumeralEm(value);
+  const room =
+    boxWidth > 0 ? boxWidth - 2 * NUMBER_BOX_INSET - unitWidth - 5 : 0;
+  const fontSize = fittedSetEntryNumeralSize(value, {
+    fontScale,
+    availableWidth: room > 0 && valueEm > 0 ? (room * valueEm) / widthEm : 0,
+  });
+  // One line box for both fields at this text size: the largest the numeral
+  // can be (the step at 46, grown by Dynamic Type up to its cap), whatever
+  // this value's own size, so weight and reps always measure the same.
+  const lineSize = fittedSetEntryNumeralSize("", { fontScale });
+  const field = numberFieldSize(value, fontSize, lineSize);
   return (
     <>
       <Pressable
         onPress={() => ref?.current?.focus()}
         accessible={false}
+        testID="number-box"
+        onLayout={(e) => setBoxWidth(e.nativeEvent.layout.width)}
         style={{
-          flexDirection: "row",
-          alignItems: "baseline",
+          minHeight: SET_ENTRY_BOX.height,
+          marginHorizontal: NUMBER_BOX_MARGIN,
+          paddingHorizontal: NUMBER_BOX_INSET,
+          borderRadius: SET_ENTRY_BOX.radius,
+          alignItems: "center",
           justifyContent: "center",
-          minHeight: 64,
-          paddingHorizontal: spacing.sm,
-          borderRadius: radius.lg,
-          borderWidth: hasFocus || invalid ? 2 : 0,
-          borderBottomWidth: hasFocus || invalid ? 2 : 1,
-          borderColor: invalid
-            ? colors.destructive
-            : hasFocus
-              ? colors.ring
-              : colors.inputEdge,
-          backgroundColor: hasFocus ? colors.surface : "transparent",
-          gap: spacing.xs,
+          backgroundColor: hasFocus
+            ? scheme === "dark"
+              ? colors.surface
+              : colors.surfaceRaised
+            : "transparent",
         }}
       >
-        <TextInput
-          ref={ref}
-          value={value}
-          onChangeText={onChangeText}
-          keyboardType={keyboardType}
-          inputAccessoryViewID={barId}
-          editable={editable}
-          selectTextOnFocus
-          accessibilityLabel={label}
-          accessibilityHint={hint}
-          accessibilityState={{ disabled: !editable }}
-          onFocus={() => {
-            setHasFocus(true);
-            onFocusChange?.(true);
-          }}
-          onBlur={() => {
-            setHasFocus(false);
-            onFocusChange?.(false);
-          }}
-          placeholder="–"
-          placeholderTextColor={colors.mutedForeground}
+        <View
+          testID="number-row"
           style={{
-            minWidth: 48,
-            maxWidth: "80%",
-            textAlign: "center",
-            fontSize: display.fontSize,
-            lineHeight: display.lineHeight,
-            letterSpacing: display.letterSpacing,
-            fontFamily: fontFamily.medium,
-            fontVariant: ["tabular-nums"],
-            color: colors.foreground,
-            paddingVertical: 0,
+            flexDirection: "row",
+            alignItems: "baseline",
+            justifyContent: "center",
+            gap: 5,
+            maxWidth: "100%",
           }}
+        >
+          <TextInput
+            ref={ref}
+            value={value}
+            onChangeText={onChangeText}
+            keyboardType={keyboardType}
+            inputAccessoryViewID={barId}
+            editable={editable}
+            selectTextOnFocus
+            accessibilityLabel={label}
+            accessibilityHint={hint}
+            accessibilityState={{ disabled: !editable }}
+            onFocus={() => {
+              setHasFocus(true);
+              onFocusChange?.(true);
+            }}
+            onBlur={() => {
+              setHasFocus(false);
+              onFocusChange?.(false);
+            }}
+            placeholder="–"
+            placeholderTextColor={colors.mutedForeground}
+            // The size already includes the lifter's text size, capped.
+            allowFontScaling={false}
+            // The caret and selection in brand blue (design.md §3.6).
+            selectionColor={colors.brand}
+            style={{
+              // An explicit width and height: the width so a long value never
+              // scrolls; the height (Geist's own line box, 1.3 em) so iOS
+              // measures the field the same focused or not at every text size,
+              // keeping weight and reps one size and on their unit's baseline.
+              width: field.width,
+              height: field.height,
+              textAlign: "center",
+              fontSize,
+              letterSpacing:
+                Math.round(
+                  (display.letterSpacing / display.fontSize) * fontSize * 100,
+                ) / 100,
+              fontFamily: fontFamily.medium,
+              fontVariant: ["tabular-nums"],
+              color: colors.foreground,
+              paddingVertical: 0,
+              paddingHorizontal: 0,
+            }}
+          />
+          <Text
+            weight="medium"
+            tone="muted"
+            maxFontSizeMultiplier={SET_ENTRY_TEXT_SCALE_CAP}
+            onLayout={(e) => setUnitWidth(e.nativeEvent.layout.width)}
+            style={{ fontSize: 15, lineHeight: 20 }}
+          >
+            {unit}
+          </Text>
+        </View>
+        {hasFocus || invalid ? null : (
+          <View
+            testID="number-underline"
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              left: "22%",
+              right: "22%",
+              bottom: 3,
+              height: 1,
+              backgroundColor: colors.edgeStrong,
+            }}
+          />
+        )}
+        <InsetEdge
+          testID="number-outline"
+          radius={SET_ENTRY_BOX.radius}
+          width={SET_ENTRY_BOX.outlineWidth}
+          color={
+            invalid
+              ? colors.destructive
+              : hasFocus
+                ? colors.ring
+                : "transparent"
+          }
         />
-        <Text size="sm" tone="muted">
-          {unit}
-        </Text>
       </Pressable>
       {/* After its input, so the bar finds it when both mount (OVE-213). */}
       <InputAccessoryView
@@ -1326,6 +1566,36 @@ function NumberField({
     </>
   );
 }
+
+/** Geist's line box (ascent 1005 + descent 295 per 1000): 1.3 em. */
+const GEIST_LINE_EM = 1.3;
+
+/** A number field's width in em: its value, or the "–" placeholder when empty (shared with the web). */
+function numberFieldEm(value: string): number {
+  return setEntryFieldEm(value, "–");
+}
+
+/**
+ * The number field's explicit size (UX-02): as wide as its value at its
+ * numeral size, and as tall as Geist's line box at the largest numeral size
+ * for the lifter's text size, so a long value's smaller numeral never makes
+ * one field shorter than the other.
+ */
+function numberFieldSize(value: string, fontSize: number, lineSize: number) {
+  return {
+    width: Math.ceil(numberFieldEm(value) * fontSize),
+    height: Math.ceil(lineSize * GEIST_LINE_EM),
+  };
+}
+
+/** The number box's margin in its column (`r3.js` 310: `margin: 0 8px`). */
+const NUMBER_BOX_MARGIN = 8;
+/**
+ * The number's room from the box's own edge, each side. With it, the room at
+ * 390 pt (about 108 beside "lb") holds every step at its full size up to six
+ * characters; anything narrower steps the numeral down, never clipping it.
+ */
+const NUMBER_BOX_INSET = 4;
 
 /**
  * The bar above the keypad (design §8). Done, on the right where the thumb

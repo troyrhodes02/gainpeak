@@ -344,19 +344,16 @@
 }
 
 /*
-  Card surfaces as utilities (Layered design.md §5.1; GainPeak design.md
-  §3.4). A card is the surface (flat in Balanced: surface-top equals surface,
-  so the gradient below draws one color), an inner top highlight, a 1 px
-  edge ring and the card elevation. Glass is only for floating chrome, with a
-  solid fallback where blur is unsupported or transparency is reduced.
+  Card surfaces as utilities (GainPeak design.md §3.4, from r3.js lines 104,
+  122, 132 and 288). A Balanced card is flat: the surface (no top-to-bottom
+  gradient), an inner top highlight (visible in dark only; white on a white
+  card in light), a 1 px edge ring and the one soft card elevation. An inner
+  panel is the raised surface with an inset 1 px edge and no highlight. Glass
+  is only for floating chrome, with a solid fallback where blur is
+  unsupported or transparency is reduced.
 */
 @utility layered-card {
   background-color: var(--surface);
-  background-image: linear-gradient(
-    to bottom,
-    var(--surface-top),
-    var(--surface)
-  );
   box-shadow:
     inset 0 1px 0 var(--highlight),
     0 0 0 1px var(--card-ring),
@@ -365,9 +362,64 @@
 
 @utility layered-panel {
   background-color: var(--surface-raised);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+/*
+  The current set (design.md §3.6, §3.10): raised in dark, the plain surface
+  in light, a 1 px accentEdge ring and a 4 px selectionHalo ring. Edges, not
+  light: no blur and no coloured shadow (OD-15). The only element with the
+  4 px ring.
+*/
+@utility current-set {
+  background-color: var(--surface);
   box-shadow:
-    inset 0 1px 0 var(--highlight),
-    inset 0 0 0 1px var(--edge-strong);
+    0 0 0 1px var(--accent-edge),
+    0 0 0 5px var(--selection-halo);
+  @variant dark {
+    background-color: var(--surface-raised);
+  }
+}
+
+/*
+  The set-entry number box (UX-02, RD-E-40; design.md §3.6, §6.4): one 62 px
+  box, radius 14, focused or not. Focus adds only a 1.5 px inset ring in the
+  full-strength ring colour, painted as an inset shadow (no layout, so
+  nothing moves; Chromium floors a 1.5 px border to 1 px, a shadow keeps
+  it). Unfocused, a 1 px edgeStrong underline runs from 22% to 78%, 3 px
+  above the bottom; focus hides it and fills the box (surface in dark,
+  surfaceRaised in light).
+*/
+@utility set-field {
+  position: relative;
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 62px;
+  border-radius: 14px;
+  &::after {
+    content: "";
+    position: absolute;
+    left: 22%;
+    right: 22%;
+    bottom: 3px;
+    height: 1px;
+    background-color: var(--edge-strong);
+    pointer-events: none;
+  }
+  &:focus-within {
+    box-shadow: inset 0 0 0 1.5px var(--ring);
+    background-color: var(--surface-raised);
+  }
+  &:focus-within::after {
+    display: none;
+  }
+  @variant dark {
+    &:focus-within {
+      background-color: var(--surface);
+    }
+  }
 }
 
 @utility layered-float {

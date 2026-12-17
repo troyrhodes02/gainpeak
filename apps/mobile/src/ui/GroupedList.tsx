@@ -39,10 +39,11 @@ export function GroupedList({
   return (
     <View style={{ gap: spacing.xs + 2 }}>
       {header ? (
+        // Balanced (GainPeak design.md §7 rule 2): a screen's section header
+        // is the sentence-case `sectionTitle`, never the uppercase label.
         <Text
-          variant="label"
-          tone="muted"
-          style={{ paddingHorizontal: spacing.xs, textTransform: "uppercase" }}
+          variant="sectionTitle"
+          style={{ paddingHorizontal: spacing.xs }}
           accessibilityRole="header"
           ref={headerRef}
         >

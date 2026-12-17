@@ -93,9 +93,9 @@ const OUTLINE_NONE_ALLOWED: Record<string, { count: number; reason: string }> =
         "Today's h1: where focus lands by script when a card above closes (tabIndex −1)",
     },
     "components/logging/exercise-card.tsx": {
-      count: 3,
+      count: 2,
       reason:
-        "the card title (tabIndex −1, focused by script), and the set editor's weight and reps: their label's underline thickens to a 2 px accentText line on focus, and draws the outline in forced colors (RD-A6-101)",
+        "the card title (tabIndex −1, focused by script), and the set editor's weight and reps (one shared input class): their number box draws a 1.5 px full-strength ring border on focus, and the outline in forced colors (UX-02, RD-E-40; RD-A6-101)",
     },
     "components/history/logged-exercise-list.tsx": {
       count: 1,
@@ -178,7 +178,10 @@ describe("web focus (A6 §10.1 item 2)", () => {
     );
   });
 
-  it("the set editor's fields show a 2 px accentText underline, and the outline in forced colors (RD-A6-101)", () => {
+  // UX-02 (RD-E-40; GainPeak design.md §3.6, §6.4) replaces the A6
+  // underline (RD-A6-101) with the r3a-workoutKb number box: the focus
+  // indicator is a 1.5 px inset ring in the full-strength ring colour.
+  it("the set editor's fields draw a 1.5 px inset ring on focus that moves nothing, and the outline in forced colors", () => {
     const card = read(
       path.join(WEB_SRC, "components/logging/exercise-card.tsx"),
     );
@@ -187,19 +190,31 @@ describe("web focus (A6 §10.1 item 2)", () => {
     const cls = frame!.split(/\s+/);
     expect(cls).toEqual(
       expect.arrayContaining([
-        "border-b",
-        "focus-within:border-b-2",
-        "focus-within:border-accent-text",
+        "set-field",
         "forced-colors:has-[:focus-visible]:outline-2",
         "forced-colors:has-[:focus-visible]:outline-offset-2",
         "forced-colors:has-[:focus-visible]:outline-[Highlight]",
       ]),
     );
-    // No box in normal colors, and not the primary line (below 3:1 there).
+    // No outline box in normal colors: the inset ring is the indicator.
     expect(cls.filter((c) => /outline/.test(c))).toEqual(
       cls.filter((c) => c.startsWith("forced-colors:")),
     );
-    expect(frame).not.toMatch(/border-primary/);
+    // The box: one height and no border; focus adds only a 1.5 px inset ring
+    // drawn as an inset shadow, which takes no layout, so focus shifts
+    // nothing (a 1.5 px border is floored to 1 px by Chromium, measured on
+    // the E2 preview); the underline hides on focus. Never the primary or
+    // accentEdge colour.
+    const util = css.match(/@utility set-field \{([\s\S]*?)\n\}/)?.[1];
+    expect(util).toBeDefined();
+    expect(util).toMatch(/height: 62px;/);
+    expect(util).toMatch(
+      /&:focus-within \{\s*box-shadow: inset 0 0 0 1\.5px var\(--ring\);/,
+    );
+    expect(util).not.toMatch(
+      /border(-width|-color|-style)?:|padding|accent-edge|--primary/,
+    );
+    expect(util).toMatch(/&:focus-within::after \{\s*display: none;/);
     // Both fields use it, and nothing else draws their frame.
     expect(card.match(/<label className=\{SET_FIELD_FRAME\}>/g)).toHaveLength(
       2,
@@ -299,24 +314,22 @@ describe("focus outline contrast (A6; WCAG 2.4.13's 3:1)", () => {
     ).toBeGreaterThanOrEqual(3);
   });
 
+  // UX-02: the focused number box fills `surface` in dark and
+  // `surfaceRaised` in light; its ring border holds 3:1 on that fill (A6).
   it.each([
-    ["light", "surface"],
-    ["light", "surfaceTop"],
-    ["dark", "surface"],
-    ["dark", "surfaceTop"],
+    ["dark", "surface", 4.73],
+    ["light", "surfaceRaised", 3.44],
   ] as const)(
-    "%s: the set editor's accentText underline holds 3:1 on the current set's wash over %s",
-    (scheme, over) => {
-      expect(
-        ratio(scheme, "accentText", "accentSoft", over),
-      ).toBeGreaterThanOrEqual(3);
+    "%s: the set editor's focused ring border holds 3:1 on the box's fill (%s, %s:1)",
+    (scheme, fill, expected) => {
+      expect(ratio(scheme, "ring", fill)).toBeGreaterThanOrEqual(3);
+      expect(ratio(scheme, "ring", fill)).toBeCloseTo(expected, 2);
     },
   );
 
-  it("primary would not: 2.75:1 on the wash at a dark card's top", () => {
-    expect(ratio("dark", "primary", "accentSoft", "surfaceTop")).toBeLessThan(
-      3,
-    );
+  it("accentEdge would not: it stays the current set's edge, never the field's focus indicator", () => {
+    expect(ratio("dark", "accentEdge", "surface")).toBeLessThan(3);
+    expect(ratio("light", "accentEdge", "surfaceRaised")).toBeLessThan(3);
   });
 
   /** Every quoted class string in a file. */

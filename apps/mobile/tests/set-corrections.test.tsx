@@ -390,7 +390,8 @@ describe("reps in reserve on the card", () => {
       "Set 1, 255 pounds, 5 reps, 2 reps in reserve, logged",
     );
     expect(row.props.accessibilityHint).toBe("Opens this set to correct it");
-    expect(screen.getByText("255 lbs × 5 · 2 RIR")).toBeTruthy();
+    // GainPeak E2: the card's rows print "lb" (Balanced board, A4c RD-U13).
+    expect(screen.getByText("255 lb × 5 · 2 RIR")).toBeTruthy();
     // Never carried from the set before.
     for (const name of ["0", "1", "2", "3", "4 or more"]) {
       expect(isSelected(2, name)).toBe(false);
@@ -544,7 +545,8 @@ describe("extra sets", () => {
     expect(
       await screen.findByLabelText("Set 4, extra, 260 pounds, 4 reps, logged"),
     ).toBeTruthy();
-    expect(screen.getByText("260 lbs × 4 · extra")).toBeTruthy();
+    // GainPeak E2: the card's rows print "lb" (Balanced board, A4c RD-U13).
+    expect(screen.getByText("260 lb × 4 · extra")).toBeTruthy();
     // The plan's count keeps its meaning, and another extra can follow.
     expect(screen.getByText("All 3 sets logged.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Add set" })).toBeTruthy();

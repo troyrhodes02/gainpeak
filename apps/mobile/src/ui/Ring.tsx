@@ -36,8 +36,10 @@ export function ringGeometry(
 }
 
 /**
- * The Layered progress ring (Overload 2.0 design.md §5.1): a 4-point
- * `edgeStrong` track and an accent arc with round caps from 12 o'clock. The
+ * The Balanced progress ring (GainPeak design.md §3.8): a `surfaceStrong`
+ * track and a `brand` arc with round caps from 12 o'clock, with no shadow or
+ * glow (OD-15). A set ring (one with a `sublabel`, "0 of 12") at 0 shows the
+ * source's start dot at 12 o'clock (`r3.js` `.ring-st`). The
  * centre shows one line ("1 of 3", "86%"); `accessibilityLabel` says it in
  * words ("1 of 3 sets logged", "86 percent of goal"), and that label is all
  * VoiceOver reads (A6 §10.2 item 5, RD-A6-30): the ring is one accessible
@@ -102,7 +104,7 @@ export function Ring({
           cx={size / 2}
           cy={size / 2}
           r={r}
-          stroke={colors.edgeStrong}
+          stroke={colors.surfaceStrong}
           strokeWidth={stroke}
           fill="none"
         />
@@ -111,36 +113,48 @@ export function Ring({
             cx={size / 2}
             cy={size / 2}
             r={r}
-            stroke={colors.primary}
+            stroke={colors.brand}
             strokeWidth={stroke}
             strokeLinecap="round"
             strokeDasharray={`${circumference} ${circumference}`}
             strokeDashoffset={circumference * (1 - v)}
             fill="none"
           />
+        ) : sublabel ? (
+          // The start dot (`r3.js` line 23): at 12 o'clock, which is the
+          // right-hand edge before the -90° rotation.
+          <Circle
+            testID="ring-start"
+            cx={size - stroke / 2}
+            cy={size / 2}
+            r={stroke / 2 + 0.6}
+            fill={colors.brand}
+          />
         ) : null}
       </Svg>
       {sublabel ? (
         <View style={{ alignItems: "center" }}>
+          {/* Balanced ring value (`r3.js` 146–147): 17 / 500 over 12 / 500. */}
           <Text
-            variant="headline"
+            variant="bodyStrong"
             numberOfLines={1}
             maxFontSizeMultiplier={g.scale}
             testID="ring-value"
             style={{
               fontSize: Math.max(15, Math.round(baseSize * 0.3)),
               lineHeight: Math.max(18, Math.round(baseSize * 0.34)),
+              letterSpacing: -0.34,
             }}
           >
             {label}
           </Text>
           <Text
-            variant="caption"
+            variant="tab"
             tone="muted"
             numberOfLines={1}
             maxFontSizeMultiplier={g.scale}
             testID="ring-sublabel"
-            style={{ fontSize: 11, lineHeight: 13 }}
+            style={{ fontSize: 12, lineHeight: 14 }}
           >
             {sublabel}
           </Text>

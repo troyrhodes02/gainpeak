@@ -39,9 +39,12 @@ export function WingItToday({
   return (
     <section
       aria-labelledby="wing-it-heading"
-      className="rounded-lg border border-border bg-card p-6"
+      className="layered-card rounded-card p-4"
     >
-      <h2 id="wing-it-heading" className="text-sm font-medium">
+      <h2
+        id="wing-it-heading"
+        className="text-[17px] leading-[22px] font-medium tracking-[-0.01em]"
+      >
         {WING_IT_COPY.heading}
       </h2>
       {open ? (
