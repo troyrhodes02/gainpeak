@@ -4,6 +4,9 @@ import {
   MarketingHeader,
 } from "@/components/marketing/marketing-frame";
 import { MAIN_ID, SkipLink } from "@/components/shell/skip-link";
+// The public pages' own CSS: the header capsule's forced-colours fallback
+// and the landing's scoped motion (GainPeak 2.0 F3, RD-F-41).
+import "./marketing.css";
 
 /**
  * The public pages (Public Landing Page & Changelog, spec §6): landing,

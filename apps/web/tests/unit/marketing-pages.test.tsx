@@ -458,17 +458,166 @@ describe("landing (Overload 2.0 D, design §5; spec §8.3, §8.4, §11.1)", () =
     expect(label).not.toContain('aria-hidden="true" class="inline-flex"');
   });
 
-  it("the reveal is design §11's: 8 px with the standard preset, and nothing under Reduce Motion (RD-D-98)", () => {
-    const src = fs.readFileSync(
-      path.join(REPO_ROOT, "src/components/marketing/reveal.tsx"),
+  it("the reveal is F3's: armed only after hydration, so nothing is hidden without JavaScript or under Reduce Motion (RD-F-35, superseding RD-D-98 here)", async () => {
+    const html = await page("welcome", off());
+    // The server markup hides nothing: the hidden state needs data-armed,
+    // which only LandingMotion sets, and only without Reduce Motion.
+    expect(html).toContain('class="landing');
+    expect(html).not.toContain("data-armed");
+    expect(html).not.toMatch(/\bopacity-0\b|data-shown="false"/);
+    expect((html.match(/data-reveal=/g) ?? []).length).toBeGreaterThan(20);
+    const css = fs.readFileSync(
+      path.join(REPO_ROOT, "src/app/(marketing)/marketing.css"),
       "utf8",
     );
-    expect(src).toContain("duration-200 ease-standard");
-    expect(src).toContain("translate-y-2 opacity-0");
-    expect(src).not.toMatch(/duration-700|translate-y-5|ease-out/);
-    expect(src).toContain(
-      "motion-reduce:translate-y-0 motion-reduce:opacity-100 motion-reduce:transition-none",
+    for (const hide of css.match(/[^{}]*opacity: 0;[^{}]*/g) ?? []) {
+      expect(hide).not.toMatch(/^\s*\.landing \[data-reveal\]/m);
+    }
+    expect(css).toMatch(
+      /\.landing\[data-armed\] \[data-reveal\]:not\(\[data-in\]\) \{\s*opacity: 0;/,
     );
+    const motion = fs.readFileSync(
+      path.join(REPO_ROOT, "src/components/marketing/landing-motion.tsx"),
+      "utf8",
+    );
+    expect(motion).toContain('"(prefers-reduced-motion: reduce)"');
+    expect(motion).toContain('"focusin"');
+    expect(
+      fs.existsSync(
+        path.join(REPO_ROOT, "src/components/marketing/reveal.tsx"),
+      ),
+    ).toBe(false);
+  });
+
+  it("every movement in marketing.css sits inside prefers-reduced-motion: no-preference (RD-F-35)", () => {
+    const css = fs
+      .readFileSync(
+        path.join(REPO_ROOT, "src/app/(marketing)/marketing.css"),
+        "utf8",
+      )
+      .replace(/\/\*[\s\S]*?\*\//g, "");
+    // Drop every no-preference block (balanced braces); what is left may
+    // declare no animation, transition or transform except a keyframe's.
+    let rest = "";
+    let i = 0;
+    const OPEN = "@media (prefers-reduced-motion: no-preference)";
+    while (i < css.length) {
+      const at = css.indexOf(OPEN, i);
+      if (at < 0) {
+        rest += css.slice(i);
+        break;
+      }
+      rest += css.slice(i, at);
+      let depth = 0;
+      let j = css.indexOf("{", at);
+      for (; j < css.length; j++) {
+        if (css[j] === "{") depth++;
+        else if (css[j] === "}" && --depth === 0) break;
+      }
+      i = j + 1;
+    }
+    const outside = rest.replace(/@keyframes[\s\S]*?\n\}/g, "");
+    expect(outside).not.toMatch(
+      /\banimation(-name)?:|\btransition:|\btransform:/,
+    );
+    expect(css).toContain("@supports (animation-timeline: view())");
+    expect(css).toMatch(/\.landing \{\s*overflow-x: clip;/);
+    expect(css).not.toMatch(/backdrop-filter: blur|#[0-9a-f]{3,8}\b|rgba?\(/i);
+  });
+
+  it("the header capsule is the one glass surface, with an opaque fallback in forced colors (RD-F-33)", () => {
+    const frame = fs.readFileSync(
+      path.join(REPO_ROOT, "src/components/marketing/marketing-frame.tsx"),
+      "utf8",
+    );
+    expect(frame).toMatch(/className="marketing-capsule glass layered-float/);
+    const css = fs.readFileSync(
+      path.join(REPO_ROOT, "src/app/(marketing)/marketing.css"),
+      "utf8",
+    );
+    expect(css).toMatch(
+      /@media \(forced-colors: active\) \{\s*\.marketing-capsule \{\s*backdrop-filter: none;\s*background-color: Canvas;\s*border: 1px solid CanvasText;/,
+    );
+    // The demo's checked option keeps an outline when its fill is dropped.
+    expect(css).toMatch(
+      /\[data-demo-picker\] label:has\(:checked\) \{\s*outline: 2px solid Highlight;/,
+    );
+    // No other glass on the landing.
+    const landing = fs.readFileSync(
+      path.join(REPO_ROOT, "src/app/(marketing)/welcome/page.tsx"),
+      "utf8",
+    );
+    const demo = fs.readFileSync(
+      path.join(REPO_ROOT, "src/components/marketing/progression-demo.tsx"),
+      "utf8",
+    );
+    for (const src of [landing, demo]) expect(src).not.toMatch(/\bglass\b/);
+  });
+
+  it("The call carries the progression demo, usable without JavaScript, beside the Exercise capture (RD-F-36, RD-F-38)", async () => {
+    const html = await page("welcome", off());
+    const call = html.slice(
+      html.indexOf('aria-labelledby="call"'),
+      html.indexOf('aria-labelledby="effort"'),
+    );
+    const { buildProgressionDemo, DEMO_LABEL } =
+      await import("@/lib/marketing/progression-demo");
+    const demo = buildProgressionDemo();
+    expect(text(call)).toContain(DEMO_LABEL);
+    expect(text(call)).toContain("Logging is free. The call is Pro.");
+    // Native radios, the first checked: the CSS shows its panel with no script.
+    expect(call.match(/type="radio"/g)).toHaveLength(3);
+    expect(call).toMatch(
+      /value="progress"[^>]*checked=""|checked=""[^>]*value="progress"/,
+    );
+    expect(call.match(/data-demo-panel="/g)).toHaveLength(3);
+    for (const sc of demo.scenarios) {
+      expect(text(call)).toContain(sc.recommendation.action);
+      expect(text(call)).toContain(sc.recommendation.evidence);
+    }
+    // The live region exists before any switch, and is empty.
+    expect(call).toMatch(/<p aria-live="polite" class="sr-only"><\/p>/);
+    // Phones: one result card with the sets behind Show the sets; from
+    // 1024 px the three steps.
+    expect(text(call)).toContain("Show the sets");
+    expect(text(call)).toContain("1 · Logged sets");
+    // The live Exercise capture, both forms.
+    expect(call).toContain('data-shot="exercise" data-form="desktop"');
+    expect(call).toContain('data-shot="exercise" data-form="phone"');
+    // No rolling number (RD-F-37).
+    expect(call).not.toMatch(/odo|data-digit/);
+  });
+
+  it("sections are sheets with curved tops, stacked in order; the bands are dark sheets (RD-F-34)", async () => {
+    const html = await page("welcome", off());
+    const sections = [
+      ...html.matchAll(
+        /<section aria-labelledby="([^"]+)"[^>]*class="([^"]*)"/g,
+      ),
+    ];
+    const curved = sections.filter((m) => m[2].includes("rounded-t-[40px]"));
+    expect(curved.map((m) => m[1])).toEqual([
+      "today",
+      "call",
+      "effort",
+      "log",
+      "gyms",
+      "friends",
+      "help",
+      "boundary",
+      "plans",
+      "platforms",
+      "get-started",
+    ]);
+    for (const band of ["effort", "boundary", "get-started"]) {
+      const m = sections.find((x) => x[1] === band)!;
+      const cls = m[2].split(/\s+/);
+      expect(cls[0]).toBe("dark");
+      for (const c of ["relative", "isolate", "overflow-hidden", "bg-canvas"])
+        expect(cls).toContain(c);
+    }
+    // Each band's photograph carries the scroll-ease hook.
+    expect((html.match(/landing-band-photo/g) ?? []).length).toBe(3);
   });
 
   it("hero actions stack full width below 640 px and sit side by side from it (RD-D-97)", async () => {
@@ -556,6 +705,12 @@ describe("marketing truth (P21-AC8)", () => {
     "src/components/marketing/help-link.tsx",
     "src/components/marketing/marketing-nav.tsx",
     "src/components/marketing/copy-code.tsx",
+    // GainPeak 2.0 F3: the landing's demo and frame pieces.
+    "src/lib/marketing/progression-demo.ts",
+    "src/components/marketing/progression-demo.tsx",
+    "src/components/marketing/progression-demo-enhancer.tsx",
+    "src/components/marketing/landing-motion.tsx",
+    "src/components/marketing/photo-band.tsx",
   ];
 
   it("uses none of the banned phrases", async () => {

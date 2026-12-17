@@ -1,0 +1,195 @@
+/*
+  The public pages' own CSS (GainPeak 2.0 phase F, F3; design.md §4, spec
+  RD-F-41). Imported by the (marketing) layout only, so the signed-in app,
+  the gallery and globals.css are untouched. Colours come from the token
+  variables or the forced-colours system colours only.
+
+  1. The floating glass header capsule's forced-colours fallback. Reduce
+     Transparency and missing blur support are the `glass` utility's own
+     fallbacks (`glassSolid`).
+  2. The landing (scoped under `.landing`, which LandingMotion renders):
+     one-time reveals, the hero's first paint, the photo bands' scroll ease,
+     and the progression demo's CSS-only switch.
+
+  Motion rules (brief §8, §9): transform and opacity only; nothing loops;
+  nothing hides content unless JavaScript armed it (`data-armed`) or the
+  browser plays the animation itself; every movement sits inside
+  `prefers-reduced-motion: no-preference`; scroll-linked effects are a
+  progressive enhancement under `@supports (animation-timeline: …)`. The
+  easing is the shared standard/emphasis preset, cubic-bezier(0.2, 0, 0, 1).
+*/
+
+/* ── 1. The header capsule under Windows High Contrast ─────────────────── */
+
+@media (forced-colors: active) {
+  .marketing-capsule {
+    backdrop-filter: none;
+    background-color: Canvas;
+    border: 1px solid CanvasText;
+  }
+}
+
+/* ── 2. The landing ────────────────────────────────────────────────────── */
+
+/* Never scrolls sideways. `clip`, not `hidden`: no scroll container, so the
+   sticky header keeps working. */
+.landing {
+  overflow-x: clip;
+}
+
+/* One-time reveals (LandingMotion arms them). */
+@media (prefers-reduced-motion: no-preference) {
+  .landing [data-reveal] {
+    transition:
+      opacity 280ms cubic-bezier(0.2, 0, 0, 1),
+      transform 360ms cubic-bezier(0.2, 0, 0, 1);
+    transition-delay: calc(var(--i, 0) * 70ms);
+  }
+  .landing[data-armed] [data-reveal]:not([data-in]) {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  .landing[data-armed] [data-reveal="rise"]:not([data-in]) {
+    opacity: 1;
+    transform: translate3d(0, 20px, 0);
+  }
+}
+
+/* The hero's first paint: pure CSS, so it also plays without JavaScript. */
+@keyframes landing-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* Transform only: the hero capture (the LCP image) paints at once. */
+@keyframes landing-settle {
+  from {
+    transform: translate3d(0, 16px, 0) scale(0.985);
+  }
+  to {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .landing .landing-rise {
+    animation: landing-rise 520ms cubic-bezier(0.2, 0, 0, 1) both;
+    animation-delay: calc(var(--i, 0) * 70ms);
+  }
+  .landing .landing-settle {
+    animation: landing-settle 700ms cubic-bezier(0.2, 0, 0, 1) both;
+    animation-delay: 120ms;
+  }
+}
+
+/* Each band's photograph eases from a slight zoom as it crosses the screen. */
+@keyframes landing-photo-ease {
+  from {
+    transform: scale(1.06);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .landing .landing-band-photo {
+      animation: landing-photo-ease linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 55%;
+    }
+  }
+}
+
+/* ── The progression demo (LANDING-02) ─────────────────────────────────── */
+
+/*
+  Without :has every scenario is listed (the static version) and the picker,
+  which could change nothing, is hidden. With :has the checked radio picks
+  the panel: this works before any script and with JavaScript off.
+*/
+.landing [data-demo-picker] {
+  display: none;
+}
+@supports selector(:has(*)) {
+  .landing [data-demo-picker] {
+    display: grid;
+  }
+  .landing [data-demo-panel] {
+    display: none;
+  }
+  .landing
+    [data-demo]:has([data-demo-choice="progress"]:checked)
+    [data-demo-panel="progress"],
+  .landing
+    [data-demo]:has([data-demo-choice="hold"]:checked)
+    [data-demo-panel="hold"],
+  .landing
+    [data-demo]:has([data-demo-choice="deload"]:checked)
+    [data-demo-panel="deload"] {
+    display: block;
+  }
+  /* In the static version each panel names its scenario; with the picker
+     the picker names it. */
+  .landing [data-demo-panel-title] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* After a switch (never the first render): the sets the call reads settle,
+   then the result. Restarted by the browser each time a panel shows. No
+   rolling number (RD-F-37). */
+@keyframes landing-panel-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes landing-mark-in {
+  from {
+    opacity: 0.35;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .landing [data-demo][data-demo-touched] [data-demo-result] {
+    animation: landing-panel-in 200ms cubic-bezier(0.2, 0, 0, 1) both;
+    animation-delay: 140ms;
+  }
+  .landing [data-demo][data-demo-touched] [data-demo-mark] {
+    animation: landing-mark-in 160ms cubic-bezier(0.2, 0, 0, 1) both;
+    animation-delay: calc(var(--i, 0) * 40ms);
+  }
+}
+
+/* Forced colours: marks keep a shape, not colour alone, and the checked
+   option keeps an outline (its fill is dropped). */
+@media (forced-colors: active) {
+  .landing [data-demo-mark="top"] {
+    border: 2px solid CanvasText;
+  }
+  .landing [data-demo-mark="below"] {
+    border: 2px dashed CanvasText;
+  }
+  .landing [data-demo-picker] label:has(:checked) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
