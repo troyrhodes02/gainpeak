@@ -180,11 +180,22 @@ export const GOALS_ARTICLES: readonly HelpArticle[] = [
       "history calendar",
       "browse past weeks",
       "find an old workout",
+      "workouts from last year",
     ],
-    synonyms: ["week", "past workouts", "log book", "month view"],
+    synonyms: [
+      "week",
+      "past workouts",
+      "log book",
+      "month view",
+      "all workouts",
+      "filter by month",
+    ],
     body: [
       p(
-        "**History** opens on **Workouts**: a week at a time, across every block, back to your first logged workout. Step back week by week, or open a block under **Earlier blocks**.",
+        "**History** opens on **Workouts**: a week at a time, across every block, back to your first logged workout. Use **Earlier week** and **Later week** to step through, or open a block under **Earlier blocks**.",
+      ),
+      p(
+        "Under the week, **All workouts** lists every workout you've logged, newest first, ten to a page. Choose a **Year** or a **Month** to narrow it, and use the page numbers to move through it.",
       ),
       p(
         "Switch to **Calendar** for a month at a glance. Choose a date to see what you did or had planned, and open a logged workout from there.",

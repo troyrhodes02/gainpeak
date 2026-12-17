@@ -40,6 +40,17 @@ import {
   type HistoryView,
 } from "./view-store";
 import { SegmentedControl } from "../ui/SegmentedControl";
+import { icons } from "@overload/shared/design/icons";
+import { parsePositiveInt } from "@overload/shared/pagination/pager";
+import {
+  WORKOUT_ARCHIVE_COPY,
+  parseFilterMonth,
+  parseFilterYear,
+} from "@overload/shared/history/workout-filter";
+import {
+  WorkoutArchiveSection,
+  type ArchiveState,
+} from "./WorkoutArchiveSection";
 import { Banner } from "../ui/Banner";
 import { Button } from "../ui/Button";
 import { DateColumnRow } from "../ui/DateColumnRow";
@@ -249,61 +260,80 @@ export function HistoryScreen() {
   return <HistoryListScreen viewSwitch={viewSwitch} />;
 }
 
+/** A `?week=` route param as a date, or null (this week). */
+function weekParam(raw: unknown): string | null {
+  return typeof raw === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw)
+    ? raw
+    : null;
+}
+
 /**
- * Workouts (A4 RD-A4-6): weeks newest first in one continuous scroll. Each
- * week is still one read of the shipped one-week API (`GET /history?week=`);
- * the week before loads as the lifter nears the end (or with the button
- * that ends the list), and "That's everything." follows the earliest week.
- * Earlier blocks start the list at a past block's first week.
+ * Workouts (A4 design H1; GainPeak 2.0 E5a, RD-E-73): the week view, ONE
+ * week at a time (this week by default; Earlier week and Later week replace
+ * it, each one read of `GET /history?week=`), then All workouts, the paged
+ * all-time archive with its Year and Month filters, then Earlier blocks
+ * (each moves the week view to a past block's first week). The cumulative
+ * "Show the week before" scroll is gone (PAG-01).
+ *
+ * The week and the archive's page and filters live in the route's params
+ * (`week`, `archivePage`, `archiveYear`, `archiveMonth`; never `month`,
+ * which the calendar's links use), so a workout opened from either and
+ * closed again returns to exactly what was shown.
  */
 function HistoryListScreen({ viewSwitch }: { viewSwitch: React.ReactNode }) {
   const { spacing } = useTheme();
   const client = useQueryClient();
   const today = useAccountToday();
-  // The first week shown (null: this week) and the earlier weeks loaded.
-  const [weeks, setWeeks] = useState<(string | null)[]>([null]);
-  const head = useHistoryWeek(weeks[0]);
-  const last = useHistoryWeek(weeks[weeks.length - 1]);
+  const params = useLocalSearchParams<{
+    week?: string;
+    archivePage?: string;
+    archiveYear?: string;
+    archiveMonth?: string;
+  }>();
+  const [week, setWeekState] = useState<string | null>(() =>
+    weekParam(params?.week),
+  );
+  const [archive, setArchiveState] = useState<ArchiveState>(() => ({
+    page: parsePositiveInt(params?.archivePage) ?? 1,
+    year: parseFilterYear(params?.archiveYear),
+    month: parseFilterMonth(params?.archiveMonth),
+  }));
+  const persist = (w: string | null, a: ArchiveState) =>
+    router.setParams?.({
+      week: w ?? undefined,
+      archivePage: a.page > 1 ? String(a.page) : undefined,
+      archiveYear: a.year !== null ? String(a.year) : undefined,
+      archiveMonth: a.month !== null ? String(a.month) : undefined,
+    });
+  const setWeek = (w: string | null) => {
+    setWeekState(w);
+    persist(w, archive);
+  };
+  const setArchive = (a: ArchiveState) => {
+    setArchiveState(a);
+    persist(week, a);
+  };
+
+  const head = useHistoryWeek(week);
   useRefetchWhenFocused(["history-week"]);
+  useRefetchWhenFocused(["history", "workouts"]);
   const headData = head.isPlaceholderData ? undefined : head.data;
-  const lastData = last.isPlaceholderData ? undefined : last.data;
   // Overload 2.0 A5 (RD-A5-125): the tour's Open a workout step points at
-  // the newest finished workout among every loaded week, as on the web. Each
-  // week reports whether it has one (null while it loads).
-  const [finished, setFinished] = useState<
-    Readonly<Record<string, boolean | null>>
-  >({});
+  // the week's newest finished workout, else the archive page's.
+  const [weekHasFinished, setWeekHasFinished] = useState<boolean | null>(null);
   const reportFinished = useCallback(
-    (key: string, has: boolean | null) =>
-      setFinished((prev) =>
-        prev[key] === has ? prev : { ...prev, [key]: has },
-      ),
+    (_key: string, has: boolean | null) => setWeekHasFinished(has),
     [],
   );
-  const tourWeek = tourWeekIndex(weeks.map((w) => finished[weekKey(w)]));
 
-  // "This week" is keyed null, so a refetch after the app stayed open across
-  // a week boundary makes it the NEW week while the earlier weeks keep their
-  // fixed dates, and the week in between would vanish from the list. When
-  // the head's resolved week changes, the list starts over from it (the
-  // week before then loads as usual). Adjusted during render, so the stale
-  // list never paints.
-  const headWeekStart =
-    weeks[0] === null ? (headData?.weekStart ?? null) : null;
-  const [seenHeadWeek, setSeenHeadWeek] = useState<string | null>(null);
-  if (headWeekStart !== null && headWeekStart !== seenHeadWeek) {
-    setSeenHeadWeek(headWeekStart);
-    if (seenHeadWeek !== null && weeks.length > 1) setWeeks([null]);
-  }
-
-  const loadEarlier = () => {
-    const prev = lastData?.prevWeekStart ?? null;
-    if (!prev || weeks.includes(prev)) return;
-    setWeeks((w) => (w.includes(prev) ? w : [...w, prev]));
-  };
-  const jumpTo = (weekStart: string | null) => setWeeks([weekStart]);
   const refresh = () =>
-    client.refetchQueries({ queryKey: ["history-week"], type: "active" });
+    Promise.all([
+      client.refetchQueries({ queryKey: ["history-week"], type: "active" }),
+      client.refetchQueries({
+        queryKey: ["history", "workouts"],
+        type: "active",
+      }),
+    ]);
 
   const body = (() => {
     if (!headData) {
@@ -312,13 +342,16 @@ function HistoryListScreen({ viewSwitch }: { viewSwitch: React.ReactNode }) {
       return head.isError ? (
         <LoadErrorState
           error={head.error}
-          subject={weeks[0] ? "That week" : "History"}
-          request={weeks[0] ? `GET /history?week=${weeks[0]}` : "GET /history"}
+          subject={week ? "That week" : "History"}
+          request={week ? `GET /history?week=${week}` : "GET /history"}
           onRetry={() => void head.refetch()}
           retrying={head.isFetching}
           secondaryAction={
-            weeks[0]
-              ? { label: "Back to this week", onPress: () => jumpTo(null) }
+            week
+              ? {
+                  label: WORKOUT_ARCHIVE_COPY.backToThisWeek,
+                  onPress: () => setWeek(null),
+                }
               : undefined
           }
         />
@@ -335,95 +368,103 @@ function HistoryListScreen({ viewSwitch }: { viewSwitch: React.ReactNode }) {
         />
       );
     }
+    const later =
+      headData.nextWeekStart === null
+        ? undefined
+        : headData.nextWeekStart === headData.thisWeekStart
+          ? null
+          : headData.nextWeekStart;
     return (
       <View style={{ gap: spacing.xl }}>
-        {weeks[0] !== null ? (
-          <View style={{ alignItems: "flex-start" }}>
-            <Button
-              label="Back to this week"
-              variant="text"
-              onPress={() => jumpTo(null)}
-            />
-          </View>
-        ) : null}
         {head.isError ? (
           <Banner message="Couldn't refresh this week. Pull to try again." />
         ) : null}
-        {weeks.map((w, i) => (
-          <View key={weekKey(w)} style={{ gap: spacing.xl }}>
-            <WeekSection
-              week={w}
-              today={today}
-              tourFirstRow={i === tourWeek}
-              onFinished={reportFinished}
-            />
-            {/*
-              Earlier blocks sit under the first week: the end of a
-              continuous list keeps moving, so they stay reachable here.
-            */}
-            {i === 0 && headData.earlierBlocks.length > 0 ? (
-              <GroupedList header={HISTORY_COPY.earlierBlocks}>
-                {headData.earlierBlocks.map((b) => (
-                  <ListRow
-                    key={b.mesocycleId}
-                    title={b.name}
-                    subtitle={b.rangeLabel}
-                    accessory="chevron"
-                    accessibilityHint="Opens this block's first week"
-                    onPress={() => jumpTo(b.weekStart)}
-                  />
-                ))}
-              </GroupedList>
+        <View style={{ gap: spacing.sm }}>
+          <WeekSection
+            week={week}
+            today={today}
+            tourFirstRow={weekHasFinished === true}
+            onFinished={reportFinished}
+          />
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              flexWrap: "wrap",
+            }}
+          >
+            {headData.prevWeekStart ? (
+              <Button
+                label={WORKOUT_ARCHIVE_COPY.earlierWeek}
+                variant="text"
+                icon={icons.pagePrevious.sf as never}
+                onPress={() => setWeek(headData.prevWeekStart)}
+              />
+            ) : null}
+            <View style={{ flex: 1 }} />
+            {week !== null ? (
+              <Button
+                label={WORKOUT_ARCHIVE_COPY.backToThisWeek}
+                variant="text"
+                onPress={() => setWeek(null)}
+              />
+            ) : null}
+            {later !== undefined && week !== null ? (
+              <Button
+                label={WORKOUT_ARCHIVE_COPY.laterWeek}
+                variant="text"
+                onPress={() => setWeek(later)}
+              />
             ) : null}
           </View>
-        ))}
-        {lastData ? (
-          lastData.prevWeekStart === null ? (
-            <Text variant="caption" tone="muted" align="center">
-              {HISTORY_COPY.everything}
-            </Text>
-          ) : (
-            <View style={{ alignItems: "center" }}>
-              <Button
-                label={HISTORY_COPY.loadEarlier}
-                variant="text"
-                onPress={loadEarlier}
+        </View>
+        <WorkoutArchiveSection
+          state={archive}
+          onChange={setArchive}
+          today={today}
+          tourRow={
+            weekHasFinished === false
+              ? (row, key) => (
+                  <MaybeAnchor key={key} on>
+                    {row}
+                  </MaybeAnchor>
+                )
+              : null
+          }
+          onOpen={(w) =>
+            router.push(
+              loggedWorkoutHref(w.loggedSessionId) +
+                (w.state === "in_progress" ? "?inProgress=1" : ""),
+            )
+          }
+        />
+        {headData.earlierBlocks.length > 0 ? (
+          <GroupedList header={HISTORY_COPY.earlierBlocks}>
+            {headData.earlierBlocks.map((b) => (
+              <ListRow
+                key={b.mesocycleId}
+                title={b.name}
+                subtitle={b.rangeLabel}
+                accessory="chevron"
+                accessibilityHint="Opens this block's first week"
+                onPress={() => setWeek(b.weekStart)}
               />
-            </View>
-          )
+            ))}
+          </GroupedList>
         ) : null}
       </View>
     );
   })();
 
   return (
-    <HistoryFrame
-      viewSwitch={viewSwitch}
-      onRefresh={refresh}
-      onNearEnd={loadEarlier}
-    >
+    <HistoryFrame viewSwitch={viewSwitch} onRefresh={refresh}>
       {body}
     </HistoryFrame>
   );
 }
 
-/** A loaded week's key in the list ("current" for this week). */
+/** A loaded week's key ("current" for this week). */
 const weekKey = (week: string | null) => week ?? "current";
-
-/**
- * The week whose newest finished workout is the tour's "Open a workout"
- * target (RD-A5-125): the first week with one, once every week above it is
- * known to have none; -1 while a week above is still loading, or with none.
- */
-export function tourWeekIndex(
-  finished: readonly (boolean | null | undefined)[],
-): number {
-  for (let i = 0; i < finished.length; i++) {
-    if (finished[i] === true) return i;
-    if (finished[i] !== false) return -1;
-  }
-  return -1;
-}
 
 /** The newest finished workout's row in a week's rows, or -1. */
 function firstFinishedRow(rows: HistoryRow[]): number {

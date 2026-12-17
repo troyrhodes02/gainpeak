@@ -5,6 +5,11 @@ import type {
 import { ChevronRight } from "lucide-react";
 import { formatLoad } from "@overload/shared/progression/history-format";
 import { RecordTile } from "@/components/layered/record-tile";
+import { Pagination } from "@/components/layered/pagination";
+import {
+  DEFAULT_PAGE_SIZE,
+  slicePage,
+} from "@overload/shared/pagination/pager";
 
 /**
  * The records of one scope (Exercise History design §4.3; Overload 2.0 A4
@@ -24,12 +29,23 @@ export function ExerciseRecords({
   records,
   scopeName,
   planUnknown = false,
+  recordsPage = null,
+  recordsHref,
 }: {
   records: ExerciseRecordsDto;
   /** The gym, for a machine or cable; null otherwise. */
   scopeName: string | null;
   /** The page could not check the plan: no Pro tile is drawn (RD-A6-48). */
   planUnknown?: boolean;
+  /**
+   * GainPeak 2.0 E5a (RD-E-75): the rep-record page asked for
+   * (`?recordsPage=`); null for none. The tiles count every record; only the
+   * table pages, ten rows at a time. The frontier is capped at
+   * REP_RECORDS_MAX (6), so today it is always one page and no pager shows.
+   */
+  recordsPage?: number | null;
+  /** The URL of a rep-record page (keeps the page's other parameters). */
+  recordsHref?: (page: number) => string;
 }) {
   const heading = (
     <h2
@@ -65,6 +81,9 @@ export function ExerciseRecords({
   }
 
   const { bestSet, heaviest, bestE1rm, repRecords } = records;
+  const repPage = repRecords
+    ? slicePage(repRecords, recordsPage, DEFAULT_PAGE_SIZE)
+    : null;
   const loads = repRecords?.map((r) => r.weightLbs) ?? [];
   const range =
     loads.length === 0
@@ -115,7 +134,10 @@ export function ExerciseRecords({
       </div>
       {/* The rep-record frontier is Pro (null when withheld on Free). */}
       {!planUnknown && repRecords !== null && repRecords.length > 0 ? (
-        <details className="layered-card group rounded-card">
+        <details
+          className="layered-card group rounded-card"
+          open={recordsPage !== null || undefined}
+        >
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-card px-4 text-[15px] font-semibold text-accent-text [&::-webkit-details-marker]:hidden">
             All rep records
             <ChevronRight
@@ -142,7 +164,7 @@ export function ExerciseRecords({
                 </tr>
               </thead>
               <tbody>
-                {repRecords.map((r) => (
+                {(repPage?.items ?? []).map((r) => (
                   <tr
                     key={`${r.weightLbs}-${r.reps}`}
                     className="border-t border-edge"
@@ -156,6 +178,13 @@ export function ExerciseRecords({
                 ))}
               </tbody>
             </table>
+            {repPage && recordsHref ? (
+              <Pagination
+                meta={repPage}
+                label="Rep record pages"
+                hrefFor={recordsHref}
+              />
+            ) : null}
           </div>
         </details>
       ) : null}

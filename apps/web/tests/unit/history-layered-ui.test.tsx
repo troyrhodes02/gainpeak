@@ -13,18 +13,16 @@ import type { TrendDto } from "@overload/shared/progression/history-types";
 
 /**
  * Overload 2.0 A4 (spec §13, web components): History's segments are links
- * with `aria-current`; Workouts is one continuous scroll of weeks read one
- * week at a time; desktop selection marks `aria-current`; History →
+ * with `aria-current`; Workouts shows one week at a time (GainPeak 2.0 E5a:
+ * Earlier and Later week replace it; the archive below pages); desktop selection marks `aria-current`; History →
  * Exercises searches, sorts, and shows its empty and no-match states, with
  * call tags only when the server sent `calls` (Pro) and one Pro note when it
  * withheld them (Free); the exercise page's trend locks e1RM and Weight on
  * Free and keeps Reps.
  */
 
-const mockLoadWeek = jest.fn();
 const mockLoadList = jest.fn();
 jest.mock("@/app/(app)/history/actions", () => ({
-  loadHistoryWeekAction: (...args: unknown[]) => mockLoadWeek(...args),
   loadLoggedExercisesAction: (...args: unknown[]) => mockLoadList(...args),
 }));
 jest.mock("@/components/cardio/cardio-history-line", () => ({
@@ -47,7 +45,7 @@ jest.mock("next/link", () => {
 });
 
 import { HistoryHeader } from "@/components/history/history-header";
-import { HistoryWeeks } from "@/components/history/history-weeks";
+import { WeekBrowser } from "@/components/history/history-weeks";
 import { LoggedExerciseList } from "@/components/history/logged-exercise-list";
 import { LoggedExerciseListPane } from "@/components/history/logged-exercise-list-pane";
 import { ExerciseTrend } from "@/components/exercises/history/exercise-trend";
@@ -64,7 +62,6 @@ beforeEach(() => {
   host = document.createElement("div");
   document.body.appendChild(host);
   root = createRoot(host);
-  mockLoadWeek.mockReset();
   mockLoadList.mockReset();
 });
 afterEach(() => {
@@ -167,9 +164,17 @@ describe("HistoryHeader", () => {
   });
 });
 
-describe("HistoryWeeks (RD-A4-6: one continuous scroll)", () => {
+describe("WeekBrowser (GainPeak 2.0 E5a RD-E-73: one week at a time)", () => {
+  const links = {
+    earlierHref: "/history?week=2026-11-30",
+    laterHref: null,
+    thisWeekHref: null,
+  };
+
   it("rows: date column, name, gym and working sets, New best, the planned-today row", () => {
-    act(() => root.render(<HistoryWeeks initial={week()} todayIso={TODAY} />));
+    act(() =>
+      root.render(<WeekBrowser week={week()} todayIso={TODAY} {...links} />),
+    );
     const text = host.textContent ?? "";
     expect(text).toContain("This week");
     expect(text).toContain("Strength Block · Week 3 of 6");
@@ -189,9 +194,10 @@ describe("HistoryWeeks (RD-A4-6: one continuous scroll)", () => {
   it("an older server (no rowFacts) shows the name and state only", () => {
     act(() =>
       root.render(
-        <HistoryWeeks
-          initial={week({ rowFacts: undefined })}
+        <WeekBrowser
+          week={week({ rowFacts: undefined })}
           todayIso={TODAY}
+          {...links}
         />,
       ),
     );
@@ -201,80 +207,53 @@ describe("HistoryWeeks (RD-A4-6: one continuous scroll)", () => {
     expect(text).not.toContain("New best");
   });
 
-  it("loads each earlier week through the one-week read, then says that's everything", async () => {
-    mockLoadWeek.mockResolvedValue({ ok: true, data: lastWeek() });
-    act(() => root.render(<HistoryWeeks initial={week()} todayIso={TODAY} />));
-    const more = [...host.querySelectorAll("button")].find(
-      (b) => b.textContent === "Show the week before",
-    )!;
-    await act(async () => {
-      more.click();
-    });
-    await flush();
-    expect(mockLoadWeek).toHaveBeenCalledWith({ weekStart: "2026-11-30" });
-    const text = host.textContent ?? "";
-    expect(text).toContain("Last week");
-    expect(text).toContain("Lower B");
-    expect(text).toContain("Riverside · 9 sets");
-    expect(text).toContain("That's everything.");
-    expect(
-      [...host.querySelectorAll("button")].some(
-        (b) => b.textContent === "Show the week before",
+  it("Earlier week and Later week are links that replace the week; nothing loads more", () => {
+    act(() =>
+      root.render(
+        <WeekBrowser
+          week={lastWeek({ nextWeekStart: "2026-12-07" })}
+          todayIso={TODAY}
+          earlierHref={null}
+          laterHref="/history"
+          thisWeekHref="/history"
+        />,
       ),
-    ).toBe(false);
-  });
-
-  it("a week the server already sent stops the scroll instead of asking again", async () => {
-    // An unusable start answers this week (the page's rule): the same week
-    // as the head must end the scroll, not loop on it.
-    mockLoadWeek.mockResolvedValue({ ok: true, data: week() });
-    act(() => root.render(<HistoryWeeks initial={week()} todayIso={TODAY} />));
-    await act(async () => {
-      [...host.querySelectorAll("button")]
-        .find((b) => b.textContent === "Show the week before")!
-        .click();
-    });
-    await flush();
-    expect(mockLoadWeek).toHaveBeenCalledTimes(1);
-    expect(host.textContent).toContain("That's everything.");
-    expect(
-      [...host.querySelectorAll("button")].some(
-        (b) => b.textContent === "Show the week before",
-      ),
-    ).toBe(false);
-    expect(host.textContent?.match(/Upper A/g)?.length).toBe(1);
-  });
-
-  it("a failed earlier week says so and retries; nothing already shown is lost", async () => {
-    mockLoadWeek
-      .mockResolvedValueOnce({
-        ok: false,
-        error: { code: "internal_error", message: "x" },
-      })
-      .mockResolvedValueOnce({ ok: true, data: lastWeek() });
-    act(() => root.render(<HistoryWeeks initial={week()} todayIso={TODAY} />));
-    await act(async () => {
-      [...host.querySelectorAll("button")]
-        .find((b) => b.textContent === "Show the week before")!
-        .click();
-    });
-    await flush();
-    expect(host.querySelector('[role="alert"]')).not.toBeNull();
-    expect(host.textContent).toContain("Upper A");
-    await act(async () => {
-      [...host.querySelectorAll("button")]
-        .find((b) => b.textContent === "Retry")!
-        .click();
-    });
-    await flush();
-    expect(host.querySelector('[role="alert"]')).toBeNull();
+    );
+    const nav = host.querySelector('nav[aria-label="Weeks"]')!;
+    const anchors = [...nav.querySelectorAll("a")].map((a) => [
+      a.textContent,
+      a.getAttribute("href"),
+    ]);
+    expect(anchors).toEqual([
+      ["Back to this week", "/history"],
+      ["Later week", "/history"],
+    ]);
     expect(host.textContent).toContain("Lower B");
+    expect(host.textContent).toContain("Riverside · 9 sets");
+    // The cumulative scroll is gone (PAG-01): no button adds a week.
+    expect(host.querySelectorAll("button")).toHaveLength(0);
+    expect(host.textContent).not.toContain("Show the week before");
+  });
+
+  it("this week: Earlier week only", () => {
+    act(() =>
+      root.render(<WeekBrowser week={week()} todayIso={TODAY} {...links} />),
+    );
+    const nav = host.querySelector('nav[aria-label="Weeks"]')!;
+    expect([...nav.querySelectorAll("a")].map((a) => a.textContent)).toEqual([
+      "Earlier week",
+    ]);
   });
 
   it("desktop selection: the shown workout's row is marked", () => {
     act(() =>
       root.render(
-        <HistoryWeeks initial={week()} todayIso={TODAY} selectedId="ls-mon" />,
+        <WeekBrowser
+          week={week()}
+          todayIso={TODAY}
+          selectedId="ls-mon"
+          {...links}
+        />,
       ),
     );
     expect(

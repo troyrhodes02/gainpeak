@@ -22,6 +22,7 @@ import type {
   HistoryNextDto,
 } from "@/lib/progression/history-queries";
 import { formatRepTarget } from "@overload/shared/plan/rep-target";
+import { parsePositiveInt } from "@overload/shared/pagination/pager";
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -37,8 +38,9 @@ const first = (v: string | string[] | undefined) =>
  * back link and their own path. Everything is computed on the read from the
  * logged sets and gated on the server; nothing here writes (the only actions
  * are the existing favourite and archive-custom-exercise controls). A machine
- * or cable shows one gym's book at a time (`?gym=`); `?sessions=all` lists
- * every session.
+ * or cable shows one gym's book at a time (`?gym=`); Sessions and the rep
+ * records page ten at a time (`?sessionsPage=`, `?recordsPage=`; GainPeak
+ * 2.0 E5a), each with its own pager, the other list's page kept.
  */
 export function ExerciseHistoryPage({
   exercise,
@@ -79,17 +81,25 @@ export function ExerciseHistoryPage({
   const scopeName = history.gymVariable && selected ? selected.label : null;
   const noGymScope = history.gymVariable && selected?.key === "none";
 
-  // Links that keep the page's other params (gym, back-link context).
-  const hrefWith = (sessions: "all" | null) => {
+  // Links that keep the page's other params (gym, back-link context, the
+  // other list's page), landing on the list that moved (E5a, RD-E-70).
+  const hrefWith = (
+    set: { sessionsPage?: number; recordsPage?: number },
+    anchor: string,
+  ) => {
     const q = new URLSearchParams();
-    for (const key of ["gym", "from"] as const) {
+    for (const key of ["gym", "from", "sessionsPage", "recordsPage"] as const) {
       const v = first(sp[key]);
       if (v) q.set(key, v);
     }
-    if (sessions) q.set("sessions", sessions);
+    for (const [key, page] of Object.entries(set)) {
+      if (page && page > 1) q.set(key, String(page));
+      else q.delete(key);
+    }
     const s = q.toString();
-    return `${basePath}${s ? `?${s}` : ""}`;
+    return `${basePath}${s ? `?${s}` : ""}#${anchor}`;
   };
+  const recordsPage = parsePositiveInt(first(sp.recordsPage));
 
   // "Set a goal" opens the existing form; a machine pre-selects the gym the
   // page shows when that gym is still active (R19).
@@ -285,6 +295,8 @@ export function ExerciseHistoryPage({
             records={history.records}
             scopeName={scopeName}
             planUnknown={planUnknown}
+            recordsPage={recordsPage}
+            recordsHref={(p) => hrefWith({ recordsPage: p }, "records-heading")}
           />
         ) : null}
         {history.hasHistory ? (
@@ -300,12 +312,10 @@ export function ExerciseHistoryPage({
             />
             <SessionHistoryList
               rows={history.sessions.rows}
-              total={history.sessions.total}
-              showingAll={history.sessions.showingAll}
+              page={history.sessions.page}
+              hrefFor={(p) => hrefWith({ sessionsPage: p }, "sessions-heading")}
               externalLoad={history.externalLoad}
               noGymScope={noGymScope}
-              viewAllHref={hrefWith("all")}
-              recentOnlyHref={hrefWith(null)}
               scopeName={scopeName}
             />
           </>

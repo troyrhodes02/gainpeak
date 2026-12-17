@@ -19,6 +19,7 @@ import { getExerciseGoals } from "@/lib/goals/queries";
 import { getExerciseHistory } from "@/lib/progression/history-queries";
 import type { ExerciseHistoryViewDto } from "@overload/shared/contracts/exercise-history";
 import { requireIdempotencyKey } from "./resources";
+import { pageParam, pageSizeParam } from "./paging";
 
 /**
  * Goals & Exercise History's mobile adapters (Pitch 21i spec §6). Like the
@@ -195,10 +196,17 @@ export async function readExerciseHistory(
   params: URLSearchParams,
 ): Promise<ExerciseHistoryViewDto> {
   const scope = params.get("scope");
+  // GainPeak 2.0 E5a (RD-E-74): `sessionsPage` (and `pageSize`) ask for one
+  // page of sessions; without it the legacy shape is unchanged.
+  const sessionsPage = pageParam(params, "sessionsPage");
+  const pageSize = pageSizeParam(params);
   const [history, goals] = await Promise.all([
     getExerciseHistory(account, exerciseId, {
       scope: scope && scope.length <= 64 ? scope : null,
       allSessions: params.get("sessions") === "all",
+      ...(sessionsPage !== null
+        ? { sessionsPage: { page: sessionsPage, pageSize } }
+        : {}),
     }),
     getExerciseGoals(account, exerciseId),
   ]);

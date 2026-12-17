@@ -151,12 +151,10 @@ describe("SessionHistoryList", () => {
   const html = renderToStaticMarkup(
     <SessionHistoryList
       rows={rows}
-      total={14}
-      showingAll={false}
+      page={{ page: 1, pageSize: 10, total: 14, totalPages: 2 }}
+      hrefFor={(p) => `/exercises/x?sessionsPage=${p}`}
       externalLoad
       noGymScope={false}
-      viewAllHref="/exercises/x?sessions=all"
-      recentOnlyHref="/exercises/x"
       scopeName={null}
     />,
   );
@@ -190,9 +188,14 @@ describe("SessionHistoryList", () => {
     );
   });
 
-  it("offers every session when only the recent ones are shown", () => {
-    expect(t).toContain("View all 14 sessions");
-    expect(html).toContain('href="/exercises/x?sessions=all"');
+  it("E5a: pages the sessions with the numbered pager, never View all", () => {
+    expect(t).not.toContain("View all");
+    expect(html).toMatch(/<nav[^>]*aria-label="Session pages"/);
+    expect(html).toMatch(
+      /<a[^>]*aria-current="page"[^>]*href="\/exercises\/x\?sessionsPage=1">1<\/a>/,
+    );
+    expect(html).toContain('href="/exercises/x?sessionsPage=2"');
+    expect(t).toContain("Page 1 of 2");
   });
 
   it("the no-gym scope says why there are no calls", () => {
@@ -200,12 +203,10 @@ describe("SessionHistoryList", () => {
       renderToStaticMarkup(
         <SessionHistoryList
           rows={[sessionRow({ call: "none", gymName: null })]}
-          total={1}
-          showingAll
+          page={{ page: 1, pageSize: 10, total: 1, totalPages: 1 }}
+          hrefFor={(p) => `/exercises/x?sessionsPage=${p}`}
           externalLoad
           noGymScope
-          viewAllHref=""
-          recentOnlyHref=""
           scopeName="No gym recorded"
         />,
       ),
@@ -229,12 +230,10 @@ describe("SessionHistoryList", () => {
               plannedSets: 2,
             }),
           ]}
-          total={1}
-          showingAll
+          page={{ page: 1, pageSize: 10, total: 1, totalPages: 1 }}
+          hrefFor={(p) => `/exercises/x?sessionsPage=${p}`}
           externalLoad={false}
           noGymScope={false}
-          viewAllHref=""
-          recentOnlyHref=""
           scopeName={null}
         />,
       ),

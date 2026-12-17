@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState, type ComponentRef } from "react";
 import { ActionSheetIOS, Pressable, ScrollView, View } from "react-native";
 import { PullRefresh } from "../ui/PullRefresh";
 import { Stack, router, useFocusEffect } from "expo-router";
@@ -29,6 +29,11 @@ import { haptic } from "../ui/haptics";
 import { LoadErrorState } from "../ui/LoadErrorState";
 import { clearNotice, useNotice } from "../ui/notice-store";
 import { RecordTile } from "../ui/RecordTile";
+import { Pager } from "../ui/Pager";
+import {
+  DEFAULT_PAGE_SIZE,
+  slicePage,
+} from "@overload/shared/pagination/pager";
 import { SectionLabel } from "../ui/SectionLabel";
 import { Symbol } from "../ui/Symbol";
 import { SkeletonCard } from "../ui/Skeleton";
@@ -78,8 +83,23 @@ export function ExerciseHistoryScreen({
 }) {
   const { colors, spacing } = useTheme();
   const [scope, setScope] = useState<string | null>(initialScope);
-  const [all, setAll] = useState(false);
-  const query = useExerciseHistory(exerciseId, { scope, all });
+  // GainPeak 2.0 E5a (RD-E-70, RD-E-74): each list pages on its own. Kept
+  // while the screen is in the stack, so a workout opened from a session
+  // and closed again returns to the same pages.
+  const [sessionsPage, setSessionsPage] = useState(1);
+  const [recordsPage, setRecordsPage] = useState(1);
+  const query = useExerciseHistory(exerciseId, { scope, sessionsPage });
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  // Each list's top, measured in the scroll content (paging scrolls there).
+  const tops = useRef<{ sessions: number; records: number }>({
+    sessions: 0,
+    records: 0,
+  });
+  const toTop = (list: "sessions" | "records") =>
+    scroller.current?.scrollTo({
+      y: Math.max(0, tops.current[list] - 8),
+      animated: false,
+    });
   const exercise = useExercise(exerciseId);
   useRefetchWhenFocused(["exercise-history", exerciseId]);
   const notice = useNotice("exercise-history");
@@ -127,9 +147,22 @@ export function ExerciseHistoryScreen({
         onScope={(key) => {
           void haptic.selection();
           setScope(key);
+          // Another gym's book starts on its first page.
+          setSessionsPage(1);
+          setRecordsPage(1);
         }}
-        showAll={() => setAll(true)}
-        showRecent={() => setAll(false)}
+        recordsPage={recordsPage}
+        onSessionsPage={(p) => {
+          setSessionsPage(p);
+          toTop("sessions");
+        }}
+        onRecordsPage={(p) => {
+          setRecordsPage(p);
+          toTop("records");
+        }}
+        onListTop={(list, y) => {
+          tops.current[list] = y;
+        }}
       />
     );
   })();
@@ -140,6 +173,7 @@ export function ExerciseHistoryScreen({
       {/* A4 (design H5): the nav title is the exercise's name, truncated. */}
       <Stack.Screen options={{ title: e?.name ?? "History" }} />
       <ScrollView
+        ref={scroller}
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: colors.background }}
         contentContainerStyle={{ padding: spacing.lg, gap: spacing.xl }}
@@ -317,8 +351,10 @@ function HistoryBody({
   onRetry,
   changing,
   onScope,
-  showAll,
-  showRecent,
+  recordsPage,
+  onSessionsPage,
+  onRecordsPage,
+  onListTop,
 }: {
   view: ExerciseHistoryViewDto;
   stack: HistoryStack;
@@ -328,8 +364,11 @@ function HistoryBody({
   onRetry: () => void;
   changing: boolean;
   onScope: (key: string) => void;
-  showAll: () => void;
-  showRecent: () => void;
+  recordsPage: number;
+  onSessionsPage: (page: number) => void;
+  onRecordsPage: (page: number) => void;
+  /** Where each list starts in the scroll content (body-relative + offset). */
+  onListTop: (list: "sessions" | "records", y: number) => void;
 }) {
   const { spacing } = useTheme();
   const h = view.history;
@@ -338,8 +377,15 @@ function HistoryBody({
   const noGym = isNoGymScope(h);
   const [expanded, setExpanded] = useState<number | null>(null);
 
+  // The body's own offset in the scroll content, so a list's top is known.
+  const bodyY = useRef(0);
   return (
-    <View style={{ gap: spacing.xl, opacity: changing ? 0.5 : 1 }}>
+    <View
+      style={{ gap: spacing.xl, opacity: changing ? 0.5 : 1 }}
+      onLayout={(e) => {
+        bodyY.current = e.nativeEvent.layout.y;
+      }}
+    >
       {stale ? (
         <Banner
           tone="info"
@@ -447,7 +493,20 @@ function HistoryBody({
         <ProNote surface="exerciseHistory" />
       ) : null}
 
-      {s.records ? <Records records={s.records} planUnknown={stale} /> : null}
+      {s.records ? (
+        <View
+          onLayout={(e) =>
+            onListTop("records", bodyY.current + e.nativeEvent.layout.y)
+          }
+        >
+          <Records
+            records={s.records}
+            planUnknown={stale}
+            page={recordsPage}
+            onPage={onRecordsPage}
+          />
+        </View>
+      ) : null}
 
       {!s.empty ? (
         <TrendCard
@@ -468,7 +527,12 @@ function HistoryBody({
       ) : null}
 
       {!s.empty ? (
-        <View style={{ gap: spacing.sm }}>
+        <View
+          style={{ gap: spacing.sm }}
+          onLayout={(e) =>
+            onListTop("sessions", bodyY.current + e.nativeEvent.layout.y)
+          }
+        >
           <SectionLabel>Sessions</SectionLabel>
           <Text variant="caption" tone="muted">
             {noGym
@@ -486,17 +550,12 @@ function HistoryBody({
               />
             ))}
           </Surface>
-          {s.sessions.total > s.sessions.rows.length ? (
-            <Button
-              label={`View all ${s.sessions.total} sessions`}
-              variant="text"
-              onPress={showAll}
-            />
-          ) : s.sessions.showingAll && s.sessions.total > 10 ? (
-            <Button
-              label="Show recent only"
-              variant="text"
-              onPress={showRecent}
+          {s.sessions.page ? (
+            <Pager
+              meta={s.sessions.page}
+              label="Session pages"
+              onChange={onSessionsPage}
+              testID="sessions-pager"
             />
           ) : null}
         </View>
@@ -607,10 +666,19 @@ function SessionRow({
 function Records({
   records,
   planUnknown,
+  page,
+  onPage,
 }: {
   records: ExerciseRecordsDto;
   /** A6: the Pro tiles are not drawn (no number, no lock). */
   planUnknown: boolean;
+  /**
+   * GainPeak 2.0 E5a (RD-E-75): the rep-record page shown. The tiles count
+   * every record; only the list pages (ten a page). The frontier is capped
+   * at REP_RECORDS_MAX (6), so today it is one page and no pager shows.
+   */
+  page: number;
+  onPage: (page: number) => void;
 }) {
   const { spacing } = useTheme();
   const large = useLargeText();
@@ -622,6 +690,7 @@ function Records({
     records.kind === "loaded" && records.repRecords !== null
       ? records.repRecords
       : null;
+  const repPage = reps ? slicePage(reps, page, DEFAULT_PAGE_SIZE) : null;
   return (
     <View style={{ gap: spacing.sm }}>
       <SectionLabel>Records</SectionLabel>
@@ -659,9 +728,9 @@ function Records({
           />
         </View>
       ) : null}
-      {reps && allReps ? (
+      {reps && allReps && repPage ? (
         <GroupedList footer="Most reps at this weight or heavier">
-          {reps.map((r) => (
+          {repPage.items.map((r) => (
             <ListRow
               key={`${r.weightLbs}-${r.reps}`}
               title={`${formatLoad(r.weightLbs)} lb`}
@@ -669,6 +738,14 @@ function Records({
             />
           ))}
         </GroupedList>
+      ) : null}
+      {reps && allReps && repPage ? (
+        <Pager
+          meta={repPage}
+          label="Rep record pages"
+          onChange={onPage}
+          testID="records-pager"
+        />
       ) : null}
       <Text variant="caption" tone="muted">
         {"Working sets of finished workouts. Deload weeks don't count."}

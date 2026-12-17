@@ -4,6 +4,7 @@
  * them without pulling in the server-only read layer (history-queries.ts).
  */
 import type { Capability } from "../billing/plans";
+import type { PageMeta } from "../pagination/pager";
 import type { SessionCallKind } from "./history";
 import type { ProgressionTag, RecommendationDto } from "./types";
 
@@ -125,7 +126,19 @@ export type ExerciseHistoryDto = {
     weight: TrendDto | null;
     reps: TrendDto | null;
   };
-  sessions: { rows: SessionRowDto[]; total: number; showingAll: boolean };
+  sessions: {
+    rows: SessionRowDto[];
+    total: number;
+    showingAll: boolean;
+    /**
+     * GainPeak 2.0 E5a (RD-E-70, RD-E-74): present only when the request
+     * asked for a page (`sessionsPage`): `rows` is then that page, newest
+     * first, and this says which. Absent from the legacy read (the recent
+     * ten, or every session with `sessions=all`), so installed builds read
+     * exactly what they always did.
+     */
+    page?: PageMeta;
+  };
   /**
    * Plans, Billing: the Pro capability withheld on a Free account (null for
    * Pro, and null on Free when nothing was withheld — no history, or not

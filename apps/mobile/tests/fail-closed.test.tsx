@@ -526,7 +526,7 @@ const HISTORY_KEY = [
   ...GOAL_KEYS.exerciseHistoryAll,
   "ex-bench",
   "default",
-  "recent",
+  "page-1",
 ];
 
 /** Every Pro value and lock the exercise page could show from the fixtures. */
@@ -1328,7 +1328,7 @@ describe("the exercise page (RD-A6-12)", () => {
   it("Pro, refresh failed with a cached answer: Free parts and the stale banner, no Pro part; Retry recovers", async () => {
     serve({
       "/exercises/ex-bench": EXERCISE,
-      "/exercises/ex-bench/history": OFFLINE,
+      "/exercises/ex-bench/history?sessionsPage=1": OFFLINE,
     });
     await showPage(cached(HISTORY_KEY, historyView(PRO_HISTORY)));
     expect(await screen.findByText(PLAN_CHECK_COPY.insights)).toBeTruthy();
@@ -1348,7 +1348,7 @@ describe("the exercise page (RD-A6-12)", () => {
 
     serve({
       "/exercises/ex-bench": EXERCISE,
-      "/exercises/ex-bench/history": historyView(PRO_HISTORY),
+      "/exercises/ex-bench/history?sessionsPage=1": historyView(PRO_HISTORY),
     });
     await fireEvent.press(
       within(screen.getByTestId("insights-failed")).getByRole("button", {
@@ -1366,7 +1366,7 @@ describe("the exercise page (RD-A6-12)", () => {
     onlineManager.setOnline(false);
     serve({
       "/exercises/ex-bench": EXERCISE,
-      "/exercises/ex-bench/history": historyView(PRO_HISTORY),
+      "/exercises/ex-bench/history?sessionsPage=1": historyView(PRO_HISTORY),
     });
     await showPage(cached(HISTORY_KEY, historyView(PRO_HISTORY)));
     expect(await screen.findByText(PLAN_CHECK_COPY.insights)).toBeTruthy();
@@ -1378,7 +1378,7 @@ describe("the exercise page (RD-A6-12)", () => {
   it("Free, refresh failed with a cached answer: no locked tile, segment or note", async () => {
     serve({
       "/exercises/ex-bench": EXERCISE,
-      "/exercises/ex-bench/history": OFFLINE,
+      "/exercises/ex-bench/history?sessionsPage=1": OFFLINE,
     });
     await showPage(cached(HISTORY_KEY, historyView(FREE_HISTORY)));
     expect(await screen.findByText(PLAN_CHECK_COPY.insights)).toBeTruthy();
@@ -1389,14 +1389,14 @@ describe("the exercise page (RD-A6-12)", () => {
   it("Retry held open: the line reads Retrying… and is disabled, with no Pro part; then the call", async () => {
     serve({
       "/exercises/ex-bench": EXERCISE,
-      "/exercises/ex-bench/history": OFFLINE,
+      "/exercises/ex-bench/history?sessionsPage=1": OFFLINE,
     });
     await showPage(cached(HISTORY_KEY, historyView(PRO_HISTORY)));
     await screen.findByText(PLAN_CHECK_COPY.insights);
     const open = held<ExerciseHistoryViewDto>();
     serve({
       "/exercises/ex-bench": EXERCISE,
-      "/exercises/ex-bench/history": open.route,
+      "/exercises/ex-bench/history?sessionsPage=1": open.route,
     });
     await fireEvent.press(
       within(screen.getByTestId("insights-failed")).getByRole("button", {
@@ -1422,7 +1422,7 @@ describe("the exercise page (RD-A6-12)", () => {
     const NOTE = "Log it in one more session for a call.";
     serve({
       "/exercises/ex-bench": EXERCISE,
-      "/exercises/ex-bench/history": OFFLINE,
+      "/exercises/ex-bench/history?sessionsPage=1": OFFLINE,
     });
     await showPage(
       cached(
@@ -1448,7 +1448,7 @@ describe("the exercise page (RD-A6-12)", () => {
   it("failed with no cached answer: the shipped load error and nothing else", async () => {
     serve({
       "/exercises/ex-bench": EXERCISE,
-      "/exercises/ex-bench/history": OFFLINE,
+      "/exercises/ex-bench/history?sessionsPage=1": OFFLINE,
     });
     await showPage();
     expect(
@@ -1462,7 +1462,7 @@ describe("the exercise page (RD-A6-12)", () => {
   it("Free, answered: unchanged (the note, two locked tiles)", async () => {
     serve({
       "/exercises/ex-bench": EXERCISE,
-      "/exercises/ex-bench/history": historyView(FREE_HISTORY),
+      "/exercises/ex-bench/history?sessionsPage=1": historyView(FREE_HISTORY),
     });
     await showPage();
     expect(await screen.findByTestId("pro-note")).toBeTruthy();
@@ -1992,7 +1992,7 @@ describe("the iPhone state matrix (A6 PR 4, spec §15)", () => {
     it("Free: the shared note, locked tiles in the shared words, the trend lock line", async () => {
       serve({
         "/exercises/ex-bench": EXERCISE,
-        "/exercises/ex-bench/history": historyView(FREE_HISTORY),
+        "/exercises/ex-bench/history?sessionsPage=1": historyView(FREE_HISTORY),
       });
       await showPage(meIn("free"));
       expect(
@@ -2021,7 +2021,7 @@ describe("the iPhone state matrix (A6 PR 4, spec §15)", () => {
     it.each(PRO_ACCESS)("%s: the values, no note or lock", async (state) => {
       serve({
         "/exercises/ex-bench": EXERCISE,
-        "/exercises/ex-bench/history": historyView(PRO_HISTORY),
+        "/exercises/ex-bench/history?sessionsPage=1": historyView(PRO_HISTORY),
       });
       await showPage(meIn(state));
       expect((await screen.findAllByText(/234/)).length).toBeGreaterThan(0);
@@ -2035,7 +2035,7 @@ describe("the iPhone state matrix (A6 PR 4, spec §15)", () => {
       const open = held<ExerciseHistoryViewDto>();
       serve({
         "/exercises/ex-bench": EXERCISE,
-        "/exercises/ex-bench/history": open.route,
+        "/exercises/ex-bench/history?sessionsPage=1": open.route,
       });
       await showPage(meIn("free"));
       expect(screen.queryByTestId("pro-note")).toBeNull();

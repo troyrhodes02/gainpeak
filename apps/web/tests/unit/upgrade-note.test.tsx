@@ -131,12 +131,10 @@ describe("Free exercise history renders logged data, not Pro values", () => {
     const html = renderToStaticMarkup(
       <SessionHistoryList
         rows={[row]}
-        total={1}
-        showingAll
+        page={{ page: 1, pageSize: 10, total: 1, totalPages: 1 }}
+        hrefFor={(p) => `/exercises/x?sessionsPage=${p}`}
         externalLoad
         noGymScope={false}
-        viewAllHref="/x?sessions=all"
-        recentOnlyHref="/x"
         scopeName={null}
       />,
     );

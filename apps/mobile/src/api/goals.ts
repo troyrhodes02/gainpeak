@@ -174,18 +174,20 @@ export function useCreateGoal() {
  */
 export function useExerciseHistory(
   exerciseId: string,
-  opts: { scope: string | null; all: boolean },
+  opts: { scope: string | null; sessionsPage: number },
 ) {
   const api = useApi();
   const q: string[] = [];
   if (opts.scope) q.push(`scope=${enc(opts.scope)}`);
-  if (opts.all) q.push("sessions=all");
+  // GainPeak 2.0 E5a (RD-E-74): one page of sessions, ten a page. The
+  // records, calls and trend are still computed over every session.
+  q.push(`sessionsPage=${opts.sessionsPage}`);
   return useQuery<ExerciseHistoryViewDto, ApiError>({
     queryKey: [
       ...GOAL_KEYS.exerciseHistoryAll,
       exerciseId,
       opts.scope ?? "default",
-      opts.all ? "all" : "recent",
+      `page-${opts.sessionsPage}`,
     ],
     queryFn: ({ signal }) =>
       api.request<ExerciseHistoryViewDto>(

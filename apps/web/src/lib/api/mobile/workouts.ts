@@ -8,6 +8,9 @@ import {
 import { getWorkoutView } from "@/lib/views/workout";
 import { getHistoryWeek } from "@/lib/logging/history-week";
 import { getHistoryMonth } from "@/lib/logging/history-month";
+import { listWorkoutArchive } from "@/lib/logging/workout-archive";
+import type { WorkoutArchiveDto } from "@overload/shared/contracts/history";
+import { pageParam, pageSizeParam, workoutFilterParams } from "./paging";
 import { resolveMissedDay } from "@/lib/logging/missed-days";
 import { getLoggedWorkoutDetail } from "@/lib/logging/queries";
 import { getSessionProgressionSummary } from "@/lib/progression/queries";
@@ -135,6 +138,21 @@ export async function readHistoryWeek(
   week: string | null,
 ): Promise<HistoryWeekDto> {
   return getHistoryWeek(account, week);
+}
+
+/**
+ * GainPeak 2.0 E5a `GET /history/workouts?page=&pageSize=&year=&month=`: one
+ * page of the all-time workout archive (read-only, Free). Malformed
+ * parameters are a 400 before anything is read.
+ */
+export async function readWorkoutArchive(
+  account: Account,
+  params: URLSearchParams,
+): Promise<WorkoutArchiveDto> {
+  const page = pageParam(params, "page");
+  const pageSize = pageSizeParam(params);
+  const filter = workoutFilterParams(params);
+  return listWorkoutArchive(account, { page, pageSize, filter });
 }
 
 /**

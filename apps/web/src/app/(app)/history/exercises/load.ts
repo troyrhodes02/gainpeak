@@ -4,6 +4,7 @@ import type { RequestEntitlement } from "@/lib/entitlements/resolve";
 import { getExercise } from "@/lib/exercises/queries";
 import { getExerciseGoals } from "@/lib/goals/queries";
 import { getExerciseHistory } from "@/lib/progression/history-queries";
+import { parsePositiveInt } from "@overload/shared/pagination/pager";
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -34,7 +35,9 @@ export async function loadExercisePage(
   const [history, goals] = await Promise.all([
     getExerciseHistory(account, exercise.id, {
       scope: first(sp.gym) ?? null,
-      allSessions: first(sp.sessions) === "all",
+      // GainPeak 2.0 E5a (RD-E-74): the web always pages its sessions;
+      // the old `?sessions=all` link lands on page 1.
+      sessionsPage: { page: parsePositiveInt(first(sp.sessionsPage)) ?? 1 },
       ...(opts.planUnknown
         ? { planUnknown: true }
         : { entitlement: opts.entitlement }),

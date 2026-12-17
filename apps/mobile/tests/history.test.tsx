@@ -3,7 +3,7 @@
  * server's week, moves only where the server allows, reaches earlier blocks,
  * and shows a logged workout exactly as recorded.
  */
-import { Appearance } from "react-native";
+import { ActionSheetIOS, Appearance } from "react-native";
 import {
   act,
   render,
@@ -12,7 +12,12 @@ import {
   within,
   fireEvent,
 } from "@testing-library/react-native";
-import type { HistoryWeekDto } from "@overload/shared/contracts/history";
+import type {
+  HistoryWeekDto,
+  WorkoutArchiveDto,
+  WorkoutArchiveRowDto,
+} from "@overload/shared/contracts/history";
+import { pageMeta } from "@overload/shared/pagination/pager";
 import type { LoggedWorkoutDetailViewDto } from "@overload/shared/contracts/views";
 import { ApiError } from "../src/api/errors";
 import { TRAINING_KEYS } from "../src/api/training";
@@ -21,7 +26,6 @@ import {
   dateColumn,
   HistoryScreen,
   historyRows,
-  tourWeekIndex,
 } from "../src/history/HistoryScreen";
 import { LoggedWorkoutScreen } from "../src/history/LoggedWorkoutScreen";
 import {
@@ -41,7 +45,12 @@ jest.mock("../src/config/env", () => ({
   APP_VERSION: "0.1.0",
   webOrigin: () => "https://staging.test",
 }));
-const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };
+const mockRouter = {
+  push: jest.fn(),
+  replace: jest.fn(),
+  back: jest.fn(),
+  setParams: jest.fn(),
+};
 let mockParams: Record<string, string> = {};
 jest.mock("expo-router", () => ({
   Stack: { Screen: () => null },
@@ -203,6 +212,35 @@ const lastWeek = (): HistoryWeekDto => ({
   },
 });
 
+/** One row of the all-time archive (GainPeak 2.0 E5a). */
+const archiveRow = (
+  over: Partial<WorkoutArchiveRowDto> = {},
+): WorkoutArchiveRowDto => ({
+  loggedSessionId: "ls-x",
+  kind: "planned",
+  sessionName: "Upper",
+  gymName: "Downtown Gym",
+  dateIso: "2026-11-04",
+  state: "complete",
+  workingSetCount: 12,
+  exerciseCount: 4,
+  ...over,
+});
+
+/** A page of the archive: `items` on page `page` of `total` rows. */
+const archive = (
+  items: WorkoutArchiveRowDto[],
+  over: Partial<WorkoutArchiveDto> & { page?: number; total?: number } = {},
+): WorkoutArchiveDto => ({
+  ...pageMeta(over.total ?? items.length, over.page ?? 1, 10),
+  items,
+  filter: { year: null, month: null },
+  years: [2026, 2025],
+  monthsWithWorkouts: null,
+  hasAnyWorkout: true,
+  ...over,
+});
+
 describe.each(["light", "dark"] as const)("History in %s", (scheme) => {
   beforeAll(() => {
     jest.spyOn(Appearance, "getColorScheme").mockReturnValue(scheme);
@@ -232,11 +270,13 @@ describe.each(["light", "dark"] as const)("History in %s", (scheme) => {
     expect(screen.queryByText("Done")).toBeNull();
     expect(screen.getByText("In progress")).toBeTruthy();
     expect(screen.queryByTestId("new-best-tag")).toBeNull();
-    // The week before loads on demand: no ‹ › week paging any more.
+    // GainPeak 2.0 E5a: one week at a time; Earlier week replaces it. No
+    // cumulative "Show the week before".
+    expect(screen.getByRole("button", { name: "Earlier week" })).toBeTruthy();
     expect(
-      screen.getByRole("button", { name: "Show the week before" }),
-    ).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Previous week" })).toBeNull();
+      screen.queryByRole("button", { name: "Show the week before" }),
+    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Later week" })).toBeNull();
   });
 });
 
@@ -371,7 +411,7 @@ describe("the tour's Open a workout target (Overload 2.0 A5, RD-A5-125)", () => 
     ).toBeTruthy();
   });
 
-  it("is found in an earlier loaded week when this week has none, as on the web", async () => {
+  it("is the archive's newest finished workout when this week has none", async () => {
     const unfinished = activeWeek();
     if (unfinished.view.kind === "active") {
       unfinished.view.days = unfinished.view.days.filter(
@@ -380,7 +420,10 @@ describe("the tour's Open a workout target (Overload 2.0 A5, RD-A5-125)", () => 
     }
     serve({
       "/history": unfinished,
-      "/history?week=2026-11-02": lastWeek(),
+      "/history/workouts": archive([
+        archiveRow({ loggedSessionId: "ls-a", state: "in_progress" }),
+        archiveRow({ loggedSessionId: "ls-b", sessionName: "Lower" }),
+      ]),
     });
     await render(
       <Providers seed={seedToday("2026-11-12")}>
@@ -388,32 +431,18 @@ describe("the tour's Open a workout target (Overload 2.0 A5, RD-A5-125)", () => 
       </Providers>,
     );
     await screen.findByText("This week");
-    expect(anchors()).toHaveLength(0);
-    await fireEvent.press(
-      screen.getByRole("button", { name: "Show the week before" }),
-    );
-    expect(await screen.findByText("Last week")).toBeTruthy();
+    await screen.findByText("All workouts");
     await waitFor(() => expect(anchors()).toHaveLength(1));
-    expect(
-      within(anchors()[0]).getByLabelText("Upper, Wed, Nov 4, Done"),
-    ).toBeTruthy();
-  });
-
-  it("waits for every week above to be known (pure rule)", () => {
-    expect(tourWeekIndex([true, true])).toBe(0);
-    expect(tourWeekIndex([false, true])).toBe(1);
-    expect(tourWeekIndex([null, true])).toBe(-1);
-    expect(tourWeekIndex([undefined, true])).toBe(-1);
-    expect(tourWeekIndex([false, false])).toBe(-1);
-    expect(tourWeekIndex([])).toBe(-1);
+    expect(within(anchors()[0]).getByLabelText(/^Lower, /)).toBeTruthy();
   });
 });
 
 describe("moving through all-time history", () => {
-  it("loads the week before into one list, ends with That's everything., and Earlier blocks restarts it", async () => {
+  it("Earlier week replaces the week, Later week and Back to this week return, Earlier blocks moves it", async () => {
     serve({
       "/history": activeWeek(),
       "/history?week=2026-11-02": lastWeek(),
+      "/history?week=2026-11-09": { ...activeWeek(), isThisWeek: true },
       "/history?week=2026-07-06": block1Week(),
     });
     await render(
@@ -422,22 +451,26 @@ describe("moving through all-time history", () => {
       </Providers>,
     );
     await screen.findByText("This week");
-    expect(screen.queryByText("That's everything.")).toBeNull();
-    await fireEvent.press(
-      screen.getByRole("button", { name: "Show the week before" }),
-    );
-    // Both weeks in one list; the earliest one ends it.
+    await fireEvent.press(screen.getByRole("button", { name: "Earlier week" }));
+    // One week shown at a time: last week REPLACES this week.
     expect(await screen.findByText("Last week")).toBeTruthy();
-    expect(screen.getByText("This week")).toBeTruthy();
+    expect(screen.queryByText("This week")).toBeNull();
     expect(screen.getByLabelText("Upper, Wed, Nov 4, Done")).toBeTruthy();
-    expect(screen.getByLabelText("Upper, Wed, Nov 11, Done")).toBeTruthy();
-    expect(await screen.findByText("That's everything.")).toBeTruthy();
-    expect(
-      screen.queryByRole("button", { name: "Show the week before" }),
-    ).toBeNull();
+    expect(screen.queryByLabelText("Upper, Wed, Nov 11, Done")).toBeNull();
     expect(mockApi.request).toHaveBeenCalledWith(
       "/history?week=2026-11-02",
       expect.anything(),
+    );
+    // The week is kept in the route, so a workout opened and closed returns.
+    expect(mockRouter.setParams).toHaveBeenLastCalledWith(
+      expect.objectContaining({ week: "2026-11-02" }),
+    );
+    // The earliest week has no Earlier week.
+    expect(screen.queryByRole("button", { name: "Earlier week" })).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "Later week" }));
+    expect(await screen.findByText("This week")).toBeTruthy();
+    expect(mockRouter.setParams).toHaveBeenLastCalledWith(
+      expect.objectContaining({ week: undefined }),
     );
 
     await fireEvent.press(screen.getByLabelText("Block 1, Jul 6 – Aug 9"));
@@ -454,89 +487,19 @@ describe("moving through all-time history", () => {
     expect(await screen.findByText("This week")).toBeTruthy();
   });
 
-  it("a refetch across a week boundary starts the list over from the new week, losing none", async () => {
-    // Loaded: this week (Nov 9) and the week before (Nov 2).
+  it("opens on the week the route keeps", async () => {
+    mockParams = { week: "2026-11-02" };
     serve({
-      "/history": activeWeek(),
       "/history?week=2026-11-02": lastWeek(),
     });
-    let client!: QueryClient;
     await render(
-      <Providers
-        seed={(c) => {
-          client = c;
-          seedToday("2026-11-12")(c);
-        }}
-      >
+      <Providers seed={seedToday("2026-11-12")}>
         <HistoryScreen />
       </Providers>,
     );
-    await screen.findByText("This week");
-    await fireEvent.press(
-      screen.getByRole("button", { name: "Show the week before" }),
-    );
-    expect(await screen.findByText("That's everything.")).toBeTruthy();
-    expect(screen.getByLabelText("Upper, Wed, Nov 4, Done")).toBeTruthy();
-
-    // The app stayed open into the next week: "this week" is now Nov 16,
-    // and Nov 9 is the week before it.
-    const nextWeek: HistoryWeekDto = {
-      ...activeWeek(),
-      weekStart: "2026-11-16",
-      weekEnd: "2026-11-22",
-      rangeLabel: "Nov 16 – 22",
-      thisWeekStart: "2026-11-16",
-      prevWeekStart: "2026-11-09",
-      view: {
-        kind: "active",
-        blockName: "Block 3",
-        weekNumber: 3,
-        lengthWeeks: 5,
-        days: [
-          {
-            dateIso: "2026-11-18",
-            dayLabel: "Wed, Nov 18",
-            sessionName: "Upper",
-            state: "upcoming",
-            loggedSessionId: null,
-          },
-        ],
-        cardio: [],
-      },
-    };
-    serve({
-      "/history": nextWeek,
-      "/history?week=2026-11-09": {
-        ...activeWeek(),
-        thisWeekStart: "2026-11-16",
-        isThisWeek: false,
-        nextWeekStart: "2026-11-16",
-      },
-      "/history?week=2026-11-02": {
-        ...lastWeek(),
-        thisWeekStart: "2026-11-16",
-      },
-    });
-    await act(async () => {
-      await client.refetchQueries({ queryKey: ["history-week"] });
-    });
-
-    // The list starts over from the new week; the week in between is not
-    // skipped, it loads next as the week before.
-    await waitFor(() =>
-      expect(screen.queryByLabelText("Upper, Wed, Nov 4, Done")).toBeNull(),
-    );
-    expect(screen.getByText("This week")).toBeTruthy();
-    expect(screen.queryByLabelText("Upper, Wed, Nov 11, Done")).toBeNull();
-    expect(screen.queryByText("That's everything.")).toBeNull();
-    await fireEvent.press(
-      await screen.findByRole("button", { name: "Show the week before" }),
-    );
-    expect(
-      await screen.findByLabelText("Upper, Wed, Nov 11, Done"),
-    ).toBeTruthy();
-    expect(mockApi.request).toHaveBeenCalledWith(
-      "/history?week=2026-11-09",
+    expect(await screen.findByText("Last week")).toBeTruthy();
+    expect(mockApi.request).not.toHaveBeenCalledWith(
+      "/history",
       expect.anything(),
     );
   });
@@ -560,7 +523,7 @@ describe("moving through all-time history", () => {
     );
   });
 
-  it("an earlier week that fails to load says so inline with Retry", async () => {
+  it("an earlier week that fails to load offers Try again and Back to this week", async () => {
     let fail = true;
     mockApi.request.mockImplementation(async (raw: string) => {
       const path = raw.replace(/\?fields=core$/, "");
@@ -577,16 +540,10 @@ describe("moving through all-time history", () => {
       </Providers>,
     );
     await screen.findByText("This week");
-    await fireEvent.press(
-      screen.getByRole("button", { name: "Show the week before" }),
-    );
-    expect(
-      await screen.findByText("Couldn't load the earlier week."),
-    ).toBeTruthy();
-    // This week stays.
-    expect(screen.getByLabelText("Upper, Wed, Nov 11, Done")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Earlier week" }));
+    expect(await screen.findByText("Can't reach GainPeak")).toBeTruthy();
     fail = false;
-    await fireEvent.press(screen.getByRole("button", { name: "Retry" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Last week")).toBeTruthy();
   });
 
@@ -653,6 +610,189 @@ describe("moving through all-time history", () => {
   it("rows keep lifting before cardio on the same date", () => {
     const rows = historyRows(block1Week());
     expect(rows.map((r) => r.kind)).toEqual(["workout", "cardio"]);
+  });
+});
+
+describe("History → All workouts (GainPeak 2.0 E5a)", () => {
+  const ten = (from: number) =>
+    Array.from({ length: 10 }, (_, i) =>
+      archiveRow({
+        loggedSessionId: `ls-${from + i}`,
+        sessionName: `Workout ${from + i}`,
+      }),
+    );
+
+  it("lists ten workouts a page, newest first, and the pager replaces them", async () => {
+    serve({
+      "/history": activeWeek(),
+      "/history/workouts": archive(ten(1), { total: 23 }),
+      "/history/workouts?page=2": archive(ten(11), { total: 23, page: 2 }),
+    });
+    await render(
+      <Providers seed={seedToday("2026-11-12")}>
+        <HistoryScreen />
+      </Providers>,
+    );
+    expect(await screen.findByText("All workouts")).toBeTruthy();
+    expect(await screen.findByText("Workout 1")).toBeTruthy();
+    expect(screen.getByText("Workout 10")).toBeTruthy();
+    expect(screen.getByTestId("archive-pager")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Next page" }));
+    expect(await screen.findByText("Workout 11")).toBeTruthy();
+    // Replaced, never appended.
+    expect(screen.queryByText("Workout 1")).toBeNull();
+    expect(mockApi.request).toHaveBeenCalledWith(
+      "/history/workouts?page=2",
+      expect.anything(),
+    );
+    expect(mockRouter.setParams).toHaveBeenLastCalledWith(
+      expect.objectContaining({ archivePage: "2" }),
+    );
+    // A row opens its workout; an unfinished one is marked for Resume.
+    await fireEvent.press(screen.getByLabelText(/^Workout 11, /));
+    expect(mockRouter.push).toHaveBeenCalledWith("/history/ls-11");
+  });
+
+  it("a row says its name, date, gym and sets; an unfinished one says so", async () => {
+    serve({
+      "/history": activeWeek(),
+      "/history/workouts": archive([
+        archiveRow({ loggedSessionId: "ls-p", state: "in_progress" }),
+        archiveRow({ loggedSessionId: "ls-o", dateIso: "2025-03-31" }),
+      ]),
+    });
+    await render(
+      <Providers seed={seedToday("2026-11-12")}>
+        <HistoryScreen />
+      </Providers>,
+    );
+    expect(
+      await screen.findByLabelText(
+        "Upper, Wednesday, November 4, Downtown Gym, Unfinished",
+      ),
+    ).toBeTruthy();
+    // Another year carries its year.
+    expect(
+      screen.getByLabelText(
+        "Upper, Monday, March 31, 2025, Downtown Gym, 12 sets",
+      ),
+    ).toBeTruthy();
+    // One page: no pager.
+    expect(screen.queryByTestId("archive-pager")).toBeNull();
+    await fireEvent.press(screen.getByLabelText(/Unfinished$/));
+    expect(mockRouter.push).toHaveBeenCalledWith("/history/ls-p?inProgress=1");
+  });
+
+  it("filters by year and month from the native menus, back to page 1", async () => {
+    const sheet = jest
+      .spyOn(ActionSheetIOS, "showActionSheetWithOptions")
+      .mockImplementation(() => {});
+    serve({
+      "/history": activeWeek(),
+      "/history/workouts?page=3": archive(ten(21), { total: 30, page: 3 }),
+      "/history/workouts?year=2025": archive(
+        [archiveRow({ sessionName: "In 2025" })],
+        {
+          filter: { year: 2025, month: null },
+          monthsWithWorkouts: [3, 4],
+        },
+      ),
+      "/history/workouts?year=2025&month=5": archive([], {
+        filter: { year: 2025, month: 5 },
+        monthsWithWorkouts: [3, 4],
+      }),
+      "/history/workouts": archive(ten(1), { total: 30 }),
+    });
+    mockParams = { archivePage: "3" };
+    await render(
+      <Providers seed={seedToday("2026-11-12")}>
+        <HistoryScreen />
+      </Providers>,
+    );
+    expect(await screen.findByText("Workout 21")).toBeTruthy();
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Year: All years" }),
+    );
+    const [yearOpts, pickYear] = sheet.mock.calls[0];
+    expect(yearOpts.options).toEqual(["All years", "2026", "2025", "Cancel"]);
+    await act(async () => pickYear(2));
+    // A new filter starts on page 1.
+    expect(mockApi.request).toHaveBeenCalledWith(
+      "/history/workouts?year=2025",
+      expect.anything(),
+    );
+    expect(await screen.findByText("In 2025")).toBeTruthy();
+    expect(
+      await screen.findByRole("button", { name: "Year: 2025" }),
+    ).toBeTruthy();
+    expect(mockRouter.setParams).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        archivePage: undefined,
+        archiveYear: "2025",
+        archiveMonth: undefined,
+      }),
+    );
+
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Month: All months" }),
+    );
+    const [monthOpts, pickMonth] = sheet.mock.calls[1];
+    // With a year chosen, its months with no workout are disabled.
+    expect(monthOpts.disabledButtonIndices).toEqual([
+      1, 2, 5, 6, 7, 8, 9, 10, 11, 12,
+    ]);
+    await act(async () => pickMonth(5));
+    expect(await screen.findByText("No workouts in May 2025.")).toBeTruthy();
+    // Clear filters goes back to every workout.
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Clear filters" }),
+    );
+    expect(await screen.findByText("Workout 1")).toBeTruthy();
+    sheet.mockRestore();
+  });
+
+  it("restores the page and filters the route keeps", async () => {
+    mockParams = { archivePage: "2", archiveYear: "2025", archiveMonth: "3" };
+    serve({
+      "/history": activeWeek(),
+      "/history/workouts?year=2025&month=3&page=2": archive(ten(11), {
+        total: 14,
+        page: 2,
+        filter: { year: 2025, month: 3 },
+        monthsWithWorkouts: [3],
+      }),
+    });
+    await render(
+      <Providers seed={seedToday("2026-11-12")}>
+        <HistoryScreen />
+      </Providers>,
+    );
+    expect(await screen.findByText("Workout 11")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Year: 2025" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Month: March" })).toBeTruthy();
+  });
+
+  it("a page that fails to load says so with Retry; the week stays", async () => {
+    let fail = true;
+    mockApi.request.mockImplementation(async (raw: string) => {
+      const path = raw.replace(/\?fields=core$/, "");
+      if (path === "/history") return activeWeek();
+      if (path === "/history/workouts") {
+        if (fail) throw new ApiError("network", "offline");
+        return archive(ten(1));
+      }
+      throw new ApiError("not_found", "nope", 404);
+    });
+    await render(
+      <Providers seed={seedToday("2026-11-12")}>
+        <HistoryScreen />
+      </Providers>,
+    );
+    expect(await screen.findByText("Workouts didn't load.")).toBeTruthy();
+    expect(screen.getByLabelText("Upper, Wed, Nov 11, Done")).toBeTruthy();
+    fail = false;
+    await fireEvent.press(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("Workout 1")).toBeTruthy();
   });
 });
 

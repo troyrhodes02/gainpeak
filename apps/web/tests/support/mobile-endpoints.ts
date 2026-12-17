@@ -58,6 +58,8 @@ export const MOBILE_ENDPOINTS: readonly MobileEndpoint[] = [
   { method: "GET", route: "api/mobile/v1/history/calendar", auth: "account" },
   // Overload 2.0 A4: History → Exercises
   { method: "GET", route: "api/mobile/v1/history/exercises", auth: "account" },
+  // GainPeak 2.0 E5a: History → Workouts, the paged all-time archive
+  { method: "GET", route: "api/mobile/v1/history/workouts", auth: "account" },
   {
     method: "GET",
     route: "api/mobile/v1/history/[loggedSessionId]",

@@ -65,7 +65,6 @@ jest.mock("@/app/(app)/log/actions", () => ({
 }));
 jest.mock("@/app/(app)/history/actions", () => ({
   editLoggedSetAction: jest.fn(),
-  loadHistoryWeekAction: jest.fn(),
   loadLoggedExercisesAction: jest.fn(),
 }));
 jest.mock("@/app/(app)/exercises/actions", () => ({

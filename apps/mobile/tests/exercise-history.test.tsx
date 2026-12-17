@@ -202,6 +202,7 @@ const PRO: ExerciseHistoryDto = {
     ],
     total: 14,
     showingAll: false,
+    page: { page: 1, pageSize: 10, total: 14, totalPages: 2 },
   },
   locked: null,
 };
@@ -448,10 +449,14 @@ describe("X2 Exercise history", () => {
   it("Pro: Next time, records with rep records, the trend, sessions, and goals", async () => {
     serve({
       "/exercises/ex-bench": EXERCISE,
-      "/exercises/ex-bench/history": view(PRO),
-      "/exercises/ex-bench/history?sessions=all": view({
+      "/exercises/ex-bench/history?sessionsPage=1": view(PRO),
+      "/exercises/ex-bench/history?sessionsPage=2": view({
         ...PRO,
-        sessions: { ...PRO.sessions, showingAll: true },
+        sessions: {
+          ...PRO.sessions,
+          rows: [],
+          page: { page: 2, pageSize: 10, total: 14, totalPages: 2 },
+        },
       }),
     });
     await render(
@@ -502,15 +507,27 @@ describe("X2 Exercise history", () => {
       screen.getByRole("button", { name: /^Nov 18 · Push · Downtown Gym/ }),
     );
     expect(mockRouter.push).toHaveBeenCalledWith("/more/logged/ls-1");
-    await fireEvent.press(
-      screen.getByRole("button", { name: "View all 14 sessions" }),
-    );
+    // GainPeak 2.0 E5a: the sessions page with the numbered pager, ten a
+    // page; there is no View all.
+    expect(screen.queryByRole("button", { name: /^View all/ })).toBeNull();
+    const pager = screen.getByTestId("sessions-pager");
+    expect(pager.props.accessibilityLabel).toBe("Session pages");
+    // The test renderer's text size is an accessibility size: the numbers
+    // collapse to "1 of 2" between the chevrons (tests/pager.test.tsx has
+    // the numbered row).
+    expect(screen.getByText("1 of 2")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Previous page" }).props
+        .accessibilityState,
+    ).toMatchObject({ disabled: true });
+    await fireEvent.press(screen.getByRole("button", { name: "Next page" }));
     await waitFor(() =>
       expect(mockApi.request).toHaveBeenCalledWith(
-        "/exercises/ex-bench/history?sessions=all",
+        "/exercises/ex-bench/history?sessionsPage=2",
         expect.anything(),
       ),
     );
+    await waitFor(() => expect(screen.getByText("2 of 2")).toBeTruthy());
     await fireEvent.press(screen.getByRole("button", { name: "Set a goal" }));
     expect(mockRouter.push).toHaveBeenCalledWith(
       "/goal-new?exerciseId=ex-bench&from=history",
@@ -520,7 +537,7 @@ describe("X2 Exercise history", () => {
   it("Free: the plain history and one Pro note; nothing withheld is shown", async () => {
     serve({
       "/exercises/ex-bench": EXERCISE,
-      "/exercises/ex-bench/history": view({
+      "/exercises/ex-bench/history?sessionsPage=1": view({
         ...FREE,
         trend: { ...FREE.trend, reps: BEST_SET_REPS },
       }),
@@ -576,7 +593,7 @@ describe("X2 Exercise history", () => {
   it("Free on an older server (no reps for a loaded lift): the locked e1RM", async () => {
     serve({
       "/exercises/ex-bench": EXERCISE,
-      "/exercises/ex-bench/history": view(FREE),
+      "/exercises/ex-bench/history?sessionsPage=1": view(FREE),
     });
     await render(
       <Providers>
@@ -597,7 +614,7 @@ describe("X2 Exercise history", () => {
   it("bodyweight: one Most reps tile and the Reps trend without segments", async () => {
     serve({
       "/exercises/ex-bench": EXERCISE,
-      "/exercises/ex-bench/history": view(BODYWEIGHT),
+      "/exercises/ex-bench/history?sessionsPage=1": view(BODYWEIGHT),
     });
     await render(
       <Providers>
@@ -628,7 +645,7 @@ describe("X2 Exercise history", () => {
   it("over a workout, goal rows aren't links and Set a goal links nowhere else (review 5b)", async () => {
     serve({
       "/exercises/ex-bench": EXERCISE,
-      "/exercises/ex-bench/history": {
+      "/exercises/ex-bench/history?sessionsPage=1": {
         history: PRO,
         goals: {
           active: {
@@ -670,7 +687,7 @@ describe("X2 Exercise history", () => {
   it("over a workout, session dates are plain text", async () => {
     serve({
       "/exercises/ex-bench": EXERCISE,
-      "/exercises/ex-bench/history": view(PRO),
+      "/exercises/ex-bench/history?sessionsPage=1": view(PRO),
     });
     await render(
       <Providers>
@@ -703,8 +720,8 @@ describe("X2 Exercise history", () => {
     };
     serve({
       "/exercises/ex-bench": EXERCISE,
-      "/exercises/ex-bench/history": view(machine),
-      "/exercises/ex-bench/history?scope=g-down": view({
+      "/exercises/ex-bench/history?sessionsPage=1": view(machine),
+      "/exercises/ex-bench/history?scope=g-down&sessionsPage=1": view({
         ...machine,
         selectedScope: machine.scopes[1],
       }),
@@ -747,7 +764,7 @@ describe("X2 Exercise history", () => {
   it("no logged sets: one sentence, and the goals still show", async () => {
     serve({
       "/exercises/ex-bench": EXERCISE,
-      "/exercises/ex-bench/history": view({
+      "/exercises/ex-bench/history?sessionsPage=1": view({
         ...FREE,
         hasHistory: false,
         records: null,
@@ -775,7 +792,7 @@ describe("the page's ? (Overload 2.0 A5 CX1, CX3)", () => {
   async function openPage(history: ExerciseHistoryDto) {
     serve({
       "/exercises/ex-bench": EXERCISE,
-      "/exercises/ex-bench/history": view(history),
+      "/exercises/ex-bench/history?sessionsPage=1": view(history),
     });
     await render(
       <Providers>
