@@ -6,7 +6,7 @@
  *   # From apps/web, inside `vercel env run` in a directory linked to the
  *   # project (it supplies VERCEL_OIDC_TOKEN for the protected preview):
  *   npx tsx scripts/marketing-shots/cli.ts --base-url <preview origin> \
- *     --account o2-d-demo@example.com [--friend o2-d-demo-friend@example.com] \
+ *     --account o2-e-demo@example.com [--friend o2-e-demo-friend@example.com] \
  *     --linked-dir <linked dir> --commit <sha> [--setup] [--execute] \
  *     [--only today,spotlight,…] [--out <scratch folder>]
  *

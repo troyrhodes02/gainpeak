@@ -241,9 +241,13 @@ export function previewRouteHandler(host: string, token: string) {
   };
 }
 
-/** The two demo accounts (spec §9.1). */
-export const DEMO_EMAIL = "o2-d-demo@example.com";
-export const FRIEND_EMAIL = "o2-d-demo-friend@example.com";
+/**
+ * The two demo accounts (spec §9.1). GainPeak 2.0 E9 made fresh ones for the
+ * `gainpeak_demo_*` handles (RD-E-52, RD-E-123); the Overload 2.0 D pair
+ * (`o2-d-demo…`, `overload_demo_*`) is retired from captures.
+ */
+export const DEMO_EMAIL = "o2-e-demo@example.com";
+export const FRIEND_EMAIL = "o2-e-demo-friend@example.com";
 
 export type ShotArgs = {
   baseUrl?: string;
@@ -283,13 +287,26 @@ export function checkAccounts(args: ShotArgs): {
  * and the password folder. Case-insensitive; "Tester" is a whole word so
  * "testers" in a help sentence is not a false alarm, while "Staging" matches
  * anywhere.
+ *
+ * GainPeak 2.0 E9 (RD-E-123): a capture is GainPeak's, so it also refuses the
+ * retired demo handles (`overload_demo_*`) and the old product name, written
+ * as a name ("Overload", capitalised, case-sensitive), except where the
+ * rename itself is the point ("GainPeak (formerly Overload)", "Overload is
+ * now GainPeak", RD-E-50). Lower-case "overload" (the domain, the support
+ * address, "progressive overload") is not the name and passes.
  */
 const FORBIDDEN: readonly { label: string; pattern: RegExp }[] = [
   { label: "Staging", pattern: /staging/i },
   { label: "Tester", pattern: /\btester\b/i },
   { label: "an email", pattern: /@example\.com/i },
-  { label: "a demo email", pattern: /o2-d-demo/i },
+  { label: "a demo email", pattern: /o2-[a-z]-demo/i },
   { label: "the password folder", pattern: /\.overload-dev/i },
+  { label: "a retired demo handle", pattern: /overload_demo/i },
+  {
+    label: "the old product name",
+    pattern:
+      /(?<!formerly )\bOVERLOAD\b|(?<!formerly )\bOverload\b(?! is now GainPeak)/,
+  },
 ];
 
 const EMAIL = /[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+/gi;

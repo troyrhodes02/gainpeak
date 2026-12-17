@@ -46,6 +46,8 @@ import {
 export const WEEK_TOUCH_GAP = 8;
 /** How far a day cell's look reaches past its touch area on each side. */
 export const WEEK_CELL_OVERHANG = 3;
+/** A selected day's ring, as the History calendar's (RD-E-28, RD-E-122). */
+export const WEEK_SELECTED_RING = 1.5;
 
 /** A change the server refused: its words, and Reload when the week is stale. */
 export type ScheduleFailure = { message: string; stale: boolean };
@@ -155,11 +157,14 @@ export function WeekStrip({
                     gap: 2,
                     // Balanced day cell (`r3.js` 162–170): radius 15; today
                     // a flat primary fill (no glow, OD-15); another selected
-                    // day the accent wash with a 1 pt accent edge.
+                    // day the accent wash with a 1.5 pt full-strength `ring`
+                    // (3:1 or more, as the History calendar, RD-E-28;
+                    // `accentEdge` is under 3:1, RD-E-122). The border is
+                    // always 1.5, so nothing moves when the selection does.
                     borderRadius: radius.panel - 1,
-                    borderWidth: 1,
+                    borderWidth: WEEK_SELECTED_RING,
                     borderColor:
-                      selected && !today ? colors.accentEdge : "transparent",
+                      selected && !today ? colors.ring : "transparent",
                     backgroundColor: today
                       ? colors.primary
                       : selected

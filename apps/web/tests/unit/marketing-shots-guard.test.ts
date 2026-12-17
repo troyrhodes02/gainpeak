@@ -326,12 +326,15 @@ describe("assertCapturable (RD-D-54)", () => {
     expect(() =>
       assertCapturable([
         "Good morning, Sam. Upper A is up.",
-        "Sam Rivera @overload_demo_sam",
         "Sam Rivera @gainpeak_demo_sam",
         "Jordan Lee",
         "An iPhone app is in a private beta for invited testers.",
-        "Today · Overload",
         "Today · GainPeak",
+        // The rename where it is the point, and the lower-case word that is
+        // not the product's name (RD-E-50, RD-E-123).
+        "Overload is now GainPeak, with a new icon.",
+        "GainPeak (formerly Overload)",
+        "How progressive overload works",
         // The app's own support address is not a person's (RD-D-102).
         `Write to ${supportEmail()}`,
         "Weight in pounds",
@@ -358,6 +361,14 @@ describe("assertCapturable (RD-D-54)", () => {
     ["Tester alone", "Tester"],
     ["staging in lower case", "overload-training-git-staging"],
     ["the demo email", "o2-d-demo@example.com"],
+    ["the GainPeak demo email's name", "o2-e-demo-friend"],
+    ["a retired demo handle (RD-E-123)", "Sam Rivera @overload_demo_sam"],
+    ["the old product name (RD-E-123)", "Today · Overload"],
+    ["the old name in capitals", "OVERLOAD"],
+    [
+      "the old name beside the rename",
+      "Overload is now GainPeak. Open Overload.",
+    ],
     ["any email", "someone@gmail.com"],
     [
       "an email beside the support address",
