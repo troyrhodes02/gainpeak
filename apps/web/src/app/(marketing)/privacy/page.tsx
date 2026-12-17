@@ -158,7 +158,7 @@ export default function PrivacyPolicyPage() {
 
       <section
         aria-labelledby="short-version"
-        className="space-y-3 rounded-xl border border-border bg-card p-6 shadow-sm"
+        className="layered-card space-y-3 rounded-card p-6"
       >
         <h2 id="short-version" className="text-lg font-semibold">
           The short version
@@ -423,7 +423,7 @@ export default function PrivacyPolicyPage() {
           can read on its website. Stripe and Apple also handle some information
           as independent companies under their own privacy policies.
         </P>
-        <dl className="divide-y divide-border rounded-xl border border-border">
+        <dl className="layered-card divide-y divide-edge overflow-hidden rounded-card">
           {PROVIDERS.map((p) => (
             <div key={p.name} className="space-y-1 p-4">
               <dt className="text-sm font-semibold">{p.name}</dt>

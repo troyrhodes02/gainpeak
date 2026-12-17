@@ -76,7 +76,9 @@ export function AccountDirectory({
   return (
     <section className="space-y-4">
       <div className="flex items-baseline justify-between">
-        <h1 className="text-xl font-semibold">Accounts</h1>
+        <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
+          Accounts
+        </h1>
         <span className="text-sm text-muted-foreground tabular-nums">
           {data.total} {data.total === 1 ? "account" : "accounts"}
         </span>

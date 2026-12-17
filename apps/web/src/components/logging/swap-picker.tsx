@@ -128,7 +128,7 @@ export function SwapPicker({
             aria-busy={loading}
           >
             {context.candidates.length === 0 ? (
-              <div className="rounded-lg border border-border bg-card p-4">
+              <div className="layered-card rounded-card p-4">
                 <p className="text-sm">
                   No active exercises for {context.selectedMuscleLabel}.
                 </p>
@@ -150,7 +150,7 @@ export function SwapPicker({
                     <AlertDescription>{error}</AlertDescription>
                   </Alert>
                 ) : null}
-                <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+                <ul className="layered-card divide-y divide-edge overflow-hidden rounded-card">
                   {filtered.map((c) => (
                     <li key={c.id}>
                       <button

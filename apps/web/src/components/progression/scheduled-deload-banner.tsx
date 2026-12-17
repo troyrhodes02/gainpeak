@@ -17,8 +17,8 @@ export function ScheduledDeloadBanner({
   place?: HelpPlace;
 } = {}) {
   return (
-    <div className="flex items-center gap-2 rounded-md bg-muted py-0.5 pr-0.5 pl-3">
-      <p className="min-w-0 flex-1 py-1.5 text-xs font-medium tracking-wide text-muted-foreground">
+    <div className="flex items-center gap-2 layered-panel rounded-panel py-0.5 pr-0.5 pl-3">
+      <p className="min-w-0 flex-1 py-1.5 text-[13px] font-medium text-text-secondary">
         Deload week · 90% load across the split
       </p>
       <HelpButton context="workout.deloadWeek" place={place} />

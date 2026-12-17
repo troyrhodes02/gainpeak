@@ -59,7 +59,9 @@ export function LoginForm({
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-4">
-      <h1 className="text-lg font-semibold">Sign in</h1>
+      <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
+        Sign in
+      </h1>
       {next ? <input type="hidden" name="next" value={next} /> : null}
       {notice ? (
         <Alert role="status">

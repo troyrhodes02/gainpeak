@@ -94,7 +94,7 @@ export function ForgotPasswordForm({
           <h1
             ref={sentHeading}
             tabIndex={-1}
-            className="text-lg font-semibold outline-none"
+            className="text-[23px] leading-7 font-medium tracking-[-0.022em] outline-none"
           >
             Check your email
           </h1>
@@ -149,7 +149,9 @@ export function ForgotPasswordForm({
     >
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         <div className="space-y-1">
-          <h1 className="text-lg font-semibold">Reset your password</h1>
+          <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
+            Reset your password
+          </h1>
           <p className="text-sm text-muted-foreground">
             We&apos;ll email you a link to set a new one.
           </p>

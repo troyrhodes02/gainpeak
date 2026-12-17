@@ -156,7 +156,7 @@ export function ChangeExercisePicker({
         aria-busy={loading}
       >
         {context.candidates.length === 0 ? (
-          <div className="rounded-lg border border-border bg-card p-4">
+          <div className="layered-card rounded-card p-4">
             <p className="text-sm">{CORRECTION_COPY.noMatches}</p>
           </div>
         ) : (
@@ -168,7 +168,7 @@ export function ChangeExercisePicker({
               onChange={(e) => setQuery(e.target.value)}
               className="h-11"
             />
-            <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+            <ul className="layered-card divide-y divide-edge overflow-hidden rounded-card">
               {filtered.map((c) => (
                 <li key={c.id}>
                   <button

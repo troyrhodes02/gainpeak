@@ -8,7 +8,8 @@ import { KIND_ICON, SHARED_HREF } from "@/components/profile/inbox-rows";
 import { ReadFailedLine } from "@/components/profile/read-failed-line";
 import { cn } from "@/lib/utils";
 
-const SUBTITLE = "text-[13px] leading-[18px] text-text-secondary tabular-nums";
+const SUBTITLE =
+  "text-[13.5px] leading-[18px] text-text-secondary tabular-nums";
 
 /**
  * BETWEEN YOU (Overload 2.0 B, design §6.8 item 7; `p3s-friend-*`,
@@ -78,7 +79,7 @@ function BetweenYouItem({ row }: { row: BetweenYouRow }) {
       <div className={cn(ROW_SHELL, "min-h-[60px] py-2")}>
         <span className="shrink-0">{lead}</span>
         <span className="grid min-w-0 flex-1 gap-0.5">
-          <span className="text-base leading-[22px] font-semibold break-words">
+          <span className="text-[15px] leading-5 font-medium break-words">
             {row.title}
           </span>
           <span className={SUBTITLE}>{row.subtitle}</span>

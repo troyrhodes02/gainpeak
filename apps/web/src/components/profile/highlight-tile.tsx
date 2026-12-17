@@ -27,15 +27,15 @@ export function HighlightTile({
       href={item.historyHref}
       aria-label={words.a11y}
       data-testid="highlight-tile"
-      className="layered-card grid min-h-[96px] content-start gap-1.5 rounded-card px-3.5 py-3 text-card-foreground hover:bg-surface-raised md:px-4 md:py-3.5"
+      className="layered-card grid min-h-[96px] content-start gap-1.5 rounded-card p-4 text-card-foreground hover:bg-surface-raised"
     >
-      <span className="truncate text-[13px] leading-[18px] text-text-secondary">
+      <span className="truncate text-[13.5px] leading-[18px] text-text-secondary">
         {item.name}
       </span>
-      <span className="text-[28px] leading-[34px] font-semibold tracking-[-0.02em] whitespace-nowrap tabular-nums md:text-[26px] md:leading-8">
+      <span className="text-[28px] leading-[34px] font-medium tracking-[-0.025em] whitespace-nowrap tabular-nums md:text-[26px] md:leading-8">
         {words.value}
       </span>
-      <span className="text-[13px] leading-[18px] text-text-secondary tabular-nums">
+      <span className="text-[13.5px] leading-[18px] text-text-secondary tabular-nums">
         {words.isNew ? (
           <strong className="font-semibold text-accent-text">
             {PROFILE_COPY.newLabel} ·{" "}
@@ -44,7 +44,7 @@ export function HighlightTile({
         {words.meta}
       </span>
       {words.gymLine ? (
-        <span className="truncate text-[13px] leading-[18px] text-text-secondary">
+        <span className="truncate text-[13.5px] leading-[18px] text-text-secondary">
           {words.gymLine}
         </span>
       ) : null}

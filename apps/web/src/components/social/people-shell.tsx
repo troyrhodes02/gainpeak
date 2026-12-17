@@ -56,7 +56,7 @@ export function PeopleShell({
         >
           <ChevronLeft aria-hidden strokeWidth={2} className="size-5" />
         </Link>
-        <Title className="text-center text-[17px] leading-[22px] font-semibold tracking-[-0.01em] lg:text-left lg:text-[28px] lg:leading-[34px] lg:tracking-[-0.02em]">
+        <Title className="text-center text-[17px] leading-[22px] font-semibold tracking-[-0.01em] lg:text-left lg:text-[30px] lg:leading-[34px] lg:font-medium lg:tracking-[-0.025em]">
           {SOCIAL_COPY.friends}
         </Title>
         <Link

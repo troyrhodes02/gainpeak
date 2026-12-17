@@ -26,7 +26,7 @@ export function DayMark({
       return (
         <span
           aria-hidden
-          className={cn(base, "size-1.5 rounded-[1px] bg-primary", className)}
+          className={cn(base, "size-1.5 rounded-[1px] bg-brand", className)}
         />
       );
     case "in_progress":

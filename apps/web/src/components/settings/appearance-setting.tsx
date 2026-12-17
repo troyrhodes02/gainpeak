@@ -78,7 +78,7 @@ export function AppearanceSetting({ initial }: { initial: Appearance }) {
           <IconTile icon={Palette} />
           <h2
             id="appearance-heading"
-            className="min-w-0 flex-1 text-base leading-[22px] font-semibold"
+            className="min-w-0 flex-1 text-[15px] leading-5 font-medium"
           >
             Appearance
           </h2>
@@ -94,10 +94,10 @@ export function AppearanceSetting({ initial }: { initial: Appearance }) {
                 <Label
                   key={value}
                   className={cn(
-                    "relative inline-flex min-h-9 flex-1 cursor-pointer items-center justify-center rounded-[10px] px-2 text-[15px] leading-5 font-semibold whitespace-nowrap transition-colors duration-150 motion-reduce:transition-none before:absolute before:inset-x-0 before:-inset-y-1 before:content-['']",
+                    "relative inline-flex min-h-9 flex-1 cursor-pointer items-center justify-center rounded-[10px] px-2 text-[15px] leading-5 font-medium whitespace-nowrap transition-colors duration-150 motion-reduce:transition-none before:absolute before:inset-x-0 before:-inset-y-1 before:content-['']",
                     "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring",
                     on
-                      ? "bg-surface text-foreground ring-1 ring-edge-strong"
+                      ? "bg-accent-soft text-accent-text"
                       : "text-text-secondary hover:text-foreground",
                   )}
                 >
@@ -108,7 +108,7 @@ export function AppearanceSetting({ initial }: { initial: Appearance }) {
             })}
           </RadioGroup>
         </div>
-        <p className="text-[13px] leading-[18px] text-text-secondary">
+        <p className="text-[13.5px] leading-[18px] text-text-secondary">
           System follows your device&apos;s light or dark setting.
         </p>
         {failed ? (

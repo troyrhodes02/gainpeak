@@ -61,7 +61,7 @@ export function AddBlockForm({
     >
       <h2
         id="add-block-heading"
-        className="text-[17px] leading-[22px] font-semibold"
+        className="text-[17px] leading-[22px] font-medium tracking-[-0.01em]"
       >
         {SHARE_COPY.addBlock}
       </h2>

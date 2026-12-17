@@ -107,7 +107,7 @@ export function ArticleBody({
           return (
             <H
               key={i}
-              className="-mb-1 pt-1 text-[17px] leading-[22px] font-semibold"
+              className="-mb-1 pt-1 text-[17px] leading-[22px] font-medium tracking-[-0.01em]"
             >
               <HelpText text={b.text} />
             </H>

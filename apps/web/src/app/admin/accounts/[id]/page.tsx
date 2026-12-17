@@ -92,7 +92,7 @@ export default async function AdminAccountPage({ params }: PageProps) {
 
       <header className="space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-xl font-semibold">
+          <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
             {name ?? <span className="text-muted-foreground">No name</span>}
           </h1>
           {account.status === "suspended" ? (

@@ -50,7 +50,9 @@ export default async function SignupPage() {
   if (mode === "closed") {
     return (
       <AuthCard>
-        <h1 className="text-lg font-semibold">Signup isn&apos;t open</h1>
+        <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
+          Signup isn&apos;t open
+        </h1>
         <p className="text-sm text-muted-foreground">
           New accounts can&apos;t be created right now. If you already have one,
           sign in.

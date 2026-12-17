@@ -14,7 +14,7 @@ export default function NewGymPage() {
         <ChevronLeft aria-hidden className="size-4" />
         Gyms
       </Link>
-      <h1 className="text-[22px] leading-7 font-semibold tracking-[-0.02em]">
+      <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
         Add gym
       </h1>
       <GymForm />

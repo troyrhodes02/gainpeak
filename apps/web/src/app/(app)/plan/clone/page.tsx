@@ -18,7 +18,7 @@ export default async function CloneSourcePage() {
     <section className="space-y-4">
       <div className="space-y-1">
         <BackLink href="/plan" label="Plan" />
-        <h1 className="text-[22px] leading-7 font-semibold tracking-[-0.02em]">
+        <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
           Clone a mesocycle
         </h1>
         {sources.length > 0 && (

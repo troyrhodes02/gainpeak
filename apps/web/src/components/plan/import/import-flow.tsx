@@ -858,7 +858,7 @@ function ExerciseRow({
       className={
         "scroll-mt-24 space-y-2 rounded-md border p-2 md:grid md:grid-cols-[minmax(0,1fr)_auto] md:items-start md:gap-x-6 md:gap-y-1 md:space-y-0 md:p-3 " +
         (unresolved
-          ? "border-destructive/40 bg-destructive/5"
+          ? "border border-destructive/40 bg-destructive/5"
           : "border-edge/60")
       }
     >
@@ -1253,7 +1253,9 @@ function DoneStep({
         className="mx-auto size-8 text-text-secondary"
       />
       <div className="space-y-1">
-        <h1 className="text-lg font-semibold">Plan created</h1>
+        <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
+          Plan created
+        </h1>
         <p className="text-sm text-text-secondary">
           &ldquo;{title}&rdquo; is in your plans as a draft. Review the days and
           activate it when you&rsquo;re ready.
@@ -1302,10 +1304,10 @@ function OutcomeCard({
     <div className="mx-auto max-w-md py-12">
       <div
         className={
-          "space-y-4 rounded-lg border p-6 " +
+          "space-y-4 rounded-card p-6 " +
           (tone === "destructive"
-            ? "border-destructive/40 bg-destructive/5"
-            : "border-edge bg-card")
+            ? "border border-destructive/40 bg-destructive/5"
+            : "layered-card")
         }
       >
         {tone === "destructive" ? (

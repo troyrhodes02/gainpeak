@@ -19,7 +19,7 @@ export function AuthCard({
         <p className="flex justify-center">
           <GainPeakLockup size="lg" />
         </p>
-        <div className="space-y-4 rounded-lg border border-border bg-card p-6">
+        <div className="layered-card space-y-4 rounded-card p-6">
           {children}
         </div>
         {footer ? (

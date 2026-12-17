@@ -32,7 +32,7 @@ export function TrainingResources() {
     >
       <h2
         id="training-resources"
-        className="text-[12px] leading-4 font-semibold tracking-[0.06em] text-text-secondary uppercase"
+        className="text-[17px] leading-[22px] font-medium tracking-[-0.01em] text-foreground"
       >
         {PLAN_ROOT_COPY.trainingResources}
       </h2>

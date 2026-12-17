@@ -27,7 +27,7 @@ export function SharedExerciseList({
           </span>
           <div aria-hidden className="min-w-0 flex-1">
             <p className="text-[15px] leading-[21px] font-semibold">{e.name}</p>
-            <p className="text-[13px] leading-[18px] text-text-secondary">
+            <p className="text-[13.5px] leading-[18px] text-text-secondary">
               {muscleGroupLabel(e.primaryMuscle)}
               {e.custom ? " · Custom" : ""}
               {e.available ? "" : " · Not available"}

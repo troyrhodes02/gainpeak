@@ -12,7 +12,7 @@ import { GoalCard } from "./goal-card";
 import { GoalReachedCard } from "./goal-reached-card";
 
 export const GOALS_TITLE =
-  "text-[28px] leading-[34px] font-semibold tracking-[-0.02em] text-foreground";
+  "text-[30px] leading-[34px] font-medium tracking-[-0.025em] text-foreground";
 
 /**
  * G1 Goals (Overload 2.0 A4 design.md §8 G1; `p3x-rings-*`, preview

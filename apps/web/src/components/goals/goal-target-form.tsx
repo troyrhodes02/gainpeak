@@ -172,7 +172,7 @@ export function GoalTargetForm({
       ) : null}
 
       <fieldset className="space-y-2">
-        <legend className="text-xs leading-4 font-semibold tracking-[0.06em] text-text-secondary uppercase">
+        <legend className="text-[12.5px] leading-4 font-medium text-text-secondary">
           Target
         </legend>
         <div className="flex items-center gap-2">

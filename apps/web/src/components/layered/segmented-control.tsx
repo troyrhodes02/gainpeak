@@ -17,14 +17,16 @@ export type Segment = {
 
 const itemClass = (selected: boolean) =>
   cn(
-    "relative inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-[10px] px-3 text-[15px] leading-5 font-semibold whitespace-nowrap transition-colors duration-150 motion-reduce:transition-none before:absolute before:inset-x-0 before:-inset-y-1 before:content-['']",
+    "relative inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-[10px] px-3 text-[15px] leading-5 font-medium whitespace-nowrap transition-colors duration-150 motion-reduce:transition-none before:absolute before:inset-x-0 before:-inset-y-1 before:content-['']",
     selected
-      ? "bg-surface text-foreground ring-1 ring-edge-strong"
+      ? "bg-accent-soft text-accent-text"
       : "text-text-secondary hover:text-foreground",
   );
 
 /**
- * The Layered segmented control (design.md §5.1; A4 §15). Three modes:
+ * The segmented control (design.md §5.1; A4 §15), Balanced since GainPeak
+ * E3 (o2-e-gainpeak design.md §7 rule 4): the selected option is the
+ * accentSoft fill with accentText, no ring. Three modes:
  * links, for segments that are URLs (a nav whose current item carries
  * `aria-current`), a tablist for in-page state (← → move the choice), or
  * a radiogroup for a setting (`role="radio"`, Overload 2.0 C design §8:

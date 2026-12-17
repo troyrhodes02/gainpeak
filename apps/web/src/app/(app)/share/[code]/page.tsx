@@ -58,11 +58,11 @@ export default async function SharedWorkoutPage({
   return (
     <section className="mx-auto grid max-w-2xl gap-4 pb-20 md:pb-0">
       <header>
-        <p className="text-xs leading-4 font-semibold tracking-[0.06em] text-text-secondary uppercase">
+        <p className="text-[12.5px] leading-4 font-medium text-text-secondary">
           {SHARE_COPY.previewEyebrow}
         </p>
         <div className="mt-1 flex items-center justify-between gap-3">
-          <h1 className="min-w-0 text-[22px] leading-7 font-semibold tracking-[-0.02em]">
+          <h1 className="min-w-0 text-[23px] leading-7 font-medium tracking-[-0.022em]">
             {preview.title}
           </h1>
           <Tag tone="neutral">{SHARE_KIND_LABEL[preview.kind]}</Tag>

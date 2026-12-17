@@ -19,20 +19,22 @@ export default function WhatsNewPage() {
     <section className="space-y-6 pb-20 md:pb-0">
       {/* A navigation destination of its own since OVE-119: no "‹ Settings". */}
       <div className="space-y-2">
-        <h1 className="text-xl font-semibold">What&apos;s New</h1>
-        <p className="text-sm text-muted-foreground">
+        <h1 className="text-[30px] leading-[34px] font-medium tracking-[-0.025em]">
+          What&apos;s New
+        </h1>
+        <p className="text-[15px] leading-5 text-text-secondary">
           Every update to Overload, newest first.
         </p>
       </div>
       {entries.length === 0 ? (
-        <p className="border-t border-border pt-5 text-sm text-muted-foreground">
+        <p className="layered-card rounded-card p-4 text-sm text-text-secondary">
           No updates yet. When something changes in Overload, it&apos;s listed
           here.
         </p>
       ) : (
-        <ol className="divide-y divide-border border-t border-border">
+        <ol className="layered-card divide-y divide-edge rounded-card px-4">
           {entries.map((entry) => (
-            <li key={entry.id} className="py-5">
+            <li key={entry.id} className="py-4">
               <ReleaseNote entry={entry} headingLevel={2} />
             </li>
           ))}

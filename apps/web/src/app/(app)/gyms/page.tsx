@@ -25,7 +25,7 @@ export default async function GymsPage({ searchParams }: PageProps) {
     <section className="space-y-4 pb-20 md:pb-0">
       <CreatedToast show={created === "1"} message="Gym added" />
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-[28px] leading-[34px] font-semibold tracking-[-0.02em]">
+        <h1 className="text-[30px] leading-[34px] font-medium tracking-[-0.025em]">
           Gyms
         </h1>
         <Button asChild variant="outline" className="hidden md:inline-flex">
@@ -60,7 +60,7 @@ export default async function GymsPage({ searchParams }: PageProps) {
                 </p>
                 {/* Plain text only: never a map or an external link. */}
                 {gym.address && (
-                  <p className="truncate text-[13px] leading-[18px] text-text-secondary">
+                  <p className="truncate text-[13.5px] leading-[18px] text-text-secondary">
                     {gym.address}
                   </p>
                 )}

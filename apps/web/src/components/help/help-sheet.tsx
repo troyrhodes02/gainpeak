@@ -152,7 +152,7 @@ function ArticleRow({
             className="h-[22px] w-48 max-w-full bg-surface-raised motion-reduce:animate-none"
           />
         )}
-        <span className="text-[13px] leading-[18px] text-text-secondary">
+        <span className="text-[13.5px] leading-[18px] text-text-secondary">
           {sub}
         </span>
       </span>
@@ -188,7 +188,7 @@ function LineSkeleton() {
 }
 
 const TITLE =
-  "min-w-0 flex-1 pt-2 text-[22px] leading-7 font-semibold tracking-[-0.01em] text-foreground outline-none";
+  "min-w-0 flex-1 pt-2 text-[23px] leading-7 font-medium tracking-[-0.022em] text-foreground outline-none";
 
 /**
  * HelpSheet (Overload 2.0 A5, design §12 CX1–CX3, §17, §21; spec §10.2;
@@ -308,7 +308,7 @@ function SheetPages({
       <div className="grid gap-5" data-help-sheet-article={openId}>
         {article ? (
           <>
-            <p className="-mt-3 text-[13px] leading-[18px] text-text-secondary">
+            <p className="-mt-3 text-[13.5px] leading-[18px] text-text-secondary">
               {[
                 topic?.title,
                 HELP_COPY.minRead(readingMinutes(article, "web")),
@@ -321,7 +321,7 @@ function SheetPages({
             <ArticleBody blocks={article.body} headingLevel={3} />
             {related.length > 0 ? (
               <section className="grid gap-2" aria-label={HELP_COPY.related}>
-                <h3 className="px-1 text-xs leading-4 font-semibold tracking-[0.06em] text-text-secondary uppercase">
+                <h3 className="px-1 text-[17px] leading-[22px] font-medium tracking-[-0.01em] text-foreground">
                   {HELP_COPY.related}
                 </h3>
                 {related.map((r) => (

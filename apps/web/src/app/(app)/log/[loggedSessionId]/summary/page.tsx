@@ -132,7 +132,7 @@ export default async function WorkoutSummaryPage({
         <div className="min-w-0">
           <h1
             id="summary-title"
-            className="text-[28px] leading-[34px] font-semibold tracking-[-0.02em]"
+            className="text-[30px] leading-[34px] font-medium tracking-[-0.025em]"
           >
             {header.title}
           </h1>

@@ -116,7 +116,7 @@ function TrialNoticeBody({ data }: { data: TrialNoticeData }) {
         </DialogHeader>
         {data.highlights.length > 0 ? (
           <div className="space-y-2">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <p className="text-[12.5px] leading-4 font-medium text-text-secondary">
               Pro adds
             </p>
             <ul className="space-y-1.5 text-sm">

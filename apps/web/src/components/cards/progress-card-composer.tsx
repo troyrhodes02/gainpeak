@@ -1127,7 +1127,7 @@ export function ProgressCardComposer({
             />
             {isVideo && media?.kind === "video" && videoClip ? (
               <p
-                className="text-[13px] leading-[18px] text-text-secondary tabular-nums"
+                className="text-[13.5px] leading-[18px] text-text-secondary tabular-nums"
                 data-testid="card-export-line"
               >
                 {cardExportLine(videoClip, media.video.seconds, CARD_COPY)}
@@ -1186,13 +1186,13 @@ export function ProgressCardComposer({
               ) : null}
             </div>
             {!hasDisplayName && !hasUsername ? (
-              <p className="text-[13px] leading-[18px] text-text-secondary">
+              <p className="text-[13.5px] leading-[18px] text-text-secondary">
                 {CARD_COPY.identityMissing}
               </p>
             ) : null}
           </div>
 
-          <p className="px-1 text-[13px] leading-[18px] text-text-secondary">
+          <p className="px-1 text-[13.5px] leading-[18px] text-text-secondary">
             {isVideo ? CARD_COPY.exportNoteVideo : CARD_COPY.exportNote}
           </p>
 
@@ -1215,7 +1215,7 @@ export function ProgressCardComposer({
                     />
                   </div>
                   <p
-                    className="text-[13px] leading-[18px] text-text-secondary"
+                    className="text-[13.5px] leading-[18px] text-text-secondary"
                     aria-live="polite"
                   >
                     {CARD_COPY.making(percent)} {CARD_COPY.keepOpen}

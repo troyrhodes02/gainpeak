@@ -39,12 +39,12 @@ export function UsageMeter({
       </div>
       <div
         aria-hidden
-        className="h-1 w-full overflow-hidden rounded-full bg-muted"
+        className="h-1 w-full overflow-hidden rounded-full bg-surface-strong"
       >
         <div
           className={cn(
             "h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none",
-            left === 0 ? "bg-muted-foreground" : "bg-primary",
+            left === 0 ? "bg-text-secondary" : "bg-brand",
           )}
           style={{ width: `${pct}%` }}
         />

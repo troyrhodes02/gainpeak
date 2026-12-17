@@ -167,11 +167,11 @@ export function WeekSection({
       <div className="px-1">
         <h2
           id={headingId}
-          className="text-xs leading-4 font-semibold tracking-[0.06em] text-text-secondary uppercase"
+          className="text-[17px] leading-[22px] font-medium tracking-[-0.01em] text-foreground"
         >
           {label}
         </h2>
-        <p className="mt-0.5 text-[13px] leading-[18px] text-text-secondary">
+        <p className="mt-0.5 text-[13.5px] leading-[18px] text-text-secondary">
           {historyBlockLine(week.view)}
         </p>
       </div>
@@ -202,10 +202,10 @@ export function WeekSection({
                     <div className="flex min-h-11 items-center gap-3 px-4 py-3">
                       <span className="shrink-0">{lead}</span>
                       <span className="grid min-w-0 flex-1 gap-0.5">
-                        <span className="text-base leading-[22px] font-semibold">
+                        <span className="text-[15px] leading-5 font-medium">
                           Cardio
                         </span>
-                        <span className="text-[13px] leading-[18px] text-text-secondary tabular-nums">
+                        <span className="text-[13.5px] leading-[18px] text-text-secondary tabular-nums">
                           {r.type} · {r.durationMin} min
                         </span>
                       </span>

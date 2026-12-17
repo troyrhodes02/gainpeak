@@ -64,7 +64,7 @@ function MesocycleRow({ m, meta }: { m: MesocycleSummaryDto; meta: string }) {
 }
 
 const TITLE =
-  "text-[28px] leading-[34px] font-semibold tracking-[-0.02em] text-foreground";
+  "text-[30px] leading-[34px] font-medium tracking-[-0.025em] text-foreground";
 
 /**
  * Plan (Overload 2.0 A4 design.md §7 P1; `p3p-plan-*`): the active block
@@ -154,7 +154,7 @@ export default async function PlanHomePage() {
               and cloned blocks, and import); A4: Open a shared workout. */}
           <div className="grid gap-3">
             <div className="grid gap-1">
-              <h2 className="text-xs leading-4 font-semibold tracking-[0.06em] text-text-secondary uppercase">
+              <h2 className="text-[17px] leading-[22px] font-medium tracking-[-0.01em] text-foreground">
                 {PLAN_LIBRARY_COPY.title}
               </h2>
               <p className="text-[13px] text-text-secondary">

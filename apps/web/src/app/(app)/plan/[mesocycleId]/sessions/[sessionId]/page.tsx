@@ -47,7 +47,7 @@ export default async function SessionPage({ params, searchParams }: PageProps) {
       <BackLink href={`/plan/${s.mesocycle.id}`} label={s.mesocycle.name} />
       <div className="space-y-1">
         <div className="flex items-center gap-1">
-          <h1 className="min-w-0 flex-1 truncate text-[22px] leading-7 font-semibold tracking-[-0.02em]">
+          <h1 className="min-w-0 flex-1 truncate text-[23px] leading-7 font-medium tracking-[-0.022em]">
             {s.name}
           </h1>
           {!readOnly && (

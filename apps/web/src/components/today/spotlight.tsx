@@ -88,11 +88,11 @@ export function SpotlightCard({ spotlight }: { spotlight: SpotlightDto }) {
                   </span>
                 ) : null}
               </span>
-              <span className="text-[13px] leading-[18px] text-text-secondary">
+              <span className="text-[13.5px] leading-[18px] text-text-secondary">
                 {figure.caption}
               </span>
               {figure.previous ? (
-                <span className="text-[13px] leading-[18px] text-text-secondary">
+                <span className="text-[13.5px] leading-[18px] text-text-secondary">
                   {figure.previous}
                 </span>
               ) : null}

@@ -30,7 +30,9 @@ export default async function SuspendedPage() {
 
   return (
     <AuthCard>
-      <h1 className="text-lg font-semibold">Your account is suspended</h1>
+      <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
+        Your account is suspended
+      </h1>
       <p className="text-sm text-muted-foreground">
         You can&apos;t use Overload while it&apos;s suspended. Nothing in your
         account has been deleted.

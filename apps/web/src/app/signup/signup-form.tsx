@@ -180,7 +180,9 @@ export function SignupForm({ view }: { view: SignupViewDto }) {
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-4">
-      <h1 className="text-lg font-semibold">Create your account</h1>
+      <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
+        Create your account
+      </h1>
       <input type="hidden" name="timeZone" value={timeZone} />
 
       {inviteMode ? (

@@ -68,7 +68,7 @@ export function GuidedTours({
         id={id}
         ref={label}
         tabIndex={-1}
-        className="scroll-mt-4 px-1 text-xs leading-4 font-semibold tracking-[0.06em] text-text-secondary uppercase outline-none"
+        className="scroll-mt-4 px-1 text-[17px] leading-[22px] font-medium tracking-[-0.01em] text-foreground outline-none"
       >
         {HELP_COPY.guidedTours}
       </h2>
@@ -121,7 +121,7 @@ export function TourCard({ tour }: { tour: TourDefinition }) {
         <span className="text-base leading-[21px] font-semibold">
           {tour.title}
         </span>
-        <span className="text-[13px] leading-[18px] text-text-secondary tabular-nums">
+        <span className="text-[13.5px] leading-[18px] text-text-secondary tabular-nums">
           {HELP_COPY.sec(tour.seconds)} · {HELP_COPY.replayAnyTime}
         </span>
       </span>

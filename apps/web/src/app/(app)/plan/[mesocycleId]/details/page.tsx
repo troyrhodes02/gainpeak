@@ -21,7 +21,7 @@ export default async function EditDetailsPage({ params }: PageProps) {
     <section className="space-y-6 pb-24 md:pb-0">
       <div className="space-y-1">
         <BackLink href={`/plan/${m.id}`} label={m.name} />
-        <h1 className="text-[22px] leading-7 font-semibold tracking-[-0.02em]">
+        <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
           Edit details
         </h1>
         <p className="text-sm text-text-secondary">

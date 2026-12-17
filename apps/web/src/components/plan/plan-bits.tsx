@@ -57,7 +57,7 @@ export function SectionHeading({
 }) {
   const El = level === 3 ? "h3" : "h2";
   return (
-    <El className="mb-2 text-xs leading-4 font-semibold tracking-[0.06em] text-text-secondary uppercase">
+    <El className="mb-2 text-[17px] leading-[22px] font-medium tracking-[-0.01em] text-foreground">
       {children}
     </El>
   );

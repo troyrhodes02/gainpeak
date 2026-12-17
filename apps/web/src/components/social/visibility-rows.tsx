@@ -81,19 +81,17 @@ export function VisibilityRows({
               className="grid gap-2.5 px-4 py-3.5 lg:flex lg:items-center lg:gap-6"
             >
               <div className="grid min-w-0 flex-1 gap-0.5">
-                <h3 className="text-base leading-[22px] font-semibold">
-                  {title}
-                </h3>
+                <h3 className="text-[15px] leading-5 font-medium">{title}</h3>
                 <p
                   id={helpId}
-                  className="text-[13px] leading-[18px] text-text-secondary"
+                  className="text-[13.5px] leading-[18px] text-text-secondary"
                 >
                   {help}
                 </p>
                 <p
                   role="status"
                   data-testid={`visibility-status-${category}`}
-                  className="text-[13px] leading-[18px] text-text-secondary"
+                  className="text-[13.5px] leading-[18px] text-text-secondary"
                 >
                   {state === "saving" ? (
                     VISIBILITY_COPY.saving

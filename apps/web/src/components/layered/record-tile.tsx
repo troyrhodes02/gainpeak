@@ -29,9 +29,9 @@ export function RecordTile({
       role="group"
       aria-label={locked ? `${label}${LOCK_COPY.spokenSuffix}` : spoken}
       data-locked={locked || undefined}
-      className="layered-card flex min-h-[92px] flex-col rounded-card p-3.5"
+      className="layered-card flex min-h-[92px] flex-col rounded-card p-4"
     >
-      <span className="text-[13px] leading-[18px] text-text-secondary">
+      <span className="text-[13.5px] leading-[18px] text-text-secondary">
         {label}
       </span>
       {locked ? (
@@ -41,7 +41,7 @@ export function RecordTile({
         </span>
       ) : (
         <>
-          <span className="mt-1.5 text-xl leading-[26px] font-semibold tabular-nums">
+          <span className="mt-1.5 text-[22px] leading-7 font-medium tracking-[-0.02em] tabular-nums">
             {value}
             {unit ? (
               <span className="ml-1 text-[13px] font-normal text-text-secondary">
@@ -50,7 +50,7 @@ export function RecordTile({
             ) : null}
           </span>
           {note ? (
-            <span className="mt-0.5 text-[13px] leading-[18px] text-text-secondary tabular-nums">
+            <span className="mt-0.5 text-[13.5px] leading-[18px] text-text-secondary tabular-nums">
               {note}
             </span>
           ) : null}

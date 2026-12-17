@@ -82,7 +82,7 @@ export function WorkoutRecord({
           <Title className="text-[22px] leading-7 font-semibold">
             {detail.sessionName}
           </Title>
-          <p className="text-[13px] leading-[18px] text-text-secondary">
+          <p className="text-[13.5px] leading-[18px] text-text-secondary">
             {detail.dateLabel}
             {detail.gymName ? ` · ${detail.gymName}` : ""}
           </p>
@@ -156,7 +156,7 @@ export function WorkoutRecord({
                 {ex.archived ? <Tag tone="neutral">Archived</Tag> : null}
               </p>
               {best ? (
-                <p className="text-[13px] leading-[18px] text-text-secondary tabular-nums">
+                <p className="text-[13.5px] leading-[18px] text-text-secondary tabular-nums">
                   {NEW_BEST_COPY.previous(
                     formatBestSet(best.previousBest),
                     formatMonthDay(best.previousBest.dateIso, ref),

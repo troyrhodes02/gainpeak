@@ -15,7 +15,7 @@ export function CallHelpView({ model }: { model: CallHelp }) {
       <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
         {model.tag ? <ToneTag tone={model.tag} /> : null}
         <span
-          className="text-base leading-[22px] font-semibold tabular-nums"
+          className="text-[15px] leading-5 font-medium tabular-nums"
           data-call-help-action=""
         >
           {model.action}

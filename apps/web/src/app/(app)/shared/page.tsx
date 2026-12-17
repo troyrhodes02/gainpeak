@@ -51,7 +51,7 @@ function InvitationRow({
       <IconTile icon={Inbox} />
       <span className="grid min-w-0 flex-1 gap-0.5">
         <span className={cn(ROW_TITLE, "truncate")}>{item.title}</span>
-        <span className="truncate text-[13px] leading-[18px] text-text-secondary">
+        <span className="truncate text-[13.5px] leading-[18px] text-text-secondary">
           {line}
         </span>
       </span>
@@ -90,7 +90,7 @@ const LIST =
 const SEGMENTS =
   "h-11 w-full rounded-control bg-surface-raised p-1 ring-1 ring-edge ring-inset group-data-[orientation=horizontal]/tabs:h-11";
 const SEGMENT =
-  "min-h-9 rounded-[10px] before:absolute before:inset-x-0 before:-inset-y-1 before:content-[''] text-[15px] font-semibold text-text-secondary hover:text-foreground dark:text-text-secondary dark:hover:text-foreground data-[state=active]:bg-surface data-[state=active]:text-foreground data-[state=active]:ring-1 data-[state=active]:ring-edge-strong group-data-[variant=default]/tabs-list:data-[state=active]:shadow-none dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-surface-strong dark:data-[state=active]:text-foreground";
+  "min-h-9 rounded-[10px] before:absolute before:inset-x-0 before:-inset-y-1 before:content-[''] text-[15px] font-medium text-text-secondary hover:text-foreground dark:text-text-secondary dark:hover:text-foreground data-[state=active]:bg-accent-soft data-[state=active]:text-accent-text group-data-[variant=default]/tabs-list:data-[state=active]:shadow-none dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-accent-soft dark:data-[state=active]:text-accent-text";
 
 /**
  * Pitch 27B W5: Shared with me and Shared by me (with 27A's links).
@@ -113,7 +113,7 @@ export default async function SharedPage({
   const earlier = incoming.filter((i) => i.status !== "pending");
   return (
     <section className="mx-auto grid max-w-2xl gap-5 pb-20 md:pb-0">
-      <h1 className="text-[28px] leading-[34px] font-semibold tracking-[-0.02em]">
+      <h1 className="text-[30px] leading-[34px] font-medium tracking-[-0.025em]">
         Shared
       </h1>
       <Tabs defaultValue={sp.tab === "by" ? "by" : "with"} className="gap-0">
