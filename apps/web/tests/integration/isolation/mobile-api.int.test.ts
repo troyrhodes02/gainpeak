@@ -93,6 +93,7 @@ import { mobileBotChallenge } from "@/lib/api/mobile/version";
 import { POST as signUpRoute } from "@/app/api/mobile/v1/accounts/route";
 import { POST as passwordReset } from "@/app/api/mobile/v1/password-reset/route";
 import { PUT as putAppearance } from "@/app/api/mobile/v1/me/appearance/route";
+import { PUT as putWeightUnit } from "@/app/api/mobile/v1/me/weight-unit/route";
 import { PUT as putTourOutcome } from "@/app/api/mobile/v1/me/tour/outcome/route";
 import { POST as postTourOffered } from "@/app/api/mobile/v1/me/tour/offered/route";
 import { POST as startWorkoutRoute } from "@/app/api/mobile/v1/workouts/route";
@@ -1162,6 +1163,69 @@ const WORKOUT_CASES: Record<string, () => void> = {
             [[1, 137.5]],
           );
         });
+
+        it("A4c: B's kilogram set on A's exercise is not found; A's kg set is stored exactly, and replays in either unit", async () => {
+          const { a, b, plan } = await twoAccounts(lib);
+          const { loggedExerciseId } = await aStartsToday(a, plan);
+          const aSnap = await snapshotAccount(a.userId);
+          const byB = await call(putSetRoute as Handler, {
+            token: tokenFor(b.userId),
+            method: "PUT",
+            json: { weight: { value: 100, unit: "kg" }, reps: 5 },
+            params: { loggedExerciseId, setNumber: "1" },
+          });
+          expect([byB.status, byB.body.error.code]).toEqual([404, "not_found"]);
+          expect(await snapshotAccount(a.userId)).toEqual(aSnap);
+          const send = (json: unknown) =>
+            call(putSetRoute as Handler, {
+              token: tokenFor(a.userId),
+              method: "PUT",
+              json,
+              params: { loggedExerciseId, setNumber: "1" },
+            });
+          const first = await send({
+            weight: { value: 100, unit: "kg" },
+            reps: 5,
+          });
+          expect(first.status).toBe(200);
+          // The legacy field keeps its meaning: the canonical pounds.
+          expect((first.body as LoggedSetDto).weightLbs).toBe(220.46);
+          const row = await getTestPrisma().loggedSet.findUniqueOrThrow({
+            where: { id: (first.body as LoggedSetDto).id },
+          });
+          expect([Number(row.weightKg), Number(row.weightLbs)]).toEqual([
+            100, 220.46,
+          ]);
+          // A kg replay, and an installed app's pound replay, are the same set.
+          for (const json of [
+            { weight: { value: 100, unit: "kg" }, reps: 5 },
+            { weightLbs: 220.46, reps: 5 },
+          ]) {
+            const r = await send(json);
+            expect([r.status, (r.body as LoggedSetDto).id]).toEqual([
+              200,
+              row.id,
+            ]);
+          }
+          const differs = await send({
+            weight: { value: 100.5, unit: "kg" },
+            reps: 5,
+          });
+          expect([differs.status, differs.body.error.code]).toEqual([
+            409,
+            "conflict",
+          ]);
+          const unknownUnit = await call(putSetRoute as Handler, {
+            token: tokenFor(a.userId),
+            method: "PUT",
+            json: { weight: { value: 100, unit: "st" }, reps: 5 },
+            params: { loggedExerciseId, setNumber: "2" },
+          });
+          expect([unknownUnit.status, unknownUnit.body.error.details]).toEqual([
+            400,
+            { weight: "Choose pounds or kilograms." },
+          ]);
+        });
       });
     },
 
@@ -1568,6 +1632,52 @@ const LOGGING_CASES: Record<string, () => void> = {
       404,
     );
     describe("POST /workouts/{id}/edits: isolation and retries", () => {
+      it("A4c: B can't edit A's set in kilograms; A's own untouched kg view changes nothing", async () => {
+        const { a, b, plan } = await twoAccounts(lib);
+        const aSet = await aLoggedSet(a);
+        const aLe = await getTestPrisma().loggedExercise.findUniqueOrThrow({
+          where: { id: aSet.loggedExerciseId },
+        });
+        const kgEdit = (value: number) => ({
+          edits: [
+            {
+              kind: "edit_set",
+              loggedSetId: aSet.id,
+              weight: { value, unit: "kg" },
+              reps: aSet.reps,
+            },
+          ],
+        });
+        const post = (token: string, id: string, json: unknown) =>
+          call(saveWorkoutEditsRoute as Handler, {
+            token,
+            method: "POST",
+            headers: { "Idempotency-Key": `k-${randomUUID()}` },
+            json,
+            params: { loggedSessionId: id },
+          });
+        await expectLikeMissing(
+          a,
+          plan,
+          () => post(tokenFor(b.userId), aLe.loggedSessionId, kgEdit(100)),
+          () => post(tokenFor(b.userId), randomUUID(), kgEdit(100)),
+        );
+        // 135 lb reads 61.23 kg: an untouched save changes nothing.
+        const sets = () =>
+          getTestPrisma().loggedSet.findMany({
+            where: { userId: a.userId },
+            orderBy: { id: "asc" },
+          });
+        const before = await sets();
+        const same = await post(
+          tokenFor(a.userId),
+          aLe.loggedSessionId,
+          kgEdit(61.23),
+        );
+        expect([same.status, same.body.changed]).toEqual([200, false]);
+        expect(await sets()).toEqual(before);
+      });
+
       it("B can't edit A's finished workout, nor name A's rows from B's own", async () => {
         const { a, b, plan, bGym } = await twoAccounts(lib);
         const aSet = await aLoggedSet(a);
@@ -1807,6 +1917,58 @@ const LOGGING_CASES: Record<string, () => void> = {
           reps: 6,
         });
       });
+
+      it("A4c: B's kilogram correction of A's set is not found; A's own keeps an untouched weight in either unit", async () => {
+        const { a, b, plan } = await twoAccounts(lib);
+        const set = await aLoggedSet(a);
+        const patch = (token: string, id: string, json: unknown) =>
+          call(editSetRoute as Handler, {
+            token,
+            method: "PATCH",
+            json,
+            params: { loggedSetId: id },
+          });
+        await expectLikeMissing(
+          a,
+          plan,
+          () =>
+            patch(tokenFor(b.userId), set.id, {
+              weight: { value: 100, unit: "kg" },
+              reps: 1,
+            }),
+          () =>
+            patch(tokenFor(b.userId), randomUUID(), {
+              weight: { value: 100, unit: "kg" },
+              reps: 1,
+            }),
+        );
+        // 135 lb shown in kg is 61.23: saved untouched, it stays a pound entry.
+        const kgView = await patch(tokenFor(a.userId), set.id, {
+          weight: { value: 61.23, unit: "kg" },
+          reps: 6,
+        });
+        expect(kgView.status).toBe(200);
+        const after = await getTestPrisma().loggedSet.findUniqueOrThrow({
+          where: { id: set.id },
+        });
+        expect([Number(after.weightLbs), after.weightKg, after.reps]).toEqual([
+          135,
+          null,
+          6,
+        ]);
+        // A different kilogram weight is a kilogram entry.
+        const changed = await patch(tokenFor(a.userId), set.id, {
+          weight: { value: 62.5, unit: "kg" },
+          reps: 6,
+        });
+        expect((changed.body as LoggedSetDto).weightLbs).toBe(137.79);
+        const kg = await getTestPrisma().loggedSet.findUniqueOrThrow({
+          where: { id: set.id },
+        });
+        expect([Number(kg.weightKg), Number(kg.weightLbs)]).toEqual([
+          62.5, 137.79,
+        ]);
+      });
     });
   },
 
@@ -2028,6 +2190,45 @@ const GOAL_CASES: Record<string, () => void> = {
       400,
     );
     describe("POST /goals: isolation and retry", () => {
+      it("A4c: a kilogram target on another account's exercise is refused like a pound one; an own kg goal stores both", async () => {
+        const { a, b, plan } = await twoAccounts(lib);
+        const before = await snapshotAccount(a.userId);
+        const onCustom = await call(createGoalRoute as Handler, {
+          token: tokenFor(b.userId),
+          json: {
+            exerciseId: plan.custom.id,
+            targetWeight: { value: 100, unit: "kg" },
+            targetReps: 5,
+          },
+          headers: { "idempotency-key": `ovl-${randomUUID()}` },
+        });
+        expect([onCustom.status, onCustom.body.error.details]).toEqual([
+          400,
+          { exerciseId: "Pick an active exercise." },
+        ]);
+        for (const marker of aMarkers(a, plan))
+          expect(onCustom.text).not.toContain(marker);
+        expect(await snapshotAccount(a.userId)).toEqual(before);
+        const own = await call(createGoalRoute as Handler, {
+          token: tokenFor(b.userId),
+          json: {
+            exerciseId: lib.incline.id,
+            targetWeight: { value: 100, unit: "kg" },
+            targetReps: 5,
+          },
+          headers: { "idempotency-key": `ovl-${randomUUID()}` },
+        });
+        expect(own.status).toBe(201);
+        const goal = await getTestPrisma().goal.findUniqueOrThrow({
+          where: { id: own.body.id },
+        });
+        expect([
+          goal.userId,
+          Number(goal.targetWeightKg),
+          Number(goal.targetWeightLbs),
+        ]).toEqual([b.userId, 100, 220.46]);
+      });
+
       it("B can't set a goal on A's custom exercise or at A's gym; A's goals are unchanged", async () => {
         const { a, b, plan } = await twoAccounts(lib);
         const before = await snapshotAccount(a.userId);
@@ -4129,6 +4330,8 @@ const CASES: Record<string, () => void> = {
             "profile",
             "tour",
             "trialNotice",
+            // A4c Weight Units (E8a): additive, optional on the contract.
+            "weightUnit",
             "whatsNew",
           ].sort(),
         );
@@ -4975,6 +5178,79 @@ const CASES: Record<string, () => void> = {
           400,
           "validation_error",
         ]);
+      });
+    });
+  },
+  "PUT api/mobile/v1/me/weight-unit": () => {
+    accountEndpointMatrix("PUT /me/weight-unit", putWeightUnit as Handler, {
+      method: "PUT",
+      json: { weightUnit: "kg" },
+    });
+    describe("PUT /me/weight-unit: isolation (A4c §14.1)", () => {
+      it("changes only the token's account, and only its weight_unit", async () => {
+        const { a, b } = await twoAccounts(lib);
+        const profile = (userId: string) =>
+          getTestPrisma().profile.findUnique({ where: { userId } });
+        const beforeA = await profile(a.userId);
+        const beforeB = await profile(b.userId);
+        const r = await call(putWeightUnit as Handler, {
+          token: tokenFor(b.userId),
+          method: "PUT",
+          json: { weightUnit: "kg", userId: a.userId },
+        });
+        expect([r.status, r.body]).toEqual([200, { weightUnit: "kg" }]);
+        expect(r.text).not.toContain(a.userId);
+        const afterB = await profile(b.userId);
+        expect(afterB?.weightUnit).toBe("kg");
+        // Nothing else on B's profile changed (bar the @updatedAt stamp and
+        // the request pipeline's once-a-day last-active date).
+        const rest = (p: typeof afterB) => ({
+          ...p,
+          weightUnit: null,
+          updatedAt: null,
+          lastActiveOn: null,
+        });
+        expect(rest(afterB)).toEqual(rest(beforeB));
+        expect(await profile(a.userId)).toEqual(beforeA);
+        // A retry sets the same value again.
+        const again = await call(putWeightUnit as Handler, {
+          token: tokenFor(b.userId),
+          method: "PUT",
+          json: { weightUnit: "kg" },
+        });
+        expect([again.status, again.body]).toEqual([200, { weightUnit: "kg" }]);
+      });
+
+      it("an unknown value is a validation error and changes nothing", async () => {
+        const a = await createTestAccount();
+        for (const weightUnit of ["st", "KG", null, 1]) {
+          const r = await call(putWeightUnit as Handler, {
+            token: tokenFor(a.userId),
+            method: "PUT",
+            json: { weightUnit },
+          });
+          expect([r.status, r.body.error.code]).toEqual([
+            400,
+            "validation_error",
+          ]);
+        }
+        const p = await getTestPrisma().profile.findUnique({
+          where: { userId: a.userId },
+        });
+        expect(p?.weightUnit).toBe("lb");
+      });
+
+      it("GET /me carries the caller's own preference only", async () => {
+        const { a, b } = await twoAccounts(lib);
+        await call(putWeightUnit as Handler, {
+          token: tokenFor(a.userId),
+          method: "PUT",
+          json: { weightUnit: "kg" },
+        });
+        const meA = await call(me as Handler, { token: tokenFor(a.userId) });
+        const meB = await call(me as Handler, { token: tokenFor(b.userId) });
+        expect(meA.body.weightUnit).toBe("kg");
+        expect(meB.body.weightUnit).toBe("lb");
       });
     });
   },

@@ -1,10 +1,6 @@
-import { execFileSync } from "node:child_process";
-import fs from "node:fs";
-import path from "node:path";
 import { randomUUID } from "node:crypto";
 import {
   createRehearsalDatabase,
-  migrationNames,
   migrationsUpTo,
   type RehearsalDb,
 } from "./support/rehearsal";
@@ -18,14 +14,9 @@ import {
  *    value of any profile changes, `privacy_chosen_at` included;
  *  - the columns are NOT NULL with the `only_me` default, of the new enum;
  *  - `profiles` keeps RLS enabled with no policy;
- *  - RD-C-62: with 9z applied ahead of the reserved 9y (A4c), a later-added
- *    9y is applied by `prisma migrate deploy`, and `prisma migrate status`
- *    then reports the history clean. The CLI runs against the rehearsal
- *    database only, with a temporary config naming it explicitly (no .env is
- *    read), and a copy of the migrations folder.
+ *  - RD-C-62 (9z ahead of 9y) now runs with the real 9y in
+ *    weight-units-migration.int.test.ts.
  */
-
-const WEB_ROOT = path.resolve(__dirname, "..", "..");
 
 let db: RehearsalDb;
 
@@ -135,82 +126,6 @@ describe("9z_profile_visibility", () => {
   });
 });
 
-describe("RD-C-62: 9z applied before a later-added 9y", () => {
-  let dir: string;
-
-  beforeEach(async () => {
-    db = await createRehearsalDatabase();
-    // Under the workspace's node_modules so the temporary config resolves
-    // `prisma/config`; removed after each test.
-    const cache = path.join(WEB_ROOT, "..", "..", "node_modules", ".cache");
-    fs.mkdirSync(cache, { recursive: true });
-    dir = fs.mkdtempSync(path.join(cache, "o2c-rd-c-62-"));
-  });
-
-  afterEach(() => {
-    fs.rmSync(dir, { recursive: true, force: true });
-  });
-
-  function prisma(args: string[]): string {
-    return execFileSync(
-      "npx",
-      ["prisma", ...args, "--config", path.join(dir, "prisma.config.ts")],
-      {
-        cwd: WEB_ROOT,
-        // No DIRECT_URL or DATABASE_URL reaches the child: the config names
-        // the rehearsal database itself.
-        env: Object.fromEntries(
-          Object.entries(process.env).filter(
-            ([k]) => k !== "DIRECT_URL" && k !== "DATABASE_URL",
-          ),
-        ) as NodeJS.ProcessEnv,
-        encoding: "utf8",
-      },
-    );
-  }
-
-  it("migrate deploy applies the later 9y, and migrate status is clean", async () => {
-    fs.mkdirSync(path.join(dir, "migrations"), { recursive: true });
-    fs.cpSync(
-      path.join(WEB_ROOT, "prisma", "migrations"),
-      path.join(dir, "migrations"),
-      { recursive: true },
-    );
-    expect(migrationNames()).not.toContain("9y_weight_units");
-    fs.writeFileSync(
-      path.join(dir, "prisma.config.ts"),
-      `import { defineConfig } from "prisma/config";
-export default defineConfig({
-  schema: ${JSON.stringify(path.join(WEB_ROOT, "prisma", "schema.prisma"))},
-  migrations: { path: ${JSON.stringify(path.join(dir, "migrations"))} },
-  datasource: { url: ${JSON.stringify(db.url)} },
-});
-`,
-    );
-    // overload-dev's state after this PR's gate: everything through 9z.
-    prisma(["migrate", "deploy"]);
-    const applied = async () =>
-      (
-        await db.sql(
-          `SELECT migration_name FROM "_prisma_migrations" WHERE finished_at IS NOT NULL ORDER BY migration_name`,
-        )
-      ).map((r) => r.migration_name);
-    expect(await applied()).toContain("9z_profile_visibility");
-
-    // A4c later adds 9y (a stand-in: additive and deny-all, like 9y will be).
-    fs.mkdirSync(path.join(dir, "migrations", "9y_weight_units"));
-    fs.writeFileSync(
-      path.join(dir, "migrations", "9y_weight_units", "migration.sql"),
-      `CREATE TABLE "o2c_rehearsal_9y" ("id" INTEGER PRIMARY KEY);
-ALTER TABLE "o2c_rehearsal_9y" ENABLE ROW LEVEL SECURITY;
-`,
-    );
-    prisma(["migrate", "deploy"]);
-    expect(await applied()).toContain("9y_weight_units");
-    expect(await db.sql(`SELECT 1 FROM "o2c_rehearsal_9y"`)).toEqual([]);
-    // migrate status exits non-zero on any unapplied or failed migration.
-    expect(prisma(["migrate", "status"])).toMatch(
-      /Database schema is up to date/,
-    );
-  });
-});
+// RD-C-62 (9z applied before a later-added 9y) is proved with the REAL 9y
+// since A4c landed (GainPeak 2.0 E8a): weight-units-migration.int.test.ts,
+// "RD-C-62 / RD-E-90: the real 9y with prisma migrate".

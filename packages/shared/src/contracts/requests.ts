@@ -14,6 +14,7 @@ import type {
   TourOutcomeValue,
 } from "../enums";
 import type { IsoDate } from "./wire";
+import type { WeightInput } from "./units";
 
 /**
  * `weightLbs` is the external load. A bodyweight exercise (requiresExternalWeight
@@ -22,11 +23,17 @@ import type { IsoDate } from "./wire";
  *
  * `rir` is the optional reps in reserve (RIR Logging & Autoregulation R4):
  * omitted or null is stored as NULL ("not recorded") — never 0.
+ *
+ * `weight` (Weight Units, A4c RD-U8) is the typed weight with its own unit.
+ * When present (including null) it wins over `weightLbs`; otherwise
+ * `weightLbs` is a pound entry. A kilogram entry is stored exactly as typed
+ * beside its canonical pounds. The account's unit preference is never read.
  */
 export type LogSetInput = {
   loggedExerciseId: string;
   setNumber: number;
   weightLbs?: number | null;
+  weight?: WeightInput | null;
   reps: number;
   rir?: number | null;
 };
@@ -35,10 +42,15 @@ export type LogSetInput = {
  * `rir`: undefined leaves the stored value unchanged, so a payload without it
  * can never silently erase it; null clears it to "not recorded"; 0..4 sets it
  * (R9).
+ *
+ * `weight` as on LogSetInput (RD-U8). A typed weight equal to the stored
+ * weight shown in the typed unit is "unchanged": the stored weight and the
+ * unit it was entered in stay exactly as they were (A4c spec §10.3).
  */
 export type EditLoggedSetInput = {
   loggedSetId: string;
   weightLbs?: number | null;
+  weight?: WeightInput | null;
   reps: number;
   rir?: number | null;
 };
@@ -82,7 +94,10 @@ export type CreateGoalRequest = {
   exerciseId: string;
   /** Required for a machine or cable exercise; null otherwise. */
   gymId: string | null;
-  targetWeightLbs: number;
+  /** The pound target; not needed (and not read) when `targetWeight` is sent. */
+  targetWeightLbs?: number;
+  /** Weight Units (A4c RD-U8): the typed target with its unit; wins when present. */
+  targetWeight?: WeightInput;
   targetReps: number;
 };
 
@@ -175,6 +190,8 @@ export type WorkoutEdit =
       loggedSetId: string;
       /** Null or omitted for a bodyweight set. */
       weightLbs?: number | null;
+      /** Weight Units (A4c RD-U8): wins over `weightLbs` when present. */
+      weight?: WeightInput | null;
       reps: number;
       /** Null or omitted = not recorded. */
       rir?: number | null;
@@ -186,6 +203,8 @@ export type WorkoutEdit =
       exerciseId?: string;
       setNumber: number;
       weightLbs?: number | null;
+      /** Weight Units (A4c RD-U8): wins over `weightLbs` when present. */
+      weight?: WeightInput | null;
       reps: number;
       rir?: number | null;
     };

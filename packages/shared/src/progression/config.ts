@@ -8,6 +8,7 @@
  * All values are Bucket C tunable defaults (NOT PRD-derived); they are expected
  * to be re-tuned from lived usage. Changing one here changes it everywhere.
  */
+import type { WeightUnit } from "../units/weight-unit";
 
 /** Minimum completed qualifying performances before any reactive call (R4). */
 export const MIN_QUALIFYING_SESSIONS = 2;
@@ -35,6 +36,34 @@ export const SCHEDULED_DELOAD_FACTOR = 0.9;
  * suggestion rounds DOWN to this step, never above the raw 90% target (R35).
  */
 export const LOAD_STEP_LBS = 5;
+
+/**
+ * Weight Units (A4c RD-U6): the kilogram Progress step, a suggestion only like
+ * the pound one. 2.5 kg is the smallest common bar jump with 1.25 kg plates.
+ * The engine's call is computed once, on canonical pounds; this only words
+ * the suggested number for a lifter who reads kilograms.
+ */
+export const PROGRESS_INCREMENT_KG = 2.5;
+
+/** Weight Units (A4c RD-U6): the kilogram scheduled-deload rounding step. */
+export const LOAD_STEP_KG = 2.5;
+
+/**
+ * Weight Units (A4c spec §11.4, Open Question 3 default): a suggestion built
+ * on a CONVERTED working weight (a set typed in the other unit) rounds half
+ * up to this, so it never shows false precision (104.56 kg → 104.5 kg).
+ */
+export const CONVERTED_LOAD_RESOLUTION = 0.5;
+
+/** The Progress increment in `unit`: 5 lb or 2.5 kg. */
+export function progressIncrement(unit: WeightUnit): number {
+  return unit === "kg" ? PROGRESS_INCREMENT_KG : PROGRESS_INCREMENT_LBS;
+}
+
+/** The scheduled-deload rounding step in `unit`: 5 lb or 2.5 kg. */
+export function loadStep(unit: WeightUnit): number {
+  return unit === "kg" ? LOAD_STEP_KG : LOAD_STEP_LBS;
+}
 
 /**
  * RIR Logging & Autoregulation (spec §6, R12): a planned working set of the

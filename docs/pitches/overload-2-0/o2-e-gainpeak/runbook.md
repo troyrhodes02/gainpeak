@@ -72,7 +72,7 @@ GainPeak 2.0 sits on top of Overload 2.0, which is itself staging-only. These ar
 | # | Gate |
 |---|---|
 | E-G1 | **You approve GainPeak 2.0 (and Overload 2.0) for Production**, in writing. Passing staging tests is not approval. |
-| E-G2 | **Migration `9y_weight_units`** on Production in name order, `9x` → `9y` → `9z` (D runbook G10), applied by you from a runbook with a backup immediately before. On `overload-dev`, `9y` is applied after `9z` (already there); E8a's independent migration review confirms that out-of-order application is safe, since `9y` and `9z` touch different columns. |
+| E-G2 | **Migration `9y_weight_units`** on Production in name order, `9x` → `9y` → `9z` (D runbook G10), applied by you from a runbook with a backup immediately before. On `overload-dev`, `9y` is applied after `9z` (already there); E8a's independent migration review confirms that out-of-order application is safe, since `9y` and `9z` touch different columns. It passed that review and was applied to `overload-dev` on 2026-12-17 with the §7 checks (figures equal, kilogram columns empty, constraints validated, rounding 0 mismatches). The checks, the Production settings and the rollback are in §7. |
 | E-G3 | **Legal text:** OQ-E-2 decided; privacy policy and terms wording approved. |
 | E-G4 | **External branding** (§5) decided, or explicitly deferred past the release. |
 | E-G5 | **A new TestFlight build** carries the GainPeak icon, splash, name and permission text; the `production` channel and App Store Connect are your steps. |
@@ -80,3 +80,116 @@ GainPeak 2.0 sits on top of Overload 2.0, which is itself staging-only. These ar
 | E-G7 | **Production demo handles:** `gainpeak_demo_*` are not held on Production (as D's G12 for `overload_demo_*`). |
 
 No run merges into `main`, applies a Production migration, publishes to the `production` channel, builds for TestFlight or changes a Production environment variable.
+
+## 7. Migration `9y_weight_units`: checks and rollback (E-G2)
+
+`9y` is additive: it creates the `weight_unit` type, adds `profiles.weight_unit` (NOT NULL, default `lb`), `logged_sets.weight_kg` and `goals.target_weight_kg` (both nullable), and two CHECK constraints. It updates no row and adds no table, so row-level security is unchanged. The checks below are the A4c spec §15.1; they print counts and hashes only, never personal data. Every query in §7.1 and §7.2 only reads; run them in the Supabase SQL editor or any SQL client.
+
+### 7.1 Before (and again after; the results must be equal)
+
+```sql
+SELECT count(*)::int AS n, sum(weight_lbs)::text AS sum,
+       md5(string_agg(id::text || ':' || coalesce(weight_lbs::text, '-') || ':' ||
+                      reps::text || ':' || coalesce(rir::text, '-'), ',' ORDER BY id)) AS md5
+  FROM "logged_sets";
+
+SELECT count(*)::int AS n, sum(target_weight_lbs)::text AS sum,
+       md5(string_agg(id::text || ':' || target_weight_lbs::text || ':' ||
+                      target_reps::text || ':' || status::text, ',' ORDER BY id)) AS md5
+  FROM "goals";
+
+SELECT count(*)::int AS n, sum(weight_lbs)::text AS sum,
+       md5(string_agg(id::text || ':' || weight_lbs::text, ',' ORDER BY id)) AS md5
+  FROM "gym_exercise_baselines";
+
+SELECT count(*)::int AS n FROM "profiles";
+```
+
+Before only: `SELECT count(*) FROM pg_type WHERE typname = 'weight_unit';` returns 0.
+
+### 7.2 After
+
+1. The four §7.1 results equal the "before" results.
+2. Nothing is in kilograms yet, and every profile reads pounds (all three are 0):
+
+   ```sql
+   SELECT (SELECT count(*) FROM "logged_sets" WHERE weight_kg IS NOT NULL) AS sets,
+          (SELECT count(*) FROM "goals" WHERE target_weight_kg IS NOT NULL) AS goals,
+          (SELECT count(*) FROM "profiles" WHERE weight_unit <> 'lb') AS profiles;
+   ```
+
+3. Both constraints exist and are validated (two rows, `convalidated` true):
+
+   ```sql
+   SELECT conname, convalidated FROM pg_constraint
+    WHERE conname IN ('logged_sets_weight_kg_check', 'goals_target_weight_kg_check')
+    ORDER BY conname;
+   ```
+
+4. The server's rounding agrees with the app's: `round(kg / 0.45359237, 2)`, which the CHECK uses, equals the integer half-up division the shared `kgToLbs` does, for every kilogram value from 0.01 to 4,535.92. Expect `mismatches = 0` over 453,592 values:
+
+   ```sql
+   SELECT count(*) AS checked,
+          count(*) FILTER (WHERE
+            round(((h::numeric / 100)::numeric(6,2)) / 0.45359237, 2)
+            <> floor((2 * h::numeric * 100000000 + 45359237) / (2 * 45359237)) / 100
+          ) AS mismatches
+     FROM generate_series(1, 453592) AS h;
+   ```
+
+5. `prisma migrate status` reports "Database schema is up to date!".
+
+### 7.3 Production
+
+- Name order `9x` → `9y` → `9z` (D runbook G10), with a backup taken immediately before.
+- Apply in a quiet window, with `lock_timeout = '5s'`, so that a busy table makes a statement fail instead of queueing behind traffic (and holding up every query behind it). `ADD COLUMN` with a constant default and `ADD CONSTRAINT … CHECK` over an all-NULL column are brief, but each takes an exclusive lock on its table.
+- A `SET lock_timeout = '5s';` typed in another session does not reach Prisma's connection. Give it to `prisma migrate deploy` through the connection string instead: append `options=-c%20lock_timeout%3D5s` to the `DIRECT_URL` query (after `?`, or `&` if the URL already has a query). E8a rehearsed this on the embedded test database: with `logged_sets` held by another transaction, `migrate deploy` stopped after 5.5 s with `P3018` / `55P03` "canceling statement due to lock timeout".
+- **Prisma does not run a migration in one transaction.** In that rehearsal the statements before the blocked one (the type and `profiles.weight_unit`) stayed applied, and `9y` was recorded as failed. If this happens, **roll forward; never drop anything**:
+  1. In the SQL editor, run the script in §7.5. It finishes `9y` in one transaction with `SET LOCAL lock_timeout = '5s'`, skips what already exists, and can be run again safely. If it times out, nothing in it is applied; wait and run it again.
+  2. `DIRECT_URL="<overload-prod migration connection>" npx prisma migrate resolve --applied 9y_weight_units`.
+  3. `npx prisma migrate status`, then `npx prisma migrate deploy` for the migrations after `9y` (`9z`).
+
+  Rehearsed on the embedded test database: after the timeout, the script plus `resolve --applied` left `migrate status` clean, and the columns, enum labels and constraint definitions were identical to a clean deploy of `9y`.
+- Run §7.1 before and §7.2 after.
+
+### 7.4 Rollback
+
+Roll back the code only. **Never drop the columns**: a kilogram value is the record of what the lifter typed. Old code ignores `weight_kg`. If old code edits the *weight* of a set that was typed in kilograms, it writes a new `weight_lbs` while `weight_kg` stays, so the CHECK refuses the write loudly; nothing is silently changed. A reps-only edit rewrites the same `weight_lbs` and passes.
+
+### 7.5 Roll-forward script (only after a failed `9y`)
+
+```sql
+BEGIN;
+SET LOCAL lock_timeout = '5s';
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'weight_unit') THEN
+    CREATE TYPE "weight_unit" AS ENUM ('lb', 'kg');
+  END IF;
+END $$;
+ALTER TABLE "profiles"
+  ADD COLUMN IF NOT EXISTS "weight_unit" "weight_unit" NOT NULL DEFAULT 'lb';
+ALTER TABLE "logged_sets" ADD COLUMN IF NOT EXISTS "weight_kg" DECIMAL(6,2);
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'logged_sets_weight_kg_check') THEN
+    ALTER TABLE "logged_sets" ADD CONSTRAINT "logged_sets_weight_kg_check" CHECK (
+      "weight_kg" IS NULL OR (
+        "weight_kg" > 0 AND "weight_kg" <= 4535.92
+        AND "weight_lbs" IS NOT NULL
+        AND "weight_lbs" = round("weight_kg" / 0.45359237, 2)
+      )
+    );
+  END IF;
+END $$;
+ALTER TABLE "goals" ADD COLUMN IF NOT EXISTS "target_weight_kg" DECIMAL(6,2);
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'goals_target_weight_kg_check') THEN
+    ALTER TABLE "goals" ADD CONSTRAINT "goals_target_weight_kg_check" CHECK (
+      "target_weight_kg" IS NULL OR (
+        "target_weight_kg" > 0 AND "target_weight_kg" <= 4535.92
+        AND "target_weight_lbs" = round("target_weight_kg" / 0.45359237, 2)
+      )
+    );
+  END IF;
+END $$;
+COMMIT;
+```

@@ -1,7 +1,9 @@
 import type { EquipmentValue } from "../exercises/taxonomy";
 import { EQUIPMENT_LABELS } from "../exercises/taxonomy";
+import type { WeightUnit } from "../units/weight-unit";
+import { unitLabel, unitSpoken } from "../units/format";
 import { LOGGED_REPS_MAX } from "./reps";
-import { WEIGHT_LBS_MAX } from "./weight";
+import { weightMax } from "./weight";
 
 /**
  * Stepper increments for the inline set editor (Overload 2.0 OD-13, A3
@@ -44,20 +46,56 @@ const BY_EQUIPMENT: Record<EquipmentValue, WeightSteps> = {
   other: SMALL_LOAD,
 };
 
-/** The steps for an exercise's equipment; an older server sends none. */
+/**
+ * Weight Units (A4c design §5.1, RD-U7): the same steps in kilograms, in the
+ * unit's own plates (1.25, 2.5 and 5 kg on a bar), never converted pounds.
+ * Display steps only, like the pound table: the owner may tune them
+ * (spec Open Question 4).
+ */
+const FREE_BAR_KG: WeightSteps = { options: [1.25, 2.5, 5], suggested: 2.5 };
+const SMALL_LOAD_KG: WeightSteps = {
+  options: [0.5, 1, 2.5, 5],
+  suggested: 2.5,
+};
+
+const BY_EQUIPMENT_KG: Record<EquipmentValue, WeightSteps> = {
+  barbell: FREE_BAR_KG,
+  ez_bar: FREE_BAR_KG,
+  dumbbell: { options: [1, 2, 2.5, 5], suggested: 2.5 },
+  kettlebell: { options: [2, 4], suggested: 4 },
+  cable: FREE_BAR_KG,
+  machine: { options: [2.5, 5, 7.5, 10], suggested: 5 },
+  plate_loaded: { options: [2.5, 5, 10], suggested: 5 },
+  bodyweight: FREE_BAR_KG,
+  band: SMALL_LOAD_KG,
+  medicine_ball: SMALL_LOAD_KG,
+  exercise_ball: SMALL_LOAD_KG,
+  foam_roller: SMALL_LOAD_KG,
+  other: SMALL_LOAD_KG,
+};
+
+/**
+ * The steps for an exercise's equipment in `unit` (pounds by default, every
+ * shipped caller); an older server sends no equipment, which steps like a
+ * barbell.
+ */
 export function weightSteps(
   equipment: EquipmentValue | null | undefined,
+  unit: WeightUnit = "lb",
 ): WeightSteps {
-  return (equipment && BY_EQUIPMENT[equipment]) || FREE_BAR;
+  const table = unit === "kg" ? BY_EQUIPMENT_KG : BY_EQUIPMENT;
+  const fallback = unit === "kg" ? FREE_BAR_KG : FREE_BAR;
+  return (equipment && table[equipment]) || fallback;
 }
 
-/** The step chip's sheet title: "Barbell: 5 lb suggested". */
+/** The step chip's sheet title: "Barbell: 5 lb suggested", "Barbell: 2.5 kg suggested". */
 export function stepSuggestionLine(
   equipment: EquipmentValue | null | undefined,
+  unit: WeightUnit = "lb",
 ): string {
-  const { suggested } = weightSteps(equipment);
+  const { suggested } = weightSteps(equipment, unit);
   const name = equipment ? EQUIPMENT_LABELS[equipment] : "This exercise";
-  return `${name}: ${formatStep(suggested)} lb suggested`;
+  return `${name}: ${formatStep(suggested)} ${unitLabel(unit)} suggested`;
 }
 
 /** "2.5", "5", "10": a step as written on the chip. */
@@ -77,9 +115,9 @@ export function stepChipLabel(step: number): string {
 /** The reps stepper's middle label: always one rep, unit in the field. */
 export const REPS_STEP_LABEL = "± 1";
 
-/** Spoken by the chip and the steppers: "5 pounds". */
-export function stepSpoken(step: number): string {
-  return `${formatStep(step)} ${step === 1 ? "pound" : "pounds"}`;
+/** Spoken by the chip and the steppers: "5 pounds", "2.5 kilograms". */
+export function stepSpoken(step: number, unit: WeightUnit = "lb"): string {
+  return unitSpoken(step, unit);
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -94,19 +132,21 @@ export function readWeight(text: string | null | undefined): number | null {
 
 /**
  * One tap of − (−1) or + (+1) on the weight, or null when the tap does
- * nothing: below the step, above the largest storable weight, or − on an
- * empty box. + on an empty box starts at one step. The result keeps at most
- * two decimals, the stored precision.
+ * nothing: below the step, above the largest weight the unit allows
+ * (9,999.99 lb or 4,535.92 kg), or − on an empty box. + on an empty box
+ * starts at one step. The result keeps at most two decimals, the stored
+ * precision. No snapping to a grid (A4c Open Question 3, default).
  */
 export function stepWeight(
   text: string | null | undefined,
   step: number,
   direction: 1 | -1,
+  unit: WeightUnit = "lb",
 ): number | null {
   const current = readWeight(text);
   if (current === null) return direction === 1 ? step : null;
   const next = round2(current + direction * step);
-  if (next <= 0 || next > WEIGHT_LBS_MAX) return null;
+  if (next <= 0 || next > weightMax(unit)) return null;
   return next;
 }
 

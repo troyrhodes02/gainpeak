@@ -83,6 +83,8 @@ export async function getMeView(
     email: verification.email,
     emailVerified: verification.verified,
     appearance,
+    // Weight Units (A4c RD-U11): read with the account, no extra query.
+    weightUnit: account.weightUnit,
     entitlement: toEntitlementDto(entitlement),
     tour: { autoStart: tourAutoStart, overload2Invitation },
     whatsNew,

@@ -6,7 +6,8 @@
  * an occurrence's effective week is a scheduled-deload week and what reduced
  * load to suggest. Pure module — no Prisma, no React.
  */
-import { SCHEDULED_DELOAD_FACTOR, LOAD_STEP_LBS } from "./config";
+import type { WeightUnit } from "../units/weight-unit";
+import { SCHEDULED_DELOAD_FACTOR, loadStep } from "./config";
 
 /**
  * A scheduled deload falls on every Nth mesocycle week (weeks N, 2N, 3N…),
@@ -30,10 +31,18 @@ export function isScheduledDeloadWeek(
  *
  *   200 → 180, 185 → 166.5 → 165, 100 → 90.
  *
+ * In kilograms (A4c RD-U6) the base is the working weight in kg and the step
+ * is 2.5 kg: 100 kg → 90 kg, 102.06 kg → 91.854 → 90 kg. Pounds by default,
+ * so every shipped caller keeps its arithmetic.
+ *
  * The caller supplies the base (gym baseline for gym-variable, latest working
  * weight otherwise); if no base exists the caller omits the number (R36).
  */
-export function scheduledDeloadLoad(baseLbs: number): number {
-  const reduced = baseLbs * SCHEDULED_DELOAD_FACTOR;
-  return Math.floor(reduced / LOAD_STEP_LBS) * LOAD_STEP_LBS;
+export function scheduledDeloadLoad(
+  base: number,
+  unit: WeightUnit = "lb",
+): number {
+  const step = loadStep(unit);
+  const reduced = base * SCHEDULED_DELOAD_FACTOR;
+  return Math.floor(reduced / step) * step;
 }

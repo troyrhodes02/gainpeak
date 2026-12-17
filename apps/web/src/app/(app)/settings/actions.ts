@@ -8,6 +8,8 @@ import type { ProfileInput } from "@overload/shared/accounts/validation";
 import { updateAppearance } from "@/lib/accounts/appearance";
 import { sendVerificationEmail } from "@/lib/accounts/verification";
 import type { Appearance } from "@overload/shared/appearance/appearance";
+import { updateWeightUnit } from "@/lib/accounts/weight-unit";
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 
 /*
  * Settings server actions (Accounts spec §11). The acting account comes from
@@ -63,6 +65,24 @@ export async function updateAppearanceAction(
   const result = await toActionResult(
     async () => ({ appearance: await updateAppearance(account, appearance) }),
     "Couldn't save your appearance. Try again.",
+  );
+  if (result.ok) refresh();
+  return result;
+}
+
+/**
+ * Saves the acting account's weight unit (A4c spec §11.1; RD-U11), the
+ * Appearance pattern: the only input is the value, the account comes from
+ * the auth session, and on success the layout re-renders so every page reads
+ * the new unit. It writes `profiles.weight_unit` only.
+ */
+export async function updateWeightUnitAction(
+  weightUnit: unknown,
+): Promise<ActionResult<{ weightUnit: WeightUnit }>> {
+  const account = await requireAccount();
+  const result = await toActionResult(
+    async () => ({ weightUnit: await updateWeightUnit(account, weightUnit) }),
+    "Couldn't save your units. Try again.",
   );
   if (result.ok) refresh();
   return result;
