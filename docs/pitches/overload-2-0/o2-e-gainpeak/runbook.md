@@ -39,6 +39,7 @@ E9 replaces this section with the exact checklist, limited to what phase E chang
 - [ ] **You:** three blocks + View all blocks, four workouts + View workout history, "Goals" on one line.
 - [ ] **Tours:** started from Help, each returns to Help on finish, skip and dismiss.
 - [ ] **Landing:** three photo bands, readable in light and dark, at phone and desktop widths.
+- [ ] **Effort photo lettering (RD-E-89):** on the effort band, confirm the faint generated pseudo-lettering on the lifter's belt and the nearest plate is acceptable as it is. It is not retouched without your approval; if you want it removed, supply a corrected master under the same name.
 - [ ] **Weight units:** switch to kg and back; a kg set reads back exactly; history, records, goals and cards follow; nothing logged changes.
 - [ ] **Entitlements:** "Pro — Complimentary" on your account; genuine Free on the non-staging preview; nothing starts a checkout.
 - [ ] Reduce Motion, Reduce Transparency, larger text, light, dark and system.
@@ -47,7 +48,7 @@ E9 replaces this section with the exact checklist, limited to what phase E chang
 
 | # | Decision | Default until you decide |
 |---|---|---|
-| OQ-E-1 | **Photo resolution.** The masters are 1672 × 941, not the 3840 × 2160 the brief asked for. If the bands look soft on a large display, supply higher-resolution originals under the same names in `docs/rebrand/gainpeak/source/` and a run reruns `scripts/brand/derive-assets.mjs`. | Ship at source resolution, never upscaled (RD-E-30) |
+| OQ-E-1 | **Photo resolution.** The masters are 1672 × 941, not the 3840 × 2160 the brief asked for. If the bands look soft on a large display, supply higher-resolution originals under the same names in `docs/rebrand/gainpeak/source/` and a run reruns `npm run brand:photos` (`scripts/brand/derive-photos.mjs`). | Ship at source resolution, never upscaled (RD-E-30) |
 | OQ-E-2 | **Legal identity.** The privacy policy and terms will name the service "GainPeak (formerly Overload)" at first mention, with their dates unchanged. Before Production, decide the legal name, the effective date and the support address. | Dates and support address unchanged (RD-E-50) |
 | OQ-E-3 | **Contrast shades.** Text-bearing blue `#2563EB` (buttons, today) and, after E0's check (design.md §4.5), light-mode link blue `#1D4ED8` and light-mode green text `#166534`. All are shades of the approved blue and green families, chosen so text passes 4.5:1. Confirm them in the acceptance pass. | Use them |
 | OQ-E-4 | **External branding** (§5). | Deferred |

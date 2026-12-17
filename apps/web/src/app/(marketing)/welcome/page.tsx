@@ -17,6 +17,7 @@ import {
 } from "@/components/marketing/availability";
 import { HelpLink } from "@/components/marketing/help-link";
 import { ModeCta } from "@/components/marketing/mode-cta";
+import { PhotoBand } from "@/components/marketing/photo-band";
 import { Reveal } from "@/components/marketing/reveal";
 import {
   PhoneShot,
@@ -25,6 +26,7 @@ import {
 } from "@/components/marketing/screenshot-frame";
 import { publicPageMetadata, SITE_DESCRIPTION } from "@/lib/marketing/site";
 import {
+  EFFORT_BAND,
   FINAL_CTA,
   FREE_FEATURES,
   GYM_LINE,
@@ -49,13 +51,16 @@ export const metadata = publicPageMetadata({
  * The landing page (Overload 2.0 D, design §5; spec §8.4; the preview is its
  * visual contract, RD-D-6). Layered and product-led: real captures of the
  * demo account (spec §9) beside words from `lib/marketing/copy.ts`, each tied
- * to the claim ledger (spec §7). The order is design §5.12: hero, today,
- * call, log, gyms, friends, help, boundary, plans, platforms, get-started.
+ * to the claim ledger (spec §7). The order is design §5.12 with GainPeak
+ * 2.0 E7's effort band: hero, today, call, effort, log, gyms, friends, help,
+ * boundary, plans, platforms, get-started.
  *
  * A server component. The calls to action (`ModeCta`) and the Pro card's
  * availability (`ProAvailability`) resolve on the server per request and
- * stream behind skeletons. No photography, no drawn panels, no invented data,
- * no price (RD-D-15), no glow (OD-15), no hover lift; the only motion is the
+ * stream behind skeletons. Photography only in E7's three decorative bands
+ * (`PhotoBand`: effort, boundary, the closing call to action; RD-E-31), never
+ * in the hero or beside a feature; no drawn panels, no invented data, no
+ * price (RD-D-15), no glow (OD-15), no hover lift; the only motion is the
  * one-time `Reveal`, which Reduce Motion removes. The hero's wash is the
  * `canvasWash` token.
  */
@@ -64,6 +69,8 @@ const CONTAINER = "mx-auto w-full max-w-300 px-4 md:px-6 lg:px-8";
 const BODY = "text-[17px] leading-[26px] text-text-secondary";
 const TITLE =
   "text-[28px] leading-[34px] font-semibold tracking-[-0.02em] text-foreground";
+/** Body words over a photo band: the band's (dark) foreground (design.md §9). */
+const BAND_BODY = "text-[17px] leading-[26px] text-foreground";
 
 /**
  * The Pro chip. Beside a section label it is read ("The call, Pro"); inside
@@ -89,11 +96,17 @@ function Label({ section }: { section: LandingSection }) {
   );
 }
 
-function Paragraphs({ items }: { items: readonly string[] }) {
+function Paragraphs({
+  items,
+  className = BODY,
+}: {
+  items: readonly string[];
+  className?: string;
+}) {
   return (
     <>
       {items.map((p) => (
-        <p key={p} className={BODY}>
+        <p key={p} className={className}>
           {p}
         </p>
       ))}
@@ -248,6 +261,21 @@ export default function LandingPage() {
         media={<ScreenshotSwitch shot="exercise" from="lg" />}
       />
 
+      {/* ── E7 The effort band (RD-E-31) ──────────────────────────────── */}
+      <PhotoBand slot="effort" labelledBy={EFFORT_BAND.id}>
+        <Reveal>
+          <div className="flex flex-col gap-3.5">
+            <h2
+              id={EFFORT_BAND.id}
+              className="text-[28px] leading-[34px] font-semibold tracking-[-0.02em] md:text-[36px] md:leading-[42px] md:tracking-[-0.03em]"
+            >
+              {EFFORT_BAND.title}
+            </h2>
+            <p className={BAND_BODY}>{EFFORT_BAND.body}</p>
+          </div>
+        </Reveal>
+      </PhotoBand>
+
       {/* ── 5.4 The log ─────────────────────────────────────────────── */}
       <Feature
         section={s.log}
@@ -295,18 +323,18 @@ export default function LandingPage() {
         </Button>
       </Feature>
 
-      {/* ── 5.8 The boundary: a card on the canvas, not a photo band ── */}
-      <Band labelledBy={s.boundary.id}>
+      {/* ── 5.8 The boundary, over its photo band (E7, RD-E-31) ──────── */}
+      <PhotoBand slot="boundary" labelledBy={s.boundary.id}>
         <Reveal>
-          <div className="layered-card flex max-w-190 flex-col gap-3.5 rounded-card p-6 md:p-12">
+          <div className="flex flex-col gap-3.5">
             <Label section={s.boundary} />
             <h2 id={s.boundary.id} className={TITLE}>
               {s.boundary.title}
             </h2>
-            <Paragraphs items={s.boundary.paragraphs} />
+            <Paragraphs items={s.boundary.paragraphs} className={BAND_BODY} />
           </div>
         </Reveal>
-      </Band>
+      </PhotoBand>
 
       {/* ── 5.9 Plans: the shared lists, no price (RD-D-15, RD-D-17) ── */}
       <Band labelledBy={s.plans.id}>
@@ -364,10 +392,10 @@ export default function LandingPage() {
       {/* ── 5.10 Where it runs (RD-D-12, RD-D-13) ───────────────────── */}
       <Feature section={s.platforms} />
 
-      {/* ── 5.11 Closing call to action ─────────────────────────────── */}
-      <Band labelledBy="get-started">
+      {/* ── 5.11 Closing call to action, over its photo band (E7) ────── */}
+      <PhotoBand slot="closing" labelledBy="get-started">
         <Reveal>
-          <div className="layered-card flex flex-col items-center gap-4 rounded-card p-7 text-center md:p-14">
+          <div className="flex flex-col gap-4">
             <SectionLabel as="p">{FINAL_CTA.label}</SectionLabel>
             <h2
               id="get-started"
@@ -375,11 +403,11 @@ export default function LandingPage() {
             >
               {FINAL_CTA.title}
             </h2>
-            <p className={cn(BODY, "max-w-140")}>{FINAL_CTA.body}</p>
-            <ModeCta placement="hero" align="center" />
+            <p className={BAND_BODY}>{FINAL_CTA.body}</p>
+            <ModeCta placement="hero" onPhoto />
           </div>
         </Reveal>
-      </Band>
+      </PhotoBand>
     </>
   );
 }

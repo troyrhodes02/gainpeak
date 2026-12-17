@@ -83,7 +83,52 @@ describe("image metadata (spec §9.7)", () => {
     expect(
       rel.filter((f) => f.startsWith("public/marketing/screens/o2/")),
     ).toHaveLength(18);
+    // GainPeak 2.0 E7: the six photo-band files, and nothing else there.
+    expect(rel.filter((f) => f.startsWith("public/landing/")).sort()).toEqual(
+      ["boundary", "closing", "effort"]
+        .flatMap((slot) => [
+          `public/landing/band-${slot}-tall.webp`,
+          `public/landing/band-${slot}-wide.webp`,
+        ])
+        .sort(),
+    );
   });
+
+  it.each(["boundary", "effort", "closing"])(
+    "the %s band files are the source's size or smaller, opaque sRGB WebP (RD-E-30)",
+    async (slot) => {
+      const sharp = (await import("sharp")).default;
+      const master = await sharp(
+        path.join(
+          WEB,
+          "..",
+          "..",
+          "docs/rebrand/gainpeak/source",
+          `photo-${slot}-master.jpg`,
+        ),
+      ).metadata();
+      for (const [form, size] of [
+        ["wide", [master.width, master.height]],
+        ["tall", [Math.round((master.height! * 2) / 3), master.height]],
+      ] as const) {
+        const meta = await sharp(
+          path.join(WEB, "public/landing", `band-${slot}-${form}.webp`),
+        ).metadata();
+        expect([form, meta.format, meta.width, meta.height]).toEqual([
+          form,
+          "webp",
+          ...size,
+        ]);
+        expect(meta.width! <= master.width!).toBe(true);
+        expect(meta.height! <= master.height!).toBe(true);
+        expect(meta.hasAlpha).toBe(false);
+        expect(meta.space).toBe("srgb");
+        expect(meta.exif).toBeUndefined();
+        expect(meta.xmp).toBeUndefined();
+        expect(meta.icc).toBeUndefined();
+      }
+    },
+  );
 
   it.each(files.map((f) => [path.relative(WEB, f), f]))(
     "%s carries no metadata chunk",

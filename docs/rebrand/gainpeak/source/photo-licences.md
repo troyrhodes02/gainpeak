@@ -25,6 +25,21 @@ Recorded by Claude Code on 2026-12-16, when the masters were renamed and committ
 
 **Content check (by eye, at 100%).** No watermark, logo or readable brand name. The effort photo's lifting belt and the nearest plate carry faint embossed generated pseudo-lettering that is not legible as a word; under the band's dark scrim it is not readable. Equipment and anatomy are plausible.
 
+## Derived web files and where they are used
+
+Derived on 2026-12-16 (GainPeak 2.0 E7) by `npm run brand:photos` (`scripts/brand/derive-photos.mjs`), which reads only the three committed masters above and never writes them. `npm run brand:photos -- --check` re-derives in memory and verifies the committed files byte for byte. Every output is WebP at quality 82, sRGB, opaque, with no EXIF, XMP, ICC or C2PA chunk, and **never larger than its master** (no upscaling; spec RD-E-30). No darkening is baked in: the bands' scrims are CSS (`apps/web/src/lib/marketing/photo-bands.ts`).
+
+| Master | Derived file (`apps/web/public/landing/`) | Size | Crop | Used on the landing (`/`) |
+|---|---|---|---|---|
+| `photo-effort-master.jpg` | `band-effort-wide.webp` | 1672 × 941 | whole frame | The effort band between "The call" and "Every set" ("The work is yours."), 768 px and up |
+| | `band-effort-tall.webp` | 627 × 941 | x 870 to 1497: the lifter, head to shoes | The same band under 768 px |
+| `photo-boundary-master.jpg` | `band-boundary-wide.webp` | 1672 × 941 | whole frame | Behind "What GainPeak won't do", 768 px and up |
+| | `band-boundary-tall.webp` | 627 × 941 | x 1000 to 1627: the near rack, loaded bar, bench and platform | The same band under 768 px |
+| `photo-closing-master.jpg` | `band-closing-wide.webp` | 1672 × 941 | whole frame | Behind the closing call to action ("Log the work. Get the call."), 768 px and up |
+| | `band-closing-tall.webp` | 627 × 941 | x 935 to 1562: the belt, chalk bowl, plate and towel | The same band under 768 px |
+
+The images are decorative (`alt=""`) and appear nowhere else: not in the hero, not beside a feature, not in the app, the progress cards or the social image. The effort photo's faint pseudo-lettering on the belt and plate sits under the band's scrim and is not legible at any width.
+
 ## Source and reference material
 
 The photographs were generated for GainPeak using written creative briefs derived from the project's brand discussions and rebrand audit. No third-party source photographs were identified as inputs in those briefs. The intended compositions are right-weighted, with negative space for website copy. No identifiable real individuals, third-party trademarks, readable branding, or watermarks were intentionally requested. The final local files should be inspected to confirm their contents.

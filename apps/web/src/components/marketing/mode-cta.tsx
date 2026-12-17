@@ -42,9 +42,11 @@ async function resolved(): Promise<ResolvedCta> {
 async function ModeCtaInner({
   placement,
   align,
+  onPhoto,
 }: {
   placement: CtaPlacement;
   align: "start" | "center";
+  onPhoto: boolean;
 }) {
   const cta = await resolved();
 
@@ -136,7 +138,14 @@ async function ModeCtaInner({
             asChild
             variant="secondary"
             size="xl"
-            className="w-full sm:w-auto md:h-12"
+            className={cn(
+              "w-full sm:w-auto md:h-12",
+              // Over a photo band (E7): the secondary's no-fill shape takes the
+              // opaque glassSolid fill (preview.tsx §6), so the photo never
+              // shows through its label. Solid already: no blur, nothing for
+              // Reduce Transparency to remove.
+              onPhoto && "bg-glass-solid",
+            )}
           >
             <Link href={cta.secondary.href}>{cta.secondary.label}</Link>
           </Button>
@@ -195,15 +204,18 @@ const WRAP: Record<CtaPlacement, string | undefined> = {
 export function ModeCta({
   placement,
   align = "start",
+  onPhoto = false,
 }: {
   placement: CtaPlacement;
   /** The landing's closing card centers its actions. */
   align?: "start" | "center";
+  /** Over a landing photo band (E7): the secondary action takes the glassSolid fill. */
+  onPhoto?: boolean;
 }) {
   return (
     <div data-visual-mask className={WRAP[placement]}>
       <Suspense fallback={<CtaSkeleton placement={placement} />}>
-        <ModeCtaInner placement={placement} align={align} />
+        <ModeCtaInner placement={placement} align={align} onPhoto={onPhoto} />
       </Suspense>
     </div>
   );
