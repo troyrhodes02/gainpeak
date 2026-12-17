@@ -19,7 +19,19 @@ for (const [name, path, heading] of PAGES) {
     await expect(
       page.getByRole("heading", { level: 1, name: heading }),
     ).toBeVisible();
-    await expect(page).toHaveScreenshot(`${name}.png`, { fullPage: true });
+    // The header's sign-up call to action streams in behind a skeleton and
+    // its words follow the deployment's signup mode: wait until every masked
+    // placement has resolved to its links, then mask it (RD-D-37), as on the
+    // other public pages.
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll("[data-visual-mask]")].every((el) =>
+        el.querySelector("a"),
+      ),
+    );
+    await expect(page).toHaveScreenshot(`${name}.png`, {
+      fullPage: true,
+      mask: [page.locator("[data-visual-mask]")],
+    });
   });
 }
 
