@@ -1,0 +1,283 @@
+/*
+  GainPeak 2.0 phase F (F2): the landing concept previews' motion. Loaded only
+  by the /design-system/landing routes (their layout imports it), so the live
+  landing, the gallery and globals.css are untouched. Every rule is scoped
+  under the concept root `.lc` (or the demo's `.lc-demo`).
+
+  Rules (brief §8, §9): transform and opacity only; nothing loops; nothing
+  hides content unless JavaScript armed it (`data-lc-armed`) or the browser
+  plays the animation itself; every movement sits inside
+  `prefers-reduced-motion: no-preference`; scroll-linked effects are a
+  progressive enhancement under `@supports (animation-timeline: …)`. Colours
+  come from the token variables only.
+
+  The easings are the shared presets (packages/shared/src/design/motion.ts):
+  standard/emphasis cubic-bezier(0.2, 0, 0, 1).
+*/
+
+/* ── One-time reveals (MotionRoot arms them; see motion-root.tsx) ───────── */
+
+.lc [data-lc-reveal] {
+  transition:
+    opacity 280ms cubic-bezier(0.2, 0, 0, 1),
+    transform 360ms cubic-bezier(0.2, 0, 0, 1);
+  transition-delay: calc(var(--i, 0) * 70ms);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lc[data-lc-armed] [data-lc-reveal]:not([data-lc-in]) {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  .lc[data-lc-armed] [data-lc-reveal="rise"]:not([data-lc-in]) {
+    opacity: 1;
+    transform: translate3d(0, 20px, 0);
+  }
+  .lc[data-lc-armed] [data-lc-reveal="from-start"]:not([data-lc-in]) {
+    transform: translate3d(-24px, 0, 0);
+  }
+  .lc[data-lc-armed] [data-lc-reveal="from-end"]:not([data-lc-in]) {
+    transform: translate3d(24px, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lc [data-lc-reveal] {
+    transition: none;
+  }
+}
+
+/* ── First paint: the hero (pure CSS, so it also plays without JS) ──────── */
+
+@keyframes lc-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Transform only: the hero capture (the LCP image) paints at once. */
+@keyframes lc-settle {
+  from {
+    transform: translate3d(0, 16px, 0) scale(0.985);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lc .lc-rise {
+    animation: lc-rise 520ms cubic-bezier(0.2, 0, 0, 1) both;
+    animation-delay: calc(var(--i, 0) * 70ms);
+  }
+  .lc .lc-settle {
+    animation: lc-settle 700ms cubic-bezier(0.2, 0, 0, 1) both;
+    animation-delay: 120ms;
+  }
+}
+
+/* ── Scroll-linked depth (progressive enhancement) ─────────────────────── */
+
+@keyframes lc-photo-ease {
+  from {
+    transform: scale(1.06);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes lc-flatten {
+  from {
+    transform: perspective(1600px) rotateX(6deg) translate3d(0, 0, -40px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes lc-fill {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* A: each band's photograph eases from a slight zoom as it enters. */
+    .lc .lc-band-photo {
+      animation: lc-photo-ease linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 55%;
+    }
+    /* B: the story line fills as the sections pass. */
+    .lc .lc-story {
+      view-timeline: --lc-story block;
+    }
+    .lc .lc-story-fill {
+      transform-origin: top;
+      animation: lc-fill linear both;
+      animation-timeline: --lc-story;
+      animation-range: contain 0% contain 100%;
+    }
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* C: the hero's layered captures flatten over the first 60vh of scroll. */
+    .lc .lc-depth {
+      animation: lc-flatten linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 60vh;
+    }
+  }
+}
+
+/* ── C: glass rims keep an opaque fallback ─────────────────────────────── */
+
+.lc .lc-glass-rim {
+  background-color: var(--glass);
+  backdrop-filter: blur(24px) saturate(180%);
+}
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  .lc .lc-glass-rim {
+    background-color: var(--glass-solid);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .lc .lc-glass-rim {
+    background-color: var(--glass-solid);
+    backdrop-filter: none;
+  }
+}
+@media (forced-colors: active) {
+  .lc .lc-glass-rim {
+    backdrop-filter: none;
+    background-color: Canvas;
+    border: 1px solid CanvasText;
+  }
+}
+
+/* C: the carousel scrolls natively and snaps; no scrollbar chrome. */
+.lc .lc-carousel {
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.lc .lc-carousel::-webkit-scrollbar {
+  display: none;
+}
+.lc .lc-carousel > * {
+  scroll-snap-align: start;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lc .lc-carousel {
+    scroll-behavior: smooth;
+  }
+}
+
+/* ── LANDING-02: the progression demo ──────────────────────────────────── */
+
+/*
+  Without :has every scenario is listed (the static version) and the picker,
+  which could change nothing, is hidden. With :has the checked radio picks the
+  panel: this works before hydration and with JavaScript off.
+*/
+.lc-demo [data-lc-picker] {
+  display: none;
+}
+@supports selector(:has(*)) {
+  .lc-demo [data-lc-picker] {
+    display: grid;
+  }
+  .lc-demo [data-lc-panel] {
+    display: none;
+  }
+  .lc-demo:has([data-lc-choice="progress"]:checked) [data-lc-panel="progress"],
+  .lc-demo:has([data-lc-choice="hold"]:checked) [data-lc-panel="hold"],
+  .lc-demo:has([data-lc-choice="deload"]:checked) [data-lc-panel="deload"] {
+    display: block;
+  }
+  /* In the static version each panel names its scenario; with the picker the
+     picker names it. */
+  .lc-demo [data-lc-panel-title] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* A switch (never the first render): the sets the rule reads light up, then
+   the result settles. Restarted by the browser each time a panel shows. */
+@keyframes lc-panel-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes lc-mark-in {
+  from {
+    opacity: 0.35;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lc-demo[data-lc-touched] [data-lc-result] {
+    animation: lc-panel-in 200ms cubic-bezier(0.2, 0, 0, 1) both;
+    animation-delay: 140ms;
+  }
+  .lc-demo[data-lc-touched] [data-lc-mark] {
+    animation: lc-mark-in 160ms cubic-bezier(0.2, 0, 0, 1) both;
+    animation-delay: calc(var(--i, 0) * 40ms);
+  }
+}
+
+/* The demo-only odometer: one 0–9 strip per digit. */
+.lc-demo .lc-odo-digit {
+  display: inline-block;
+  height: 1lh;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+.lc-demo .lc-odo-strip {
+  display: flex;
+  flex-direction: column;
+  transform: translate3d(0, calc(var(--d, 0) * -1lh), 0);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lc-demo .lc-odo-strip[data-roll] {
+    transition: transform 280ms cubic-bezier(0.2, 0, 0, 1);
+  }
+}
+
+/* Forced colours: marks keep a visible shape, not colour alone. */
+@media (forced-colors: active) {
+  .lc-demo [data-lc-mark="top"] {
+    border: 2px solid CanvasText;
+  }
+  .lc-demo [data-lc-mark="below"] {
+    border: 2px dashed CanvasText;
+  }
+}
