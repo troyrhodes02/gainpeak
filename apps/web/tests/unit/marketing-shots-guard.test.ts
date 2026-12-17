@@ -327,9 +327,11 @@ describe("assertCapturable (RD-D-54)", () => {
       assertCapturable([
         "Good morning, Sam. Upper A is up.",
         "Sam Rivera @overload_demo_sam",
+        "Sam Rivera @gainpeak_demo_sam",
         "Jordan Lee",
         "An iPhone app is in a private beta for invited testers.",
         "Today · Overload",
+        "Today · GainPeak",
         // The app's own support address is not a person's (RD-D-102).
         `Write to ${supportEmail()}`,
         "Weight in pounds",

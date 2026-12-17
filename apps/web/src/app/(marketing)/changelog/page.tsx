@@ -8,9 +8,9 @@ import { publicPageMetadata } from "@/lib/marketing/site";
 
 export const metadata = publicPageMetadata({
   path: "/changelog",
-  title: "Changelog · Overload",
+  title: "Changelog · GainPeak",
   description:
-    "Overload's public release history, newest first. Every public release also appears in the app under What's New.",
+    "GainPeak's public release history, newest first. Every public release also appears in the app under What's New.",
 });
 
 /**
@@ -36,7 +36,7 @@ export default function ChangelogPage() {
       <div className="space-y-2">
         <h1 className="text-4xl font-semibold tracking-tight">Changelog</h1>
         <p className="text-base text-text-secondary">
-          Overload&apos;s release history, newest first. Every release here also
+          GainPeak&apos;s release history, newest first. Every release here also
           shows up in the app under What&apos;s New.
         </p>
       </div>

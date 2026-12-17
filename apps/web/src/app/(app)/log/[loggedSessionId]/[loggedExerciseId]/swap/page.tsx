@@ -3,7 +3,7 @@ import { getSwapContext } from "@/lib/logging/queries";
 import { SwapPicker } from "@/components/logging/swap-picker";
 import { requireAccount } from "@/lib/data/account";
 
-export const metadata = { title: "Swap exercise · Overload" };
+export const metadata = { title: "Swap exercise · GainPeak" };
 
 export default async function SwapPage({
   params,

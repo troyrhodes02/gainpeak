@@ -33,7 +33,7 @@ export const CARD_COPY = {
     "The image is ready. Choose Share… again to open the share sheet.",
   photoFailed: "Couldn't use that photo. Try another, or pick Dark or Light.",
   photoPermission:
-    "Overload can't open your photos. You can allow it in Settings, or use Dark or Light.",
+    "GainPeak can't open your photos. You can allow it in Settings, or use Dark or Light.",
   renderFailed: "Couldn't make the image. Try again.",
   tryAgain: "Try again",
   setChanged:
@@ -95,7 +95,7 @@ export const CARD_COPY = {
     `Exports ${start}–${end} of ${source}`,
   exportLimit: " · Up to 60 s",
   cameraDenied:
-    "Overload can't use the camera. You can allow it in Settings, or choose from your library.",
+    "GainPeak can't use the camera. You can allow it in Settings, or choose from your library.",
   noCamera:
     "There's no camera available here. Choose from your library instead.",
   openSettings: "Open Settings",
@@ -105,7 +105,7 @@ export const CARD_COPY = {
     "The video is ready. Choose Share… again to open the share sheet.",
   exportNoteVideo:
     "Only your clip and what's on the card are in the video. It has no sound. Once shared, it can't be taken back.",
-  needsUpdate: "Update Overload to use the camera and video.",
+  needsUpdate: "Update GainPeak to use the camera and video.",
   photoChip: "Photo",
   /** R3 (design §17, RD-59): framing the photo or video. */
   adjust: {

@@ -3,7 +3,7 @@ import { requireAccount } from "@/lib/data/account";
 import { PROFILE_COPY } from "@overload/shared/profile/copy";
 import { IconTile } from "@/components/layered/grouped-list";
 
-export const metadata = { title: "Friends · Overload" };
+export const metadata = { title: "Friends · GainPeak" };
 
 /**
  * Friends (Overload 2.0 B, spec §10.1; design §6.6; RD-B-38). The list

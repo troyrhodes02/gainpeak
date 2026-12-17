@@ -27,7 +27,7 @@ import { ChangeThisWeek } from "@/components/plan/change-this-week";
 import { GroupedList, IconTile, Row } from "@/components/layered/grouped-list";
 import { Tag } from "@/components/layered/tag";
 
-export const metadata = { title: "Plan · Overload" };
+export const metadata = { title: "Plan · GainPeak" };
 
 function dateRange(m: MesocycleSummaryDto): string | null {
   return m.startDate && m.endDate

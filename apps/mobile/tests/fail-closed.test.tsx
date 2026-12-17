@@ -1323,7 +1323,7 @@ describe("the exercise page (RD-A6-12)", () => {
       </Providers>,
     );
   }
-  const STALE = "Can't reach Overload. Showing what was last loaded.";
+  const STALE = "Can't reach GainPeak. Showing what was last loaded.";
 
   it("Pro, refresh failed with a cached answer: Free parts and the stale banner, no Pro part; Retry recovers", async () => {
     serve({
@@ -1497,7 +1497,7 @@ describe("Plan & access while the plan is unknown (RD-A6-12)", () => {
     expect(screen.getByText(PLAN_LIST_HEADINGS.freeAlways)).toBeTruthy();
     expect(
       screen.getByText(
-        "Plans and billing are managed on the Overload website.",
+        "Plans and billing are managed on the GainPeak website.",
       ),
     ).toBeTruthy();
     // No plan-state words are on screen, so the whole screen is held to the
@@ -1556,7 +1556,7 @@ describe("Plan & access while the plan is unknown (RD-A6-12)", () => {
       label: "Free",
       shortLabel: "Free",
       explanation:
-        "You have the full training tracker. Pro adds Overload's reading of your training.",
+        "You have the full training tracker. Pro adds GainPeak's reading of your training.",
       problem: false,
     });
     serve({ "/me/plan": OFFLINE });

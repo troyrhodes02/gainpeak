@@ -23,7 +23,7 @@ const FIXTURE = [
   {
     id: "2026-12-01-launch",
     date: "2026-12-01",
-    title: "Overload is live",
+    title: "GainPeak is live",
     body: "Plan, log, and get the call on every lift.",
     significant: true,
     audience: "public" as const,
@@ -73,7 +73,7 @@ describe("one source, two surfaces (P21-AC2)", () => {
     expect(pub).toHaveLength(1);
     expect(app).toHaveLength(2);
     expect(pub[0]).toContain('dateTime="2026-12-01"');
-    expect(pub[0]).toContain("Overload is live");
+    expect(pub[0]).toContain("GainPeak is live");
     expect(pub.join()).not.toContain("Smoother charts");
     expect(app.join()).toContain("Smoother charts");
   });
@@ -81,7 +81,7 @@ describe("one source, two surfaces (P21-AC2)", () => {
   it("a public entry is identical on both surfaces (written once)", async () => {
     const pub = articles(await render("changelog", FIXTURE));
     const app = articles(await render("whats-new", FIXTURE));
-    const launchOnApp = app.find((a) => a.includes("Overload is live"));
+    const launchOnApp = app.find((a) => a.includes("GainPeak is live"));
     expect(pub[0]).toEqual(launchOnApp);
   });
 
@@ -101,7 +101,7 @@ describe("one source, two surfaces (P21-AC2)", () => {
     // says the product hasn't launched.
     expect(html).toContain("No public release notes yet.");
     expect(html).toContain(
-      "Signed in, you&#x27;ll find every update to Overload in the app under What&#x27;s New.",
+      "Signed in, you&#x27;ll find every update to GainPeak in the app under What&#x27;s New.",
     );
     expect(html).not.toMatch(/almost here/i);
     expect(html).not.toMatch(/launch/i);

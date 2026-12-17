@@ -9,7 +9,7 @@ import { expect, test } from "@playwright/test";
 const PAGES = [
   ["help-home", "/help", "Help & guides"],
   ["help-topic", "/help/topic/progress", "Progress and deloads"],
-  ["help-article", "/help/why-deload", "Why did Overload say Deload?"],
+  ["help-article", "/help/why-deload", "Why did GainPeak say Deload?"],
 ] as const;
 
 for (const [name, path, heading] of PAGES) {

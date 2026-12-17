@@ -68,7 +68,7 @@ export function MarketingFooter() {
             </Link>
           ))}
         </nav>
-        <p>© Overload</p>
+        <p>© GainPeak</p>
       </div>
     </footer>
   );

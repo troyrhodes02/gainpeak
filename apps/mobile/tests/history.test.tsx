@@ -597,7 +597,7 @@ describe("moving through all-time history", () => {
         <HistoryScreen />
       </Providers>,
     );
-    expect(await screen.findByText("Can't reach Overload")).toBeTruthy();
+    expect(await screen.findByText("Can't reach GainPeak")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
   });
 

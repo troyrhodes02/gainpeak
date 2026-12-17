@@ -7,7 +7,7 @@ import {
   DeleteAccountForm,
 } from "@/components/settings/delete-account-form";
 
-export const metadata = { title: "Delete account · Overload" };
+export const metadata = { title: "Delete account · GainPeak" };
 
 /**
  * The one irreversible action (Accounts design doc Screen 7): what will be

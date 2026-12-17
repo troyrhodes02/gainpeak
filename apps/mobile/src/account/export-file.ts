@@ -9,9 +9,9 @@ import {
 /**
  * The export file on the phone (Pitch 21j design §6 A8; RD-8, RD-12, RD-13).
  * The server's document is checked complete, written as the web's exact file
- * (`overload-export-YYYY-MM-DD.json`, two-space JSON) under the app's cache
- * in `exports/`, handed to the iOS share sheet, and deleted when the sheet
- * closes. The folder is emptied at launch and before each export, so an
+ * (`gainpeak-export-YYYY-MM-DD.json` since GainPeak 2.0, RD-E-51; two-space
+ * JSON) under the app's cache in `exports/`, handed to the iOS share sheet,
+ * and deleted when the sheet closes. The folder is emptied at launch and before each export, so an
  * interrupted export never lingers. Nothing here uploads anything.
  */
 

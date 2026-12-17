@@ -64,6 +64,39 @@ describe("normalization", () => {
   });
 });
 
+describe("GainPeak 2.0: the new name and the old one both find the app's articles (O2-E RD-E-50)", () => {
+  it.each<[string, string]>([
+    ["what does gainpeak do", "what-overload-does"],
+    ["what does overload do", "what-overload-does"],
+    ["what changed in gainpeak 2.0", "whats-new-in-overload-2"],
+    ["what changed in overload 2.0", "whats-new-in-overload-2"],
+    ["why is overload called gainpeak now", "whats-new-in-overload-2"],
+    ["is gainpeak free", "free-and-pro"],
+    ["is overload free", "free-and-pro"],
+    ["what data does overload keep", "what-overload-keeps"],
+    // "overload" is also a training word: the rule's article answers it,
+    // not the app's overview (review of #535).
+    ["progressive overload", "how-calls-work"],
+  ])("%j → %s as the best match on both clients", (q, id) => {
+    expect(best(q)).toBe(id);
+    expect(best(q, ios)).toBe(id);
+  });
+
+  it("the name typed as two words is the same word", () => {
+    expect(ids("what does gain peak do")).toContain("what-overload-does");
+  });
+
+  it("the article ids are unchanged, so deep links keep working", () => {
+    for (const id of [
+      "what-overload-does",
+      "whats-new-in-overload-2",
+      "what-overload-keeps",
+    ]) {
+      expect(HELP_ARTICLES.some((a) => a.id === id)).toBe(true);
+    }
+  });
+});
+
 describe("the board's queries", () => {
   it.each<[string, string]>([
     ["change exercise after logging", "correct-an-exercise"],

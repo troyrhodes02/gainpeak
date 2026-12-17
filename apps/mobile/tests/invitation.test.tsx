@@ -152,7 +152,7 @@ describe("when the card shows", () => {
     await show();
     expect(card()).not.toBeNull();
     expect(
-      screen.getByRole("header", { name: "Overload 2.0 is here" }),
+      screen.getByRole("header", { name: "GainPeak 2.0 is here" }),
     ).toBeTruthy();
     expect(
       screen.getByText("See what moved in 60 seconds. We'll only ask once."),
@@ -181,7 +181,7 @@ describe("when the card shows", () => {
       .queryAllByText(/./)
       .map((n) => String(n.props.children))
       .join(" ");
-    expect(text).toContain("Overload 2.0 is here");
+    expect(text).toContain("GainPeak 2.0 is here");
     expect(text).not.toMatch(
       /\$|price|checkout|subscri|upgrad|purchas|\bbuy\b/i,
     );

@@ -19,7 +19,7 @@ import { MUSCLE_GROUP_LABELS } from "@overload/shared/exercises/taxonomy";
 import { getSessionDetail } from "@/lib/plan/queries";
 import { requireAccount } from "@/lib/data/account";
 
-export const metadata = { title: "Add exercise · Overload" };
+export const metadata = { title: "Add exercise · GainPeak" };
 
 type PageProps = {
   params: Promise<{ mesocycleId: string; sessionId: string }>;

@@ -40,7 +40,7 @@ import { settle, type Settled } from "./reads";
 import { YouWhatFriendsSee } from "./what-friends-see-section";
 import { YouWorkouts } from "./workouts-section";
 
-export const metadata = { title: "You · Overload" };
+export const metadata = { title: "You · GainPeak" };
 
 /**
  * You (Overload 2.0 B, spec §10.1; design §6.1–§6.5, §6.11, §8, §9;

@@ -240,7 +240,7 @@ describe("saving a set", () => {
     await fireEvent.press(logButton(1));
     expect(
       await screen.findByText(
-        "Couldn't save — Overload needs a connection. Your numbers are still here.",
+        "Couldn't save — GainPeak needs a connection. Your numbers are still here.",
       ),
     ).toBeTruthy();
     expect(screen.getByLabelText("Set 1 weight in pounds").props.value).toBe(
@@ -442,7 +442,7 @@ describe("finishing (F1, RD-13)", () => {
     );
     expect(
       await screen.findByText(
-        "Couldn't finish — Overload needs a connection. Your sets are saved.",
+        "Couldn't finish — GainPeak needs a connection. Your sets are saved.",
       ),
     ).toBeTruthy();
     expect(mockRouter.replace).not.toHaveBeenCalled();

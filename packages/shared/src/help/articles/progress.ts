@@ -14,22 +14,30 @@ export const PROGRESS_ARTICLES: readonly HelpArticle[] = [
     id: "how-calls-work",
     title: "How progress, hold and deload work",
     summary:
-      "For each lift, Overload compares your logged sets with your planned rep range and calls Progress, Hold or Deload for next time.",
+      "For each lift, GainPeak compares your logged sets with your planned rep range and calls Progress, Hold or Deload for next time.",
     topic: "progress",
     questions: [
-      "how does overload decide progress hold or deload",
+      "how does gainpeak decide progress hold or deload",
       "how are calls made",
       "when does it tell me to add weight",
       "explain the progression rules",
       "what does hold mean",
     ],
-    synonyms: ["call", "progression", "rules", "add weight", "hold", "logic"],
+    synonyms: [
+      "call",
+      "progression",
+      "rules",
+      "add weight",
+      "hold",
+      "logic",
+      "progressive overload",
+    ],
     body: [
       p(
         "Each call is about one lift and comes only from the sets you logged against your plan's rep range. It suggests; it never changes your plan or your weights.",
       ),
       callout(
-        "Every planned set reaches the top of your rep range in {{progressSessionsInARow}}. Overload suggests +{{progressIncrementLb}} lb, or more reps or a harder version for a bodyweight lift.",
+        "Every planned set reaches the top of your rep range in {{progressSessionsInARow}}. GainPeak suggests +{{progressIncrementLb}} lb, or more reps or a harder version for a bodyweight lift.",
         { tone: "progress", lead: "Progress." },
       ),
       callout(
@@ -37,7 +45,7 @@ export const PROGRESS_ARTICLES: readonly HelpArticle[] = [
         { lead: "Hold." },
       ),
       callout(
-        "A set lands below the bottom of your range in {{deloadSessionsInARow}}, and Overload suggests backing off that lift. Short of that, a finished workout with a set below your range, complete or cut short, asks you to reassess the weight instead.",
+        "A set lands below the bottom of your range in {{deloadSessionsInARow}}, and GainPeak suggests backing off that lift. Short of that, a finished workout with a set below your range, complete or cut short, asks you to reassess the weight instead.",
         { tone: "deload", lead: "Deload." },
       ),
       p(
@@ -59,7 +67,7 @@ export const PROGRESS_ARTICLES: readonly HelpArticle[] = [
   },
   {
     id: "why-deload",
-    title: "Why did Overload say Deload?",
+    title: "Why did GainPeak say Deload?",
     summary:
       "A Deload call means one lift has fallen short of its plan for a while; it is about that lift only, and it only suggests.",
     topic: "progress",
@@ -77,7 +85,7 @@ export const PROGRESS_ARTICLES: readonly HelpArticle[] = [
       ),
       h("How the call is made"),
       steps([
-        "Overload reads the sets you logged for the lift. For a machine or cable, it reads them at the gym you logged them.",
+        "GainPeak reads the sets you logged for the lift. For a machine or cable, it reads them at the gym you logged them.",
         "If a set lands below the bottom of your planned rep range in **{{deloadSessionsInARow}}**, the call is Deload. Only complete sessions count, never one in a planned deload week.",
         "Edit a past set and the call updates straight away.",
       ]),
@@ -103,7 +111,7 @@ export const PROGRESS_ARTICLES: readonly HelpArticle[] = [
     id: "hold-trend-flat",
     title: "What does “Hold — trend flat” mean?",
     summary:
-      "Hold — trend flat means a lift reached the top of its range but its estimated one-rep max hasn't gone up, so Overload holds instead of adding weight.",
+      "Hold — trend flat means a lift reached the top of its range but its estimated one-rep max hasn't gone up, so GainPeak holds instead of adding weight.",
     topic: "progress",
     questions: [
       "what does hold trend flat mean",
@@ -114,7 +122,7 @@ export const PROGRESS_ARTICLES: readonly HelpArticle[] = [
     synonyms: ["stall", "plateau", "flat", "stuck", "e1rm"],
     body: [
       p(
-        "Normally, reaching the top of your rep range in {{progressSessionsInARow}} means Progress. Overload also watches the lift's **e1RM trend**, an estimate of your one-rep max from each session's best set.",
+        "Normally, reaching the top of your rep range in {{progressSessionsInARow}} means Progress. GainPeak also watches the lift's **e1RM trend**, an estimate of your one-rep max from each session's best set.",
       ),
       p(
         "If the trend hasn't gone up over the last {{stallWindow}} sessions, adding weight may only repeat the same result, so the call is **Hold — trend flat** instead of Progress.",
@@ -179,7 +187,7 @@ export const PROGRESS_ARTICLES: readonly HelpArticle[] = [
     id: "not-enough-history",
     title: "Why a lift has no call yet",
     summary:
-      "Overload makes a lift's first call only after enough complete sessions of it, so a new lift starts with no call.",
+      "GainPeak makes a lift's first call only after enough complete sessions of it, so a new lift starts with no call.",
     topic: "progress",
     questions: [
       "why is there no call for this lift",
@@ -257,7 +265,7 @@ export const PROGRESS_ARTICLES: readonly HelpArticle[] = [
         "**e1RM** (estimated one-rep max) turns any set into one comparable number: roughly the most you could lift for a single rep.",
       ),
       p(
-        "Overload uses the Epley formula: **{{e1rmFormula}}**. A single rep counts as the weight itself.",
+        "GainPeak uses the Epley formula: **{{e1rmFormula}}**. A single rep counts as the weight itself.",
       ),
       p(
         "Each session's point on the trend is its best working set. Bodyweight sets have no load, so they're left out.",
@@ -279,7 +287,7 @@ export const PROGRESS_ARTICLES: readonly HelpArticle[] = [
     id: "gym-specific-weights",
     title: "Gym-specific weights",
     summary:
-      "Machines and cables can weigh differently from gym to gym, so Overload keeps their weights, calls and records separately at each gym.",
+      "Machines and cables can weigh differently from gym to gym, so GainPeak keeps their weights, calls and records separately at each gym.",
     topic: "progress",
     questions: [
       "why is the machine weight different at another gym",
@@ -290,7 +298,7 @@ export const PROGRESS_ARTICLES: readonly HelpArticle[] = [
     synonyms: ["machine", "cable", "different gym", "baseline", "here"],
     body: [
       p(
-        "The number on a machine's stack or a cable column isn't the same everywhere. For **machines and cables**, Overload keeps track of each gym on its own.",
+        "The number on a machine's stack or a cable column isn't the same everywhere. For **machines and cables**, GainPeak keeps track of each gym on its own.",
       ),
       p(
         "The weight it offers is what you last lifted on that exercise at that gym. The first time you log it at a new gym, that becomes the starting point there.",

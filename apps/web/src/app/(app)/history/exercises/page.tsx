@@ -7,7 +7,7 @@ import { LoggedExerciseList } from "@/components/history/logged-exercise-list";
 import { ExerciseHistoryPage } from "@/components/exercises/history/exercise-history-page";
 import { loadExercisePage } from "./load";
 
-export const metadata = { title: "Exercises · History · Overload" };
+export const metadata = { title: "Exercises · History · GainPeak" };
 
 /**
  * History → Exercises (Overload 2.0 A4 design.md §6 H3; RD-A4-1–5, RD-A4-25):

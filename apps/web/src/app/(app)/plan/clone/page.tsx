@@ -7,7 +7,7 @@ import { formatPlanRange } from "@overload/shared/plan/calendar";
 import { listCloneSources } from "@/lib/plan/queries";
 import { requireAccount } from "@/lib/data/account";
 
-export const metadata = { title: "Clone a mesocycle · Overload" };
+export const metadata = { title: "Clone a mesocycle · GainPeak" };
 
 /** Choose which prior block to carry forward (active or archived; spec D47). */
 export default async function CloneSourcePage() {

@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 
 export const metadata = publicPageMetadata({
   path: "/pricing",
-  title: "Pricing · Overload",
+  title: "Pricing · GainPeak",
   description: `Free: plans, logging, history, goals, and export, with no ads. Pro: the progress, hold, and deload calls and the trends, ${PRICING.monthly} a month or ${PRICING.annual} a year.`,
 });
 

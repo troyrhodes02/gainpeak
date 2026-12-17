@@ -108,10 +108,10 @@ export function finishConfirmation(workout: WorkoutDto): {
 export function finishFailureMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.code === "network") {
-      return "Couldn't finish — Overload needs a connection. Your sets are saved.";
+      return "Couldn't finish — GainPeak needs a connection. Your sets are saved.";
     }
     if (error.temporary) {
-      return "Couldn't finish — Overload isn't responding. Your sets are saved.";
+      return "Couldn't finish — GainPeak isn't responding. Your sets are saved.";
     }
     return error.message;
   }

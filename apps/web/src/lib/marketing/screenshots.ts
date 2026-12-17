@@ -90,7 +90,7 @@ function captured(shot: ShotId, form: ShotForm, route: string): ShotSources {
 export const SHOTS: Record<ShotId, Shot> = {
   today: {
     id: "today",
-    alt: "Overload's Today screen for a demo account: Strength Block 2 at week 4 of 6, and Upper A in progress with Resume workout, a call for three of its lifts, and the fourth waiting for the gym's weight.",
+    alt: "The Today screen for a demo account: Strength Block 2 at week 4 of 6, and Upper A in progress with Resume workout, a call for three of its lifts, and the fourth waiting for the gym's weight.",
     phone: captured("today", "phone", "/"),
     desktop: captured("today", "desktop", "/"),
   },

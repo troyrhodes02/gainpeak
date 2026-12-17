@@ -233,7 +233,7 @@ export function ShareWorkoutScreen({
               <Button
                 label={SHARE_COPY.sendInOverload}
                 size="lg"
-                accessibilityHint="Choose someone on Overload to send it to"
+                accessibilityHint="Choose someone on GainPeak to send it to"
                 onPress={() =>
                   router.push(shareSendHref(share.kind, id, share.title))
                 }

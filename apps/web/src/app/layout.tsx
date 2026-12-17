@@ -15,17 +15,17 @@ export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   ),
-  title: "Overload",
+  title: "GainPeak",
   description: SITE_DESCRIPTION,
-  applicationName: "Overload",
+  applicationName: "GainPeak",
   // favicon.ico / icon.svg / apple-icon.png / opengraph-image.png in this
   // directory are picked up automatically by Next's file conventions and
   // wired into the favicon, Apple touch icon, and social preview — no manual
   // <link> config. The icons are derived by `npm run brand:derive`.
   openGraph: {
-    title: "Overload",
+    title: "GainPeak",
     description: SITE_DESCRIPTION,
-    siteName: "Overload",
+    siteName: "GainPeak",
     type: "website",
   },
 };

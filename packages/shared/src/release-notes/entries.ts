@@ -35,6 +35,25 @@ import type { ReleaseNoteEntry } from "./types";
  */
 export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
   {
+    // GainPeak 2.0 (O2-E E4, overload-onboarding), web and iPhone: the new
+    // name, the new icon and the Balanced look (RD-E-1, RD-E-50). Only what
+    // has shipped: weight units, list pages and the tour changes get their
+    // own entries at E9. Not significant, as RD-B-35 and RD-C-33: the one-time
+    // "GainPeak 2.0 is here" invitation is the 2.0 announcement, so no dialog
+    // competes with it. No tour step (a rename and a restyle; every step's
+    // target is unchanged). It reaches iPhone through GET /release-notes, so
+    // it passes the iPhone purchase-word guard. The older entries keep their
+    // original words: they are dated history (RD-E-50). PROVISIONAL date:
+    // written 2026-12-16 at staging delivery; re-date it (and its id) to the
+    // day it reaches Production with GainPeak 2.0.
+    id: "2026-12-16-gainpeak-2-0",
+    date: "2026-12-16",
+    title: "GainPeak 2.0: a new name and a new look",
+    body: "Overload is now GainPeak, with a new icon and a new look on the web and iPhone. Your account, your sign-in and everything you've logged are the same.",
+    significant: false,
+    audience: "internal",
+  },
+  {
     // Overload 2.0 C Granular Social Privacy (O2-C, PR 4, overload-
     // onboarding), web and iPhone: Shown to friends in Profile & privacy
     // (New best sets as lift names only, the current block's week, the
@@ -91,10 +110,13 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
     // upgrade words). PROVISIONAL date: written 2026-12-10 at staging
     // delivery; re-date it (and its id) to the day it reaches Production with
     // Overload 2.0 (spec §12).
+    // Reworded in the E4 review (O2-E): "Overload" became "GainPeak". It has
+    // never reached Production, so no lifter has read the old words; this is
+    // not a change to published history (RD-E-50). Its id is unchanged.
     id: "2026-12-10-clearer-free-and-pro",
     date: "2026-12-10",
     title: "Clearer Free and Pro, and easier to use",
-    body: "Pro notes and locks now look and read the same on the web and iPhone. If Overload can't check your plan, it says so, and logging and your history work as usual. Keyboard focus is clearer on the web, VoiceOver announces more on iPhone, and both follow Reduce Motion and Increase Contrast.",
+    body: "Pro notes and locks now look and read the same on the web and iPhone. If GainPeak can't check your plan, it says so, and logging and your history work as usual. Keyboard focus is clearer on the web, VoiceOver announces more on iPhone, and both follow Reduce Motion and Increase Contrast.",
     significant: false,
     audience: "internal",
   },

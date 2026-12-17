@@ -13,7 +13,7 @@ import { EarlierBlocks } from "@/components/history/earlier-blocks";
 import { WorkoutRecord } from "@/components/history/workout-record";
 import { latestFinished, weekRows } from "@/components/history/week-rows";
 
-export const metadata = { title: "History · Overload" };
+export const metadata = { title: "History · GainPeak" };
 
 function NoHistory({
   segment,

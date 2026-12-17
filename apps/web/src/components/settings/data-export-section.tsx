@@ -79,7 +79,7 @@ export function ExportRow() {
       const blob = await response.blob();
       const filename = filenameFromDisposition(
         response.headers.get("Content-Disposition"),
-        "overload-export.json",
+        "gainpeak-export.json",
       );
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");

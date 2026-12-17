@@ -7,7 +7,7 @@ import { getAccessState } from "@/lib/data/account";
 import { signOutAction } from "@/app/login/actions";
 
 export const metadata: Metadata = {
-  title: "Account suspended — Overload",
+  title: "Account suspended — GainPeak",
 };
 
 // Reads the auth session and the account's status at request time.
@@ -34,11 +34,11 @@ export default async function SuspendedPage() {
         Your account is suspended
       </h1>
       <p className="text-sm text-muted-foreground">
-        You can&apos;t use Overload while it&apos;s suspended. Nothing in your
+        You can&apos;t use GainPeak while it&apos;s suspended. Nothing in your
         account has been deleted.
       </p>
       <p className="text-sm text-muted-foreground">
-        If you think this is a mistake, contact the person who runs Overload.
+        If you think this is a mistake, contact the person who runs GainPeak.
       </p>
       <div className="space-y-2">
         <Button asChild variant="outline" className="h-11 w-full">

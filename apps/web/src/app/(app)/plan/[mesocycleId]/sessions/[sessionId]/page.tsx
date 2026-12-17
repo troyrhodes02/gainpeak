@@ -19,7 +19,7 @@ import { requireAccount } from "@/lib/data/account";
 import { ShareWorkoutButton } from "@/components/sharing/share-workout-button";
 import { SHARE_COPY } from "@overload/shared/sharing/copy";
 
-export const metadata = { title: "Session · Overload" };
+export const metadata = { title: "Session · GainPeak" };
 
 type PageProps = {
   params: Promise<{ mesocycleId: string; sessionId: string }>;

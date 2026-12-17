@@ -28,7 +28,7 @@ export async function generateMetadata({
     await isAppShellRequest(),
   );
   return {
-    title: `${article?.title ?? HELP_COPY.moved} · Help · Overload`,
+    title: `${article?.title ?? HELP_COPY.moved} · Help · GainPeak`,
   };
 }
 

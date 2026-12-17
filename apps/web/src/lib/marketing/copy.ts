@@ -74,7 +74,7 @@ export const TRIAL_NOTE_TEXT = `Every new account gets ${TRIAL_DURATION_DAYS} da
 export const HERO = {
   label: "Progress · Hold · Deload",
   title: "You logged the reps. Know what to do next.",
-  body: "Overload reads each set you log against the plan you wrote, then makes the call for every lift: go up, hold, or back off.",
+  body: "GainPeak reads each set you log against the plan you wrote, then makes the call for every lift: go up, hold, or back off.",
   /** Under the Today pair, in every case (spec §9.5). */
   caption: "Example data from a demo account.",
   claims: ["C1", "C2"],
@@ -133,7 +133,7 @@ export const LANDING_SECTIONS: Record<LandingSectionId, LandingSection> = {
     pro: true,
     paragraphs: [
       "“Ready to go up” comes with the weight to try and the sets that earned it. A hold says what's left to earn. A deload says where the sets fell short.",
-      "Overload never changes your plan or your weights for you.",
+      "GainPeak never changes your plan or your weights for you.",
     ],
     help: { label: "How calls work", article: "how-calls-work" },
     claims: ["C5", "C6"],
@@ -191,10 +191,10 @@ export const LANDING_SECTIONS: Record<LandingSectionId, LandingSection> = {
   boundary: {
     id: "boundary",
     label: "The boundary",
-    title: "What Overload won't do.",
+    title: "What GainPeak won't do.",
     pro: false,
     paragraphs: [
-      "It won't write your program, coach you, or run ads. You build the plan; Overload keeps the record and makes the load call inside it.",
+      "It won't write your program, coach you, or run ads. You build the plan; GainPeak keeps the record and makes the load call inside it.",
       "Private by default: nothing you log is shown to anyone unless you choose to.",
     ],
     help: null,
@@ -216,12 +216,12 @@ export const LANDING_SECTIONS: Record<LandingSectionId, LandingSection> = {
     pro: false,
     paragraphs: [
       // RD-D-12, RD-D-13: a private beta, no store, no install, no Android.
-      "Overload works in any modern browser, on your phone or at your desk. An iPhone app is in a private beta for invited testers through Apple's TestFlight. It isn't on the App Store.",
+      "GainPeak works in any modern browser, on your phone or at your desk. An iPhone app is in a private beta for invited testers through Apple's TestFlight. It isn't on the App Store.",
       // RD-D-50: "Plans" alone could mean training plans.
       "One account works in both, and everything you log shows up on each. Your Free or Pro plan and billing are managed on the website.",
     ],
     help: {
-      label: "Use Overload on iPhone and the web",
+      label: "Use GainPeak on iPhone and the web",
       article: "iphone-and-web",
     },
     claims: ["C21", "C22", "C23", "C24"],
@@ -265,7 +265,7 @@ export const LANDING_NOT_ON_SALE = "Pro subscriptions aren't on sale yet.";
 /** The public changelog's empty state (RD-D-35). */
 export const CHANGELOG_EMPTY = {
   title: "No public release notes yet.",
-  body: "Signed in, you'll find every update to Overload in the app under What's New.",
+  body: "Signed in, you'll find every update to GainPeak in the app under What's New.",
 } as const;
 
 /**
@@ -277,7 +277,7 @@ export const CHANGELOG_EMPTY = {
 export const FINAL_CTA = {
   label: "Get started",
   title: "Log the work. Get the call.",
-  body: "Overload keeps every set you log and, on Pro, tells you whether to progress, hold, or deload, on the plan you wrote, at the gym you're in.",
+  body: "GainPeak keeps every set you log and, on Pro, tells you whether to progress, hold, or deload, on the plan you wrote, at the gym you're in.",
   claims: ["C25"],
 } as const;
 

@@ -337,7 +337,7 @@ test("What moved in Overload 2.0 starts from its article and walks the app at 37
   await signIn(p, T);
   await p.goto("/you/help/whats-new-in-overload-2");
   await p.getByRole("button", { name: "Take the 60-second tour" }).click();
-  await playThrough(p, "What moved in Overload 2.0", MOVED_PHONE);
+  await playThrough(p, "What moved in GainPeak 2.0", MOVED_PHONE);
   await expect(p).toHaveURL(/\/you\/help\/whats-new-in-overload-2$/);
 });
 
@@ -348,9 +348,9 @@ test("crossing md mid-tour re-picks the target (rail item ↔ heading)", async (
   await signIn(p, T);
   await p.goto("/you/help/whats-new-in-overload-2");
   await p.getByRole("button", { name: "Take the 60-second tour" }).click();
-  await shownStep(p, "What moved in Overload 2.0", 1);
+  await shownStep(p, "What moved in GainPeak 2.0", 1);
   await tourCard(p).getByRole("button", { name: "Next" }).click();
-  await shownStep(p, "What moved in Overload 2.0", 2);
+  await shownStep(p, "What moved in GainPeak 2.0", 2);
   expect(await spotlitAnchor(p)).toBe("nav-history");
   await p.setViewportSize(PHONE);
   await expect

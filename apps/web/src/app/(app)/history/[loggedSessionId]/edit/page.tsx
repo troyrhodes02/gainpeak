@@ -4,7 +4,7 @@ import { getLoggedWorkoutDetail } from "@/lib/logging/queries";
 import { listEditCandidates } from "@/lib/logging/corrections";
 import { WorkoutEditor } from "@/components/history/workout-editor";
 
-export const metadata = { title: "Edit workout · Overload" };
+export const metadata = { title: "Edit workout · GainPeak" };
 
 /**
  * Edit workout (Workout Corrections & Recovery, OVE-320, design §6.6): a

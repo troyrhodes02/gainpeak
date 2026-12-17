@@ -211,7 +211,7 @@ describe("Y1 You (Overload 2.0 B: your profile; was Pitch 27C and M1 More)", () 
     ]) {
       expect(screen.queryByText(gone)).toBeNull();
     }
-    expect(screen.queryByText(/^Overload \d/)).toBeNull();
+    expect(screen.queryByText(/^GainPeak \d/)).toBeNull();
     // Nothing here offers to buy anything (A6 spec §7.3: the rendered text).
     assertIphoneWords(renderedText(), IPHONE_PURCHASE_FORBIDDEN);
   });
@@ -348,7 +348,7 @@ describe("S1 Settings (Overload 2.0 A4 design §9; was Pitch 27C RD-17)", () => 
     expect(mockTour.start).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole("button", { name: "Sign out" }));
     expect(alert).toHaveBeenCalledWith(
-      "Sign out of Overload on this iPhone?",
+      "Sign out of GainPeak on this iPhone?",
       undefined,
       expect.any(Array),
     );
@@ -370,7 +370,7 @@ describe("S1 Settings (Overload 2.0 A4 design §9; was Pitch 27C RD-17)", () => 
         <SettingsScreen />
       </Providers>,
     );
-    expect(screen.getByText(/^Overload \d/)).toBeTruthy();
+    expect(screen.getByText(/^GainPeak \d/)).toBeTruthy();
     // Jest's environment is not a staging build.
     expect(screen.queryByText("Diagnostics")).toBeNull();
   });
@@ -543,7 +543,7 @@ describe("A3 Plan & access", () => {
     expect(screen.getByText("Your data export")).toBeTruthy();
     expect(
       screen.getByText(
-        "Plans and billing are managed on the Overload website.",
+        "Plans and billing are managed on the GainPeak website.",
       ),
     ).toBeTruthy();
     expect(

@@ -38,7 +38,7 @@ export const TOUR_CONTENT = [
   {
     id: "logging",
     title: "Logging a workout",
-    body: "Start opens the workout one exercise at a time. On each card you enter the weight and reps you lifted, and Overload uses them to tell you when to progress, hold, or deload.",
+    body: "Start opens the workout one exercise at a time. On each card you enter the weight and reps you lifted, and GainPeak uses them to tell you when to progress, hold, or deload.",
   },
   {
     id: "today-call",
@@ -86,7 +86,7 @@ export const TOUR_CONTENT = [
   {
     id: "plan",
     title: "Plan",
-    body: "Build your training here: a mesocycle of weeks, sessions on the days you train, and the sets and rep ranges for each exercise. Overload follows the plan you write.",
+    body: "Build your training here: a mesocycle of weeks, sessions on the days you train, and the sets and rep ranges for each exercise. GainPeak follows the plan you write.",
   },
   {
     id: "plan-block",
@@ -159,7 +159,7 @@ export type TourStepId = (typeof TOUR_CONTENT)[number]["id"];
  * here verbatim in Pitch 21k so both clients say the same thing.
  */
 export const TOUR_LOGGING_NO_START_BODY =
-  "When a workout is planned, it appears here with a Start button. Each exercise gets its own card where you enter the weight and reps you lifted, and Overload uses them to tell you when to progress, hold, or deload.";
+  "When a workout is planned, it appears here with a Start button. Each exercise gets its own card where you enter the weight and reps you lifted, and GainPeak uses them to tell you when to progress, hold, or deload.";
 
 /**
  * The native tour's wording adaptations (Pitch 21k design §6, spec RD-3): only
@@ -174,7 +174,7 @@ export const TOUR_NATIVE_BODIES: Partial<Record<TourStepId, string>> = {
   // Overload 2.0 A4b: the phone builds and edits plans too (OVE-353). It
   // says "block" where the web says "mesocycle" (A4b spec RD-13), and names
   // the Plan Library row on this screen.
-  plan: "Build and edit your training here: a block of weeks, sessions on the days you train, and the sets and rep ranges for each exercise. Overload follows the plan you write. Plan Library keeps your drafts and earlier blocks, and activating one always asks first.",
+  plan: "Build and edit your training here: a block of weeks, sessions on the days you train, and the sets and rep ranges for each exercise. GainPeak follows the plan you write. Plan Library keeps your drafts and earlier blocks, and activating one always asks first.",
   // On the phone the Settings step points at You's gear (Overload 2.0 A4,
   // RD-A4-39); from A5, Take a tour in Settings opens Help at Guided tours
   // (spec §12.1, RD-A5-19).

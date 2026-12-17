@@ -8,7 +8,7 @@ import {
 } from "@/lib/goals/queries";
 import { requireAccount } from "@/lib/data/account";
 
-export const metadata = { title: "Goals · Overload" };
+export const metadata = { title: "Goals · GainPeak" };
 
 /**
  * Goals overview (design Screen 1; Overload 2.0 A4 design.md §8 G1): every

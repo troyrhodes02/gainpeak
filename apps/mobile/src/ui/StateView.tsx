@@ -126,10 +126,10 @@ export function LaunchingScreen() {
         justifyContent: "center",
         gap: spacing.md,
       }}
-      accessibilityLabel="Opening Overload"
+      accessibilityLabel="Opening GainPeak"
     >
       <ActivityIndicator color={colors.mutedForeground} />
-      <Text tone="muted">Opening Overload…</Text>
+      <Text tone="muted">Opening GainPeak…</Text>
     </View>
   );
 }

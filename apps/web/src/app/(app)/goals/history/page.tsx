@@ -6,7 +6,7 @@ import { reconcileGoalCompletionsSafely } from "@/lib/goals/goals";
 import { listGoalHistory } from "@/lib/goals/queries";
 import { requireAccount } from "@/lib/data/account";
 
-export const metadata = { title: "Goal history · Overload" };
+export const metadata = { title: "Goal history · GainPeak" };
 
 /**
  * Goal history (design Screen 5; R46, R47; Overload 2.0 A4 design.md G2):

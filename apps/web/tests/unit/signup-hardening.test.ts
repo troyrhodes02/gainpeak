@@ -25,6 +25,7 @@ import {
   EMAIL_NOT_ACCEPTED,
   isDisposableEmail,
   isReservedUsername,
+  RESERVED_PREFIXES,
   isRouteReservedUsername,
   isTrialDedupeEnabled,
   normalizeEmailKey,
@@ -165,8 +166,39 @@ describe("disposable domains and reserved usernames (2b, 2c)", () => {
     expect(isRouteReservedUsername("finder")).toBe(false);
   });
 
+  it.each([
+    "gainpeak",
+    "GainPeak",
+    "GAINPEAK",
+    "gain_peak",
+    "Gain-Peak",
+    "gain.peak",
+    "@GainPeak_Official",
+    "gainpeak2",
+    "gainpeak_team",
+  ])("%s is reserved: the GainPeak prefix in any form (O2-E RD-E-52)", (u) => {
+    expect(isReservedUsername(u)).toBe(true);
+  });
+
+  it.each(["gain", "peak", "gains_daily", "peakgain", "again_peak"])(
+    "%s is not reserved: only the prefix is",
+    (u) => {
+      expect(isReservedUsername(u)).toBe(false);
+    },
+  );
+
+  it("the reserved prefixes are admin, overload and gainpeak, the former name kept (RD-E-52)", () => {
+    expect([...RESERVED_PREFIXES]).toEqual(["admin", "overload", "gainpeak"]);
+  });
+
   it("the demo handles are reserved, yet the dev tool's shape check accepts them (spec §8.9, RD-D-52)", () => {
-    for (const handle of ["overload_demo_sam", "overload_demo_jordan"]) {
+    for (const handle of [
+      "overload_demo_sam",
+      "overload_demo_jordan",
+      // GainPeak 2.0's capture handles (O2-E RD-E-52), made the same way.
+      "gainpeak_demo_sam",
+      "gainpeak_demo_jordan",
+    ]) {
       expect({ handle, reserved: isReservedUsername(handle) }).toEqual({
         handle,
         reserved: true,

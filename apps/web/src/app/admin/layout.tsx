@@ -16,7 +16,7 @@ export const instant = false;
  */
 export async function generateMetadata(): Promise<Metadata> {
   await requireAdmin();
-  return { title: "Admin · Overload" };
+  return { title: "Admin · GainPeak" };
 }
 
 export default async function AdminLayout({

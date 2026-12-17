@@ -253,7 +253,7 @@ describe("a workout in progress, as Today knows it", () => {
 describe("the card's words (spec §7.5, RD-A5-40)", () => {
   it("are the spec's, with the tour's own length", () => {
     expect(INVITATION_COPY).toMatchObject({
-      title: "Overload 2.0 is here",
+      title: "GainPeak 2.0 is here",
       caption: "See what moved in 60 seconds. We'll only ask once.",
       takeTour: "Take the tour",
       notNow: "Not now",

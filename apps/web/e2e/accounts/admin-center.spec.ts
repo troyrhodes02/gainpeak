@@ -260,7 +260,7 @@ test("suspension refuses the lifter's next request; reactivation restores it", a
     .click();
   await expect(
     page
-      .getByText("Robin Tester can use Overload again.")
+      .getByText("Robin Tester can use GainPeak again.")
       .filter({ visible: true }),
   ).toBeVisible();
   await lifter.goto("/history");

@@ -8,7 +8,7 @@ import { CancelSendLink, SendPicker } from "@/components/social/send-picker";
 import { settle } from "../../../you/reads";
 import { readPerson } from "../read-person";
 
-export const metadata = { title: "Send a workout · Overload" };
+export const metadata = { title: "Send a workout · GainPeak" };
 
 /**
  * S1 Send a workout, on the web (Overload 2.0 B, spec §10.1; design §6.10;

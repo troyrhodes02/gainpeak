@@ -9,7 +9,7 @@ import { accountInventory } from "@/lib/accounts/deletion";
 import { requireAccountForDataRights } from "@/lib/data/account";
 
 export const metadata: Metadata = {
-  title: "Delete account — Overload",
+  title: "Delete account — GainPeak",
 };
 
 // Reads the auth session and the account's status at request time.

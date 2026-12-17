@@ -11,7 +11,7 @@ import { ProfilePrivacyRedirect } from "@/components/settings/profile-privacy-re
 import { SettingsList } from "@/components/settings/settings-list";
 import { SETTINGS_TITLE } from "@/components/settings/settings-subpage";
 
-export const metadata = { title: "Settings · Overload" };
+export const metadata = { title: "Settings · GainPeak" };
 
 /**
  * S1 Settings (Overload 2.0 A4 design.md §9 S1, `p3s-settings-*`;

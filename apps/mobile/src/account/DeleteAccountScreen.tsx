@@ -126,7 +126,7 @@ function DeleteForm({ inventory }: { inventory: AccountInventoryDto }) {
       return;
     }
     Alert.alert(
-      "Delete your Overload account?",
+      "Delete your GainPeak account?",
       "Your training history and everything in your account will be permanently deleted.",
       [
         { text: "Cancel", style: "cancel" },

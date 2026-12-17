@@ -213,7 +213,7 @@ function ProfileForm({ saved }: { saved: ProfileDraft }) {
         <GroupedList
           header="Time zone"
           footer={
-            errors.timeZone ?? "Overload uses this to decide what today is."
+            errors.timeZone ?? "GainPeak uses this to decide what today is."
           }
         >
           <ListRow

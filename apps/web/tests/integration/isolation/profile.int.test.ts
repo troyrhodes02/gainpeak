@@ -491,6 +491,9 @@ describe("usernames: unique across accounts, private otherwise (OVE-50)", () => 
       "overload__team",
       "admin2",
       "Overload_Demo_Sam",
+      // GainPeak 2.0 (O2-E RD-E-52): the new prefix, in any form.
+      "gainpeak_demo_sam",
+      "Gain_Peak",
       "@admin_x",
       "billing",
     ]) {

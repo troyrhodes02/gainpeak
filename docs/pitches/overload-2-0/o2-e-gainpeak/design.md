@@ -604,6 +604,20 @@ A4c's design ([../o2-a4c-weight-units/design.md](../o2-a4c-weight-units/design.m
 - **Capability:** Free for everything here. Pro calls stay `progression_insights`.
 - **Client scope:** both, plus the API for pagination and units. The landing is web only. Admin is web only.
 
+**Copy changed by the rename (E4, RD-E-50).** Earlier design docs pin some shipped words verbatim, and their tests read them from those docs. The rename changes only the product's name in them; the earlier docs stay as they were (they're history), and this table records each change against the words that shipped, as B and C recorded their tour changes. The tests read it (`apps/web/tests/support/gainpeak-copy.ts`).
+
+| Where | Before | After |
+|---|---|---|
+| Greeting, first visit (Pitch 10 design) | "Welcome to Overload, {N}." | "Welcome to GainPeak, {N}." |
+| Greeting, first visit, no first name (Pitch 10 design) | "Welcome to Overload." | "Welcome to GainPeak." |
+| Tour step `logging`, the Start button (Pitch 11 design) | "Start opens the workout one exercise at a time. On each card you enter the weight and reps you lifted, and Overload uses them to tell you when to progress, hold, or deload." | "Start opens the workout one exercise at a time. On each card you enter the weight and reps you lifted, and GainPeak uses them to tell you when to progress, hold, or deload." |
+| Tour step `logging`, no Start button (Pitch 11 design) | "When a workout is planned, it appears here with a Start button. Each exercise gets its own card where you enter the weight and reps you lifted, and Overload uses them to tell you when to progress, hold, or deload." | "When a workout is planned, it appears here with a Start button. Each exercise gets its own card where you enter the weight and reps you lifted, and GainPeak uses them to tell you when to progress, hold, or deload." |
+| Tour step `plan`, web (Pitch 11 design) | "Build your training here: a mesocycle of weeks, sessions on the days you train, and the sets and rep ranges for each exercise. Overload follows the plan you write." | "Build your training here: a mesocycle of weeks, sessions on the days you train, and the sets and rep ranges for each exercise. GainPeak follows the plan you write." |
+| Tour step `plan`, iPhone (A4b) | "Build and edit your training here: a block of weeks, sessions on the days you train, and the sets and rep ranges for each exercise. Overload follows the plan you write. Plan Library keeps your drafts and earlier blocks, and activating one always asks first." | "Build and edit your training here: a block of weeks, sessions on the days you train, and the sets and rep ranges for each exercise. GainPeak follows the plan you write. Plan Library keeps your drafts and earlier blocks, and activating one always asks first." |
+| Tour `whats-moved` title (A5 design §13) | "What moved in Overload 2.0" | "What moved in GainPeak 2.0" |
+| Invitation title (A5 spec §7.5) | "Overload 2.0 is here" | "GainPeak 2.0 is here" |
+| What's New `2026-12-10-clearer-free-and-pro` (A6 design §17), never in Production so not yet history; id kept | "Pro notes and locks now look and read the same on the web and iPhone. If Overload can't check your plan, it says so, and logging and your history work as usual. Keyboard focus is clearer on the web, VoiceOver announces more on iPhone, and both follow Reduce Motion and Increase Contrast." | "Pro notes and locks now look and read the same on the web and iPhone. If GainPeak can't check your plan, it says so, and logging and your history work as usual. Keyboard focus is clearer on the web, VoiceOver announces more on iPhone, and both follow Reduce Motion and Increase Contrast." |
+
 ## 14. Corrections to the spec found while extracting
 
 All applied to `spec.md` in the E0 review (2026-12-16), together with the spec's Hero line and Selection rows (§3.4, §3.6, §7 rules 4 and 7).

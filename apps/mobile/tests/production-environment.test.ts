@@ -496,12 +496,12 @@ describe("About this app and the More footer", () => {
   it("the footer says the version and build in Production, and Staging otherwise", () => {
     expect(
       footerLine({ env: prodEnv, version: "1.0.0", buildNumber: "3" }),
-    ).toBe("Overload 1.0.0 (3)");
+    ).toBe("GainPeak 1.0.0 (3)");
     expect(
       footerLine({ env: prodEnv, version: "1.0.0", buildNumber: null }),
-    ).toBe("Overload 1.0.0");
+    ).toBe("GainPeak 1.0.0");
     expect(
       footerLine({ env: stagingEnv, version: "0.1.0", buildNumber: "1" }),
-    ).toBe("Overload 0.1.0 · Staging");
+    ).toBe("GainPeak 0.1.0 · Staging");
   });
 });

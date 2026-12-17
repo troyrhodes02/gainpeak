@@ -256,7 +256,7 @@ describe("L1 star", () => {
     );
     expect(
       await screen.findByText(
-        "Couldn't update favorites — Overload needs a connection.",
+        "Couldn't update favorites — GainPeak needs a connection.",
       ),
     ).toBeTruthy();
     expect(
@@ -375,7 +375,7 @@ describe("L2 New exercise", () => {
     await save();
     expect(
       await screen.findByText(
-        "Couldn't add the exercise — Overload needs a connection. Your entries are still here.",
+        "Couldn't add the exercise — GainPeak needs a connection. Your entries are still here.",
       ),
     ).toBeTruthy();
     await save();

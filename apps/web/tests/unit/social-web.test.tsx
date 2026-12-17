@@ -134,7 +134,7 @@ describe("share dialog (W4)", () => {
     await openDialog();
     await click(byText("Share via…"));
     expect(share).toHaveBeenCalledWith({
-      text: `Here's a workout from Overload:\n\n${SHARE.url}\n\nCode: 7K3Q-MZ8D-XW2P-4RTB-9HJC`,
+      text: `Here's a workout from GainPeak:\n\n${SHARE.url}\n\nCode: 7K3Q-MZ8D-XW2P-4RTB-9HJC`,
     });
     delete (navigator as { share?: unknown }).share;
   });
@@ -145,7 +145,7 @@ describe("share dialog (W4)", () => {
       data: { refreshed: false, invitation: { id: "i1" } },
     });
     await openDialog();
-    await click(byText("Send in Overload"));
+    await click(byText("Send in GainPeak"));
     await click(byText("@sam_lifts"));
     expect(document.body.textContent).toContain("Sam (@sam_lifts)");
     await click(

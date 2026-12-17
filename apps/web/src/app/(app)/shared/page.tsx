@@ -25,7 +25,7 @@ import {
 import { SHARE_COPY } from "@overload/shared/sharing/copy";
 import type { InvitationSummaryDto } from "@overload/shared/contracts/social";
 
-export const metadata = { title: "Shared · Overload" };
+export const metadata = { title: "Shared · GainPeak" };
 
 function dateLabel(iso: string): string {
   return new Date(iso).toLocaleDateString("en-US", {

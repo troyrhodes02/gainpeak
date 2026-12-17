@@ -455,7 +455,7 @@ describe("the page (spec §10.1; design §6.1)", () => {
     // The rewritten intro (spec §7.1): no "Never your training".
     expect(text()).toContain(SETTINGS_COPY.privacyIntro);
     expect(SETTINGS_COPY.privacyIntro).toBe(
-      "What other Overload users see: your username, and the name and bio you add here. Friends also see anything you choose to show them below.",
+      "What other GainPeak users see: your username, and the name and bio you add here. Friends also see anything you choose to show them below.",
     );
     expect(text()).not.toMatch(/never your training/i);
     const section = testId("shown-to-friends")!;

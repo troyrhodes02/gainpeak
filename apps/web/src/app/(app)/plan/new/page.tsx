@@ -6,7 +6,7 @@ import {
 } from "@overload/shared/plan/validation";
 import { createMesocycleAction } from "../actions";
 
-export const metadata = { title: "New mesocycle · Overload" };
+export const metadata = { title: "New mesocycle · GainPeak" };
 
 export default function NewMesocyclePage() {
   return (

@@ -4,7 +4,7 @@ import {
 } from "@overload/shared/release-notes/catalog";
 import { ReleaseNote } from "@/components/release-notes/release-note";
 
-export const metadata = { title: "What's New · Overload" };
+export const metadata = { title: "What's New · GainPeak" };
 
 /**
  * The What's New page (design doc Screen 4, preview §04–§05; spec R19): every
@@ -23,12 +23,12 @@ export default function WhatsNewPage() {
           What&apos;s New
         </h1>
         <p className="text-[15px] leading-5 text-text-secondary">
-          Every update to Overload, newest first.
+          Every update to GainPeak, newest first.
         </p>
       </div>
       {entries.length === 0 ? (
         <p className="layered-card rounded-card p-4 text-sm text-text-secondary">
-          No updates yet. When something changes in Overload, it&apos;s listed
+          No updates yet. When something changes in GainPeak, it&apos;s listed
           here.
         </p>
       ) : (

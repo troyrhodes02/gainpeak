@@ -11,7 +11,7 @@ import { LayeredCard } from "@/components/layered/card";
 import { GroupedList, Row } from "@/components/layered/grouped-list";
 import { BACK_LINK, TITLE } from "@/components/cards/card-classes";
 
-export const metadata = { title: "Choose a set · Overload" };
+export const metadata = { title: "Choose a set · GainPeak" };
 
 /**
  * W3 — pick the one set a card shows (Pitch 28). Nothing is stored. The

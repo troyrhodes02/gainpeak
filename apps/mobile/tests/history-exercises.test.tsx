@@ -246,7 +246,7 @@ describe("History → Exercises", () => {
 
   it("failed: says so with Try again", async () => {
     await show(new ApiError("network", "offline"));
-    expect(await screen.findByText("Can't reach Overload")).toBeTruthy();
+    expect(await screen.findByText("Can't reach GainPeak")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
   });
 

@@ -71,7 +71,7 @@ it("the Overload 2.0 A6 entry is the guidance words, newer than A5, and not sign
     id: "2026-12-10-clearer-free-and-pro",
     date: "2026-12-10",
     title: "Clearer Free and Pro, and easier to use",
-    body: "Pro notes and locks now look and read the same on the web and iPhone. If Overload can't check your plan, it says so, and logging and your history work as usual. Keyboard focus is clearer on the web, VoiceOver announces more on iPhone, and both follow Reduce Motion and Increase Contrast.",
+    body: "Pro notes and locks now look and read the same on the web and iPhone. If GainPeak can't check your plan, it says so, and logging and your history work as usual. Keyboard focus is clearer on the web, VoiceOver announces more on iPhone, and both follow Reduce Motion and Increase Contrast.",
     significant: false,
     audience: "internal",
   });

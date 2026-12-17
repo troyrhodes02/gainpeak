@@ -61,7 +61,7 @@ export function GoalsScreen() {
         {query.isError ? (
           <Banner
             tone="info"
-            message="Can't reach Overload. Showing what was last loaded."
+            message="Can't reach GainPeak. Showing what was last loaded."
           />
         ) : null}
         {notice ? (

@@ -8,7 +8,7 @@ import { ResetLinkExpired } from "./link-expired";
 import { ResetPasswordForm } from "./reset-form";
 
 export const metadata: Metadata = {
-  title: "Set a new password — Overload",
+  title: "Set a new password — GainPeak",
 };
 
 // The recovery auth session is checked per request.

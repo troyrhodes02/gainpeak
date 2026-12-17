@@ -2,7 +2,7 @@ import { requireAccount } from "@/lib/data/account";
 import { feedbackPrefill } from "@/lib/feedback/prefill";
 import { SendFeedback } from "@/components/send-feedback/send-feedback-form";
 
-export const metadata = { title: "Send feedback · Overload" };
+export const metadata = { title: "Send feedback · GainPeak" };
 
 /**
  * Send feedback (Admin Center & Feedback design doc Screen 10; spec §10.1).

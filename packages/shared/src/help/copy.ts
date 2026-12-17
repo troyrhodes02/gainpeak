@@ -19,7 +19,7 @@ export const HELP_COPY = {
   helpArticle: "Help article",
   minRead: (n: number) => `${n} min read`,
   min: (n: number) => `${n} min`,
-  updatedFor2: "Updated for Overload 2.0",
+  updatedFor2: "Updated for GainPeak 2.0",
   replayAnyTime: "replay any time",
   sec: (n: number) => `${n} sec`,
   articleCount: (n: number) => `${n} ${n === 1 ? "article" : "articles"}`,
@@ -47,7 +47,7 @@ export const HELP_COPY = {
   loadFailed: "Couldn't load this guide.",
   tryAgain: "Try again",
   takeTour: (length: string) => `Take the ${length} tour`,
-  onWebsite: "on the Overload website",
+  onWebsite: "on the GainPeak website",
   guidesFound: (n: number) =>
     n === 0 ? "No guides found" : `${n} ${n === 1 ? "guide" : "guides"} found`,
   noGuidesFound: "No guides found",

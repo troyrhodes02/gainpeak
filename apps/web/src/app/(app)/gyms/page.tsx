@@ -8,7 +8,7 @@ import { GymRowMenu } from "@/components/gyms/gym-row-menu";
 import { listActiveGyms } from "@/lib/gyms/queries";
 import { requireAccount } from "@/lib/data/account";
 
-export const metadata = { title: "Gyms · Overload" };
+export const metadata = { title: "Gyms · GainPeak" };
 
 type PageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

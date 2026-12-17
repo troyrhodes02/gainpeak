@@ -11,9 +11,9 @@ import { publicPageMetadata } from "@/lib/marketing/site";
 
 export const metadata = publicPageMetadata({
   path: "/help",
-  title: "Help & guides · Overload",
+  title: "Help & guides · GainPeak",
   description:
-    "Plain answers about Overload: logging workouts, progress and deloads, plans, goals, sharing, your account and your data.",
+    "Plain answers about GainPeak: logging workouts, progress and deloads, plans, goals, sharing, your account and your data.",
 });
 
 /**

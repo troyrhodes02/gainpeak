@@ -58,20 +58,26 @@ export const SHOT_DIR = path.resolve(
   "o2",
 );
 
-/** The demo identities set through Settings (spec §9.1). */
+/**
+ * The demo identities set through Settings (spec §9.1). The usernames are
+ * not set here: `npm run dev:test-account -- … --username <handle>` gives
+ * them on overload-dev when the accounts are made (RD-D-52). Since GainPeak
+ * 2.0 they are `gainpeak_demo_*` (O2-E RD-E-52): inside a prefix signup and
+ * a username change refuse, so no real account can hold either.
+ */
 export const DEMO_PROFILE = {
   firstName: "Sam",
   lastName: "Rivera",
   displayName: "Sam Rivera",
   bio: "Upper/lower, four days a week.",
-  username: "overload_demo_sam",
+  username: "gainpeak_demo_sam",
 } as const;
 export const FRIEND_PROFILE = {
   firstName: "Jordan",
   lastName: "Lee",
   displayName: "Jordan Lee",
   bio: "",
-  username: "overload_demo_jordan",
+  username: "gainpeak_demo_jordan",
 } as const;
 /** Sam's one goal, entered through the goal form (RD-D-100). */
 export const DEMO_GOAL = {

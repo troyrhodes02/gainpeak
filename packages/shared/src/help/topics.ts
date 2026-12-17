@@ -18,7 +18,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     id: "getting-started",
     title: "Getting started",
     icon: "topicGettingStarted",
-    blurb: "What Overload does, and where everything lives in 2.0.",
+    blurb: "What GainPeak does, and where everything lives in 2.0.",
   },
   {
     id: "logging",
@@ -31,7 +31,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     title: "Progress and deloads",
     icon: "topicProgress",
     blurb:
-      "How Overload makes its calls, and the weeks it lightens on purpose.",
+      "How GainPeak makes its calls, and the weeks it lightens on purpose.",
   },
   {
     id: "plans",

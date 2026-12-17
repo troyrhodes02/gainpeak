@@ -12,8 +12,14 @@ import { BIO_MAX, DISPLAY_NAME_MAX } from "./limits";
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f]/;
 
+/**
+ * Display names that could pass for the product or its staff: GainPeak, its
+ * former name Overload (O2-E RD-E-52), and staff words. Matched against the
+ * name lowercased with every non-letter removed, so "Gain Peak", "gain_peak"
+ * and "GAINPEAK" are all "gainpeak".
+ */
 const RESERVED_NAME =
-  /^(overload|admin|support|staff|official|moderator|system)/;
+  /^(gainpeak|overload|admin|support|staff|official|moderator|system)/;
 
 export type SocialProfileInput = {
   displayName?: string | null;
@@ -50,7 +56,8 @@ function optionalText(
     details[field] = `Keep it to ${max} characters or fewer.`;
     return undefined;
   }
-  // A display name can't pass for Overload itself or its staff (review NB5),
+  // A display name can't pass for GainPeak (or Overload) itself or its staff
+  // (review NB5; O2-E RD-E-52),
   // ignoring case and separators, like reserved usernames.
   if (
     field === "displayName" &&

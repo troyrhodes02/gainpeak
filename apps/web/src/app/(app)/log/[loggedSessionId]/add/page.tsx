@@ -3,7 +3,7 @@ import { getAddExerciseContext } from "@/lib/logging/wing-it";
 import { AddExercisePicker } from "@/components/logging/add-exercise-picker";
 import { requireAccount } from "@/lib/data/account";
 
-export const metadata = { title: "Add an exercise · Overload" };
+export const metadata = { title: "Add an exercise · GainPeak" };
 
 /**
  * Add an exercise to an open workout: Wing-It (Pitch 25), or planned, where

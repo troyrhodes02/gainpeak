@@ -9,18 +9,20 @@ import { IOS, REVIEWED, WEB, h, p, steps } from "./blocks";
 
 /** The 21j sentence (`BILLING_FOOTNOTE`, apps/mobile/src/account/plan-model.ts). */
 export const IPHONE_BILLING_SENTENCE =
-  "Plans and billing are managed on the Overload website.";
+  "Plans and billing are managed on the GainPeak website.";
 
 export const ACCOUNT_ARTICLES: readonly HelpArticle[] = [
   {
     id: "free-and-pro",
     title: "What's free and what's in Pro",
     summary:
-      "Free has the whole training tracker with no ads, and Pro adds Overload's reading of your training, such as calls and trends.",
+      "Free has the whole training tracker with no ads, and Pro adds GainPeak's reading of your training, such as calls and trends.",
     topic: "account",
     questions: [
       "whats the difference between free and pro",
       "what do i get with pro",
+      "is gainpeak free",
+      // The former name (O2-E RD-E-50), so the old words still land here.
       "is overload free",
       "which features are in pro",
     ],
@@ -71,7 +73,7 @@ export const ACCOUNT_ARTICLES: readonly HelpArticle[] = [
       ),
       // Overload 2.0 A6 (design §17, RD-A6-36): the plan-check line.
       p(
-        "If Overload can't check your plan, it says so and shows your training without Pro parts. Try again in a moment.",
+        "If GainPeak can't check your plan, it says so and shows your training without Pro parts. Try again in a moment.",
       ),
     ],
     deepLinks: [{ destination: "planAccess" }],
@@ -112,7 +114,7 @@ export const ACCOUNT_ARTICLES: readonly HelpArticle[] = [
     id: "cancel-any-time",
     title: "Can I cancel any time?",
     summary:
-      "Yes: if you subscribe on the Overload website, you can cancel from Plan & Billing at any time and keep Pro until the period ends.",
+      "Yes: if you subscribe on the GainPeak website, you can cancel from Plan & Billing at any time and keep Pro until the period ends.",
     topic: "account",
     questions: [
       "can i cancel any time",
@@ -123,7 +125,7 @@ export const ACCOUNT_ARTICLES: readonly HelpArticle[] = [
     synonyms: ["cancel", "subscription", "renewal", "billing", "unsubscribe"],
     body: [
       p(
-        "Yes. If you subscribe on the Overload website, open **Settings → Plan & Billing** and manage your subscription there. You can cancel at any time.",
+        "Yes. If you subscribe on the GainPeak website, open **Settings → Plan & Billing** and manage your subscription there. You can cancel at any time.",
       ),
       p(
         "After you cancel, you won't be charged for another renewal. You keep Pro until the end of the period you've paid for, and then your account moves to Free.",
@@ -142,7 +144,7 @@ export const ACCOUNT_ARTICLES: readonly HelpArticle[] = [
     id: "subscribe-on-iphone",
     title: "Why can't I subscribe in the iPhone app?",
     summary:
-      "The iPhone app doesn't sell anything; if you subscribe on the Overload website, Pro works in the app with the same account.",
+      "The iPhone app doesn't sell anything; if you subscribe on the GainPeak website, Pro works in the app with the same account.",
     topic: "account",
     questions: [
       "why cant i subscribe in the iphone app",
@@ -153,7 +155,7 @@ export const ACCOUNT_ARTICLES: readonly HelpArticle[] = [
     synonyms: ["app store", "in-app purchase", "subscribe", "pay"],
     body: [
       p(
-        "The iPhone app doesn't sell anything. Plans and billing are managed on the Overload website.",
+        "The iPhone app doesn't sell anything. Plans and billing are managed on the GainPeak website.",
       ),
       p(
         "If you subscribe on the website, Pro is on your account, so it works in the iPhone app too when you sign in with the same email.",
@@ -204,7 +206,7 @@ export const ACCOUNT_ARTICLES: readonly HelpArticle[] = [
     id: "reset-your-password",
     title: "Reset your password",
     summary:
-      "Ask for a reset link on the sign-in screen, and Overload emails you a link to set a new password on the website.",
+      "Ask for a reset link on the sign-in screen, and GainPeak emails you a link to set a new password on the website.",
     topic: "account",
     questions: [
       "forgot my password",
@@ -217,7 +219,7 @@ export const ACCOUNT_ARTICLES: readonly HelpArticle[] = [
       steps([
         "On the sign-in screen, choose **Forgot password?** and enter your email.",
         "Open the link in the email. It works once and expires after an hour.",
-        "Set your new password on the Overload website, then sign in with it.",
+        "Set your new password on the GainPeak website, then sign in with it.",
       ]),
       p(
         "You get the same message whether or not the email has an account, so no one can use it to check who has signed up. Setting a new password signs you out everywhere, including on iPhone.",
@@ -235,13 +237,13 @@ export const ACCOUNT_ARTICLES: readonly HelpArticle[] = [
     id: "send-feedback",
     title: "Send feedback or ask a question",
     summary:
-      "Send feedback goes straight to the person who runs Overload, as a bug, an idea, a question or something else, with an optional screenshot.",
+      "Send feedback goes straight to the person who runs GainPeak, as a bug, an idea, a question or something else, with an optional screenshot.",
     topic: "account",
     questions: [
       "contact support",
       "report a bug",
       "send an idea",
-      "talk to someone about overload",
+      "talk to someone about gainpeak",
     ],
     synonyms: ["support", "bug", "question", "contact", "help"],
     body: [

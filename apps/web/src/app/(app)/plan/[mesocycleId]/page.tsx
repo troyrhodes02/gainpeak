@@ -41,7 +41,7 @@ import {
 } from "@/lib/plan/queries";
 import { requireAccount } from "@/lib/data/account";
 
-export const metadata = { title: "Mesocycle · Overload" };
+export const metadata = { title: "Mesocycle · GainPeak" };
 
 type PageProps = {
   params: Promise<{ mesocycleId: string }>;

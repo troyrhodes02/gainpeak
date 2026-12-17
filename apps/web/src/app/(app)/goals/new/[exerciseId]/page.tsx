@@ -11,7 +11,7 @@ import { reconcileGoalCompletionsSafely } from "@/lib/goals/goals";
 import { getGoalFormContext } from "@/lib/goals/queries";
 import { requireAccount } from "@/lib/data/account";
 
-export const metadata = { title: "New goal · Overload" };
+export const metadata = { title: "New goal · GainPeak" };
 
 type PageProps = {
   params: Promise<{ exerciseId: string }>;

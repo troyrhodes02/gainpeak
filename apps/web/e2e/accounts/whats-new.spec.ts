@@ -196,18 +196,18 @@ for (const [label, viewport] of [
         .click();
     }
     await expect(p).toHaveURL(/\/settings\/whats-new$/);
-    await expect(p).toHaveTitle("What's New · Overload");
+    await expect(p).toHaveTitle("What's New · GainPeak");
     await expect(
       p.getByRole("heading", { level: 1, name: "What's New" }),
     ).toBeVisible();
     await expect(
       // The previous route stays mounted (hidden); assert the visible one.
       p
-        .getByText("Every update to Overload, newest first.")
+        .getByText("Every update to GainPeak, newest first.")
         .filter({ visible: true }),
     ).toHaveCount(1);
     const empty = p.getByText(
-      "No updates yet. When something changes in Overload, it's listed here.",
+      "No updates yet. When something changes in GainPeak, it's listed here.",
     );
     if (NEWEST) {
       // Every shipped entry is listed, newest first.

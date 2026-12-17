@@ -75,7 +75,7 @@ export function updatedLabel(
 ): string {
   const reviewed = article.lastReviewed;
   if (reviewed >= HELP_RELEASE_SINCE && (until === null || reviewed < until)) {
-    return "Updated for Overload 2.0";
+    return "Updated for GainPeak 2.0";
   }
   const [year, month] = reviewed.split("-");
   return `Updated ${MONTHS[Number(month) - 1]} ${year}`;

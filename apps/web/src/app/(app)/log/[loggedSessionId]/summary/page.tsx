@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
 import { AddedTag } from "@/components/workout/added-tag";
 import { NewBestSetCard } from "@/components/history/new-best-set-card";
 
-export const metadata = { title: "Workout complete · Overload" };
+export const metadata = { title: "Workout complete · GainPeak" };
 
 /**
  * The web workout summary (Overload 2.0 A3 workout, design §9.8; RD-A3-17;

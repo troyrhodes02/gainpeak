@@ -294,7 +294,7 @@ describe("keypad bar on every set input", () => {
     const logFromBar = () => screen.getByRole("button", { name: "Log set 1" });
     await fireEvent.press(logFromBar());
     const message = await screen.findByText(
-      "Couldn't save — Overload needs a connection. Your numbers are still here.",
+      "Couldn't save — GainPeak needs a connection. Your numbers are still here.",
     );
     // Inside the row the screen keeps above the keyboard.
     expect(within(activeRow(1)).getByText(message.props.children)).toBe(

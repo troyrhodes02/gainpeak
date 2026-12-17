@@ -255,7 +255,7 @@ export const SETTINGS_COPY = {
   // Overload 2.0 C (spec §7.1; design §6.1): rewritten once friends can be
   // shown what you choose under Shown to friends.
   privacyIntro:
-    "What other Overload users see: your username, and the name and bio you add here. Friends also see anything you choose to show them below.",
+    "What other GainPeak users see: your username, and the name and bio you add here. Friends also see anything you choose to show them below.",
   exportPreparing: "Preparing…",
   exportFailed: "Couldn't prepare your export. Try again.",
 } as const;
