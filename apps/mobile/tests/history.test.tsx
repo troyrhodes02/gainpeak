@@ -253,8 +253,14 @@ describe.each(["light", "dark"] as const)("History in %s", (scheme) => {
         <HistoryScreen />
       </Providers>,
     );
-    expect(await screen.findByText("This week")).toBeTruthy();
-    expect(screen.getByText("Block 3 · Week 2 of 5")).toBeTruthy();
+    // Phase F UX-06: the week pager's label, one VoiceOver header.
+    expect(await screen.findByText("Week 2 of 5")).toBeTruthy();
+    expect(screen.getByText("Nov 9 – 15 · Block 3")).toBeTruthy();
+    expect(
+      screen.getByRole("header", {
+        name: "Week 2 of 5, This week, Nov 9 – 15, Block 3",
+      }),
+    ).toBeTruthy();
     // An older server (no rowFacts): the name and state only.
     const labels = [
       "Legs, Sun, Nov 15, Upcoming",
@@ -270,13 +276,26 @@ describe.each(["light", "dark"] as const)("History in %s", (scheme) => {
     expect(screen.queryByText("Done")).toBeNull();
     expect(screen.getByText("In progress")).toBeTruthy();
     expect(screen.queryByTestId("new-best-tag")).toBeNull();
-    // GainPeak 2.0 E5a: one week at a time; Earlier week replaces it. No
-    // cumulative "Show the week before".
-    expect(screen.getByRole("button", { name: "Earlier week" })).toBeTruthy();
+    // GainPeak 2.0 E5a: one week at a time; Previous week replaces it. No
+    // cumulative "Show the week before". This week: Next week is shown
+    // disabled (History looks back), and there is no This week.
+    expect(
+      screen.getByRole("button", { name: "Previous week" }).props
+        .accessibilityState,
+    ).toMatchObject({ disabled: false });
     expect(
       screen.queryByRole("button", { name: "Show the week before" }),
     ).toBeNull();
-    expect(screen.queryByRole("button", { name: "Later week" })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Next week" }).props
+        .accessibilityState,
+    ).toMatchObject({ disabled: true });
+    expect(
+      screen.queryByRole("button", { name: "Back to this week" }),
+    ).toBeNull();
+    for (const old of ["Earlier week", "Later week"]) {
+      expect(screen.queryByRole("button", { name: old })).toBeNull();
+    }
   });
 });
 
@@ -340,7 +359,7 @@ describe("History's segments (A4 RD-A4-1)", () => {
         <HistoryScreen />
       </Providers>,
     );
-    await screen.findByText("This week");
+    await screen.findByText("Week 2 of 5");
     for (const name of ["Workouts", "Calendar", "Exercises"]) {
       expect(screen.getByRole("button", { name })).toBeTruthy();
     }
@@ -384,7 +403,7 @@ describe("History's segments (A4 RD-A4-1)", () => {
         <HistoryScreen />
       </Providers>,
     );
-    await screen.findByText("This week");
+    await screen.findByText("Week 2 of 5");
     await fireEvent.press(
       screen.getByRole("button", { name: "Search exercises" }),
     );
@@ -404,7 +423,7 @@ describe("the tour's Open a workout target (Overload 2.0 A5, RD-A5-125)", () => 
         <HistoryScreen />
       </Providers>,
     );
-    await screen.findByText("This week");
+    await screen.findByText("Week 2 of 5");
     expect(anchors()).toHaveLength(1);
     expect(
       within(anchors()[0]).getByLabelText("Upper, Wed, Nov 11, Done"),
@@ -430,7 +449,7 @@ describe("the tour's Open a workout target (Overload 2.0 A5, RD-A5-125)", () => 
         <HistoryScreen />
       </Providers>,
     );
-    await screen.findByText("This week");
+    await screen.findByText("Week 2 of 5");
     await screen.findByText("All workouts");
     await waitFor(() => expect(anchors()).toHaveLength(1));
     expect(within(anchors()[0]).getByLabelText(/^Lower, /)).toBeTruthy();
@@ -438,7 +457,7 @@ describe("the tour's Open a workout target (Overload 2.0 A5, RD-A5-125)", () => 
 });
 
 describe("moving through all-time history", () => {
-  it("Earlier week replaces the week, Later week and Back to this week return, Earlier blocks moves it", async () => {
+  it("Previous week replaces the week, Next week and This week return, Earlier blocks moves it (phase F UX-06)", async () => {
     serve({
       "/history": activeWeek(),
       "/history?week=2026-11-02": lastWeek(),
@@ -450,11 +469,14 @@ describe("moving through all-time history", () => {
         <HistoryScreen />
       </Providers>,
     );
-    await screen.findByText("This week");
-    await fireEvent.press(screen.getByRole("button", { name: "Earlier week" }));
+    await screen.findByText("Week 2 of 5");
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Previous week" }),
+    );
     // One week shown at a time: last week REPLACES this week.
-    expect(await screen.findByText("Last week")).toBeTruthy();
-    expect(screen.queryByText("This week")).toBeNull();
+    expect(await screen.findByText("Week 1 of 5")).toBeTruthy();
+    expect(screen.getByText("Nov 2 – 8 · Block 3")).toBeTruthy();
+    expect(screen.queryByText("Week 2 of 5")).toBeNull();
     expect(screen.getByLabelText("Upper, Wed, Nov 4, Done")).toBeTruthy();
     expect(screen.queryByLabelText("Upper, Wed, Nov 11, Done")).toBeNull();
     expect(mockApi.request).toHaveBeenCalledWith(
@@ -465,26 +487,99 @@ describe("moving through all-time history", () => {
     expect(mockRouter.setParams).toHaveBeenLastCalledWith(
       expect.objectContaining({ week: "2026-11-02" }),
     );
-    // The earliest week has no Earlier week.
-    expect(screen.queryByRole("button", { name: "Earlier week" })).toBeNull();
-    await fireEvent.press(screen.getByRole("button", { name: "Later week" }));
-    expect(await screen.findByText("This week")).toBeTruthy();
+    // The earliest week: Previous week stays, disabled; Next week and the
+    // compact This week (spoken "Back to this week") are offered.
+    expect(
+      screen.getByRole("button", { name: "Previous week" }).props
+        .accessibilityState,
+    ).toMatchObject({ disabled: true });
+    expect(screen.getByText("This week")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Next week" }));
+    expect(await screen.findByText("Week 2 of 5")).toBeTruthy();
     expect(mockRouter.setParams).toHaveBeenLastCalledWith(
       expect.objectContaining({ week: undefined }),
     );
+    expect(
+      screen.queryByRole("button", { name: "Back to this week" }),
+    ).toBeNull();
 
+    // Across a block boundary: an earlier block's week has no Week N of M.
     await fireEvent.press(screen.getByLabelText("Block 1, Jul 6 – Aug 9"));
     expect(await screen.findByText("Jul 6 – 12")).toBeTruthy();
+    expect(screen.getByText("Block 1")).toBeTruthy();
     // The old block's workout and cardio, as logged.
     expect(screen.getByLabelText("Upper, Wed, Jul 8, Done")).toBeTruthy();
     expect(
       screen.getByLabelText("Run · 30 min, Wed, Jul 8, Done"),
     ).toBeTruthy();
-    expect(screen.queryByText("This week")).toBeNull();
+    expect(screen.queryByText("Week 2 of 5")).toBeNull();
     await fireEvent.press(
       screen.getByRole("button", { name: "Back to this week" }),
     );
-    expect(await screen.findByText("This week")).toBeTruthy();
+    expect(await screen.findByText("Week 2 of 5")).toBeTruthy();
+  });
+
+  it("a week between blocks reads its range over Between blocks", async () => {
+    mockParams = { week: "2026-09-07" };
+    serve({
+      "/history?week=2026-09-07": {
+        ...block1Week(),
+        weekStart: "2026-09-07",
+        weekEnd: "2026-09-13",
+        rangeLabel: "Sep 7 – 13",
+        prevWeekStart: "2026-08-31",
+        nextWeekStart: "2026-09-14",
+        view: { kind: "logged", blocks: [], days: [] },
+      },
+    });
+    await render(
+      <Providers seed={seedToday("2026-11-12")}>
+        <HistoryScreen />
+      </Providers>,
+    );
+    expect(await screen.findByText("Sep 7 – 13")).toBeTruthy();
+    expect(screen.getByText("Between blocks")).toBeTruthy();
+    expect(screen.getByText("Nothing logged this week.")).toBeTruthy();
+    for (const name of ["Previous week", "Next week"]) {
+      expect(
+        screen.getByRole("button", { name }).props.accessibilityState,
+      ).toMatchObject({ disabled: false });
+    }
+  });
+
+  it("while the next week loads, the pager stays (focus holds) with its controls still", async () => {
+    let release: (w: HistoryWeekDto) => void = () => {};
+    mockApi.request.mockImplementation(async (raw: string) => {
+      const path = raw.replace(/\?fields=core$/, "");
+      if (path === "/history") return activeWeek();
+      if (path === "/history?week=2026-11-02") {
+        return new Promise<HistoryWeekDto>((r) => {
+          release = r;
+        });
+      }
+      throw new ApiError("not_found", "nope", 404);
+    });
+    await render(
+      <Providers seed={seedToday("2026-11-12")}>
+        <HistoryScreen />
+      </Providers>,
+    );
+    await screen.findByText("Week 2 of 5");
+    const pager = screen.getByTestId("history-week-pager");
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Previous week" }),
+    );
+    // The same pager, still on the week it showed, every control held.
+    expect(screen.getByTestId("history-week-pager")).toBe(pager);
+    expect(screen.getByText("Week 2 of 5")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Previous week" }).props
+        .accessibilityState,
+    ).toMatchObject({ disabled: true });
+    expect(screen.getByTestId("history-week-loading")).toBeTruthy();
+    await act(async () => release(lastWeek()));
+    expect(await screen.findByText("Week 1 of 5")).toBeTruthy();
+    expect(screen.getByTestId("history-week-pager")).toBe(pager);
   });
 
   it("opens on the week the route keeps", async () => {
@@ -497,7 +592,7 @@ describe("moving through all-time history", () => {
         <HistoryScreen />
       </Providers>,
     );
-    expect(await screen.findByText("Last week")).toBeTruthy();
+    expect(await screen.findByText("Week 1 of 5")).toBeTruthy();
     expect(mockApi.request).not.toHaveBeenCalledWith(
       "/history",
       expect.anything(),
@@ -539,12 +634,17 @@ describe("moving through all-time history", () => {
         <HistoryScreen />
       </Providers>,
     );
-    await screen.findByText("This week");
-    await fireEvent.press(screen.getByRole("button", { name: "Earlier week" }));
+    await screen.findByText("Week 2 of 5");
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Previous week" }),
+    );
     expect(await screen.findByText("Can't reach GainPeak")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Back to this week" }),
+    ).toBeTruthy();
     fail = false;
     await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByText("Last week")).toBeTruthy();
+    expect(await screen.findByText("Week 1 of 5")).toBeTruthy();
   });
 
   it("a first week that fails to load offers a retry (review #3)", async () => {

@@ -51,7 +51,7 @@ function NoHistory({
  * History (Overload 2.0 A4 design.md §6 H1, H2; RD-A4-1, RD-A4-25; GainPeak
  * 2.0 E5a RD-E-73): Workouts · Calendar · Exercises. Workouts is two parts:
  * the week view, ONE week at a time (this week by default, `?week=` for
- * another; Earlier week / Later week replace it), with the active block's
+ * another; the week pager's chevrons replace it), with the active block's
  * plan, and below it All workouts, the all-time archive: Year and Month
  * filters and ten workouts a page (`?year=&month=&page=`). Earlier blocks
  * follow. From 1024 px it is list and detail: the list column (380 px)
@@ -145,7 +145,7 @@ export default async function HistoryPage({
             earlierHref={
               week.prevWeekStart ? weekHref(week.prevWeekStart) : null
             }
-            // History looks back: no Later week past this week (the plan's
+            // History looks back: Next week stops at this week (the plan's
             // coming weeks are on Plan and the calendar).
             laterHref={
               week.nextWeekStart && !week.isThisWeek

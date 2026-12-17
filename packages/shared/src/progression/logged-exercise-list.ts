@@ -248,6 +248,77 @@ export function historyWeekLabel(
   return shortWeekRange(week.weekStart, week.weekEnd, todayIso);
 }
 
+/**
+ * The History week pager's words (Overload 2.0 phase F, UX-06; spec
+ * RD-F-1..RD-F-6): icon-only chevrons named Previous week and Next week, and
+ * a compact This week that returns to the current week (its spoken name says
+ * where it goes).
+ */
+export const HISTORY_WEEK_PAGER_COPY = {
+  /** The navigation landmark's name. */
+  label: "Weeks",
+  previousWeek: "Previous week",
+  nextWeek: "Next week",
+  thisWeek: "This week",
+  backToThisWeek: "Back to this week",
+} as const;
+
+/** The pager's centred label: a title, one detail line, and what is spoken. */
+export type HistoryWeekPagerLabel = {
+  /** "Week 3 of 6" in the active block; else "This week", "Last week" or the range. */
+  title: string;
+  /** "Dec 7 – 13 · Strength Block", "Nov 30 – Dec 6 · Between blocks", "Hypertrophy Base". */
+  detail: string;
+  /** Everything, as one phrase, for screen readers (title first). */
+  spoken: string;
+};
+
+/**
+ * The pager's label (UX-06, spec RD-F-2): a week of the active block is
+ * "Week N of M" over its date range and block name; any other week is This
+ * week, Last week or its date range, over the blocks whose work it holds (or
+ * Between blocks). The detail line leads with the range so a long block name
+ * is what an ellipsis shortens. The relative words (This week, Last week)
+ * are always spoken, even when the title is "Week N of M".
+ */
+export function historyWeekPagerLabel(
+  week: {
+    weekStart: string;
+    weekEnd: string;
+    thisWeekStart: string;
+    view: HistoryWeekView;
+  },
+  todayIso: string,
+): HistoryWeekPagerLabel {
+  const range = shortWeekRange(week.weekStart, week.weekEnd, todayIso);
+  const relative =
+    week.weekStart === week.thisWeekStart
+      ? HISTORY_COPY.thisWeek
+      : week.weekStart === addDays(week.thisWeekStart, -7)
+        ? HISTORY_COPY.lastWeek
+        : null;
+  const join = (parts: (string | null)[], sep: string) =>
+    parts.filter((p): p is string => p !== null && p !== "").join(sep);
+  if (week.view.kind === "active") {
+    const title = `Week ${week.view.weekNumber} of ${week.view.lengthWeeks}`;
+    return {
+      title,
+      detail: join([range, week.view.blockName], " · "),
+      spoken: join([title, relative, range, week.view.blockName], ", "),
+    };
+  }
+  const context =
+    week.view.blocks.length === 0
+      ? HISTORY_COPY.betweenBlocks
+      : week.view.blocks.map((b) => b.name).join(", ");
+  const title = relative ?? range;
+  return {
+    title,
+    detail: join([relative ? range : null, context], " · "),
+    spoken: join([title, relative ? range : null, context], ", "),
+  };
+}
+
 /** The block line under a week's label (design H1). */
 export function historyBlockLine(view: HistoryWeekView): string {
   if (view.kind === "active") {

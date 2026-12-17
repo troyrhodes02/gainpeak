@@ -5,6 +5,8 @@ import {
   historyRowChip,
   historyRowMeta,
   historyWeekLabel,
+  historyWeekPagerLabel,
+  HISTORY_WEEK_PAGER_COPY,
   listCallTag,
   LOGGED_EXERCISES_COPY,
   loggedExerciseMeta,
@@ -270,6 +272,133 @@ describe("History week words", () => {
         days: [],
       }),
     ).toBe("Hypertrophy Base");
+  });
+
+  describe("the week pager's label (phase F UX-06, RD-F-2)", () => {
+    const thisWeekStart = "2026-12-07";
+    const active = (weekNumber: number) => ({
+      kind: "active" as const,
+      blockName: "Strength Block 2",
+      weekNumber,
+      lengthWeeks: 6,
+      days: [],
+      cardio: [],
+    });
+
+    it("an active-block week: Week N of M over the range and the block", () => {
+      expect(
+        historyWeekPagerLabel(
+          {
+            weekStart: "2026-12-07",
+            weekEnd: "2026-12-13",
+            thisWeekStart,
+            view: active(3),
+          },
+          TODAY,
+        ),
+      ).toEqual({
+        title: "Week 3 of 6",
+        detail: "Dec 7 – 13 · Strength Block 2",
+        spoken: "Week 3 of 6, This week, Dec 7 – 13, Strength Block 2",
+      });
+      // Last week is spoken; an older week of the block is its range alone.
+      expect(
+        historyWeekPagerLabel(
+          {
+            weekStart: "2026-11-30",
+            weekEnd: "2026-12-06",
+            thisWeekStart,
+            view: active(2),
+          },
+          TODAY,
+        ).spoken,
+      ).toBe("Week 2 of 6, Last week, Nov 30 – Dec 6, Strength Block 2");
+      expect(
+        historyWeekPagerLabel(
+          {
+            weekStart: "2026-11-23",
+            weekEnd: "2026-11-29",
+            thisWeekStart,
+            view: active(1),
+          },
+          TODAY,
+        ),
+      ).toEqual({
+        title: "Week 1 of 6",
+        detail: "Nov 23 – 29 · Strength Block 2",
+        spoken: "Week 1 of 6, Nov 23 – 29, Strength Block 2",
+      });
+    });
+
+    it("outside the active block: This week / Last week over the range, else the range over the blocks", () => {
+      const logged = (names: string[]) => ({
+        kind: "logged" as const,
+        blocks: names.map((name, i) => ({
+          mesocycleId: `m-${i}`,
+          name,
+          status: "archived" as const,
+        })),
+        days: [],
+      });
+      // No active block: this week is between blocks.
+      expect(
+        historyWeekPagerLabel(
+          {
+            weekStart: "2026-12-07",
+            weekEnd: "2026-12-13",
+            thisWeekStart,
+            view: logged([]),
+          },
+          TODAY,
+        ),
+      ).toEqual({
+        title: "This week",
+        detail: "Dec 7 – 13 · Between blocks",
+        spoken: "This week, Dec 7 – 13, Between blocks",
+      });
+      // A block boundary: last week holds an earlier block's work.
+      expect(
+        historyWeekPagerLabel(
+          {
+            weekStart: "2026-11-30",
+            weekEnd: "2026-12-06",
+            thisWeekStart,
+            view: logged(["Hypertrophy Base"]),
+          },
+          TODAY,
+        ),
+      ).toEqual({
+        title: "Last week",
+        detail: "Nov 30 – Dec 6 · Hypertrophy Base",
+        spoken: "Last week, Nov 30 – Dec 6, Hypertrophy Base",
+      });
+      // An older week, across two blocks, in another year.
+      expect(
+        historyWeekPagerLabel(
+          {
+            weekStart: "2025-12-29",
+            weekEnd: "2026-01-04",
+            thisWeekStart,
+            view: logged(["Peaking Block", "Hypertrophy Base"]),
+          },
+          TODAY,
+        ),
+      ).toEqual({
+        title: "Dec 29, 2025 – Jan 4",
+        detail: "Peaking Block, Hypertrophy Base",
+        spoken: "Dec 29, 2025 – Jan 4, Peaking Block, Hypertrophy Base",
+      });
+    });
+
+    it("the pager's words", () => {
+      expect(HISTORY_WEEK_PAGER_COPY).toEqual({
+        label: "Weeks",
+        previousWeek: "Previous week",
+        nextWeek: "Next week",
+        thisWeek: "This week",
+        backToThisWeek: "Back to this week",
+      });
+    });
   });
 
   it("row meta: gym and working sets; planned today; nothing for a bare state", () => {

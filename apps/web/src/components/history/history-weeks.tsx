@@ -1,36 +1,33 @@
 "use client";
 
-import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { HistoryWeekDto } from "@overload/shared/contracts/history";
 import {
   HISTORY_COPY,
-  historyBlockLine,
-  historyWeekLabel,
+  historyWeekPagerLabel,
 } from "@overload/shared/progression/logged-exercise-list";
-import { WORKOUT_ARCHIVE_COPY } from "@overload/shared/history/workout-filter";
 import { CardioHistoryLine } from "@/components/cardio/cardio-history-line";
 import { GroupedList, Row } from "@/components/layered/grouped-list";
 import { tourAnchor } from "@/lib/tour/steps";
 import { NewBestTag } from "@/components/layered/new-best-tag";
 import { Tag } from "@/components/layered/tag";
 import { DateColumn } from "./date-column";
+import { WeekPager } from "./week-pager";
 import { weekRows } from "./week-rows";
 
 /**
  * History → Workouts' week view (A4 design.md §6 H1; GainPeak 2.0 E5a,
- * RD-E-73): ONE week at a time — this week by default, with its plan
- * (planned, missed, logged, cardio) inside the active block and only what was
- * logged outside it. Earlier week and Later week REPLACE the week shown (they
- * are links: `?week=`), so the accepted week navigation stays while the
- * cumulative "Show the week before" scroll is gone (PAG-01 forbids
- * load-more); the all-time list below the week is the paged archive. The
- * hrefs come from the server page, which keeps the archive's own state in
- * them.
+ * RD-E-73; Overload 2.0 phase F UX-06): ONE week at a time — this week by
+ * default, with its plan (planned, missed, logged, cardio) inside the active
+ * block and only what was logged outside it. The week pager heads it
+ * (`‹ Week 3 of 6 ›`, the range and block under the label, This week when
+ * another week is shown): its chevrons REPLACE the week shown (they are
+ * links: `?week=`), never append to it (PAG-01 forbids load-more); the
+ * all-time list below the week is the paged archive. The hrefs come from the
+ * server page, which keeps the archive's own state in them.
  *
  * Deliberately not keyed by week: it holds no state of its own (each row is
  * keyed by its date, so a new week never reuses an old row's state), and a
- * remount would drop keyboard focus from Earlier week / Later week.
+ * remount would drop keyboard focus from the pager's chevrons.
  */
 export function WeekBrowser({
   week,
@@ -50,17 +47,25 @@ export function WeekBrowser({
   selectedWide?: boolean;
   /** The row the tours' Open a workout step points at, if it is here. */
   tourRowId?: string | null;
-  /** The week before (null at the earliest week). */
+  /** The week before (null at the earliest week): Previous week. */
   earlierHref: string | null;
-  /** The week after (null at this week, or the active block's last). */
+  /** The week after (null at this week, or the active block's last): Next week. */
   laterHref: string | null;
   /** Back to this week (null when this week is shown). */
   thisWeekHref: string | null;
 }) {
-  const link =
-    "inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-[15px] font-medium text-accent-text hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  // One stable id: the heading lives in the pager, which stays mounted
+  // from week to week.
+  const headingId = "history-week-heading";
   return (
-    <div className="grid gap-2">
+    <section aria-labelledby={headingId} className="grid gap-2">
+      <WeekPager
+        label={historyWeekPagerLabel(week, todayIso)}
+        headingId={headingId}
+        previousHref={earlierHref}
+        nextHref={laterHref}
+        thisWeekHref={thisWeekHref}
+      />
       <WeekSection
         week={week}
         todayIso={todayIso}
@@ -68,39 +73,11 @@ export function WeekBrowser({
         selectedWide={selectedWide}
         tourRowId={tourRowId}
       />
-      <nav aria-label="Weeks" className="flex items-center gap-2">
-        {earlierHref ? (
-          <Link href={earlierHref} className={link}>
-            <ChevronLeft
-              aria-hidden
-              strokeWidth={1.75}
-              className="size-[18px]"
-            />
-            {WORKOUT_ARCHIVE_COPY.earlierWeek}
-          </Link>
-        ) : null}
-        <span className="flex-1" />
-        {thisWeekHref ? (
-          <Link href={thisWeekHref} className={link}>
-            {WORKOUT_ARCHIVE_COPY.backToThisWeek}
-          </Link>
-        ) : null}
-        {laterHref ? (
-          <Link href={laterHref} className={link}>
-            {WORKOUT_ARCHIVE_COPY.laterWeek}
-            <ChevronRight
-              aria-hidden
-              strokeWidth={1.75}
-              className="size-[18px]"
-            />
-          </Link>
-        ) : null}
-      </nav>
-    </div>
+    </section>
   );
 }
 
-/** One week: its section label, block line, and rows (or its empty line). */
+/** One week's rows (or its empty line); the pager above names the week. */
 export function WeekSection({
   week,
   todayIso,
@@ -116,21 +93,8 @@ export function WeekSection({
   tourRowId?: string | null;
 }) {
   const rows = weekRows(week, todayIso);
-  const label = historyWeekLabel(week, todayIso);
-  const headingId = `week-${week.weekStart}`;
   return (
-    <section aria-labelledby={headingId} className="grid gap-2">
-      <div className="px-1">
-        <h2
-          id={headingId}
-          className="text-[17px] leading-[22px] font-medium tracking-[-0.01em] text-foreground"
-        >
-          {label}
-        </h2>
-        <p className="mt-0.5 text-[13.5px] leading-[18px] text-text-secondary">
-          {historyBlockLine(week.view)}
-        </p>
-      </div>
+    <div className="grid gap-2">
       {rows.length === 0 ? (
         <p className="layered-card rounded-card px-4 py-4 text-[15px] text-text-secondary">
           {week.view.kind === "active"
@@ -207,7 +171,7 @@ export function WeekSection({
           })}
         </GroupedList>
       )}
-    </section>
+    </div>
   );
 }
 

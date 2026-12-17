@@ -59,6 +59,7 @@ Each slice is its own pitch folder with design, preview (if it has UI), spec, ru
 | C | Done on staging: docs (#519), server, API and `9z` (#520; 9z applied to overload-dev only), web (#521), iPhone (#522, staging OTA d77f3a12), guidance and closeout (#523, staging OTA e2c5d206; security reviews 1 and 2 passed); owner device and browser checks pending; Production not approved (gates: 9z, privacy policy, App Store privacy answers, installed-build words) |
 | D | Done on `staging`: docs (#525), BLIZZY clean-up and usernames (#526), landing (#527; the Help sentence by staging OTA bf83cea2), screenshots and OG image (#528), and the regression run and Closeout (#529) merged. Owner device and browser checks are pending (spec Closeout item 12). Production not approved (runbook §3 gates G1–G13, including A4c and OQ-D-9). |
 | E | **Staging complete, awaiting owner acceptance** (2026-12-17): E0–E9 merged to `staging` (#531–#544, closeout E9b); dev build 0.1.0 (5) runtime 7ab2a82b, latest staging OTA 98b9cff7 (18aa74b5). Owner acceptance pass in the GainPeak runbook §3. Production not approved (gates E-G1–E-G7, runbook §6 and §10) |
+| F | **Staging only, concept gate pending** (2026-12-17; brief `o2-f-premium-motion/pitch.md`): F1, the compact History week pager (UX-06, web and iPhone; `design.md` §2, `spec.md` RD-F-1–RD-F-11), in review against `staging`. The three landing concepts (Phase A, `concepts.md`) are a separate slice behind the owner's concept selection; the accepted landing page stays until then. Production not approved |
 
 ## Binding decisions
 
