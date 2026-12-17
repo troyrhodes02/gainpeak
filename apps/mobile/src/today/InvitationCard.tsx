@@ -31,9 +31,9 @@ import { useTheme } from "../ui/ThemeProvider";
  * it writes nothing.
  *
  * Take the tour starts "What moved in Overload 2.0" from Today; that run's
- * own outcome spends the invitation. The card closes only once the run
- * begins (Start tour): Not now on the tour's intro records nothing, so the
- * card is back on Today at once (RD-A5-136). Every answer is also held by
+ * own outcome spends the invitation. The card closes once the run begins,
+ * which is at once: a tour chosen by name has no intro (GainPeak 2.0 E6,
+ * RD-E-84; RD-A5-136), and it ends back on Today. Every answer is also held by
  * the tour provider for the app session, so a Today drawn anew before `me`
  * refetches never shows the card again. Not now and ✕ send the shipped
  * `PUT /me/tour/outcome` with `skipped` (no new endpoint, RD-A5-12), close
@@ -53,9 +53,10 @@ export function InvitationCard({
   const config = useAppConfig();
   const tour = useTour();
   const reduceMotion = useReduceMotion();
-  // "starting": Take the tour opened the tour's intro, and the run hides the
-  // card. Once the run begins the answer is held for the app session; a run
-  // that ends at its intro (Not now) leaves the card as it was (RD-A5-136).
+  // "starting": Take the tour started the run, which hides the card. Once the
+  // run begins the answer is held for the app session (RD-A5-136); since
+  // GainPeak 2.0 E6 a tour chosen by name has no intro, so it begins at once
+  // (RD-E-84).
   const [answer, setAnswer] = useState<
     "none" | "starting" | "closing" | "gone"
   >("none");
@@ -112,8 +113,8 @@ export function InvitationCard({
   const takeTour = () => {
     if (answer !== "none") return;
     // From Today's root; refused (with the tour's own words) over a screen.
-    // Accepted, the tour's intro shows and the run hides the card; it is
-    // gone for this visit only once the run begins (RD-A5-136).
+    // Accepted, the run begins and the card is gone for this visit
+    // (RD-A5-136, RD-E-84).
     if (tour.start("manual", INVITATION_TOUR, { from: "today" })) {
       setAnswer("starting");
     }

@@ -3,16 +3,23 @@
  * §12, OVE-365): the native tours on the real Expo Router, with the app's own
  * RootNavigator and the real Today, Plan, History, Goals, More, Settings and
  * Help route files, so every anchor here is the one the app renders. Only
- * the native tab bar (UIKit) is a stack stand-in, as in navigation.test.tsx,
- * and measurement is injected (Jest has no layout). The API is a mock that
+ * the native tab bar (UIKit) is a stand-in: Expo Router's JS Tabs, on the
+ * same TabRouter the native tabs extend, so switching tabs keeps each tab's
+ * stack as the app does (GainPeak 2.0 E6: a tour returns to the Help screen
+ * it started from). Measurement is injected (Jest has no layout). The API is a mock that
  * records every request, so the tour's writes, and the absence of any
  * training write, are checked call by call.
  */
 import { useEffect } from "react";
-import { Alert, AppState, type AppStateStatus } from "react-native";
+import {
+  AccessibilityInfo,
+  Alert,
+  AppState,
+  type AppStateStatus,
+} from "react-native";
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { Stack, router } from "expo-router";
+import { Stack, Tabs, router } from "expo-router";
 import {
   act,
   fireEvent,
@@ -85,6 +92,8 @@ const FAST: TourTiming = {
   trackMs: 20,
   dismissMs: 30,
 };
+
+let timing: TourTiming = FAST;
 
 // ── Measurement: every anchor answers a rect, unless a test says otherwise.
 const DEFAULT_RECT: Rect = { x: 16, y: 180, width: 361, height: 44 };
@@ -205,10 +214,26 @@ function Probe() {
 }
 function TabsLayout() {
   return (
-    <TourProvider measure={measure} timing={FAST}>
+    <TourProvider measure={measure} timing={timing}>
       <Probe />
-      <Stack screenOptions={{ headerShown: false }} />
+      <Tabs screenOptions={{ headerShown: false }}>
+        {["today", "history", "plan", "goals", "more"].map((name) => (
+          <Tabs.Screen key={name} name={name} />
+        ))}
+      </Tabs>
     </TourProvider>
+  );
+}
+/**
+ * You's stack, as its layout reads the tour (RD-E-85): every `quietStack` it
+ * was drawn with, so a test sees whether the Help reopen was made quiet.
+ */
+const quietSeen: boolean[] = [];
+function MoreStack() {
+  const { quietStack } = useTour();
+  quietSeen.push(quietStack);
+  return (
+    <Stack screenOptions={quietStack ? { animation: "none" } : undefined} />
   );
 }
 function label(text: string) {
@@ -231,7 +256,7 @@ const routes = {
   "(tabs)/goals/index": GoalsRoute,
   "(tabs)/goals/new": label("New goal form"),
   "(tabs)/plan/form": label("Half-filled plan form"),
-  "(tabs)/more/_layout": () => <Stack />,
+  "(tabs)/more/_layout": MoreStack,
   "(tabs)/more/index": MoreRoute,
   "(tabs)/more/settings": SettingsRoute,
   "(tabs)/more/edit-profile": label("Half-filled profile form"),
@@ -262,6 +287,13 @@ let appStateListener: ((s: AppStateStatus) => void) | null = null;
 
 beforeEach(() => {
   jest.clearAllMocks();
+  timing = FAST;
+  quietSeen.length = 0;
+  // Reduce Motion off unless a test turns it on (the spy may be the same
+  // jest.fn the preset installs, so it is set every time, not restored).
+  jest
+    .spyOn(AccessibilityInfo, "isReduceMotionEnabled")
+    .mockResolvedValue(false);
   rects = {};
   measured.length = 0;
   dashboard = pending();
@@ -325,20 +357,15 @@ const spotlit = () =>
   screen.queryByTestId("tour-spotlight", { includeHiddenElements: true });
 
 /**
- * Overload 2.0 A5 (RD-A5-16, RD-A5-19, RD-A5-127): tours replay from Help &
- * guides, pushed on You by its "?". A card there shows the intro over Help;
- * Start tour goes back to You's root before the first step, so the tour
- * still walks the tab roots, and Not now leaves the lifter on Help.
+ * Overload 2.0 A5 (RD-A5-16, RD-A5-19): tours replay from Help & guides,
+ * pushed on You by its "?". GainPeak 2.0 E6 (RD-E-84): a card starts its
+ * tour at once (no intro), and a run ends back on Help (RD-E-80), so a
+ * replay right after one is pressed on Help directly.
  */
-async function openTourIntro(id: TourId = "first-workout") {
-  await press("Help");
-  await press(tourCardLabel(tourDefinition(id)));
-  expect(screen.getByText(TOUR_NATIVE_INTRO.title)).toBeTruthy();
-}
-
 async function startTour(id: TourId = "first-workout") {
-  await openTourIntro(id);
-  await press("Start tour");
+  if (!rendered!.getPathname().startsWith("/more/help")) await press("Help");
+  await press(tourCardLabel(tourDefinition(id)));
+  expect(screen.queryByText(TOUR_NATIVE_INTRO.title)).toBeNull();
 }
 
 type Seen = { title: string; path: string; lit: boolean };
@@ -409,23 +436,26 @@ describe("each tour runs start to finish (A5 spec §12)", () => {
       ],
     ],
   ] as [TourId, Seen[]][])(
-    "%s from its Help card: back to You first, its steps on their tabs, Done records completed once and returns to You",
+    "%s from its Help card: starts at once, its steps on their tabs, Done records completed once and returns to Help (RD-E-80)",
     async (id, expected) => {
       const r = await open();
       await press("Help");
       expect(r.getPathname()).toBe("/more/help");
       await press(tourCardLabel(tourDefinition(id)));
-      // The intro opens over Help (RD-A5-127)...
-      expect(r.getPathname()).toBe("/more/help");
-      await press("Start tour");
-      // ...and Start tour went back to You's root first (RD-A5-16).
+      // No intro: the card named the tour (RD-E-84).
+      expect(screen.queryByText(TOUR_NATIVE_INTRO.title)).toBeNull();
       expect(r.getPathname()).not.toMatch(/^\/more\/help/);
       expect(await walk()).toEqual(expected);
       expect(overlay()).toBeNull();
-      expect(r.getPathname()).toBe("/more");
+      // Back on the Help screen it started from, with You under it.
+      expect(r.getPathname()).toBe("/more/help");
+      expect(screen.getByText(HELP_COPY.guidedTours)).toBeTruthy();
       expect(writes()).toEqual([
         'PUT /me/tour/outcome {"outcome":"completed"}',
       ]);
+      await act(async () => router.back());
+      await settle(30);
+      expect(r.getPathname()).toBe("/more");
     },
   );
 
@@ -437,7 +467,6 @@ describe("each tour runs start to finish (A5 spec §12)", () => {
     });
     await settle(30);
     expect(started).toBe(true);
-    await press("Start tour");
     expect(await walk()).toEqual([
       { title: "Today", path: "/today", lit: true },
       { title: "Getting around", path: "/today", lit: false },
@@ -452,17 +481,25 @@ describe("each tour runs start to finish (A5 spec §12)", () => {
 
   it("an article's Take the tour starts its tour from You's root (What's new → What moved)", async () => {
     const r = await open();
+    await press("Help");
     await act(async () => router.push("/more/help/whats-new-in-overload-2"));
     await settle(30);
     const def = tourDefinition("whats-moved");
     await press(HELP_COPY.takeTour(tourLengthWords(def)));
-    expect(r.getPathname()).toBe("/more/help/whats-new-in-overload-2");
-    await press("Start tour");
     await settle(200);
     expect(cardTitle().props.children).toBe("Today");
     expect(
       screen.getByText(/What moved in GainPeak 2\.0 · 1 of 6/i),
     ).toBeTruthy();
+    // Done ends on the article, with Help home still under it (RD-E-80).
+    await walk();
+    expect(r.getPathname()).toBe("/more/help/whats-new-in-overload-2");
+    await act(async () => router.back());
+    await settle(30);
+    expect(r.getPathname()).toBe("/more/help");
+    await act(async () => router.back());
+    await settle(30);
+    expect(r.getPathname()).toBe("/more");
   });
 
   it("the Overload 2.0 invitation's Take the tour runs What moved from Today and returns there (A5 PR 6)", async () => {
@@ -470,11 +507,10 @@ describe("each tour runs start to finish (A5 spec §12)", () => {
     const r = await open("/today");
     expect(screen.getByTestId("overload2-invitation")).toBeTruthy();
     await press("Take the tour");
-    // The shipped intro, over Today; the card is gone while the tour runs.
-    expect(screen.getByText(TOUR_NATIVE_INTRO.title)).toBeTruthy();
+    // It starts at once (RD-E-84); the card is gone while the tour runs.
+    expect(screen.queryByText(TOUR_NATIVE_INTRO.title)).toBeNull();
     expect(screen.queryByTestId("overload2-invitation")).toBeNull();
     expect(r.getPathname()).toBe("/today");
-    await press("Start tour");
     expect(await walk()).toEqual([
       { title: "Today", path: "/today", lit: true },
       { title: "Getting around", path: "/today", lit: false },
@@ -491,23 +527,15 @@ describe("each tour runs start to finish (A5 spec §12)", () => {
     expect(screen.queryByTestId("overload2-invitation")).toBeNull();
   });
 
-  it("the invitation's tour skipped mid-way records skipped and returns to Today; Not now on its intro records nothing", async () => {
+  it("the invitation's tour skipped mid-way records skipped and returns to Today", async () => {
     me = meDto({ tour: { autoStart: false, overload2Invitation: true } });
     const r = await open("/today");
-    await press("Take the tour");
-    expect(screen.queryByTestId("overload2-invitation")).toBeNull();
-    await press(TOUR_NATIVE_INTRO.dismiss);
-    expect(overlay()).toBeNull();
-    expect(writes()).toEqual([]);
-    expect(r.getPathname()).toBe("/today");
-    // The run never began: the card is back on Today at once (RD-A5-136).
     expect(screen.getByTestId("overload2-invitation")).toBeTruthy();
     // A manual start from Today, as the card makes it, then Skip.
     await act(async () => {
       probe.start!("manual", "whats-moved", { from: "today" });
     });
     await settle(30);
-    await press("Start tour");
     await settle(200);
     await press("Next");
     await settle(200);
@@ -617,14 +645,84 @@ describe("Help & guides and Settings (RD-A5-19)", () => {
     expect(r.getSearchParams()).toEqual({ section: "tours" });
     expect(screen.getByText(HELP_COPY.guidedTours)).toBeTruthy();
     expect(overlay()).toBeNull();
-    // A tour from there still goes back to You's root at Start tour,
-    // popping Help and Settings only.
+    // A tour with steps on You goes back to You's root first, popping Help
+    // and Settings only...
     await press(tourCardLabel(tourDefinition("share-friend")));
-    expect(r.getPathname()).toBe("/more/help");
-    await press("Start tour");
     await settle(200);
     expect(r.getPathname()).toBe("/more");
     expect(cardTitle().props.children).toBe("You");
+    // ...and Skip opens them again: Help at Guided tours, over Settings,
+    // over You (RD-E-80).
+    await press("Skip tour");
+    await settle(30);
+    expect(r.getPathname()).toBe("/more/help");
+    expect(r.getSearchParams()).toEqual({ section: "tours" });
+    expect(writes()).toEqual(['PUT /me/tour/outcome {"outcome":"skipped"}']);
+    await act(async () => router.back());
+    await settle(30);
+    expect(r.getPathname()).toBe("/more/settings");
+    await act(async () => router.back());
+    await settle(30);
+    expect(r.getPathname()).toBe("/more");
+  });
+});
+
+describe("back to Help from Settings (RD-E-80, review)", () => {
+  it("a tour that stays off You, from Settings → Help, comes back to Help without a second Help on the stack", async () => {
+    const r = await open();
+    await press("Settings");
+    await press("Take a tour");
+    expect(r.getPathname()).toBe("/more/help");
+    await press(tourCardLabel(tourDefinition("plan-week")));
+    await settle(200);
+    expect(r.getPathname()).toBe("/plan");
+    await walk();
+    expect(r.getPathname()).toBe("/more/help");
+    expect(r.getSearchParams()).toEqual({ section: "tours" });
+    // Exactly the two saved screens over You: Help, then Settings, then You.
+    await act(async () => router.back());
+    await settle(30);
+    expect(r.getPathname()).toBe("/more/settings");
+    await act(async () => router.back());
+    await settle(30);
+    expect(r.getPathname()).toBe("/more");
+    // Nothing was pushed: switching back to You needs no animation either.
+    expect(quietSeen).not.toContain(true);
+  });
+
+  it("with Reduce Motion on, reopening Help after a tour that left it adds no push animation", async () => {
+    jest
+      .spyOn(AccessibilityInfo, "isReduceMotionEnabled")
+      .mockResolvedValue(true);
+    const r = await open();
+    await press("Settings");
+    await press("Take a tour");
+    await press(tourCardLabel(tourDefinition("share-friend")));
+    await settle(200);
+    expect(r.getPathname()).toBe("/more");
+    expect(quietSeen).not.toContain(true);
+    await press("Skip tour");
+    await settle(30);
+    expect(r.getPathname()).toBe("/more/help");
+    // You's stack was drawn quiet while the screens were reopened...
+    expect(quietSeen).toContain(true);
+    // ...and is back to normal once Help is on screen.
+    expect(quietSeen[quietSeen.length - 1]).toBe(false);
+    await act(async () => router.back());
+    await settle(30);
+    expect(r.getPathname()).toBe("/more/settings");
+  });
+
+  it("with Reduce Motion off, the reopen animates as any push does", async () => {
+    const r = await open();
+    await press("Settings");
+    await press("Take a tour");
+    await press(tourCardLabel(tourDefinition("share-friend")));
+    await settle(200);
+    await press("Skip tour");
+    await settle(30);
+    expect(r.getPathname()).toBe("/more/help");
+    expect(quietSeen).not.toContain(true);
   });
 });
 
@@ -636,7 +734,6 @@ describe("skip, Not now, and replay", () => {
       probe.start!("manual", "whats-moved");
     });
     await settle(30);
-    await press("Start tour");
     await press("Next");
     await press("Next");
     await press("Next"); // on Plan
@@ -648,33 +745,65 @@ describe("skip, Not now, and replay", () => {
     expect(writes()).toEqual(['PUT /me/tour/outcome {"outcome":"skipped"}']);
   });
 
-  it("Not now on the intro records nothing and leaves the lifter on Help (RD-A5-127)", async () => {
+  it("Skip from a Help card leaves Help in place and returns to it (RD-E-80)", async () => {
     const r = await open();
-    await openTourIntro();
-    // The intro is over Help: nothing has moved yet.
-    expect(r.getPathname()).toBe("/more/help");
-    await press(TOUR_NATIVE_INTRO.dismiss);
+    await startTour("plan-week");
+    await settle(200);
+    expect(r.getPathname()).toBe("/plan");
+    await press("Skip tour");
+    await settle(30);
     expect(overlay()).toBeNull();
     expect(r.getPathname()).toBe("/more/help");
-    expect(screen.getByText(HELP_COPY.guidedTours)).toBeTruthy();
-    expect(writes()).toEqual([]);
+    expect(writes()).toEqual(['PUT /me/tour/outcome {"outcome":"skipped"}']);
+    await act(async () => router.back());
+    await settle(30);
+    expect(r.getPathname()).toBe("/more");
   });
 
-  it("Not now from an article's Take the tour leaves the lifter on the article", async () => {
+  it("a dismissal (the VoiceOver escape) from an article's tour returns to the article (RD-E-80)", async () => {
     const r = await open();
     await act(async () => router.push("/more/help/whats-new-in-overload-2"));
     await settle(30);
     const def = tourDefinition("whats-moved");
     await press(HELP_COPY.takeTour(tourLengthWords(def)));
-    await press(TOUR_NATIVE_INTRO.dismiss);
-    expect(overlay()).toBeNull();
-    expect(r.getPathname()).toBe("/more/help/whats-new-in-overload-2");
-    // And a later start from there still works.
-    await press(HELP_COPY.takeTour(tourLengthWords(def)));
-    await press("Start tour");
     await settle(200);
     expect(r.getPathname()).toBe("/today");
     expect(cardTitle().props.children).toBe("Today");
+    await act(async () => {
+      screen
+        .getByTestId("tour-card", { includeHiddenElements: true })
+        .props.onAccessibilityEscape();
+    });
+    await settle(30);
+    expect(overlay()).toBeNull();
+    expect(r.getPathname()).toBe("/more/help/whats-new-in-overload-2");
+    expect(writes()).toEqual(['PUT /me/tour/outcome {"outcome":"skipped"}']);
+  });
+
+  it("an article's tour that stays off You leaves the article in place and comes back to it", async () => {
+    const r = await open();
+    await press("Help");
+    await act(async () => router.push("/more/help/edit-a-finished-workout"));
+    await settle(30);
+    const def = tourDefinition("fix-logged-workout");
+    await press(HELP_COPY.takeTour(tourLengthWords(def)));
+    await settle(200);
+    expect(r.getPathname()).toBe("/history");
+    await walk();
+    expect(r.getPathname()).toBe("/more/help/edit-a-finished-workout");
+    await act(async () => router.back());
+    await settle(30);
+    expect(r.getPathname()).toBe("/more/help");
+  });
+
+  it("a tour chosen by name has no intro; Help keeps no half-started run", async () => {
+    const r = await open();
+    await startTour("share-friend");
+    // Help was left for You's root and the run began there at once.
+    await settle(200);
+    expect(r.getPathname()).toBe("/more");
+    expect(cardTitle().props.children).toBe("You");
+    expect(screen.queryByText(TOUR_NATIVE_INTRO.title)).toBeNull();
   });
 
   it("replays after completion and after a skip, each recording its own outcome", async () => {
@@ -781,6 +910,17 @@ describe("targets that aren't there", () => {
     delete rects["history-header"];
     await settle(60);
     expect(cardTitle().props.children).toBe("History");
+    expect(spotlit()).not.toBeNull();
+  });
+
+  it("a step's anchor is looked for again the moment it registers, not on the next poll (RD-E-80)", async () => {
+    // A poll so slow it could never be what finds the target in time.
+    timing = { ...FAST, pollMs: 60_000, timeoutMs: 120_000 };
+    const r = await open();
+    await startTour("plan-week");
+    await settle(60);
+    expect(r.getPathname()).toBe("/plan");
+    expect(cardTitle().props.children).toBe("Plan");
     expect(spotlit()).not.toBeNull();
   });
 
@@ -910,7 +1050,9 @@ describe("interruptions", () => {
     // Back on You, with nothing over the tabs, it starts.
     await act(async () => router.back());
     await settle(20);
-    await openTourIntro();
+    await startTour();
+    await settle(200);
+    expect(cardTitle().props.children).toBe("Today");
     expect(writes()).toEqual([]);
   });
 
@@ -974,6 +1116,36 @@ describe("zero training data mutations", () => {
   });
 });
 
+describe("a workout in progress (RD-E-80)", () => {
+  it("a tour run while a workout is in progress never opens, finishes or writes to it", async () => {
+    dashboard = {
+      ...pending(),
+      kind: "in_progress",
+      loggedSessionId: "ls-1",
+      setsLogged: 2,
+    } as DashboardDto;
+    const r = await open();
+    const paths: string[] = [];
+    await startTour("first-workout");
+    for (let guard = 0; guard < 20 && overlay(); guard++) {
+      await settle(200);
+      paths.push(r.getPathname());
+      const done = screen.queryByRole("button", { name: "Done" });
+      await press(done ? "Done" : "Next");
+    }
+    // Never entered the workout; back on Help where it started.
+    expect(paths.some((p) => p.startsWith("/workout"))).toBe(false);
+    expect(r.getPathname()).toBe("/more/help");
+    // Nothing but the tour's own outcome was written; no workout call at all.
+    expect(writes()).toEqual(['PUT /me/tour/outcome {"outcome":"completed"}']);
+    expect(
+      mockApi.request.mock.calls.some(([p]) =>
+        /^\/(workouts|logged|sets)/.test(String(p)),
+      ),
+    ).toBe(false);
+  });
+});
+
 describe("the automatic first-login tour (gated, RD-15)", () => {
   it("never starts while app-config.tourAutoStart is false or missing", async () => {
     me = meDto({ tour: { autoStart: true } });
@@ -1007,7 +1179,8 @@ describe("the automatic first-login tour (gated, RD-15)", () => {
     const r = await open("/today");
     await press("Start tour");
     expect(await walk()).toEqual(FIRST_WORKOUT);
-    expect(r.getPathname()).toBe("/more");
+    // Back where it started: Today (RD-E-80).
+    expect(r.getPathname()).toBe("/today");
     expect(writes()).toEqual([
       "POST /me/tour/offered null",
       'PUT /me/tour/outcome {"outcome":"completed"}',
