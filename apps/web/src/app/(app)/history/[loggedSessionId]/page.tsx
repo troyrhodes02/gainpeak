@@ -70,7 +70,6 @@ export default async function LoggedWorkoutPage({
           />
         ) : week ? (
           <WeekBrowser
-            key={week.weekStart}
             week={week}
             todayIso={today}
             selectedId={detail.loggedSessionId}

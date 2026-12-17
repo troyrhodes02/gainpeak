@@ -16,6 +16,7 @@ import {
 } from "@overload/shared/pagination/pager";
 import {
   archiveRowMeta,
+  archiveSetsLabel,
   filterLabel,
   filterRanges,
   isFiltered,
@@ -220,6 +221,9 @@ describe("words", () => {
     expect(pageRangeLabel(pageMeta(64, 2))).toBe("Showing 11–20 of 64");
     expect(pageRangeLabel(pageMeta(64, 7))).toBe("Showing 61–64 of 64");
     expect(pageRangeLabel(pageMeta(0, 1))).toBe("Showing 0 of 0");
+    // A page of one item: no "11–11".
+    expect(pageRangeLabel(pageMeta(11, 2))).toBe("Showing 11 of 11");
+    expect(pageRangeLabel(pageMeta(1, 1))).toBe("Showing 1 of 1");
   });
 });
 
@@ -293,5 +297,29 @@ describe("History → Workouts filters (RD-E-71)", () => {
     );
     expect(archiveRowMeta({ gymName: null, workingSetCount: 1 })).toBe("1 set");
     expect(archiveRowMeta({ gymName: "", workingSetCount: 0 })).toBeNull();
+  });
+});
+
+describe("archiveSetsLabel", () => {
+  const today = "2026-12-16";
+  it("sets for a finished workout; In progress today and Unfinished before, in the account's day", () => {
+    expect(
+      archiveSetsLabel(
+        { state: "complete", dateIso: "2026-12-01", workingSetCount: 1 },
+        today,
+      ),
+    ).toBe("1 set");
+    expect(
+      archiveSetsLabel(
+        { state: "in_progress", dateIso: today, workingSetCount: 4 },
+        today,
+      ),
+    ).toBe("In progress");
+    expect(
+      archiveSetsLabel(
+        { state: "in_progress", dateIso: "2026-12-15", workingSetCount: 4 },
+        today,
+      ),
+    ).toBe("Unfinished");
   });
 });

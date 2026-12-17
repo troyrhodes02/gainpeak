@@ -135,6 +135,8 @@ export const WORKOUT_ARCHIVE_COPY = {
   failed: "Workouts didn't load.",
   retry: "Retry",
   unfinished: "Unfinished",
+  /** A started workout dated today (the account's day): still going. */
+  inProgress: "In progress",
   /** The week view above the archive (one week at a time). */
   earlierWeek: "Earlier week",
   laterWeek: "Later week",
@@ -144,6 +146,27 @@ export const WORKOUT_ARCHIVE_COPY = {
 /** A row's date: "Dec 7" this year, "Dec 7, 2024" otherwise. */
 export function archiveDateLabel(dateIso: string, todayIso: string): string {
   return formatMonthDay(dateIso, todayIso);
+}
+
+/**
+ * A row's trailing state: "12 sets" for a finished workout; for a started
+ * one, "In progress" on the account's today and "Unfinished" on an earlier
+ * day (it was left without Finish). `todayIso` is the account's today.
+ */
+export function archiveSetsLabel(
+  row: {
+    state: "complete" | "in_progress";
+    dateIso: string;
+    workingSetCount: number;
+  },
+  todayIso: string,
+): string {
+  if (row.state === "in_progress") {
+    return row.dateIso === todayIso
+      ? WORKOUT_ARCHIVE_COPY.inProgress
+      : WORKOUT_ARCHIVE_COPY.unfinished;
+  }
+  return plural(row.workingSetCount, "set", "sets");
 }
 
 /** A row's second line: "Northside Strength · 12 sets". */

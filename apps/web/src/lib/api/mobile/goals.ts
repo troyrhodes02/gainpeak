@@ -182,7 +182,8 @@ export function readGoalForm(
 }
 
 /**
- * E8 `GET /exercises/{exerciseId}/history?scope=&sessions=all`: the web
+ * E8 `GET /exercises/{exerciseId}/history?scope=&sessions=all` (or, since
+ * GainPeak 2.0 E5a, `&sessionsPage=&pageSize=` for one page): the web
  * exercise page's two reads — the GATED history (`getExerciseHistory`, which
  * withholds every Pro field on a Free account and sets `locked`) and the
  * goals set on the lift — serialized as-is. `scope` picks a machine's gym

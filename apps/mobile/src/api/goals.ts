@@ -167,9 +167,10 @@ export function useCreateGoal() {
 }
 
 /**
- * E8 `GET /exercises/{id}/history?scope=&sessions=all`: the web page's gated
- * history and the goals on the lift. A new scope or "all sessions" keeps the
- * shown answer until the next one lands. Training writes mark it stale
+ * E8 `GET /exercises/{id}/history?scope=&sessionsPage=` (GainPeak 2.0 E5a:
+ * one page of sessions, ten a page; this app no longer asks for
+ * `sessions=all`): the web page's gated history and the goals on the lift. A
+ * new scope or page keeps the shown answer until the next one lands. Training writes mark it stale
  * (markDerivedStale), and the screen re-reads when shown.
  */
 export function useExerciseHistory(

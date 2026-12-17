@@ -7,11 +7,11 @@ import {
   MONTH_NAMES,
   WORKOUT_ARCHIVE_COPY,
   archiveDateLabel,
+  archiveSetsLabel,
   isFiltered,
   type WorkoutFilter,
 } from "@overload/shared/history/workout-filter";
 import { spokenDay } from "@overload/shared/progression/logged-exercise-list";
-import { plural } from "@overload/shared/words";
 import { ApiError } from "../api/errors";
 import { useWorkoutArchive } from "../api/training";
 import { useScreenScroller } from "../tour/anchors";
@@ -300,10 +300,7 @@ function ArchiveRow({
 }) {
   const { colors, spacing } = useTheme();
   const date = archiveDateLabel(row.dateIso, today);
-  const sets =
-    row.state === "in_progress"
-      ? WORKOUT_ARCHIVE_COPY.unfinished
-      : plural(row.workingSetCount, "set", "sets");
+  const sets = archiveSetsLabel(row, today);
   const spokenDate =
     row.dateIso.slice(0, 4) === today.slice(0, 4)
       ? spokenDay(row.dateIso)

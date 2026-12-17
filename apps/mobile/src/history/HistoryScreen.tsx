@@ -413,6 +413,8 @@ function HistoryListScreen({ viewSwitch }: { viewSwitch: React.ReactNode }) {
               <Button
                 label={WORKOUT_ARCHIVE_COPY.laterWeek}
                 variant="text"
+                icon={icons.pageNext.sf as never}
+                iconPlacement="trailing"
                 onPress={() => setWeek(later)}
               />
             ) : null}

@@ -145,10 +145,14 @@ export function pageShortLabel(page: number, totalPages: number): string {
   return `${page} of ${totalPages}`;
 }
 
-/** "Showing 11–20 of 64": the desktop pager's lead (design.md §10.1). */
+/**
+ * "Showing 11–20 of 64": the desktop pager's lead (design.md §10.1). A page
+ * of one item says "Showing 11 of 11", never "11–11".
+ */
 export function pageRangeLabel(meta: PageMeta): string {
   if (meta.total === 0) return "Showing 0 of 0";
   const from = pageOffset(meta) + 1;
   const to = Math.min(meta.total, meta.page * meta.pageSize);
+  if (from === to) return `Showing ${from} of ${meta.total}`;
   return `Showing ${from}–${to} of ${meta.total}`;
 }

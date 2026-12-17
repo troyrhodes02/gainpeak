@@ -137,7 +137,6 @@ export default async function HistoryPage({
       <div className="grid gap-6 lg:grid-cols-[380px_minmax(0,1fr)] lg:items-start">
         <div className="grid min-w-0 gap-6">
           <WeekBrowser
-            key={week.weekStart}
             week={week}
             todayIso={today}
             selectedId={detail ? detail.loggedSessionId : null}

@@ -36,6 +36,7 @@ jest.mock("next/link", () => {
 });
 
 import { Pagination } from "@/components/layered/pagination";
+import { gymHref } from "@/components/progression/gym-selector";
 import { WorkoutArchive } from "@/components/history/workout-archive";
 import {
   historyHref,
@@ -220,6 +221,27 @@ describe("WorkoutArchive (History → Workouts)", () => {
     expect(html).toContain('href="/history#all-workouts"'); // page 1
   });
 
+  it("a started workout dated the account's today is In progress, never Unfinished", () => {
+    const html = renderToStaticMarkup(
+      <WorkoutArchive
+        archive={archive({
+          items: [
+            row({
+              loggedSessionId: "ls-today",
+              sessionName: "Upper A",
+              dateIso: TODAY,
+              state: "in_progress",
+            }),
+          ],
+        })}
+        todayIso={TODAY}
+        week={null}
+      />,
+    );
+    expect(html).toContain("In progress");
+    expect(html).not.toContain("Unfinished");
+  });
+
   it("filters: Year and Month pills, Clear only while a filter is on", () => {
     const plain = renderToStaticMarkup(
       <WorkoutArchive archive={archive()} todayIso={TODAY} week={null} />,
@@ -289,6 +311,22 @@ describe("WorkoutArchive (History → Workouts)", () => {
     );
     expect(html).toMatch(
       /aria-current="page"[^>]*data-tour-anchor="history-first-row"|data-tour-anchor="history-first-row"[^>]*aria-current="page"/,
+    );
+  });
+});
+
+describe("the gym selector (GainPeak 2.0 E5a)", () => {
+  it("another gym opens on its first page: the session and rep-record pages are dropped", () => {
+    expect(
+      gymHref(
+        "/history/exercises/ex-1",
+        "gym=g-a&sessionsPage=3&recordsPage=2&from=list",
+        "g-b",
+      ),
+    ).toBe("/history/exercises/ex-1?gym=g-b&from=list");
+    // The pre-E5a "all sessions" param goes too.
+    expect(gymHref("/exercises/ex-1", "sessions=all", "none")).toBe(
+      "/exercises/ex-1?gym=none",
     );
   });
 });

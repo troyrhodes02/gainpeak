@@ -27,6 +27,10 @@ import { weekRows } from "./week-rows";
  * load-more); the all-time list below the week is the paged archive. The
  * hrefs come from the server page, which keeps the archive's own state in
  * them.
+ *
+ * Deliberately not keyed by week: it holds no state of its own (each row is
+ * keyed by its date, so a new week never reuses an old row's state), and a
+ * remount would drop keyboard focus from Earlier week / Later week.
  */
 export function WeekBrowser({
   week,

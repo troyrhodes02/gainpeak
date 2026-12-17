@@ -37,7 +37,9 @@ function backHref(from: string | string[] | undefined): string {
  * Everything is computed on this read from the logged sets — nothing is
  * stored and nothing here writes (the only actions are the existing favourite
  * and archive-custom-exercise controls). A machine or cable shows one gym's
- * book at a time (`?gym=`); `?sessions=all` lists every session.
+ * book at a time (`?gym=`); the sessions page ten at a time
+ * (`?sessionsPage=`, GainPeak 2.0 E5a) and the old `?sessions=all` lands on
+ * page 1.
  */
 export default async function ExerciseDetailPage({
   params,

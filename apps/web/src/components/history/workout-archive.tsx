@@ -3,9 +3,9 @@ import type { WorkoutArchiveDto } from "@overload/shared/contracts/history";
 import {
   WORKOUT_ARCHIVE_COPY,
   archiveDateLabel,
+  archiveSetsLabel,
   isFiltered,
 } from "@overload/shared/history/workout-filter";
-import { plural } from "@overload/shared/words";
 import { spokenDay } from "@overload/shared/progression/logged-exercise-list";
 import { GroupedList, Row } from "@/components/layered/grouped-list";
 import { Pagination } from "@/components/layered/pagination";
@@ -93,10 +93,7 @@ export function WorkoutArchive({
           <GroupedList label={WORKOUT_ARCHIVE_COPY.heading}>
             {archive.items.map((w) => {
               const date = archiveDateLabel(w.dateIso, todayIso);
-              const sets =
-                w.state === "in_progress"
-                  ? WORKOUT_ARCHIVE_COPY.unfinished
-                  : plural(w.workingSetCount, "set", "sets");
+              const sets = archiveSetsLabel(w, todayIso);
               return (
                 <Row
                   key={w.loggedSessionId}

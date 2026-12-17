@@ -659,6 +659,13 @@ describe("History → All workouts (GainPeak 2.0 E5a)", () => {
       "/history/workouts": archive([
         archiveRow({ loggedSessionId: "ls-p", state: "in_progress" }),
         archiveRow({ loggedSessionId: "ls-o", dateIso: "2025-03-31" }),
+        // Started on the account's today: still going, not Unfinished.
+        archiveRow({
+          loggedSessionId: "ls-t",
+          sessionName: "Push",
+          dateIso: "2026-11-12",
+          state: "in_progress",
+        }),
       ]),
     });
     await render(
@@ -675,6 +682,11 @@ describe("History → All workouts (GainPeak 2.0 E5a)", () => {
     expect(
       screen.getByLabelText(
         "Upper, Monday, March 31, 2025, Downtown Gym, 12 sets",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByLabelText(
+        "Push, Thursday, November 12, Downtown Gym, In progress",
       ),
     ).toBeTruthy();
     // One page: no pager.
