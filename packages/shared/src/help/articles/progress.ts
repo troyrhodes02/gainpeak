@@ -23,7 +23,15 @@ export const PROGRESS_ARTICLES: readonly HelpArticle[] = [
       "explain the progression rules",
       "what does hold mean",
     ],
-    synonyms: ["call", "progression", "rules", "add weight", "hold", "logic"],
+    synonyms: [
+      "call",
+      "progression",
+      "rules",
+      "add weight",
+      "hold",
+      "logic",
+      "progressive overload",
+    ],
     body: [
       p(
         "Each call is about one lift and comes only from the sets you logged against your plan's rep range. It suggests; it never changes your plan or your weights.",

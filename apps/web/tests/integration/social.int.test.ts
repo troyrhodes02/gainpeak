@@ -1244,4 +1244,13 @@ describe("review fixes", () => {
       code: "validation_error",
     });
   });
+
+  it("NB5: a display name can't pass for GainPeak or its staff (O2-E RD-E-52)", async () => {
+    const a = await person("rv_a6");
+    for (const displayName of ["GainPeak Support", "Gain Peak", "gain_peak"]) {
+      await expect(updateMySocial(a, { displayName })).rejects.toMatchObject({
+        code: "validation_error",
+      });
+    }
+  });
 });

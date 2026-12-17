@@ -110,10 +110,13 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
     // upgrade words). PROVISIONAL date: written 2026-12-10 at staging
     // delivery; re-date it (and its id) to the day it reaches Production with
     // Overload 2.0 (spec §12).
+    // Reworded in the E4 review (O2-E): "Overload" became "GainPeak". It has
+    // never reached Production, so no lifter has read the old words; this is
+    // not a change to published history (RD-E-50). Its id is unchanged.
     id: "2026-12-10-clearer-free-and-pro",
     date: "2026-12-10",
     title: "Clearer Free and Pro, and easier to use",
-    body: "Pro notes and locks now look and read the same on the web and iPhone. If Overload can't check your plan, it says so, and logging and your history work as usual. Keyboard focus is clearer on the web, VoiceOver announces more on iPhone, and both follow Reduce Motion and Increase Contrast.",
+    body: "Pro notes and locks now look and read the same on the web and iPhone. If GainPeak can't check your plan, it says so, and logging and your history work as usual. Keyboard focus is clearer on the web, VoiceOver announces more on iPhone, and both follow Reduce Motion and Increase Contrast.",
     significant: false,
     audience: "internal",
   },

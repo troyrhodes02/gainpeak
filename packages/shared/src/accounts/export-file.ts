@@ -31,9 +31,14 @@ const EXPORT_FILE_NAME =
  * Whether a file name is an export's: `gainpeak-export-YYYY-MM-DD.json`, or
  * the `overload-export-…` name every export had before GainPeak 2.0
  * (RD-E-51). Case-sensitive, as the clients write it; a directory part is
- * ignored. The name only recognizes a file: whether its contents are a
- * complete export is `isAccountExport`'s question, and it reads the content,
- * never the name, so an old file and a new one parse the same.
+ * ignored.
+ *
+ * Nothing calls this yet: it is for recognising a file the lifter exported,
+ * old name or new, when a future import picks one. It only recognises a
+ * name. Whether a file is a complete export is decided by its content, and
+ * `isAccountExport` stays the authority on that: a well-named file with
+ * other content is never an export, and an export renamed by the lifter
+ * still is.
  */
 export function isExportFilename(name: string): boolean {
   const base = name.slice(

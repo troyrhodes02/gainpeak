@@ -26,7 +26,7 @@ export const GETTING_STARTED_ARTICLES: readonly HelpArticle[] = [
       // The former name, so a search in the old words still lands here.
       "what does overload do",
     ],
-    synonyms: ["overview", "introduction", "basics", "start here", "overload"],
+    synonyms: ["overview", "introduction", "basics", "start here"],
     body: [
       p(
         "GainPeak is a strength training log built around **your own plan**. You build a block of weeks, put sessions on the days you train, and give each exercise its sets and a rep range. GainPeak never writes a program for you.",

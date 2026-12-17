@@ -165,6 +165,35 @@ describe("profile input", () => {
     // Control characters are refused.
     expect(parseSocialProfileInput({ bio: "a\u0007b" }).ok).toBe(false);
   });
+
+  it.each([
+    "GainPeak Support",
+    "Gain Peak",
+    "gain_peak",
+    "GAINPEAK",
+    "GainPeak",
+    "Gain-Peak Official",
+    "Overload Support",
+    "over load",
+  ])(
+    "%j can't be a display name: it could pass for GainPeak or Overload (NB5; O2-E RD-E-52)",
+    (displayName) => {
+      expect(parseSocialProfileInput({ displayName })).toEqual({
+        ok: false,
+        details: { displayName: "That name isn't available." },
+      });
+    },
+  );
+
+  it.each(["Gains Daily", "Peak Sam", "Sam Overloads"])(
+    "%j is a display name: only the start is reserved",
+    (displayName) => {
+      expect(parseSocialProfileInput({ displayName })).toEqual({
+        ok: true,
+        value: { displayName },
+      });
+    },
+  );
 });
 
 describe("words", () => {

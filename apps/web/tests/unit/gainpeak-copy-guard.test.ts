@@ -42,7 +42,6 @@ const ROOTS = ["apps/web/src", "apps/mobile/src", "packages/shared/src"];
 
 /** The What's New entries that keep the old name: dated history (RD-E-50). */
 const HISTORICAL_RELEASE_NOTES = [
-  "2026-12-10-clearer-free-and-pro",
   "2026-11-30-overload-on-iphone",
   "2026-11-11-single-rep-targets-and-wider-swaps",
   "2026-11-04-public-changelog",
@@ -58,6 +57,9 @@ const RELEASE_NOTES_FILE = "packages/shared/src/release-notes/entries.ts";
 const ALLOWED: readonly RegExp[] = [
   /\bX-Overload-[A-Za-z-]+/g,
   /\bOverload(?:Geist|CardVideo|App)\b/g,
+  // Environment variable names (RD-E-60): `OVERLOAD_SIGNUP_MODE`,
+  // `EXPO_PUBLIC_OVERLOAD_ENV` and the rest, named in operator messages.
+  /\b(?:[A-Z0-9]+_)*OVERLOAD_[A-Z0-9_]+\b/g,
   /GainPeak \(formerly Overload\)/g,
   /\bOverload is now GainPeak\b/g,
 ];
@@ -65,6 +67,18 @@ const ALLOWED: readonly RegExp[] = [
 /** The text with every allowed use taken out; what is left must not say Overload. */
 export function withoutAllowed(text: string): string {
   return ALLOWED.reduce((t, re) => t.replace(re, ""), text);
+}
+
+/**
+ * Whether `text` names Overload once the allow-list is applied: the word in
+ * any capitalisation ("Overload", "OVERLOAD", "OverLoad") except all
+ * lower-case, which is how keys, ids, the domain and search phrasings spell
+ * it and never how prose names the product (review of #535).
+ */
+export function namesOverload(text: string): boolean {
+  return (withoutAllowed(text).match(/overload/gi) ?? []).some(
+    (m) => m !== "overload",
+  );
 }
 
 export type Finding = { file: string; line: number; text: string };
@@ -120,9 +134,9 @@ export function readableStrings(
 
 /** The strings in `source` that still name Overload once the allow-list is applied. */
 export function findOverload(file: string, source: string): Finding[] {
-  if (!source.includes("Overload")) return [];
+  if (!/overload/i.test(source)) return [];
   return readableStrings(file, source)
-    .filter((s) => /Overload/.test(withoutAllowed(s.text)))
+    .filter((s) => namesOverload(s.text))
     .map((s) => ({ file, line: s.line, text: s.text.trim() }));
 }
 
@@ -156,6 +170,21 @@ describe("the copy guard finds Overload where a lifter reads it (probe)", () => 
     ].join("\n");
     expect(findOverload("probe.tsx", probe).map((f) => f.line)).toEqual([
       1, 2, 3, 4, 5,
+    ]);
+  });
+
+  it("fails on the name in any capitalisation but lower-case (review of #535)", () => {
+    const probe = [
+      'export const a = "WELCOME TO OVERLOAD";',
+      'export const b = "Powered by OverLoad";',
+      "export function P() { return <h1>OVERLOAD</h1>; }",
+      'export const k = "overload.appearance";',
+      'export const e = "Set OVERLOAD_SIGNUP_MODE to public.";',
+      'export const v = "EXPO_PUBLIC_OVERLOAD_ENV is missing.";',
+      'export const s = ["progressive overload"];',
+    ].join("\n");
+    expect(findOverload("probe.tsx", probe).map((f) => f.line)).toEqual([
+      1, 2, 3,
     ]);
   });
 
@@ -226,7 +255,7 @@ describe("no user-visible Overload outside the allow-list (RD-E-50)", () => {
       if (name === RELEASE_NOTES_FILE) continue;
       const source = fs.readFileSync(file, "utf8");
       if (name.endsWith(".txt")) {
-        if (/Overload/.test(withoutAllowed(source))) {
+        if (namesOverload(source)) {
           findings.push({ file: name, line: 1, text: source.trim() });
         }
         continue;
@@ -238,7 +267,7 @@ describe("no user-visible Overload outside the allow-list (RD-E-50)", () => {
 
   it("What's New: only the dated history keeps the old name, and the rename has its own entry", () => {
     const withOldName = RELEASE_NOTES.filter((e) =>
-      /Overload/.test(withoutAllowed(`${e.title}\n${e.body}`)),
+      namesOverload(`${e.title}\n${e.body}`),
     ).map((e) => e.id);
     expect(withOldName).toEqual([...HISTORICAL_RELEASE_NOTES]);
     const rename = RELEASE_NOTES.find((e) => e.id.endsWith("-gainpeak-2-0"));
@@ -262,7 +291,7 @@ describe("no user-visible Overload outside the allow-list (RD-E-50)", () => {
       ...Object.values(INVITATION_COPY),
     ];
     for (const text of visible) {
-      expect({ text, ok: !/Overload/.test(withoutAllowed(text)) }).toEqual({
+      expect({ text, ok: !namesOverload(text) }).toEqual({
         text,
         ok: true,
       });

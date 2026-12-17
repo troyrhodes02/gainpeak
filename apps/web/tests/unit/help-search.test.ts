@@ -72,6 +72,11 @@ describe("GainPeak 2.0: the new name and the old one both find the app's article
     ["what changed in overload 2.0", "whats-new-in-overload-2"],
     ["why is overload called gainpeak now", "whats-new-in-overload-2"],
     ["is gainpeak free", "free-and-pro"],
+    ["is overload free", "free-and-pro"],
+    ["what data does overload keep", "what-overload-keeps"],
+    // "overload" is also a training word: the rule's article answers it,
+    // not the app's overview (review of #535).
+    ["progressive overload", "how-calls-work"],
   ])("%j → %s as the best match on both clients", (q, id) => {
     expect(best(q)).toBe(id);
     expect(best(q, ios)).toBe(id);

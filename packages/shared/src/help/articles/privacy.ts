@@ -62,6 +62,8 @@ export const PRIVACY_ARTICLES: readonly HelpArticle[] = [
     topic: "privacy",
     questions: [
       "what data does gainpeak keep",
+      // The former name (O2-E RD-E-50), so the old words still land here.
+      "what data does overload keep",
       "who can see my data",
       "is my training private",
       "does gainpeak sell my data",

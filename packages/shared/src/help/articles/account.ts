@@ -22,6 +22,8 @@ export const ACCOUNT_ARTICLES: readonly HelpArticle[] = [
       "whats the difference between free and pro",
       "what do i get with pro",
       "is gainpeak free",
+      // The former name (O2-E RD-E-50), so the old words still land here.
+      "is overload free",
       "which features are in pro",
     ],
     synonyms: ["premium", "features", "plans", "difference", "free plan"],
