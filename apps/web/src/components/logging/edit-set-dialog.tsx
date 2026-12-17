@@ -1,13 +1,11 @@
 "use client";
 
+import { LoggedAsLine } from "@/components/logging/logged-as-line";
 import { REPS_MESSAGES } from "@overload/shared/logging/reps";
 import { checkWeight } from "@overload/shared/logging/weight";
 import type { WeightDto, WeightInput } from "@overload/shared/contracts/units";
 import { setWeightIn } from "@overload/shared/units/dto";
-import {
-  formatStoredWeightWithUnit,
-  unitLabel,
-} from "@overload/shared/units/format";
+import { unitLabel } from "@overload/shared/units/format";
 import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -79,15 +77,9 @@ export function EditSetDialog({
   const shown = setWeightIn({ weightLbs, weight: storedWeight }, unit);
   const prefill = shown === null ? "" : String(shown);
   // The set was typed in the other unit: say how it was logged.
-  const loggedAs =
-    storedWeight && storedWeight.unit !== unit
-      ? formatStoredWeightWithUnit(
-          storedWeight[storedWeight.unit],
-          storedWeight.unit,
-        )
-      : null;
+  const loggedAs = storedWeight != null && storedWeight.unit !== unit;
   const [weight, setWeight] = useState(prefill);
-  const showLoggedAs = loggedAs !== null && weight.trim() === prefill;
+  const showLoggedAs = loggedAs && weight.trim() === prefill;
   const [repsValue, setRepsValue] = useState(String(reps));
   const [rirValue, setRirValue] = useState<number | null>(rir);
   const [error, setError] = useState<string | null>(null);
@@ -178,13 +170,12 @@ export function EditSetDialog({
                 }
                 onChange={(e) => setWeight(e.target.value)}
               />
-              {showLoggedAs ? (
-                <p
+              {showLoggedAs && storedWeight ? (
+                <LoggedAsLine
                   id={`w-${loggedSetId}-logged-as`}
-                  className="mt-1.5 text-[13px] text-text-secondary"
-                >
-                  Logged as {loggedAs}
-                </p>
+                  stored={storedWeight}
+                  className="mt-1.5"
+                />
               ) : null}
             </div>
           ) : (

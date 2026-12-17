@@ -97,7 +97,6 @@ export function StepChip({
   disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const { options } = weightSteps(equipment, unit);
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -115,35 +114,64 @@ export function StepChip({
         </button>
       </PopoverTrigger>
       <PopoverContent align="center" className="w-60 p-1.5">
-        <p className="px-2.5 pt-1.5 pb-2 text-[13px] text-text-secondary">
-          Step for − and +
-          <br />
-          {stepSuggestionLine(equipment, unit)}
-        </p>
-        <div role="radiogroup" aria-label="Weight step">
-          {options.map((o) => (
-            <button
-              key={o}
-              type="button"
-              role="radio"
-              aria-checked={o === step}
-              // Spoken with the unit's word (A4c design §10): "2.5 kilograms".
-              aria-label={stepSpoken(o, unit)}
-              onClick={() => {
-                onChange(o);
-                setOpen(false);
-              }}
-              className={cn(
-                "flex h-11 w-full items-center justify-between rounded-lg px-2.5 text-left text-[15px] tabular-nums hover:bg-surface-raised",
-                o === step && "bg-accent-soft text-accent-text",
-              )}
-            >
-              {formatWeightWithUnit(o, unit)}
-              {o === step ? <Check aria-hidden className="size-4" /> : null}
-            </button>
-          ))}
-        </div>
+        <StepOptions
+          equipment={equipment}
+          unit={unit}
+          step={step}
+          onChoose={(o) => {
+            onChange(o);
+            setOpen(false);
+          }}
+        />
       </PopoverContent>
     </Popover>
+  );
+}
+
+/**
+ * The step sheet's contents (A4c design §5.1): the unit's caption and its
+ * steps as radios, the current one checked. The chip shows it in a popover;
+ * the design-system gallery draws it open, in kilograms.
+ */
+export function StepOptions({
+  equipment,
+  unit,
+  step,
+  onChoose,
+}: {
+  equipment: EquipmentValue | null | undefined;
+  unit: WeightUnit;
+  step: number;
+  onChoose: (step: number) => void;
+}) {
+  const { options } = weightSteps(equipment, unit);
+  return (
+    <>
+      <p className="px-2.5 pt-1.5 pb-2 text-[13px] text-text-secondary">
+        Step for − and +
+        <br />
+        {stepSuggestionLine(equipment, unit)}
+      </p>
+      <div role="radiogroup" aria-label="Weight step">
+        {options.map((o) => (
+          <button
+            key={o}
+            type="button"
+            role="radio"
+            aria-checked={o === step}
+            // Spoken with the unit's word (A4c design §10): "2.5 kilograms".
+            aria-label={stepSpoken(o, unit)}
+            onClick={() => onChoose(o)}
+            className={cn(
+              "flex h-11 w-full items-center justify-between rounded-lg px-2.5 text-left text-[15px] tabular-nums hover:bg-surface-raised",
+              o === step && "bg-accent-soft text-accent-text",
+            )}
+          >
+            {formatWeightWithUnit(o, unit)}
+            {o === step ? <Check aria-hidden className="size-4" /> : null}
+          </button>
+        ))}
+      </div>
+    </>
   );
 }

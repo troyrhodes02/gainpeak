@@ -495,6 +495,15 @@ describe("Edit workout in kilograms (Weight Units)", () => {
       ),
     );
     expect(host.textContent).toContain("Logged as 225 lb");
+    // The field names the line (review of #542, L2).
+    const field = host.querySelector("input[id$='-w']") as HTMLInputElement;
+    const lineId = field.getAttribute("aria-describedby")!;
+    expect(document.getElementById(lineId)?.textContent).toBe(
+      "Logged as 225 lb",
+    );
+    expect(document.getElementById(lineId)?.className).toContain(
+      "text-[13px] text-text-secondary",
+    );
     type("Set 1 weight in kilograms", "4535.93");
     expect(button("Save changes")!.disabled).toBe(true);
     expect(host.textContent).toContain(

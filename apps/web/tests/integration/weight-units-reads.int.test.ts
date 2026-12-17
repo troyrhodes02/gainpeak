@@ -60,6 +60,12 @@ import { updateWeightUnit } from "@/lib/accounts/weight-unit";
 import { addDays, isoWeekday, todayIso } from "@overload/shared/plan/calendar";
 import { KG_PER_LB } from "@overload/shared/units/convert";
 import { EXPORT_UNITS_RULE } from "@overload/shared/units/export";
+import {
+  offerFor,
+  offerValue,
+  weightToSend,
+  type CardSet,
+} from "@overload/shared/logging/set-entry";
 import { createTestAccount } from "./support/accounts";
 import { getTestPrisma } from "./support/db";
 
@@ -511,6 +517,100 @@ describe("with the units header: fields and text in the account's unit (§11.3, 
     expect(legacy.status).toBe(200);
     expect(legacy.body.weightLbs).toBe(140);
     expect("weight" in legacy.body).toBe(false);
+  });
+
+  it("RD-E-112: an untouched pre-fill in the other unit is stored as entered, with no false new best", async () => {
+    type Card = {
+      loggedExerciseId: string;
+      requiresExternalWeight: boolean;
+      sets: CardSet[];
+      suggestedWeightLbs: number | null;
+      suggestedWeight?: { lb: number; kg: number; unit: "lb" | "kg" } | null;
+      workingWeightFromBaseline?: boolean;
+    };
+    // Exactly what the web card does with a box nobody touched: read the
+    // offer in the viewer's unit (kg), put its number in the box, Log set.
+    const logUntouched = async (
+      le: string,
+      setNumber: number,
+      reps: number,
+    ) => {
+      const { body } = await call(workoutRoute, account, {
+        params: { loggedSessionId: s.todayId },
+        headers: UNITS,
+      });
+      const card = (body.workout.exercises as Card[]).find(
+        (e) => e.loggedExerciseId === le,
+      )!;
+      const offer = offerFor(
+        {
+          requiresExternalWeight: card.requiresExternalWeight,
+          sets: card.sets,
+          workingWeightLbs: card.suggestedWeightLbs,
+          workingWeight: card.suggestedWeight,
+          workingWeightFromBaseline: card.workingWeightFromBaseline,
+        },
+        "kg",
+      )!;
+      const sent = weightToSend(offer, offerValue(offer), "kg");
+      const res = await call(logSetRoute, account, {
+        method: "PUT",
+        params: { loggedExerciseId: le, setNumber: String(setNumber) },
+        json: { weight: sent, reps },
+        headers: UNITS,
+      });
+      expect(res.status).toBe(200);
+      return { offer, sent };
+    };
+
+    // The row was typed as 135 lb; in kilograms the box shows 61.23.
+    const first = await logUntouched(s.todayRowLe, 1, 8);
+    expect(first.offer.value).toBe(61.23);
+    expect(first.offer.source.kind).toBe("working_weight");
+    expect(first.sent).toEqual({ value: 135, unit: "lb" });
+    // Set 2 and 3 are pre-filled from the set just logged.
+    const second = await logUntouched(s.todayRowLe, 2, 8);
+    expect(second.offer.source).toEqual({ kind: "previous_set", setNumber: 1 });
+    expect(second.sent).toEqual({ value: 135, unit: "lb" });
+    await logUntouched(s.todayRowLe, 3, 8);
+    // The bench was typed as 100 kg: it goes back as 100 kg.
+    for (const n of [1, 2, 3]) {
+      const bench = await logUntouched(s.todayBenchLe, n, 5);
+      expect(bench.sent).toEqual({ value: 100, unit: "kg" });
+    }
+
+    const stored = await db().loggedSet.findMany({
+      where: { loggedExerciseId: { in: [s.todayRowLe, s.todayBenchLe] } },
+      select: { loggedExerciseId: true, weightLbs: true, weightKg: true },
+    });
+    const pairs = (le: string) =>
+      stored
+        .filter((r) => r.loggedExerciseId === le)
+        .map((r) => [
+          Number(r.weightLbs),
+          r.weightKg === null ? null : Number(r.weightKg),
+        ]);
+    // Not 135.01 lb (61.23 kg converted back), and no kilograms invented.
+    expect(pairs(s.todayRowLe)).toEqual([
+      [135, null],
+      [135, null],
+      [135, null],
+    ]);
+    expect(pairs(s.todayBenchLe)).toEqual([
+      [220.46, 100],
+      [220.46, 100],
+      [220.46, 100],
+    ]);
+
+    // Equal to last week, so neither lift reads as a new best.
+    await completeWorkout(account, { loggedSessionId: s.todayId });
+    const list = await call(historyExercisesRoute, account, { headers: UNITS });
+    const item = (id: string) =>
+      list.body.exercises.find(
+        (e: { exerciseId: string }) => e.exerciseId === id,
+      );
+    expect(item(s.row.id).newBest).toBe(false);
+    expect(item(s.bench.id).newBest).toBe(false);
   });
 
   it("exercise history: records, trends, sessions and the call in kilograms", async () => {

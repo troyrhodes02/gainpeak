@@ -16,9 +16,11 @@ import {
  * anywhere else.
  *
  * What counts: JSX text and a JSX attribute's string with a unit word, and
- * any other string or template part with one, except a string that is only
- * the unit's value ("lb", "kg": a `WeightUnit` in code, never prose). The
- * iPhone (`apps/mobile/src`) joins in its own slice (A4c S5).
+ * any other string or template part with one, except a plain literal that
+ * is exactly the unit's value ("lb", "kg": a `WeightUnit` in code, never
+ * prose). Exactly: " lb" with a space is prose, and so is a bare "lb" put
+ * straight into JSX (`{"lb"}`) or concatenated (`x + "lb"`). The iPhone
+ * (`apps/mobile/src`) joins in its own slice (A4c S5).
  *
  * The allow-list, and why each entry is allowed:
  *   - `packages/shared/src/units/`: the formatters own the words.
@@ -59,7 +61,7 @@ const UNIT_VALUE = new Set(["lb", "kg"]);
 export function writesUnitWord(s: Pick<ReadableString, "text" | "kind">) {
   if (!UNIT_WORD.test(s.text)) return false;
   if (s.kind !== "literal") return true;
-  return !UNIT_VALUE.has(s.text.trim());
+  return !UNIT_VALUE.has(s.text);
 }
 
 export type UnitFinding = { file: string; line: number; text: string };
@@ -99,9 +101,13 @@ describe("the unit-word guard finds a written unit (probe)", () => {
       "export const d = `${w} lb × ${r}`;",
       'export const e = "Use 102.5 kg";',
       "export function F() { return <p>Weight (lbs)</p>; }",
+      'export const g = " lb";',
+      'export const h = x + " lb";',
+      'export function I() { return <span>{"lb"}</span>; }',
+      'export const j = w + "kg";',
     ].join("\n");
     expect(findUnitWords("probe.tsx", probe).map((f) => f.line)).toEqual([
-      1, 2, 3, 4, 5, 6,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
     ]);
   });
 

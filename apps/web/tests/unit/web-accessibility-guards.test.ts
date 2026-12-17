@@ -93,9 +93,13 @@ const OUTLINE_NONE_ALLOWED: Record<string, { count: number; reason: string }> =
         "Today's h1: where focus lands by script when a card above closes (tabIndex −1)",
     },
     "components/logging/exercise-card.tsx": {
-      count: 2,
+      count: 1,
+      reason: "the card title (tabIndex −1, focused by script)",
+    },
+    "components/workout/set-editor-row.tsx": {
+      count: 1,
       reason:
-        "the card title (tabIndex −1, focused by script), and the set editor's weight and reps (one shared input class): their number box draws a 1.5 px full-strength ring border on focus, and the outline in forced colors (UX-02, RD-E-40; RD-A6-101)",
+        "the set editor's weight and reps (one shared input class, moved from the exercise card in E8c-1): their number box draws a 1.5 px full-strength ring border on focus, and the outline in forced colors (UX-02, RD-E-40; RD-A6-101)",
     },
     "components/history/logged-exercise-list.tsx": {
       count: 1,
@@ -215,7 +219,7 @@ describe("web focus (A6 §10.1 item 2)", () => {
   // indicator is a 1.5 px inset ring in the full-strength ring colour.
   it("the set editor's fields draw a 1.5 px inset ring on focus that moves nothing, and the outline in forced colors", () => {
     const card = read(
-      path.join(WEB_SRC, "components/logging/exercise-card.tsx"),
+      path.join(WEB_SRC, "components/workout/set-editor-row.tsx"),
     );
     const frame = card.match(/const SET_FIELD_FRAME =\s*"([^"]+)";/)?.[1];
     expect(frame).toBeDefined();

@@ -10,9 +10,11 @@ import ts from "typescript";
 
 /**
  * Where a readable string stands: a plain literal or template part, a JSX
- * attribute's string value, or JSX text.
+ * attribute's string value, JSX text, a string put straight into JSX
+ * (`{"lb"}`), or one side of a `+` concatenation (`x + " lb"`).
  */
-export type ReadableKind = "literal" | "jsxAttribute" | "jsxText";
+export type ReadableKind =
+  "literal" | "jsxAttribute" | "jsxText" | "jsxExpression" | "concatenated";
 
 export type ReadableString = { line: number; text: string; kind: ReadableKind };
 
@@ -46,7 +48,15 @@ export function readableStrings(
     let kind: ReadableKind = "literal";
     if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
       if (!isModulePath(node)) text = node.text;
-      if (ts.isJsxAttribute(node.parent)) kind = "jsxAttribute";
+      const p = node.parent;
+      if (ts.isJsxAttribute(p)) kind = "jsxAttribute";
+      else if (ts.isJsxExpression(p)) kind = "jsxExpression";
+      else if (
+        ts.isBinaryExpression(p) &&
+        p.operatorToken.kind === ts.SyntaxKind.PlusToken
+      ) {
+        kind = "concatenated";
+      }
     } else if (
       ts.isTemplateHead(node) ||
       ts.isTemplateMiddle(node) ||

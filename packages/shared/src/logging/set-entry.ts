@@ -1,7 +1,7 @@
 import { formatMonthDay } from "../plan/calendar";
 import { formatRepTarget } from "../plan/rep-target";
 import { formatWeightLbs } from "./weight";
-import type { WeightDto } from "../contracts/units";
+import type { WeightDto, WeightInput } from "../contracts/units";
 import { setWeightIn, weightValueIn } from "../units/dto";
 import { formatStoredWeight, storedWeightSpoken } from "../units/format";
 import type { WeightUnit } from "../units/weight-unit";
@@ -53,10 +53,33 @@ export type Offer = {
    * offer is in pounds (`weightLbs`), as shipped. Read it with `offerValue`.
    */
   value?: number;
+  /**
+   * Weight Units (RD-E-112): the offered weight exactly as it was entered,
+   * present when `offerFor` was given a unit. A box left showing the offer
+   * sends this, never `value` in the viewer's unit, so 180 lb shown as
+   * 81.65 kg is stored as 180 lb, not 180.01 lb. A previous set and last
+   * time's weight give their own entered unit and value; a machine's
+   * baseline (a pound median, typed in no unit) gives its pounds.
+   */
+  entered?: WeightInput;
   source:
     | { kind: "previous_set"; setNumber: number }
     | { kind: "working_weight"; fromBaseline: boolean };
 };
+
+/**
+ * A weight as it was entered (RD-E-112): its own unit and exact value when
+ * the read carries one (a set, or last time's set), else its canonical
+ * pounds (a legacy read, or a machine's baseline, which is a pound median).
+ */
+function enteredOf(
+  weightLbs: number,
+  weight: WeightDto | null | undefined,
+): WeightInput {
+  return weight
+    ? { value: weight[weight.unit], unit: weight.unit }
+    : { value: weightLbs, unit: "lb" };
+}
 
 /**
  * The weight offered to the active row (R6). Bodyweight: never. Otherwise the
@@ -77,10 +100,14 @@ export function offerFor(
   unit?: WeightUnit,
 ): Offer | null {
   if (!args.requiresExternalWeight) return null;
-  const valueIn = (weightLbs: number, weight: WeightDto | null | undefined) =>
+  const valueIn = (
+    weightLbs: number,
+    weight: WeightDto | null | undefined,
+    entered: WeightInput,
+  ) =>
     unit === undefined
       ? {}
-      : { value: weightValueIn({ weightLbs, weight }, unit) };
+      : { value: weightValueIn({ weightLbs, weight }, unit), entered };
   const latest = args.sets
     .filter((s) => s.saved && s.weightLbs !== null)
     .reduce<CardSet | null>(
@@ -90,14 +117,22 @@ export function offerFor(
   if (latest && latest.weightLbs !== null) {
     return {
       weightLbs: latest.weightLbs,
-      ...valueIn(latest.weightLbs, latest.weight),
+      ...valueIn(
+        latest.weightLbs,
+        latest.weight,
+        enteredOf(latest.weightLbs, latest.weight),
+      ),
       source: { kind: "previous_set", setNumber: latest.setNumber },
     };
   }
   if (args.workingWeightLbs !== null && args.workingWeightLbs > 0) {
     return {
       weightLbs: args.workingWeightLbs,
-      ...valueIn(args.workingWeightLbs, args.workingWeight),
+      ...valueIn(
+        args.workingWeightLbs,
+        args.workingWeight,
+        enteredOf(args.workingWeightLbs, args.workingWeight),
+      ),
       source: {
         kind: "working_weight",
         fromBaseline: args.workingWeightFromBaseline ?? false,
@@ -123,6 +158,21 @@ export function offerCaption(offer: Offer): string {
 /** The offered number for the box: its `value`, else its pounds. */
 export function offerValue(offer: Offer): number {
   return offer.value ?? offer.weightLbs;
+}
+
+/**
+ * What a Log set press sends for the weight (RD-E-112). A box that still
+ * reads the offer (left untouched, or stepped away and back) sends the offer
+ * as it was entered; anything else the lifter put in the box is sent as
+ * typed, in the box's unit.
+ */
+export function weightToSend(
+  offer: Offer | null,
+  boxValue: number,
+  unit: WeightUnit,
+): WeightInput {
+  if (offer?.entered && boxValue === offerValue(offer)) return offer.entered;
+  return { value: boxValue, unit };
 }
 
 /** A weight as the lifter writes it: 185, 182.5 (no trailing zeros). */

@@ -57,6 +57,7 @@ import {
   storedWeightSpoken,
 } from "@overload/shared/units/format";
 import type { CardSourceDto } from "@overload/shared/contracts/cards";
+import { UnitsGallery } from "@/app/design-system/units-gallery";
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -222,6 +223,61 @@ describe("the inline set editor in kilograms (A4c design Screen 3)", () => {
     });
   });
 
+  it("RD-E-112: a box left showing the offer sends the offer as entered, not its kilograms", async () => {
+    mockLogSet.mockResolvedValue({ ok: true, data: {} });
+    // Set 1 was typed as 180 lb; the next box shows it as 81.65 kg.
+    const saved = {
+      ...open(1),
+      loggedSetId: "s-1",
+      weightLbs: 180,
+      weight: { lb: 180, kg: 81.65, unit: "lb" as const },
+      reps: 6,
+      saved: true,
+    };
+    act(() =>
+      root.render(
+        <ExerciseCard
+          unit="kg"
+          exercise={{ ...card, sets: [saved, open(2), open(3)] }}
+          gymLocked={false}
+        />,
+      ),
+    );
+    expect(weightBox(2).value).toBe("81.65");
+    await act(async () => q("One rep more")!.click());
+    await act(async () => logButton().click());
+    // Not { value: 81.65, unit: "kg" }, which would store 180.01 lb.
+    expect(mockLogSet).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        setNumber: 2,
+        weight: { value: 180, unit: "lb" },
+      }),
+    );
+  });
+
+  it("RD-E-112: stepping away and back to the offer still sends it as entered; a new number is typed", async () => {
+    mockLogSet.mockResolvedValue({ ok: true, data: {} });
+    act(() =>
+      root.render(<ExerciseCard unit="kg" exercise={card} gymLocked={false} />),
+    );
+    // Last time 225 lb, shown as 102.06 kg.
+    await act(async () => q("Increase weight by 2.5 kilograms")!.click());
+    expect(weightBox(1).value).toBe("104.56");
+    await act(async () => q("Decrease weight by 2.5 kilograms")!.click());
+    expect(weightBox(1).value).toBe("102.06");
+    await act(async () => q("One rep more")!.click());
+    await act(async () => logButton().click());
+    expect(mockLogSet).toHaveBeenLastCalledWith(
+      expect.objectContaining({ weight: { value: 225, unit: "lb" } }),
+    );
+    // A different number is the lifter's own, in the box's unit.
+    await act(async () => q("Increase weight by 2.5 kilograms")!.click());
+    await act(async () => logButton().click());
+    expect(mockLogSet).toHaveBeenLastCalledWith(
+      expect.objectContaining({ weight: { value: 104.56, unit: "kg" } }),
+    );
+  });
+
   it("refuses more than 4,535.92 kg before sending", async () => {
     act(() =>
       root.render(<ExerciseCard unit="kg" exercise={card} gymLocked={false} />),
@@ -374,6 +430,11 @@ describe("the shared words in kilograms (A4c spec §8.4)", () => {
       workingWeight: { lb: 225, kg: 102.06, unit: "lb" as const },
     };
     expect(offerFor(args, "kg")?.value).toBe(102.06);
+    expect(offerFor(args, "kg")?.entered).toEqual({ value: 225, unit: "lb" });
+    // A machine's baseline has no typed unit: its pounds.
+    expect(
+      offerFor({ ...args, workingWeight: undefined }, "kg")?.entered,
+    ).toEqual({ value: 225, unit: "lb" });
     expect(offerFor(args)).toEqual({
       weightLbs: 225,
       source: { kind: "working_weight", fromBaseline: false },
@@ -471,5 +532,32 @@ describe("the shared words in kilograms (A4c spec §8.4)", () => {
         "kg",
       ),
     ).toBe("Bench 100 × 5");
+  });
+});
+
+describe("the gallery's kilogram fixtures (A4c §8.4; review of #542, M2)", () => {
+  it("draws Units on kg, the kg editor and step sheet, Logged as, records and goal detail", () => {
+    act(() => root.render(<UnitsGallery />));
+    const checked = (scope: string) =>
+      [...host.querySelectorAll(`${scope} [aria-checked="true"]`)].map(
+        (e) => e.getAttribute("aria-label") ?? e.textContent?.trim(),
+      );
+    expect(
+      host
+        .querySelector('[data-unit-tile="kg"] [role="radio"]')
+        ?.getAttribute("aria-checked"),
+    ).toBe("true");
+    expect(q("Set 1 weight in kilograms")).toBeTruthy();
+    expect((q("Set 1 weight in kilograms") as HTMLInputElement).value).toBe(
+      "81.65",
+    );
+    expect(host.textContent).toContain("Use 84 kg");
+    expect(checked('[aria-label="Weight step"]')).toEqual(["2.5 kilograms"]);
+    expect(host.textContent).toContain("Logged as 225 lb");
+    expect(host.textContent).toContain("81.65 × 8");
+    expect(host.textContent).toContain("120 kg × 5");
+    expect(host.textContent).toContain("140 kg e1RM");
+    // A view only: no Archive control without its action.
+    expect(byText("button", "Archive goal")).toBeUndefined();
   });
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { LoggedAsLine } from "@/components/logging/logged-as-line";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, CirclePlus, PencilLine, Plus, Star } from "lucide-react";
@@ -62,11 +63,7 @@ export {
   initialDraft,
 } from "@overload/shared/logging/workout-draft";
 import { AddedTag } from "@/components/workout/added-tag";
-import {
-  formatStoredWeightWithUnit,
-  unitLabel,
-  unitSpokenName,
-} from "@overload/shared/units/format";
+import { unitLabel, unitSpokenName } from "@overload/shared/units/format";
 import type { WeightUnit } from "@overload/shared/units/weight-unit";
 
 /**
@@ -390,6 +387,15 @@ export function WorkoutEditor({
                   const extra =
                     ex.plannedSets !== null && s.setNumber > ex.plannedSets;
                   const id = `${ex.key}-${s.key}`;
+                  // Saved in the other unit and still as shown: say how it
+                  // was entered (A4c design Screen 4).
+                  const loggedAs =
+                    s.stored &&
+                    s.stored.unit !== unit &&
+                    s.original &&
+                    s.weight === s.original.weight
+                      ? s.stored
+                      : null;
                   return (
                     <div key={s.key} className="space-y-2">
                       <div className="flex items-center justify-between text-sm">
@@ -440,6 +446,9 @@ export function WorkoutEditor({
                                 inputMode="decimal"
                                 value={s.weight}
                                 aria-invalid={err?.weight ? true : undefined}
+                                aria-describedby={
+                                  loggedAs ? `${id}-w-logged-as` : undefined
+                                }
                                 onChange={(e) =>
                                   setValue(ex.key, s.key, {
                                     weight: e.target.value,
@@ -451,17 +460,11 @@ export function WorkoutEditor({
                                 {unitLabel(unit)}
                               </span>
                             </div>
-                            {s.stored &&
-                            s.stored.unit !== unit &&
-                            s.original &&
-                            s.weight === s.original.weight ? (
-                              <p className="text-xs text-muted-foreground tabular-nums">
-                                Logged as{" "}
-                                {formatStoredWeightWithUnit(
-                                  s.stored[s.stored.unit],
-                                  s.stored.unit,
-                                )}
-                              </p>
+                            {loggedAs ? (
+                              <LoggedAsLine
+                                id={`${id}-w-logged-as`}
+                                stored={loggedAs}
+                              />
                             ) : null}
                             {err?.weight ? (
                               <p className="text-xs text-destructive">

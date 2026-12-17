@@ -30,6 +30,7 @@ import { MAIN_ID, SkipLink } from "@/components/shell/skip-link";
 import { FriendsGallery } from "./friends-gallery";
 import { PrivacyGallery } from "./privacy-gallery";
 import { ProfileGallery } from "./profile-gallery";
+import { UnitsGallery } from "./units-gallery";
 
 /**
  * The Layered component gallery (Overload 2.0 A1, RD-8): every shared web
@@ -359,6 +360,8 @@ export default function DesignSystemPage() {
         <FriendsGallery />
 
         <PrivacyGallery />
+
+        <UnitsGallery />
 
         <Section title="Glass (floating chrome only)">
           <div className="rounded-card bg-linear-to-br from-primary/40 via-canvas to-progress-fill p-6">
