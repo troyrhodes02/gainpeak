@@ -52,7 +52,7 @@ export function AllExercisesSheet({
         className="mx-auto max-h-[85dvh] max-w-lg gap-0 overflow-y-auto rounded-t-card border-edge-strong pb-[calc(1rem+env(safe-area-inset-bottom))] lg:inset-y-0 lg:right-0 lg:left-auto lg:h-full lg:max-h-none lg:w-96 lg:rounded-none lg:border-t-0 lg:border-l"
       >
         <SheetHeader className="pr-14">
-          <SheetTitle className="text-[22px] leading-7">
+          <SheetTitle className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
             All exercises
           </SheetTitle>
           <SheetDescription className="sr-only">
@@ -71,7 +71,8 @@ export function AllExercisesSheet({
                   onClick={() => onSelect(i)}
                   className={cn(
                     "flex min-h-14 w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-surface-raised",
-                    current && "bg-accent-soft",
+                    current &&
+                      "bg-accent-soft ring-1 ring-accent-edge ring-inset",
                   )}
                 >
                   <span
@@ -81,7 +82,7 @@ export function AllExercisesSheet({
                       state === "done"
                         ? "bg-primary text-primary-foreground"
                         : current
-                          ? "ring-2 ring-primary text-accent-text"
+                          ? "ring-2 ring-brand text-accent-text"
                           : "bg-surface-raised text-text-secondary",
                     )}
                   >

@@ -18,7 +18,9 @@ import {
 import { cn } from "@/lib/utils";
 
 /**
- * The editor's − · middle · + pill (A3 workout design §9.4). Each button is
+ * The editor's − · middle · + pill (A3 workout design §9.4; Balanced,
+ * GainPeak design.md §3.6): a 44 px capsule, `surfaceInset` in dark and
+ * `surfaceRaised` in light, with an inset 1 px edge. Each button is
  * 44 px and names what it does. It never takes focus from a field on press
  * (the phone keyboard stays up).
  */
@@ -42,11 +44,11 @@ export function StepperPill({
   children: React.ReactNode;
 }) {
   const round =
-    "grid size-11 shrink-0 place-items-center rounded-full text-foreground hover:bg-surface-inset disabled:text-text-secondary/50";
+    "grid size-11 shrink-0 place-items-center rounded-full text-foreground hover:bg-surface-strong disabled:text-text-secondary/50";
   return (
     <div
       data-no-swipe
-      className="flex min-w-0 items-center justify-between rounded-full bg-surface-inset py-0.5"
+      className="flex h-11 min-w-0 items-center justify-between rounded-full bg-surface-raised inset-ring inset-ring-edge dark:bg-surface-inset"
     >
       <button
         type="button"
@@ -76,7 +78,8 @@ export function StepperPill({
 /**
  * The step chip (OD-13, RD-A3-12): "± 5 ⌄" opens the equipment's steps.
  * Choosing one changes what − and + do; the value in the box never changes.
- * Drawn 36 px tall; its tap area is 44 px.
+ * Drawn 32 px tall (Balanced, r3.js 323: `surfaceStrong` in dark, `surface`
+ * in light, an inset `edgeStrong` ring, 13.5/600); its tap area is 44 px.
  */
 export function StepChip({
   equipment,
@@ -98,7 +101,7 @@ export function StepChip({
           type="button"
           disabled={disabled}
           aria-label={`Weight step, ${stepSpoken(step)}. Change step`}
-          className="relative flex h-9 min-w-0 items-center gap-0.5 rounded-full before:absolute before:inset-x-0 before:-inset-y-1 before:content-[''] border border-edge bg-surface-raised px-2 text-[13px] font-medium whitespace-nowrap tabular-nums"
+          className="relative flex h-8 min-w-0 items-center gap-0.5 rounded-[16px] bg-surface pr-[7px] pl-2.5 text-[13.5px] font-semibold whitespace-nowrap tabular-nums inset-ring inset-ring-edge-strong before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] dark:bg-surface-strong"
         >
           {stepChipLabel(step)}
           <ChevronDown

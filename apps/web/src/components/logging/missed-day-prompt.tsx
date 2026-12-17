@@ -50,9 +50,11 @@ export function MissedDayPrompt({ missed }: { missed: MissedDayInfo }) {
   }
 
   return (
-    <div className="rounded-lg border border-border bg-card p-6">
+    <div className="layered-card rounded-card p-4">
       <div className="-mt-3 -mr-3 flex items-center gap-2">
-        <p className="min-w-0 flex-1 font-medium">You missed a workout</p>
+        <p className="min-w-0 flex-1 text-[17px] leading-[22px] font-medium tracking-[-0.01em]">
+          You missed a workout
+        </p>
         {/* A5 CX3: the three choices, explained in place. */}
         <HelpButton context="today.missedDay" />
       </div>

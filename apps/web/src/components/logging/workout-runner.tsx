@@ -306,21 +306,23 @@ export function WorkoutRunner({
         <Link
           href="/"
           aria-label="Back to Today"
-          className="layered-card grid size-11 place-items-center rounded-full"
+          className="glass layered-float grid size-11 place-items-center rounded-full"
         >
           <ChevronLeft aria-hidden className="size-5" />
         </Link>
         <div className="min-w-0 text-center">
-          <h1 className="line-clamp-2 text-[17px] leading-6 font-semibold break-words">
+          <h1 className="line-clamp-2 text-[16px] leading-5 font-semibold break-words">
             {workout.sessionName}
           </h1>
           <p className="truncate text-[13px] text-text-secondary tabular-nums">
             {subtitle}
           </p>
         </div>
+        {/* A glass header capsule (GainPeak design.md §3.5): Finish 16/600
+            in accentText. */}
         <Button
-          variant="secondary"
-          className="rounded-full px-4 font-semibold text-accent-text"
+          variant="quiet"
+          className="glass layered-float rounded-full px-[18px] text-[16px] font-semibold text-accent-text hover:text-accent-text"
           disabled={!canFinish || pending}
           onClick={requestFinish}
         >
@@ -364,7 +366,7 @@ export function WorkoutRunner({
       {exercises.length > 0 ? (
         <nav
           aria-label="Exercises"
-          className="flex items-center justify-between gap-2"
+          className="flex min-h-10 items-center justify-between gap-2 pl-1"
         >
           <div className="flex min-w-0 items-center gap-1">
             <Button
@@ -384,18 +386,21 @@ export function WorkoutRunner({
                   <span
                     key={e.loggedExerciseId}
                     className={cn(
+                      // Balanced dots (design.md §3.8): the current one 18
+                      // wide in brand, the rest surfaceStrong (done ones
+                      // brand at 42%); no glow (OD-15).
                       "h-1.5 rounded-full transition-[width] motion-reduce:transition-none",
-                      n === index ? "w-4.5 bg-primary" : "w-1.5",
+                      n === index ? "w-4.5 bg-brand" : "w-1.5",
                       n !== index &&
                         (s === "done" || s === "not_done"
-                          ? "bg-primary/60"
-                          : "bg-edge-strong"),
+                          ? "bg-brand/42"
+                          : "bg-surface-strong"),
                     )}
                   />
                 );
               })}
             </span>
-            <span className="ml-1.5 truncate text-[12px] leading-4 font-semibold tracking-[0.06em] text-text-secondary uppercase">
+            <span className="ml-1.5 truncate text-[13px] leading-4 font-medium text-text-secondary">
               {exercisePositionLabel(index, exercises.length)}
             </span>
             <Button
@@ -411,7 +416,7 @@ export function WorkoutRunner({
           </div>
           <Button
             variant="quiet"
-            className="shrink-0 px-2"
+            className="-mr-2.5 shrink-0 px-3 text-foreground [&_svg]:size-5"
             onClick={() => setListOpen(true)}
           >
             <ListOrdered aria-hidden />

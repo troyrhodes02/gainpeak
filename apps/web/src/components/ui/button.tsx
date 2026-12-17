@@ -12,10 +12,11 @@ import { cn } from "@/lib/utils";
 const HIT_AREA_44 = "relative after:absolute after:-inset-1 after:content-['']";
 
 /**
- * The Layered button (Overload 2.0 design.md §5.1): a pill, Geist 600 for the
- * primary label, a solid accent fill for the one primary action (no glow:
- * OD-15, OVE-347), a raised surface with an edge for secondary, and no fill
- * for quiet and text actions. Hover and press deepen a filled button a
+ * The Balanced button (GainPeak design.md §3.5): a pill, Geist 600 for the
+ * primary label, a solid accent fill for the one primary action (no glow and
+ * no inset highlight: OD-15, OVE-347), secondary as 14 px text inside an
+ * inset `edgeStrong` ring with no fill, and quiet as 14 px `textSecondary`
+ * with no fill. Hover and press deepen a filled button a
  * little (a brightness filter: the white label stays above 4.5:1 in both
  * themes); press also scales by 0.98 within the tap preset, and not at all
  * with reduced motion. Disabled filled and secondary buttons are
@@ -35,9 +36,12 @@ const buttonVariants = cva(
           "bg-destructive font-semibold text-destructive-foreground hover:brightness-95 active:brightness-90 disabled:bg-surface-inset",
         outline:
           "border border-edge-strong bg-surface-raised text-foreground hover:bg-surface-inset disabled:bg-surface-inset",
+        // Balanced secondary (r3.js 205): no fill, an inset 1 px edgeStrong ring.
         secondary:
-          "border border-edge-strong bg-surface-raised text-foreground hover:bg-surface-inset disabled:bg-surface-inset",
-        quiet: "text-foreground hover:bg-surface-raised",
+          "text-[14px] text-foreground inset-ring inset-ring-edge-strong hover:bg-surface-raised disabled:bg-surface-inset",
+        // Balanced quiet (r3.js 203): 14 px in textSecondary, icon included.
+        quiet:
+          "text-[14px] text-text-secondary hover:bg-surface-raised hover:text-foreground",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-accent-text underline-offset-4 hover:underline",
       },

@@ -54,6 +54,10 @@ import {
   loggedRowLabel,
   offerFor,
 } from "@overload/shared/logging/set-entry";
+import {
+  setEntryNumeralEm,
+  setEntryNumeralSize,
+} from "@overload/shared/design/set-entry";
 import { weightGuidance } from "@overload/shared/logging/weight-guidance";
 import { rirSpoken, rirSuffix } from "@overload/shared/logging/rir";
 import type {
@@ -133,17 +137,40 @@ type FocusIntent =
   | { kind: "after-log"; setNumber: number };
 
 /**
- * The inline set editor's weight and reps frame (Overload 2.0 A6,
- * RD-A6-101): the field's own 1 px underline, which thickens to a 2 px
- * `accentText` underline while the field has focus, instead of the global
- * outline box. `accentText` holds 3:1 on the current set's accent wash
- * (4.91:1 at a dark card's top, 5.79:1 in light), where `primary` falls to
- * 2.78:1. `pb` drops by the extra pixel so nothing moves. Forced colors
- * drop the colour, so there the label draws the usual outline in
+ * The inline set editor's weight and reps box (UX-02, RD-E-40; GainPeak
+ * design.md §3.6, §6.4; `set-field` in globals.css): one 62 px box, radius
+ * 14, the same whether focused or not. Its 1.5 px border is always drawn and
+ * only changes colour, transparent to the full-strength `ring` (4.73:1 on
+ * the dark focused fill, 3.44:1 on the light one), so focus moves nothing;
+ * the unfocused 1 px underline hides on focus. The number and its unit sit
+ * on one baseline in an inner row centred in the box. This box replaces the
+ * global outline (the input switches it off); forced colors drop the
+ * border's colour, so there the label draws the usual outline in
  * `Highlight`.
  */
 const SET_FIELD_FRAME =
-  "flex items-baseline justify-center gap-1 border-b border-edge-strong pb-1 focus-within:border-b-2 focus-within:border-accent-text focus-within:pb-[3px] forced-colors:has-[:focus-visible]:outline-2 forced-colors:has-[:focus-visible]:outline-offset-2 forced-colors:has-[:focus-visible]:outline-[Highlight]";
+  "set-field mx-2 mb-1.5 forced-colors:has-[:focus-visible]:outline-2 forced-colors:has-[:focus-visible]:outline-offset-2 forced-colors:has-[:focus-visible]:outline-[Highlight]";
+
+/** The number box's inner row: the numeral and its unit on one baseline. */
+const SET_FIELD_ROW = "flex min-w-0 items-baseline justify-center gap-[5px]";
+
+/**
+ * The typed numeral's style (UX-02): the display size stepped down by the
+ * value's length (46, 40, 34, 30; shared with the iPhone), a line box equal
+ * to the font size so the glyphs centre in the box, and a width that fits
+ * the value so the unit sits beside it. Browser zoom scales it with the box.
+ */
+function numeralStyle(value: string, placeholder = "") {
+  const shown = value || placeholder || "0";
+  return {
+    fontSize: setEntryNumeralSize(value),
+    width: `${Math.max(setEntryNumeralEm(shown), setEntryNumeralEm("00")) + 0.1}em`,
+  };
+}
+
+/** The numeral's classes: 500, −0.04em, tabular, centred, no padding. */
+const SET_FIELD_INPUT =
+  "min-w-0 bg-transparent p-0 text-center leading-none font-medium tracking-[-0.04em] tabular-nums outline-none aria-disabled:opacity-50";
 
 export function ExerciseCard({
   exercise,
@@ -319,7 +346,7 @@ export function ExerciseCard({
   const ring = exerciseRing(exercise);
 
   const header = (
-    <div className="flex items-start justify-between gap-3">
+    <div className="flex items-start justify-between gap-2.5 px-1">
       <div className="min-w-0 space-y-0.5">
         {/* A3b (design §3): above the name, this workout only. */}
         {exercise.added ? <AddedTag className="mb-1" /> : null}
@@ -327,13 +354,13 @@ export function ExerciseCard({
           ref={headingRef}
           tabIndex={-1}
           className={cn(
-            "text-[22px] leading-7 font-semibold tracking-[-0.01em] outline-none",
+            "text-[23px] leading-7 font-medium tracking-[-0.022em] outline-none",
             exercise.skipped && "text-text-secondary",
           )}
         >
           {exercise.performedExerciseName}
         </h2>
-        <p className="text-[15px] text-text-secondary tabular-nums">
+        <p className="text-[13.5px] text-text-secondary tabular-nums">
           {openEnded ? (
             openEndedSchemeLine(exercise.sets.filter((s) => s.saved).length)
           ) : (
@@ -351,13 +378,13 @@ export function ExerciseCard({
           {!needsWeight ? " · bodyweight, reps only" : ""}
         </p>
         {exercise.isGymVariable && exercise.gymName ? (
-          <p className="flex items-center gap-1 text-[13px] text-text-secondary">
+          <p className="flex items-center gap-1 text-[13.5px] text-text-secondary">
             {exercise.gymName}
             {gymLocked ? <Lock aria-hidden className="size-3" /> : null}
           </p>
         ) : null}
         {exercise.swapped ? (
-          <p className="text-[13px] text-text-secondary">
+          <p className="text-[13.5px] text-text-secondary">
             Swapped from {exercise.plannedExerciseName}
           </p>
         ) : null}
@@ -368,7 +395,8 @@ export function ExerciseCard({
           label={ring.value}
           sublabel={ring.of}
           ariaLabel={ring.ariaLabel}
-          size={52}
+          size={48}
+          stroke={3.5}
         />
       ) : null}
     </div>
@@ -377,9 +405,9 @@ export function ExerciseCard({
   if (exercise.skipped) {
     return (
       <div className="space-y-3">
-        <LayeredCard className="space-y-3 p-4 sm:p-5">
+        <LayeredCard hero className="space-y-3 px-3.5 pt-4 pb-3 sm:p-5">
           {header}
-          <p className="text-[15px] text-text-secondary">
+          <p className="px-1 text-[15px] text-text-secondary">
             Not done today. It won&apos;t count toward progression.
           </p>
           <Button
@@ -401,9 +429,9 @@ export function ExerciseCard({
   if (exercise.performedArchived && !anySaved) {
     return (
       <div className="space-y-3">
-        <LayeredCard className="space-y-3 p-4 sm:p-5">
+        <LayeredCard hero className="space-y-3 px-3.5 pt-4 pb-3 sm:p-5">
           {header}
-          <p className="text-[15px] font-medium text-destructive-text">
+          <p className="px-1 text-[15px] font-medium text-destructive-text">
             Unavailable — choose a substitute
           </p>
           <p className="text-[13px] text-text-secondary">
@@ -564,7 +592,9 @@ export function ExerciseCard({
 
   return (
     <div className="space-y-3">
-      <LayeredCard className="space-y-3 p-4 sm:p-5">
+      {/* Balanced (GainPeak design.md §6.1): radius 24, the top light
+          line, 16 14 10 padding. */}
+      <LayeredCard hero className="space-y-2.5 px-3.5 pt-4 pb-2.5 sm:p-5">
         {header}
         {progression?.recommendation ? (
           <Panel data-call-panel className="relative space-y-1.5">
@@ -572,7 +602,7 @@ export function ExerciseCard({
               <CallTag tag={progression.tag} />
               <span
                 className={cn(
-                  "text-[15px] tabular-nums",
+                  "text-[16px] tabular-nums",
                   progression.recommendation.tone === "strong"
                     ? "font-semibold"
                     : "text-text-secondary",
@@ -581,7 +611,7 @@ export function ExerciseCard({
                 {progression.recommendation.action}
               </span>
             </p>
-            <p className="pr-10 text-[13px] text-text-secondary tabular-nums">
+            <p className="pr-10 text-[13.5px] leading-[18px] text-text-secondary tabular-nums">
               {progression.recommendation.evidence}
             </p>
             {/* A5 CX1: the call's "?" exists only with the call the server
@@ -611,13 +641,13 @@ export function ExerciseCard({
         {!progression?.recommendation &&
         !progression?.locked &&
         progression?.insufficientNote ? (
-          <p className="text-[13px] text-text-secondary">
+          <p className="px-1 text-[13.5px] text-text-secondary">
             {progression.insufficientNote}
           </p>
         ) : null}
         {progression?.locked ? <UpgradeNote surface="exerciseCard" /> : null}
-        <div className="flex items-start gap-1.5 text-[13px] text-text-secondary tabular-nums">
-          <RotateCcwClock aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+        <div className="mx-1 flex items-start gap-[7px] text-[13.5px] text-text-secondary tabular-nums">
+          <RotateCcwClock aria-hidden className="mt-0.5 size-4 shrink-0" />
           <p className="min-w-0 flex-1">{contextLine}</p>
           {/* A5 CX3: a machine or cable keeps its weight per gym. */}
           {exercise.isGymVariable && needsWeight ? (
@@ -625,12 +655,13 @@ export function ExerciseCard({
           ) : null}
         </div>
         {referenceLine ? (
-          <p className="rounded-lg bg-surface-raised px-3 py-2 text-[13px] text-text-secondary tabular-nums">
+          <p className="layered-panel rounded-panel px-3.5 py-2 text-[13.5px] text-text-secondary tabular-nums">
             {referenceLine}
           </p>
         ) : null}
 
-        <div className="space-y-1 tabular-nums">
+        {/* Set rows (r3.js 292–297): 44 tall, radius 16, 2 apart. */}
+        <div className="flex flex-col gap-0.5 tabular-nums">
           {rows.map((s) => {
             if (s.saved && s.loggedSetId && s.reps !== null) {
               const suffix = rirSuffix(s.rir);
@@ -656,34 +687,31 @@ export function ExerciseCard({
                         },
                         rirSpoken(s.rir),
                       )}
-                      className="flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-left hover:bg-surface-raised"
+                      className="flex min-h-11 w-full items-center rounded-panel px-3 text-left hover:bg-surface-raised"
                     >
                       <SetLabel setNumber={s.setNumber} extra={s.extra} />
-                      <span className="flex-1 text-[17px] text-foreground">
+                      <span className="flex-1 text-[18px] font-medium tracking-[-0.01em] text-foreground">
                         {s.weightLbs === null ? (
                           <>
-                            {s.reps}{" "}
-                            <span className="text-[13px] text-text-secondary">
-                              reps
-                            </span>
+                            {s.reps} <SetUnit>reps</SetUnit>
                           </>
                         ) : (
                           <>
-                            {formatWeight(s.weightLbs)}{" "}
-                            <span className="text-[13px] text-text-secondary">
-                              lbs
-                            </span>{" "}
-                            × {s.reps}
+                            {formatWeight(s.weightLbs)} <SetUnit>lb</SetUnit> ×{" "}
+                            {s.reps}
                           </>
                         )}
                         {suffix ? (
-                          <span className="text-[13px] text-text-secondary">
+                          <span className="text-[13.5px] font-normal tracking-normal text-text-secondary">
                             {` ${suffix}`}
                           </span>
                         ) : null}
                       </span>
-                      <span className="flex items-center gap-1 text-[15px] text-accent-text">
-                        <Check aria-hidden className="size-4" />
+                      <span className="flex items-center gap-[5px] text-[13.5px] font-medium text-foreground">
+                        <Check
+                          aria-hidden
+                          className="size-4 text-accent-text"
+                        />
                         Done
                       </span>
                     </button>
@@ -696,24 +724,26 @@ export function ExerciseCard({
               const later =
                 offer && needsWeight ? formatWeight(offer.weightLbs) : null;
               return (
+                // UX-03 (RD-E-41): no trailing "Next"; the row keeps its
+                // offered value, and Up next and Log set say what follows.
                 <div
                   key={s.setNumber}
-                  className="flex min-h-11 items-center gap-3 px-2 text-text-secondary"
+                  className="flex min-h-11 items-center px-3 text-text-secondary"
                 >
                   <SetLabel setNumber={s.setNumber} extra={s.extra} />
-                  <span aria-hidden className="flex-1 text-[17px]">
+                  <span
+                    aria-hidden
+                    className="flex-1 text-[18px] tracking-[-0.01em]"
+                  >
                     {later ? (
                       <>
-                        {later} <span className="text-[13px]">lbs</span> × –
+                        {later} <SetUnit>lb</SetUnit> × –
                       </>
                     ) : (
                       "—"
                     )}
                   </span>
                   <span className="sr-only">not logged yet</span>
-                  <span aria-hidden className="text-[15px]">
-                    Next
-                  </span>
                 </div>
               );
             }
@@ -731,12 +761,7 @@ export function ExerciseCard({
             const nextReps = (dir: 1 | -1) =>
               stepReps(draft.reps, dir, repStart);
             return (
-              <Panel
-                key={s.setNumber}
-                current
-                data-no-swipe
-                className="my-1 space-y-3 p-3 sm:p-3.5"
-              >
+              <Panel key={s.setNumber} current data-no-swipe className="my-0.5">
                 <form
                   noValidate
                   aria-label={`Set ${s.setNumber}`}
@@ -744,77 +769,85 @@ export function ExerciseCard({
                     e.preventDefault();
                     confirm(s.setNumber);
                   }}
-                  className="space-y-3"
+                  className="space-y-2.5"
                 >
-                  <div className="flex items-center justify-between gap-2 text-[12px] leading-4">
-                    <p className="font-semibold tracking-[0.06em] text-accent-text uppercase">
+                  <div className="flex items-center justify-between gap-2 px-1 text-[13.5px] leading-[18px]">
+                    <p className="font-semibold text-accent-text">
                       Set {s.setNumber}
                       {s.extra ? " · extra" : ""} · Now
                     </p>
                     {hint ? (
-                      <p className="text-[13px] text-text-secondary">{hint}</p>
+                      <p className="text-text-secondary">{hint}</p>
                     ) : null}
                   </div>
+                  {/* UX-02: weight and reps are symmetrical (1fr 1fr). */}
                   <div
                     className={cn(
-                      "grid gap-2 sm:gap-3",
-                      needsWeight
-                        ? "grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"
-                        : "grid-cols-1",
+                      "-mt-0.5 grid gap-2",
+                      needsWeight ? "grid-cols-2" : "grid-cols-1",
                     )}
                   >
                     {needsWeight ? (
-                      <div className="min-w-0 space-y-2">
+                      <div className="min-w-0">
                         <label className={SET_FIELD_FRAME}>
-                          <input
-                            ref={weightRef}
-                            aria-label={`Set ${s.setNumber} weight in pounds`}
-                            aria-describedby={
-                              [showCaption ? captionId : "", err ? errorId : ""]
-                                .filter(Boolean)
-                                .join(" ") || undefined
-                            }
-                            aria-invalid={err?.field === "weight" || undefined}
-                            inputMode="decimal"
-                            enterKeyHint="next"
-                            autoComplete="off"
-                            className="min-w-0 bg-transparent text-center text-[44px] leading-[52px] font-semibold tracking-[-0.02em] tabular-nums outline-none aria-disabled:opacity-50"
-                            // Sized to its digits, so the unit sits beside the
-                            // number (design §9.4).
-                            style={{
-                              width: `${Math.max(2, weightValue.length) + 0.4}ch`,
-                            }}
-                            value={weightValue}
-                            // Read-only, not disabled, while saving: disabling the
-                            // focused field would blur it and drop the phone
-                            // keyboard (R13; review of #76).
-                            readOnly={saving}
-                            aria-disabled={saving || undefined}
-                            onFocus={(e) => {
-                              setWeightFocused(true);
-                              // An offered weight is selected, so typing replaces it.
-                              const el = e.currentTarget;
-                              el.select();
-                              requestAnimationFrame(() => {
-                                if (document.activeElement === el) el.select();
-                              });
-                            }}
-                            onBlur={() => setWeightFocused(false)}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter") {
-                                e.preventDefault();
-                                repsRef.current?.focus();
+                          <span className={SET_FIELD_ROW}>
+                            <input
+                              ref={weightRef}
+                              aria-label={`Set ${s.setNumber} weight in pounds`}
+                              aria-describedby={
+                                [
+                                  showCaption ? captionId : "",
+                                  err ? errorId : "",
+                                ]
+                                  .filter(Boolean)
+                                  .join(" ") || undefined
                               }
-                            }}
-                            onChange={(e) =>
-                              setDraft(s.setNumber, { weight: e.target.value })
-                            }
-                          />
-                          <span
-                            aria-hidden
-                            className="text-[15px] text-text-secondary"
-                          >
-                            lb
+                              aria-invalid={
+                                err?.field === "weight" || undefined
+                              }
+                              inputMode="decimal"
+                              enterKeyHint="next"
+                              autoComplete="off"
+                              className={SET_FIELD_INPUT}
+                              // Sized to its digits, so the unit sits beside the
+                              // number (design §9.4), and stepped down by length
+                              // so "9999.99" fits (UX-02).
+                              style={numeralStyle(weightValue)}
+                              value={weightValue}
+                              // Read-only, not disabled, while saving: disabling the
+                              // focused field would blur it and drop the phone
+                              // keyboard (R13; review of #76).
+                              readOnly={saving}
+                              aria-disabled={saving || undefined}
+                              onFocus={(e) => {
+                                setWeightFocused(true);
+                                // An offered weight is selected, so typing replaces it.
+                                const el = e.currentTarget;
+                                el.select();
+                                requestAnimationFrame(() => {
+                                  if (document.activeElement === el)
+                                    el.select();
+                                });
+                              }}
+                              onBlur={() => setWeightFocused(false)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  repsRef.current?.focus();
+                                }
+                              }}
+                              onChange={(e) =>
+                                setDraft(s.setNumber, {
+                                  weight: e.target.value,
+                                })
+                              }
+                            />
+                            <span
+                              aria-hidden
+                              className="text-[15px] font-medium text-text-secondary"
+                            >
+                              lb
+                            </span>
                           </span>
                         </label>
                         <StepperPill
@@ -847,40 +880,43 @@ export function ExerciseCard({
                         </StepperPill>
                       </div>
                     ) : null}
-                    <div className="min-w-0 space-y-2">
+                    <div className="min-w-0">
                       <label className={SET_FIELD_FRAME}>
-                        <input
-                          ref={repsRef}
-                          aria-label={`Set ${s.setNumber} reps`}
-                          aria-describedby={err ? errorId : undefined}
-                          aria-invalid={err?.field === "reps" || undefined}
-                          inputMode="numeric"
-                          pattern="[0-9]*"
-                          enterKeyHint="done"
-                          autoComplete="off"
-                          placeholder="–"
-                          className="min-w-0 bg-transparent text-center text-[44px] leading-[52px] font-semibold tracking-[-0.02em] tabular-nums outline-none placeholder:font-normal placeholder:text-text-secondary/60 aria-disabled:opacity-50"
-                          style={{
-                            width: `${Math.max(2, draft.reps.length) + 0.4}ch`,
-                          }}
-                          value={draft.reps}
-                          readOnly={saving}
-                          aria-disabled={saving || undefined}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                              e.preventDefault();
-                              confirm(s.setNumber);
+                        <span className={SET_FIELD_ROW}>
+                          <input
+                            ref={repsRef}
+                            aria-label={`Set ${s.setNumber} reps`}
+                            aria-describedby={err ? errorId : undefined}
+                            aria-invalid={err?.field === "reps" || undefined}
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            enterKeyHint="done"
+                            autoComplete="off"
+                            placeholder="–"
+                            className={cn(
+                              SET_FIELD_INPUT,
+                              "placeholder:font-normal placeholder:text-text-secondary/60",
+                            )}
+                            style={numeralStyle(draft.reps, "–")}
+                            value={draft.reps}
+                            readOnly={saving}
+                            aria-disabled={saving || undefined}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                confirm(s.setNumber);
+                              }
+                            }}
+                            onChange={(e) =>
+                              setDraft(s.setNumber, { reps: e.target.value })
                             }
-                          }}
-                          onChange={(e) =>
-                            setDraft(s.setNumber, { reps: e.target.value })
-                          }
-                        />
-                        <span
-                          aria-hidden
-                          className="text-[15px] text-text-secondary"
-                        >
-                          reps
+                          />
+                          <span
+                            aria-hidden
+                            className="text-[15px] font-medium text-text-secondary"
+                          >
+                            reps
+                          </span>
                         </span>
                       </label>
                       <StepperPill
@@ -900,7 +936,7 @@ export function ExerciseCard({
                             setDraft(s.setNumber, { reps: String(v) });
                         }}
                       >
-                        <span className="text-[13px] whitespace-nowrap text-text-secondary">
+                        <span className="text-[13.5px] font-medium whitespace-nowrap text-text-secondary">
                           {REPS_STEP_LABEL}
                         </span>
                       </StepperPill>
@@ -995,10 +1031,12 @@ export function ExerciseCard({
 
       {active !== null ? (
         <PinnedBar>
+          {/* Log set (r3.js 335–337): 56 tall, radius 28, the value at 500
+              after a 1 px white 35% separator; flat, no glow (OD-15). */}
           <Button
             type="button"
             size="xl"
-            className="w-full rounded-full"
+            className="h-14 w-full rounded-[28px]"
             aria-label={
               saving
                 ? `Saving set ${active}`
@@ -1019,9 +1057,9 @@ export function ExerciseCard({
                   <>
                     <span
                       aria-hidden
-                      className="h-5 w-px bg-primary-foreground/40"
+                      className="h-5 w-px bg-primary-foreground/35"
                     />
-                    <span className="tabular-nums">{logValue}</span>
+                    <span className="font-medium tabular-nums">{logValue}</span>
                   </>
                 ) : null}
               </>
@@ -1050,9 +1088,19 @@ function PinnedBar({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** A set row's unit (r3.js 296): 13.5 at 400 in textSecondary. */
+function SetUnit({ children }: { children: string }) {
+  return (
+    <span className="text-[13.5px] font-normal tracking-normal text-text-secondary">
+      {children}
+    </span>
+  );
+}
+
+/** A set row's label (r3.js 295): 13.5 at 500 in textSecondary, 56 wide. */
 function SetLabel({ setNumber, extra }: { setNumber: number; extra: boolean }) {
   return (
-    <span className="w-14 shrink-0 text-[15px] text-text-secondary">
+    <span className="w-14 shrink-0 text-[13.5px] font-medium text-text-secondary">
       Set {setNumber}
       {extra ? (
         <span className="block text-[11px] leading-none">extra</span>

@@ -49,15 +49,25 @@ export function ExerciseActions({
         const Icon = ICONS[a.key];
         const body = (
           <>
-            <Icon aria-hidden className="size-5 lg:size-4" strokeWidth={1.75} />
-            <span className="text-[13px] leading-4 lg:text-[15px]">
+            <Icon
+              aria-hidden
+              className={cn(
+                "size-5 lg:size-4 lg:text-text-secondary",
+                a.enabled && "text-foreground",
+              )}
+              strokeWidth={1.75}
+            />
+            <span className="text-[12.5px] leading-4 font-medium lg:text-[14px] lg:text-foreground">
               {a.label}
             </span>
           </>
         );
         const cls = cn(
-          "flex min-h-13 flex-col items-center justify-center gap-1 rounded-panel px-1 text-foreground transition-colors hover:bg-surface-raised active:bg-surface-raised",
-          "lg:min-h-11 lg:flex-row lg:gap-2 lg:rounded-full lg:border lg:border-edge-strong lg:bg-surface-raised lg:px-4",
+          // Balanced actions (r3.js 327–328): 52 tall, radius 18, a 12.5
+          // label in textSecondary under a text-colored icon; from lg the
+          // secondary pill (an inset edgeStrong ring).
+          "flex min-h-13 flex-col items-center justify-center gap-[5px] rounded-[18px] px-1 text-text-secondary transition-colors hover:bg-surface-raised active:bg-surface-raised",
+          "lg:min-h-11 lg:flex-row lg:gap-2 lg:rounded-full lg:px-3.5 lg:inset-ring lg:inset-ring-edge-strong",
           !a.enabled && "text-text-secondary/60 hover:bg-transparent",
         );
         const reasonId = `${base}-${a.key}`;
@@ -117,13 +127,13 @@ export function UpNext({
       data-no-swipe
       onClick={onSelect}
       aria-label={`Up next: ${name}, ${detail}`}
-      className="layered-card flex w-full items-center gap-3 rounded-card px-4 py-3 text-left"
+      className="layered-card flex w-full items-center gap-2.5 rounded-[22px] py-3 pr-3.5 pl-[18px] text-left"
     >
       <span className="min-w-0 flex-1">
-        <span className="block text-[12px] leading-4 font-semibold tracking-[0.06em] text-text-secondary uppercase">
+        <span className="block text-[12.5px] leading-4 font-medium text-text-secondary">
           Up next
         </span>
-        <span className="block truncate text-[17px] leading-6 font-semibold">
+        <span className="block truncate text-[15.5px] leading-[21px] font-medium">
           {name}
         </span>
       </span>
@@ -163,7 +173,7 @@ export function EndOfWorkout({
       <div>
         <h3
           id={headingId}
-          className="text-[12px] leading-4 font-semibold tracking-[0.06em] text-text-secondary uppercase"
+          className="text-[12.5px] leading-4 font-medium text-text-secondary"
         >
           {title}
         </h3>
@@ -173,7 +183,7 @@ export function EndOfWorkout({
         <button
           type="button"
           onClick={onGoBack}
-          className="inline-flex min-h-11 items-center gap-1 rounded-full border border-edge-strong bg-surface-raised px-4 text-[15px] font-medium"
+          className="inline-flex min-h-11 items-center gap-1 rounded-full px-3.5 text-[14px] font-medium inset-ring inset-ring-edge-strong hover:bg-surface-raised"
         >
           Go back to an exercise
         </button>

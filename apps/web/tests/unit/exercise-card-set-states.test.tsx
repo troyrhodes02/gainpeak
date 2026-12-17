@@ -144,9 +144,11 @@ describe("first set, history exists", () => {
   it("has exactly one row with inputs; later sets are dashes", () => {
     expect(inputs(html)).toHaveLength(2);
     expect(html).not.toContain('aria-label="Set 2 weight in pounds"');
-    // A3 workout §9.3: a later set shows the offered weight, muted, and "Next".
+    // A3 workout §9.3: a later set shows the offered weight, muted. UX-03
+    // (RD-E-41): no trailing "Next" on an upcoming row any more.
     expect(html).toMatch(/Set 2<\/span><span aria-hidden="true"[^>]*>185 /);
     expect(html).toContain("not logged yet");
+    expect(html).not.toMatch(/>Next</);
   });
 
   it("uses phone keypads, Enter hints, and a submit button inside a noValidate form", () => {
@@ -158,9 +160,12 @@ describe("first set, history exists", () => {
     expect(html).toContain('pattern="[0-9]*"');
     expect(html).toContain('enterKeyHint="done"');
     // A3 workout §9.7: Log set is the pinned pill under the card; Enter in
-    // reps still saves. The fields are the display numerals (§9.4).
+    // reps still saves. The fields are the display numerals (§9.4), at 46
+    // for a value of up to four characters (UX-02, RD-E-40).
     expect(html).toMatch(/<button[^>]*aria-label="Log set 1"/);
-    expect(html).toContain("text-[44px]");
+    expect(html).toMatch(
+      /aria-label="Set 1 weight in pounds"[^>]*font-size:46px/,
+    );
   });
 });
 
@@ -321,11 +326,13 @@ describe("the recommendation lines (Smarter & Explainable Progression, Screen 1)
       historyHref: "/exercises/ex-1",
     });
     expect(html).toContain(">Progress<");
+    // GainPeak E2 (r3.js 289–290): the call at 16 in the panel, its
+    // evidence at 13.5 / 18 — same tone rules, Balanced sizes.
     expect(html).toContain(
-      'class="text-[15px] tabular-nums font-semibold">Try 190 lb today (+5 lb)<',
+      'class="text-[16px] tabular-nums font-semibold">Try 190 lb today (+5 lb)<',
     );
     expect(html).toContain(
-      'class="pr-10 text-[13px] text-text-secondary tabular-nums">8 reps on every set, 2 sessions running<',
+      'class="pr-10 text-[13.5px] leading-[18px] text-text-secondary tabular-nums">8 reps on every set, 2 sessions running<',
     );
   });
 
@@ -344,7 +351,7 @@ describe("the recommendation lines (Smarter & Explainable Progression, Screen 1)
       "Top of the range, but at your limit last time (0 RIR)",
     );
     expect(html).toContain(
-      'class="text-[15px] tabular-nums text-text-secondary">Stay at 185 lb today<',
+      'class="text-[16px] tabular-nums text-text-secondary">Stay at 185 lb today<',
     );
     expect(html).not.toContain(">Progress<");
     expect(html).not.toContain("Hold — trend flat");

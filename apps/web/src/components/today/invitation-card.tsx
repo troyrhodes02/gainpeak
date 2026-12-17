@@ -118,7 +118,7 @@ export function InvitationCard({
           <div className="min-w-0 flex-1">
             <h2
               id="overload2-invitation-title"
-              className="text-[17px] leading-[22px] font-semibold"
+              className="text-[17px] leading-[22px] font-medium tracking-[-0.01em]"
             >
               {INVITATION_COPY.title}
             </h2>
@@ -141,7 +141,7 @@ export function InvitationCard({
               <button
                 type="button"
                 onClick={decline}
-                className="inline-flex min-h-11 items-center rounded-full px-2 text-[15px] font-semibold text-text-secondary hover:text-foreground"
+                className="inline-flex min-h-11 items-center rounded-full px-3 text-[14px] font-medium text-text-secondary hover:text-foreground"
               >
                 {INVITATION_COPY.notNow}
               </button>

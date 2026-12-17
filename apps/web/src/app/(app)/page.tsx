@@ -61,7 +61,7 @@ function CompleteBlock({
 }) {
   return (
     <LayeredCard hero className="md:p-6" {...tourAnchor("today-day")}>
-      <p className="text-[22px] leading-7 font-semibold tracking-[-0.02em]">
+      <p className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
         ✓ {state.sessionName} complete
       </p>
       <p className="mt-1 text-sm text-muted-foreground">
@@ -136,7 +136,7 @@ function TodayBlock({
 }) {
   if (state.kind === "complete") {
     return (
-      <div className="space-y-4">
+      <div className="space-y-3">
         <CompleteBlock
           state={state}
           summary={view.sessionSummary}
@@ -157,7 +157,7 @@ function TodayBlock({
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <WorkoutCard
         day={state}
         progression={progression}
@@ -306,13 +306,14 @@ export default async function TodayPage() {
   const layout = (main: ReactNode) => (
     <div
       data-wide-page
-      className="mx-auto w-full max-w-screen-sm space-y-6 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6 lg:space-y-0 xl:grid-cols-[minmax(0,1fr)_24rem]"
+      className="mx-auto w-full max-w-screen-sm space-y-3 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6 lg:space-y-0 xl:grid-cols-[minmax(0,1fr)_24rem]"
     >
-      <section className="space-y-6">{main}</section>
+      {/* Balanced: cards 12 apart (`--gap`, GainPeak design.md §3.3). */}
+      <section className="space-y-3">{main}</section>
       {hasSide ? (
         <aside
           aria-label="Progress, goals and recent workouts"
-          className="space-y-6"
+          className="space-y-3 lg:space-y-6"
         >
           {side}
         </aside>
@@ -325,7 +326,7 @@ export default async function TodayPage() {
       <>
         {header}
         <LayeredCard className="md:p-6" {...tourAnchor("today-day")}>
-          <p className="text-[17px] font-semibold">No active plan.</p>
+          <p className="text-[17px] font-medium">No active plan.</p>
           <p className="mt-1 text-sm text-muted-foreground">
             {WING_IT_COPY.noPlan}{" "}
             <Link href="/plan" className="underline">
@@ -359,9 +360,7 @@ export default async function TodayPage() {
         {header}
         {withWeek(
           <LayeredCard className="md:p-6" {...tourAnchor("today-day")}>
-            <p className="text-[17px] font-semibold">
-              No lifting planned today.
-            </p>
+            <p className="text-[17px] font-medium">No lifting planned today.</p>
             <p className="mt-1 text-sm text-muted-foreground">
               Rest up.{" "}
               <Link href="/history" className="underline">
