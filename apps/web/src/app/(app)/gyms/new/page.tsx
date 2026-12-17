@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { GymForm } from "@/components/gyms/gym-form";
 
-export const metadata = { title: "Add gym · Overload" };
+export const metadata = { title: "Add gym · GainPeak" };
 
 export default function NewGymPage() {
   return (

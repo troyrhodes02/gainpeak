@@ -110,7 +110,7 @@ describe("share message (RD-35)", () => {
         "template",
       ),
     ).toBe(
-      "Here's a workout from Overload:\n\nhttps://staging.example/share/ABC\n\nCode: 7K3Q M Z8D",
+      "Here's a workout from GainPeak:\n\nhttps://staging.example/share/ABC\n\nCode: 7K3Q M Z8D",
     );
     expect(
       shareSheetMessage("u", "c", "block").startsWith(

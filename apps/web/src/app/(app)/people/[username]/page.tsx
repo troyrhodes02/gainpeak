@@ -22,7 +22,7 @@ import {
 import { settle } from "../../you/reads";
 import { readPersonShowcase, readPerson } from "./read-person";
 
-export const metadata = { title: "Profile · Overload" };
+export const metadata = { title: "Profile · GainPeak" };
 
 /**
  * P1 A person's profile (Overload 2.0 B, spec §10.1; design §6.8, §6.9, §8,

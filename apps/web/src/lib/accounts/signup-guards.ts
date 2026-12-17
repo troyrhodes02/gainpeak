@@ -109,8 +109,17 @@ export const SIGNUP_RESERVED_USERNAMES: readonly string[] = [
  */
 export const ROUTE_RESERVED_USERNAMES: readonly string[] = ["blocked", "find"];
 
-/** Prefixes that are reserved in any form ("admin2", "overload_team"). */
-const RESERVED_PREFIXES = ["admin", "overload"];
+/**
+ * Prefixes that are reserved in any form ("admin2", "overload_team",
+ * "Gain-Peak_Official"): the product's name since GainPeak 2.0 and its
+ * former name (O2-E RD-E-52). Compared after `isReservedUsername` drops case
+ * and separators, so "gain_peak" and "GAINPEAK" are the same prefix.
+ */
+export const RESERVED_PREFIXES: readonly string[] = [
+  "admin",
+  "overload",
+  "gainpeak",
+];
 
 const RESERVED = new Set([
   ...RESERVED_USERNAMES,
@@ -133,7 +142,8 @@ export function isRouteReservedUsername(username: string): boolean {
 
 /**
  * Reserved, ignoring case and separators: "Admin", "ad.min", "over_load",
- * "Overload-Official" and "administrator1" are all reserved.
+ * "Overload-Official", "gain_peak", "Gain-Peak" and "administrator1" are all
+ * reserved.
  */
 export function isReservedUsername(username: string): boolean {
   const bare = username.toLowerCase().replace(/[^a-z0-9]/g, "");

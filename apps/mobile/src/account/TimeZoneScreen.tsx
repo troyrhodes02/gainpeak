@@ -51,7 +51,7 @@ export function TimeZoneScreen() {
   const header = (
     <View style={{ gap: spacing.md, paddingBottom: spacing.md }}>
       <Text size="sm" tone="muted">
-        Overload uses this to decide what today is.
+        GainPeak uses this to decide what today is.
       </Text>
       {suggestion ? (
         // The Balanced card (GainPeak design.md §7 rule 1).

@@ -250,12 +250,12 @@ describe("export", () => {
   });
 
   it("names the file by type and date only", () => {
-    expect(cardFileName(goal, "png")).toBe("overload-goal-2026-11-30.png");
-    expect(cardFileName(set, "jpg")).toBe("overload-set-2026-12-01.jpg");
-    expect(cardFileName(set, "mp4")).toBe("overload-set-2026-12-01.mp4");
-    expect(cardFileName(set, "webm")).toBe("overload-set-2026-12-01.webm");
+    expect(cardFileName(goal, "png")).toBe("gainpeak-goal-2026-11-30.png");
+    expect(cardFileName(set, "jpg")).toBe("gainpeak-set-2026-12-01.jpg");
+    expect(cardFileName(set, "mp4")).toBe("gainpeak-set-2026-12-01.mp4");
+    expect(cardFileName(set, "webm")).toBe("gainpeak-set-2026-12-01.webm");
     expect(cardFileName({ ...set, performedOnIso: "../x" }, "png")).toBe(
-      "overload-set-card.png",
+      "gainpeak-set-card.png",
     );
   });
 

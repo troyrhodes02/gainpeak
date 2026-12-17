@@ -76,7 +76,7 @@ export const SHARE_COPY = {
   addedNotice: (block: string) => `Added to ${block}.`,
   capReached: `You have ${SHARE_MAX_LIVE_PER_ACCOUNT} shared links. Stop sharing one to share another.`,
   // Pitch 27B: the three share actions (design W4/N9) and blocks.
-  sendInOverload: "Send in Overload",
+  sendInOverload: "Send in GainPeak",
   shareVia: "Share via…",
   linkCopied: "Link copied",
   messageCopied: "Message copied",
@@ -165,7 +165,7 @@ export function shareSheetMessage(
   kind: WorkoutShareKindValue = "template",
 ): string {
   const what = kind === "block" ? "a training block" : "a workout";
-  return `Here's ${what} from Overload:\n\n${url}\n\nCode: ${formattedCode}`;
+  return `Here's ${what} from GainPeak:\n\n${url}\n\nCode: ${formattedCode}`;
 }
 
 /** "Expires Dec 28" from an ISO timestamp, in the viewer's zone. */

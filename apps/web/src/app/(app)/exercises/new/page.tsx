@@ -3,7 +3,7 @@ import { ChevronLeft } from "lucide-react";
 import { CustomExerciseForm } from "@/components/exercises/custom-exercise-form";
 import { EXERCISE_NAME_MAX } from "@overload/shared/exercises/validation";
 
-export const metadata = { title: "Add custom exercise · Overload" };
+export const metadata = { title: "Add custom exercise · GainPeak" };
 
 type PageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

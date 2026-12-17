@@ -10,7 +10,7 @@ import { PLAN_LIST_HEADINGS } from "@overload/shared/billing/features";
  */
 
 export const BILLING_FOOTNOTE =
-  "Plans and billing are managed on the Overload website.";
+  "Plans and billing are managed on the GainPeak website.";
 
 /**
  * `unknown` (Overload 2.0 A6, RD-A6-12): the cached plan's latest refresh

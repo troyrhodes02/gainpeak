@@ -6,7 +6,7 @@ import { SETTINGS_COPY } from "@overload/shared/settings/rows";
 import { ProfileForm } from "@/components/settings/profile-form";
 import { SettingsSubpage } from "@/components/settings/settings-subpage";
 
-export const metadata = { title: "Account details · Overload" };
+export const metadata = { title: "Account details · GainPeak" };
 
 /**
  * Settings → Account details (Overload 2.0 A4 design.md §9 S1, RD-A4-17,

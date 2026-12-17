@@ -175,7 +175,7 @@ describe("M1 Share workout", () => {
     await fireEvent.press(screen.getByText("Share via…"));
     await waitFor(() => expect(spy).toHaveBeenCalled());
     expect(spy.mock.calls[0][0]).toEqual({
-      message: `Here's a workout from Overload:\n\n${share.url}\n\nCode: 7K3Q-MZ8D-XW2P-4RTB-9HJC`,
+      message: `Here's a workout from GainPeak:\n\n${share.url}\n\nCode: 7K3Q-MZ8D-XW2P-4RTB-9HJC`,
     });
   });
 

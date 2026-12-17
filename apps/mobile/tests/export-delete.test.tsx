@@ -147,7 +147,7 @@ describe("export file", () => {
     });
     expect(await shareExport(DOC, { share: share as never })).toBe("shared");
     expect(seen).toEqual({
-      uri: "file:///cache/exports/overload-export-2026-11-24.json",
+      uri: "file:///cache/exports/gainpeak-export-2026-11-24.json",
       text: JSON.stringify(DOC, null, 2),
     });
     expect(mockFiles.size).toBe(0);
@@ -184,7 +184,7 @@ describe("export file", () => {
   it("clearing removes a leftover from an interrupted export", () => {
     mockDirs.add("file:///cache/exports");
     mockFiles.set(
-      "file:///cache/exports/overload-export-2026-11-01.json",
+      "file:///cache/exports/gainpeak-export-2026-11-01.json",
       "{}",
     );
     clearExportFiles();
@@ -194,7 +194,7 @@ describe("export file", () => {
   it("failure words: disk, connection, server", () => {
     expect(exportFailure(new ExportWriteFailed())).toMatch(/enough space/);
     expect(exportFailure(new ApiError("network", "x"))).toBe(
-      "Overload needs a connection to export.",
+      "GainPeak needs a connection to export.",
     );
     expect(exportFailure(new ApiError("internal_error", "x", 500))).toBe(
       "Couldn't prepare your export. Try again.",
@@ -227,7 +227,7 @@ describe("A8 Export your data", () => {
     );
     await fireEvent.press(screen.getByRole("button", { name: "Export" }));
     expect(
-      await screen.findByText("Overload needs a connection to export."),
+      await screen.findByText("GainPeak needs a connection to export."),
     ).toBeTruthy();
   });
 });
@@ -352,7 +352,7 @@ describe("A9 Delete account", () => {
       screen.getByRole("button", { name: "Delete account permanently" }),
     );
     expect(alert).toHaveBeenCalledWith(
-      "Delete your Overload account?",
+      "Delete your GainPeak account?",
       expect.any(String),
       expect.any(Array),
     );

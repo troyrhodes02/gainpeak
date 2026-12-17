@@ -6,7 +6,7 @@ import { historyBackHref } from "@/components/history/calendar-links";
 import { HistoryWeeks } from "@/components/history/history-weeks";
 import { WorkoutRecord } from "@/components/history/workout-record";
 
-export const metadata = { title: "Workout · Overload" };
+export const metadata = { title: "Workout · GainPeak" };
 
 /**
  * One workout as recorded (A4 design.md §6 H4). From 1024 px the workout's

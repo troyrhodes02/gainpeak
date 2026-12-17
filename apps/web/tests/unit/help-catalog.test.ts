@@ -30,12 +30,12 @@ import { readingMinutes, updatedLabel } from "@overload/shared/help/reading";
 /** Spec §9, in order: id → title. */
 const SPEC_ARTICLES: Record<string, [string, string][]> = {
   "getting-started": [
-    ["what-overload-does", "What Overload does"],
-    ["whats-new-in-overload-2", "What's new in Overload 2.0"],
+    ["what-overload-does", "What GainPeak does"],
+    ["whats-new-in-overload-2", "What's new in GainPeak 2.0"],
     ["find-your-way-around", "Find your way around: the five tabs"],
     ["where-did-exercises-and-gyms-go", "Where did Exercises and Gyms go?"],
     ["where-did-my-settings-go", "Where did my settings go?"],
-    ["iphone-and-web", "Use Overload on iPhone and the web"],
+    ["iphone-and-web", "Use GainPeak on iPhone and the web"],
   ],
   logging: [
     ["log-your-first-workout", "Log your first workout"],
@@ -53,7 +53,7 @@ const SPEC_ARTICLES: Record<string, [string, string][]> = {
   ],
   progress: [
     ["how-calls-work", "How progress, hold and deload work"],
-    ["why-deload", "Why did Overload say Deload?"],
+    ["why-deload", "Why did GainPeak say Deload?"],
     ["hold-trend-flat", "What does “Hold — trend flat” mean?"],
     ["planned-deload-weeks", "Planned deload weeks"],
     ["not-enough-history", "Why a lift has no call yet"],
@@ -112,7 +112,7 @@ const SPEC_ARTICLES: Record<string, [string, string][]> = {
   ],
   privacy: [
     ["profile-privacy", "Who can find you and send you workouts"],
-    ["what-overload-keeps", "What Overload keeps, and who can see it"],
+    ["what-overload-keeps", "What GainPeak keeps, and who can see it"],
     ["export-your-data", "Export your data"],
     ["delete-your-account", "Delete your account"],
   ],
@@ -285,7 +285,7 @@ describe("the catalogue's shape (spec §9)", () => {
   it("reading time and the updated label come from the article", () => {
     const a = helpArticle("why-deload", "web")!;
     expect(readingMinutes(a)).toBeGreaterThanOrEqual(1);
-    expect(updatedLabel(a)).toBe("Updated for Overload 2.0");
+    expect(updatedLabel(a)).toBe("Updated for GainPeak 2.0");
     expect(updatedLabel(a, "2026-12-01")).toBe("Updated December 2026");
   });
 });
@@ -373,7 +373,7 @@ describe("the iPhone billing guard (spec §8.3, RD-A5-43)", () => {
 
   it("check-your-plan explains the plan-check line on both clients (A6 design §17, RD-A6-36)", () => {
     const sentence =
-      "If Overload can't check your plan, it says so and shows your training without Pro parts. Try again in a moment.";
+      "If GainPeak can't check your plan, it says so and shows your training without Pro parts. Try again in a moment.";
     for (const platform of ["ios", "web"] as const) {
       const a = helpArticle("check-your-plan", platform)!;
       expect(visibleTexts(a, platform)).toContain(sentence);
@@ -388,7 +388,7 @@ describe("the iPhone billing guard (spec §8.3, RD-A5-43)", () => {
   it("check-your-plan carries the 21j sentence on iPhone only, unlinked", () => {
     const a = helpArticle("check-your-plan", "ios")!;
     expect(IPHONE_BILLING_SENTENCE).toBe(
-      "Plans and billing are managed on the Overload website.",
+      "Plans and billing are managed on the GainPeak website.",
     );
     // The shipped 21j footnote, word for word (shared cannot import mobile).
     const planModel = readFileSync(
@@ -426,7 +426,7 @@ describe("the iPhone billing guard (spec §8.3, RD-A5-43)", () => {
 
   it("iphone-and-web names the Free or Pro plan, not 'Plans' (Overload 2.0 D §8.8; RD-D-50)", () => {
     expect(IPHONE_AND_WEB_BILLING_SENTENCE).toBe(
-      "Your Free or Pro plan and billing are managed on the Overload website.",
+      "Your Free or Pro plan and billing are managed on the GainPeak website.",
     );
     // No purchase word on either set (it is shown on iPhone).
     expect(
@@ -442,7 +442,7 @@ describe("the iPhone billing guard (spec §8.3, RD-A5-43)", () => {
         [],
       );
       expect(a.lastReviewed).toBe("2026-12-15");
-      expect(a.title).toBe("Use Overload on iPhone and the web");
+      expect(a.title).toBe("Use GainPeak on iPhone and the web");
     }
   });
 });

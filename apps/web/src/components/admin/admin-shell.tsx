@@ -44,7 +44,7 @@ export function AdminShell({
           className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
         >
           <ChevronLeft aria-hidden className="size-4" />
-          Back to Overload
+          Back to GainPeak
         </Link>
         <AdminNav className="mt-2 border-b border-border pb-2 md:hidden" />
       </div>

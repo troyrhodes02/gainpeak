@@ -6,7 +6,7 @@ import { reconcileGoalCompletionsSafely } from "@/lib/goals/goals";
 import { getGoalDetail } from "@/lib/goals/queries";
 import { requireAccount } from "@/lib/data/account";
 
-export const metadata = { title: "Goal · Overload" };
+export const metadata = { title: "Goal · GainPeak" };
 
 type PageProps = {
   params: Promise<{ goalId: string }>;

@@ -247,9 +247,9 @@ describe("buildAccountExport (spec §9, R7)", () => {
 });
 
 describe("exportFilename", () => {
-  it("names the file overload-export-YYYY-MM-DD.json", () => {
+  it("names the file gainpeak-export-YYYY-MM-DD.json (O2-E RD-E-51)", () => {
     expect(exportFilename("2026-10-29")).toBe(
-      "overload-export-2026-10-29.json",
+      "gainpeak-export-2026-10-29.json",
     );
   });
 });

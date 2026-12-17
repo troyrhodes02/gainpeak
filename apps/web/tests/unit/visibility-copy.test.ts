@@ -152,7 +152,7 @@ describe("the rewritten shipped lines (spec §7.1)", () => {
   it("are spec §7.1's words", () => {
     expect(WEB_LINES).toEqual({
       privacyIntro:
-        "What other Overload users see: your username, and the name and bio you add here. Friends also see anything you choose to show them below.",
+        "What other GainPeak users see: your username, and the name and bio you add here. Friends also see anything you choose to show them below.",
       privacyLine: {
         strong: "Jordan Lee's training stays private.",
         rest: "Friends see a name, username and bio, and only what each person chooses to show them.",

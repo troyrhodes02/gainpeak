@@ -99,7 +99,7 @@ export function GoalScreen({ goalId }: { goalId: string }) {
         {query.isError ? (
           <Banner
             tone="info"
-            message="Can't reach Overload. Showing what was last loaded."
+            message="Can't reach GainPeak. Showing what was last loaded."
           />
         ) : null}
         {g.kind === "archived" && g.unacknowledged ? (

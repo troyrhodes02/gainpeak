@@ -161,7 +161,7 @@ describe("landing (Overload 2.0 D, design §5; spec §8.3, §8.4, §11.1)", () =
     [off({ signupMode: "public" }), "Create an account", "/signup"],
     [off({ signupMode: "invite" }), "Join with an invite code", "/signup"],
     [off({ signupMode: "closed" }), "Sign in", "/login"],
-    [off({ signedIn: true }), "Open Overload", "/"],
+    [off({ signedIn: true }), "Open GainPeak", "/"],
   ])("hero action follows the mode %#", async (ctx, label, href) => {
     const html = await page("welcome", ctx);
     expect(html).toContain(`href="${href}"`);
@@ -188,7 +188,7 @@ describe("landing (Overload 2.0 D, design §5; spec §8.3, §8.4, §11.1)", () =
 
   it("signed in offers Open Overload and never a sign-in", async () => {
     const html = await page("welcome", off({ signedIn: true }));
-    expect(text(html)).toContain("Open Overload");
+    expect(text(html)).toContain("Open GainPeak");
     expect(html).not.toContain('href="/login"');
     expect(html).not.toContain('href="/signup"');
   });

@@ -224,7 +224,7 @@ export function ScreenshotAttachment({
       ) : problem === "denied" ? (
         <View style={{ gap: spacing.xs }}>
           <Text size="sm" tone="destructive">
-            Overload can&apos;t open your photos. You can allow it in Settings.
+            GainPeak can&apos;t open your photos. You can allow it in Settings.
           </Text>
           <Button
             label="Open Settings"

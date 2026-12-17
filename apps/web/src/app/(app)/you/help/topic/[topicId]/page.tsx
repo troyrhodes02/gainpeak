@@ -21,7 +21,7 @@ type Params = { params: Promise<{ topicId: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const topic = helpTopic((await params).topicId);
-  return { title: `${topic?.title ?? HELP_COPY.title} · Help · Overload` };
+  return { title: `${topic?.title ?? HELP_COPY.title} · Help · GainPeak` };
 }
 
 /**

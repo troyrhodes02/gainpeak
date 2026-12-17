@@ -8,7 +8,7 @@ import {
 import { checkPlan } from "@/lib/entitlements/plan-check";
 import { loadExercisePage } from "@/app/(app)/history/exercises/load";
 
-export const metadata = { title: "Exercise · Overload" };
+export const metadata = { title: "Exercise · GainPeak" };
 
 type PageProps = {
   params: Promise<{ id: string }>;

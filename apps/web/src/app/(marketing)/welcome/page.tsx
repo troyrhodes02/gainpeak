@@ -41,7 +41,7 @@ import { cn } from "@/lib/utils";
 
 export const metadata = publicPageMetadata({
   path: "/",
-  title: "Overload — know whether to progress, hold, or deload",
+  title: "GainPeak — know whether to progress, hold, or deload",
   description: SITE_DESCRIPTION,
 });
 

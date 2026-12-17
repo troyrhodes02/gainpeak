@@ -3,7 +3,7 @@ import { BLIZZY, isFreeProPeriod } from "@/lib/billing/config";
 import { requireAdmin } from "@/lib/data/admin/identity";
 import { getBillingOverview } from "@/lib/data/admin/billing";
 
-export const metadata = { title: "Billing · Admin · Overload" };
+export const metadata = { title: "Billing · Admin · GainPeak" };
 
 /**
  * Plans, Billing & Promo Codes — the owner-only billing overview (design

@@ -264,9 +264,9 @@ export const CALL_HELP: Readonly<Record<CallHelpKind, KindWords>> = {
     bodyweightTitle: "Why hold steady?",
     tag: null,
     explanation:
-      "Overload adds weight once you reach the top of your planned range on every set in {{progressSessionsInARow}}. Until then, the weight stays where it is.",
+      "GainPeak adds weight once you reach the top of your planned range on every set in {{progressSessionsInARow}}. Until then, the weight stays where it is.",
     bodyweightExplanation:
-      "Overload calls for more once you reach the top of your planned range on every set in {{progressSessionsInARow}}. Until then, hold steady.",
+      "GainPeak calls for more once you reach the top of your planned range on every set in {{progressSessionsInARow}}. Until then, hold steady.",
     steps: [NEXT_CALL],
     articleId: "how-calls-work",
   },
@@ -294,9 +294,9 @@ export const CALL_HELP: Readonly<Record<CallHelpKind, KindWords>> = {
     bodyweightTitle: "Why hold steady?",
     tag: null,
     explanation:
-      "Overload keeps the weight while this lift's sets don't yet show it's time to add. The line above says why.",
+      "GainPeak keeps the weight while this lift's sets don't yet show it's time to add. The line above says why.",
     bodyweightExplanation:
-      "Overload holds steady while this lift's sets don't yet show it's time to make it harder. The line above says why.",
+      "GainPeak holds steady while this lift's sets don't yet show it's time to make it harder. The line above says why.",
     steps: [NEXT_CALL],
     articleId: "how-calls-work",
   },
@@ -304,9 +304,9 @@ export const CALL_HELP: Readonly<Record<CallHelpKind, KindWords>> = {
     title: "Why Hold — trend flat?",
     tag: "holdFlat",
     explanation:
-      "You've reached the top of your range, but your estimated one-rep max (e1RM) hasn't gone up, so Overload holds the weight instead of adding more.",
+      "You've reached the top of your range, but your estimated one-rep max (e1RM) hasn't gone up, so GainPeak holds the weight instead of adding more.",
     bodyweightExplanation:
-      "You've reached the top of your range, but your estimated one-rep max (e1RM) hasn't gone up, so Overload holds steady instead of calling for more.",
+      "You've reached the top of your range, but your estimated one-rep max (e1RM) hasn't gone up, so GainPeak holds steady instead of calling for more.",
     steps: [
       "Log what you actually do, with your reps in reserve if you know them.",
       NEXT_CALL,
@@ -318,9 +318,9 @@ export const CALL_HELP: Readonly<Record<CallHelpKind, KindWords>> = {
     bodyweightTitle: "Why reassess the difficulty?",
     tag: null,
     explanation:
-      "A set landed below the bottom of your planned range, so Overload asks you to look at the weight again rather than stay at it. If it keeps happening, the call becomes Deload.",
+      "A set landed below the bottom of your planned range, so GainPeak asks you to look at the weight again rather than stay at it. If it keeps happening, the call becomes Deload.",
     bodyweightExplanation:
-      "A set landed below the bottom of your planned range, so Overload asks you to look at how hard the lift is rather than stay as you are. If it keeps happening, the call becomes Deload.",
+      "A set landed below the bottom of your planned range, so GainPeak asks you to look at how hard the lift is rather than stay as you are. If it keeps happening, the call becomes Deload.",
     steps: [LOG_WHAT_YOU_DO, "The next call updates from your logged sets."],
     articleId: "how-calls-work",
   },

@@ -56,29 +56,29 @@ export const PRIVACY_ARTICLES: readonly HelpArticle[] = [
   },
   {
     id: "what-overload-keeps",
-    title: "What Overload keeps, and who can see it",
+    title: "What GainPeak keeps, and who can see it",
     summary:
-      "Overload keeps what you enter to run your account, shows friends only what you choose, and has no ads or advertising trackers.",
+      "GainPeak keeps what you enter to run your account, shows friends only what you choose, and has no ads or advertising trackers.",
     topic: "privacy",
     questions: [
-      "what data does overload keep",
+      "what data does gainpeak keep",
       "who can see my data",
       "is my training private",
-      "does overload sell my data",
+      "does gainpeak sell my data",
     ],
     synonyms: ["privacy policy", "data", "tracking", "personal data", "sell"],
     body: [
       p(
-        "Overload keeps what you enter so your account works: your profile, plans, workouts and sets, goals, gyms, cardio, and what you choose to share.",
+        "GainPeak keeps what you enter so your account works: your profile, plans, workouts and sets, goals, gyms, cardio, and what you choose to share.",
       ),
       p(
         "Friends see only your username, display name and bio, and anything you choose to show them, and a share sends only the copy you chose.",
       ),
       p(
-        "Overload doesn't sell your information, show ads, or use advertising or analytics trackers.",
+        "GainPeak doesn't sell your information, show ads, or use advertising or analytics trackers.",
       ),
       p(
-        "The person who runs Overload can see account details such as your name, email and plan, but never your training.",
+        "The person who runs GainPeak can see account details such as your name, email and plan, but never your training.",
       ),
       p(
         "The Privacy Policy has the details, including how the iPhone app and progress cards use your camera and photos.",
@@ -134,7 +134,7 @@ export const PRIVACY_ARTICLES: readonly HelpArticle[] = [
     topic: "privacy",
     questions: [
       "delete my account",
-      "close my overload account",
+      "close my gainpeak account",
       "remove all my data",
       "how do i erase my account",
     ],

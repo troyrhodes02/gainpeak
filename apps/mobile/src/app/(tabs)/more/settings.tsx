@@ -55,7 +55,7 @@ export default function SettingsScreen() {
     : undefined;
 
   const confirmSignOut = () =>
-    Alert.alert("Sign out of Overload on this iPhone?", undefined, [
+    Alert.alert("Sign out of GainPeak on this iPhone?", undefined, [
       { text: "Cancel", style: "cancel" },
       { text: "Sign out", style: "destructive", onPress: () => void signOut() },
     ]);

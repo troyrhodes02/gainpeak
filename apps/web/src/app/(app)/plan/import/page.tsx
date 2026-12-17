@@ -20,7 +20,7 @@ import { readImportUsage } from "@/lib/import/usage";
 import { importDayKey } from "@/lib/import/sessions";
 import type { ImportDraftDto } from "@/lib/import/draft/types";
 
-export const metadata = { title: "Import plan · Overload" };
+export const metadata = { title: "Import plan · GainPeak" };
 
 // Extraction runs inside the server action that starts or retries it, bounded
 // at 240 s (src/lib/import/extract.ts) so a long plan has time to finish. The route must be allowed to run longer

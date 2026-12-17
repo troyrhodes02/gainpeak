@@ -9,7 +9,7 @@ import { getCloneSetup } from "@/lib/plan/queries";
 import { cloneMesocycleAction } from "../../actions";
 import { requireAccount } from "@/lib/data/account";
 
-export const metadata = { title: "Clone setup · Overload" };
+export const metadata = { title: "Clone setup · GainPeak" };
 
 type PageProps = { params: Promise<{ sourceId: string }> };
 

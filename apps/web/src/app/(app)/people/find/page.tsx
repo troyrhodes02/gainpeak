@@ -9,7 +9,7 @@ import { PeopleSearch } from "@/components/social/people-search";
 import { PeopleSubHeader } from "@/components/social/person-profile";
 import { settle } from "../../you/reads";
 
-export const metadata = { title: "Find people · Overload" };
+export const metadata = { title: "Find people · GainPeak" };
 
 /**
  * F2 Find people (Overload 2.0 B, spec §10.1; design §6.7; `p3s-states-*`

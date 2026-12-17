@@ -74,8 +74,9 @@ export async function updateProfile(
   const { username, ...rest } = parsed.value;
   // A CHANGE to any name signup reserves is refused with the neutral signup
   // words: the exact reserved words, the page names (`/people/find`,
-  // RD-B-93), and the `admin` and `overload` prefixes in any form (Overload
-  // 2.0 D RD-D-52), so the demo handles can never belong to a real account.
+  // RD-B-93), and the `admin`, `overload` and `gainpeak` prefixes in any form
+  // (Overload 2.0 D RD-D-52, O2-E RD-E-52), so the demo handles can never
+  // belong to a real account.
   // An account that already holds such a name keeps it and can still save
   // everything else: only a change is checked.
   if (

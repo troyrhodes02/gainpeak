@@ -23,7 +23,7 @@ export const DELETE_MESSAGES = {
   stillHere:
     "Your account is still here. If you just tried, wait a moment and check again.",
   checkFailed:
-    "Still couldn't reach Overload. Check your connection, then check again.",
+    "Still couldn't reach GainPeak. Check your connection, then check again.",
 } as const;
 
 export const BILLING_NOTE =

@@ -409,7 +409,7 @@ describe("after the server confirms a finish", () => {
     server.failNextComplete = new ApiError("network", "offline");
     await fireEvent.press(screen.getByText("Finish workout"));
     await screen.findByText(
-      "Couldn't finish — Overload needs a connection. Your sets are saved.",
+      "Couldn't finish — GainPeak needs a connection. Your sets are saved.",
     );
     expect(screen.queryByText("Push complete")).toBeNull();
     expect(server.status).toBe("in_progress");

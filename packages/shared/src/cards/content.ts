@@ -277,7 +277,11 @@ export function cardImageFormat(background: CardBackground): {
 
 export type CardFileExtension = "png" | "jpg" | "mp4" | "webm";
 
-/** "overload-goal-2026-11-30.png": the card type and date only, never a name or id. */
+/**
+ * "gainpeak-goal-2026-11-30.png": the card type and date only, never a name
+ * or id. The product's name since GainPeak 2.0 (O2-E RD-E-50); cards saved
+ * earlier keep their "overload-" names, and nothing reads a card file back.
+ */
 export function cardFileName(
   source: CardSourceDto,
   extension: CardFileExtension,
@@ -285,7 +289,7 @@ export function cardFileName(
   const date =
     source.kind === "goal" ? source.reachedOnIso : source.performedOnIso;
   const safeDate = /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "card";
-  return `overload-${source.kind}-${safeDate}.${extension}`;
+  return `gainpeak-${source.kind}-${safeDate}.${extension}`;
 }
 
 /** The card canvas, in pixels (spec RD-9). Kept equal to render.ts by a test. */

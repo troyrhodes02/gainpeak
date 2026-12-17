@@ -211,7 +211,7 @@ describe("HC1 Help home", () => {
     expect(screen.getAllByText("60 sec · replay any time")).toHaveLength(1);
     expect(screen.getAllByText("45 sec · replay any time")).toHaveLength(2);
     expect(screen.getAllByText("40 sec · replay any time")).toHaveLength(1);
-    expect(screen.queryByText("What moved in Overload 2.0")).toBeNull();
+    expect(screen.queryByText("What moved in GainPeak 2.0")).toBeNull();
     // The catalogue ships in the app: Help home asks the server for nothing.
     expect(mockApi.request).not.toHaveBeenCalled();
   });
@@ -395,7 +395,7 @@ describe("HC2 search", () => {
     expect(
       within(card).getByRole("button", { name: "Read the Privacy Policy" })
         .props.accessibilityHint,
-    ).toBe("Opens the Overload website");
+    ).toBe("Opens the GainPeak website");
     // An in-app link carries no website hint.
     await search("change exercise after logging");
     expect(
@@ -508,7 +508,7 @@ describe("HC3 topic", () => {
       ).toBeTruthy();
     }
     await fireEvent.press(
-      screen.getByRole("button", { name: /^Why did Overload say Deload\?/ }),
+      screen.getByRole("button", { name: /^Why did GainPeak say Deload\?/ }),
     );
     expect(mockRouter.push).toHaveBeenCalledWith("/more/help/why-deload");
   });
@@ -548,7 +548,7 @@ describe("HC4 article", () => {
     expect(screen.getByRole("header", { name: a.title })).toBeTruthy();
     expect(
       screen.getByText(
-        `${HELP_COPY.minRead(readingMinutes(a, "ios"))} · Updated for Overload 2.0 · Pro`,
+        `${HELP_COPY.minRead(readingMinutes(a, "ios"))} · Updated for GainPeak 2.0 · Pro`,
       ),
     ).toBeTruthy();
     const steps = a.body.find((b) => b.type === "steps");
@@ -641,11 +641,11 @@ describe("HC4 article", () => {
   it("Check your plan carries the one billing sentence, unlinked, and opens Plan & access", async () => {
     await openArticle("check-your-plan");
     const sentence = screen.getByText(
-      "Plans and billing are managed on the Overload website.",
+      "Plans and billing are managed on the GainPeak website.",
     );
     expect(sentence).toBeTruthy();
     expect(
-      screen.queryByRole("button", { name: /Overload website/ }),
+      screen.queryByRole("button", { name: /GainPeak website/ }),
     ).toBeNull();
     await fireEvent.press(
       screen.getByRole("button", { name: "Open Plan & access" }),

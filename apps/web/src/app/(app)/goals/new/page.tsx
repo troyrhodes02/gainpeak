@@ -18,7 +18,7 @@ import { MUSCLE_GROUP_LABELS } from "@overload/shared/exercises/taxonomy";
 import { activeGoalExerciseMap } from "@/lib/goals/queries";
 import { requireAccount } from "@/lib/data/account";
 
-export const metadata = { title: "New goal · Overload" };
+export const metadata = { title: "New goal · GainPeak" };
 
 type PageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

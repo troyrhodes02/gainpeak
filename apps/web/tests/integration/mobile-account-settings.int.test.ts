@@ -513,7 +513,7 @@ describe("E7 GET /me/export", () => {
       JSON.stringify(expected, null, 2),
     );
     expect(exportFilename(r.body.exportedOn)).toBe(
-      `overload-export-${r.body.exportedOn}.json`,
+      `gainpeak-export-${r.body.exportedOn}.json`,
     );
     expect(r.text).toContain("Export Gym");
     // No secret or token ever appears in the document.

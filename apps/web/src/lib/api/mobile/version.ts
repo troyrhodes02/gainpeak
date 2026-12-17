@@ -167,7 +167,7 @@ export function checkAppVersion(
   if (compareAppVersions(version, minimum) < 0) {
     return new ApiFailure(
       "upgrade_required",
-      "This version of Overload is no longer supported. Update the app to continue.",
+      "This version of GainPeak is no longer supported. Update the app to continue.",
     );
   }
   return version;

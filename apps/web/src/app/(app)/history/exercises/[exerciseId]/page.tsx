@@ -5,7 +5,7 @@ import { ExerciseHistoryPage } from "@/components/exercises/history/exercise-his
 import { checkPlan } from "@/lib/entitlements/plan-check";
 import { loadExercisePage } from "../load";
 
-export const metadata = { title: "Exercise · History · Overload" };
+export const metadata = { title: "Exercise · History · GainPeak" };
 
 /**
  * One exercise from History → Exercises (Overload 2.0 A4 design.md §6 H5;

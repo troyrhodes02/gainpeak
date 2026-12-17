@@ -96,7 +96,7 @@ export const TOURS: readonly TourDefinition[] = [
   },
   {
     id: "whats-moved",
-    title: "What moved in Overload 2.0",
+    title: "What moved in GainPeak 2.0",
     seconds: 60,
     icon: "whatsNew",
     steps: [

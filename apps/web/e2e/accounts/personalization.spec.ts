@@ -136,7 +136,7 @@ test("a first visit without a plan gets a welcome that implies no workout", asyn
   await signUp(page, P, "Robin");
   const heading = page.getByRole("heading", { level: 1 });
   await expect(heading).toHaveText(
-    /^(Welcome to Overload, Robin\.|Welcome, Robin\.)$/,
+    /^(Welcome to GainPeak, Robin\.|Welcome, Robin\.)$/,
   );
   const text = await heading.textContent();
   expect(text).not.toMatch(/ up|today|done|logged|session|workout/i);

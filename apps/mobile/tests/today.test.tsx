@@ -238,14 +238,14 @@ describe.each(["light", "dark"] as const)(
 
     it("an error with nothing loaded offers Try again", async () => {
       serve({
-        "/today": new ApiError("network", "Overload needs a connection."),
+        "/today": new ApiError("network", "GainPeak needs a connection."),
       });
       await render(
         <Providers>
           <TodayView />
         </Providers>,
       );
-      expect(await screen.findByText("Can't reach Overload")).toBeTruthy();
+      expect(await screen.findByText("Can't reach GainPeak")).toBeTruthy();
       expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
     });
   },
@@ -542,14 +542,14 @@ describe("Missed day: log it late, shift, skip (Checkpoint A, RD-23)", () => {
   it("a failed save keeps the card and says what failed", async () => {
     serve({
       "/today": missedToday,
-      [PUT_PATH]: new ApiError("network", "Overload needs a connection."),
+      [PUT_PATH]: new ApiError("network", "GainPeak needs a connection."),
     });
     answerAlert("Skip it");
     await renderToday();
     await fireEvent.press(screen.getByRole("button", { name: "Skip it" }));
     expect(
       await screen.findByText(
-        "Couldn't save — Overload needs a connection. Nothing was changed.",
+        "Couldn't save — GainPeak needs a connection. Nothing was changed.",
       ),
     ).toBeTruthy();
     expect(screen.getByText("Legs was missed on Wednesday")).toBeTruthy();

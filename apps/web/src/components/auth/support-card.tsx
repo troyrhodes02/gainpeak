@@ -42,7 +42,7 @@ export function SupportCard({
             Get help
           </h2>
           <p className="text-[15px] leading-[21px] text-text-secondary">
-            You can send feedback or a question from inside Overload.
+            You can send feedback or a question from inside GainPeak.
           </p>
         </div>
         <Button asChild className="w-full">
@@ -72,7 +72,7 @@ export function SupportCard({
           Get help
         </h2>
         <p className="text-[15px] leading-[21px] text-text-secondary">
-          Email the person who runs Overload and they&apos;ll get back to you.
+          Email the person who runs GainPeak and they&apos;ll get back to you.
         </p>
       </div>
       <p className="text-base text-foreground">{supportAddress}</p>

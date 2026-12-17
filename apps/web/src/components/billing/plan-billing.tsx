@@ -411,7 +411,7 @@ function PlanBillingResolved({
 
           {screen.displayState === "comp" ? (
             <p className="mt-3 text-[13.5px] leading-[18px] text-text-secondary">
-              Complimentary access is managed by Overload — there&apos;s nothing
+              Complimentary access is managed by GainPeak — there&apos;s nothing
               to pay or cancel.
             </p>
           ) : null}

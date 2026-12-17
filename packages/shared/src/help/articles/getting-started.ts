@@ -9,31 +9,33 @@ import { REVIEWED, WEB, h, p, steps } from "./blocks";
  * (`IPHONE_BILLING_SENTENCE`, `check-your-plan` on iPhone) is unchanged.
  */
 export const IPHONE_AND_WEB_BILLING_SENTENCE =
-  "Your Free or Pro plan and billing are managed on the Overload website.";
+  "Your Free or Pro plan and billing are managed on the GainPeak website.";
 
 export const GETTING_STARTED_ARTICLES: readonly HelpArticle[] = [
   {
     id: "what-overload-does",
-    title: "What Overload does",
+    title: "What GainPeak does",
     summary:
-      "Overload logs the training plan you build, keeps your whole history, and with Pro reads each lift to say whether to progress, hold or deload.",
+      "GainPeak logs the training plan you build, keeps your whole history, and with Pro reads each lift to say whether to progress, hold or deload.",
     topic: "getting-started",
     questions: [
-      "what does overload do",
+      "what does gainpeak do",
       "what is this app for",
-      "how does overload work",
-      "is overload a training program",
+      "how does gainpeak work",
+      "is gainpeak a training program",
+      // The former name, so a search in the old words still lands here.
+      "what does overload do",
     ],
-    synonyms: ["overview", "introduction", "basics", "start here"],
+    synonyms: ["overview", "introduction", "basics", "start here", "overload"],
     body: [
       p(
-        "Overload is a strength training log built around **your own plan**. You build a block of weeks, put sessions on the days you train, and give each exercise its sets and a rep range. Overload never writes a program for you.",
+        "GainPeak is a strength training log built around **your own plan**. You build a block of weeks, put sessions on the days you train, and give each exercise its sets and a rep range. GainPeak never writes a program for you.",
       ),
       p(
         "In the gym you log what you actually lift: the weight, the reps and, if you like, your reps in reserve. Every set is kept, and your history goes back as far as you've trained.",
       ),
       p(
-        "With Pro, Overload reads those sets lift by lift and makes a call for the next session: **Progress** (add weight), **Hold** (stay) or **Deload** (back off). Each call says why, from the sets you logged. Your plan only changes when you change it.",
+        "With Pro, GainPeak reads those sets lift by lift and makes a call for the next session: **Progress** (add weight), **Hold** (stay) or **Deload** (back off). Each call says why, from the sets you logged. Your plan only changes when you change it.",
       ),
       h("Free and Pro"),
       p(
@@ -47,20 +49,32 @@ export const GETTING_STARTED_ARTICLES: readonly HelpArticle[] = [
   },
   {
     id: "whats-new-in-overload-2",
-    title: "What's new in Overload 2.0",
+    title: "What's new in GainPeak 2.0",
     summary:
-      "Overload 2.0 brings the same five tabs to every screen, a new Today and workout, Exercises and Gyms under Plan, and Help & guides.",
+      "GainPeak 2.0 brings the same five tabs to every screen, a new Today and workout, Exercises and Gyms under Plan, and Help & guides.",
     topic: "getting-started",
     questions: [
-      "what changed in overload 2.0",
+      "what changed in gainpeak 2.0",
       "whats new in the redesign",
       "why does the app look different",
       "what moved in the new version",
+      // The former name (O2-E RD-E-50): the old words still find the 2.0 news.
+      "what changed in overload 2.0",
+      "why is overload called gainpeak now",
     ],
-    synonyms: ["redesign", "update", "new version", "changes", "new look"],
+    synonyms: [
+      "redesign",
+      "update",
+      "new version",
+      "changes",
+      "new look",
+      "new name",
+      "rename",
+      "new icon",
+    ],
     body: [
       p(
-        "Overload 2.0 is a redesign of the iPhone app and the website. Nothing you logged changed and nothing was removed; some things moved.",
+        "GainPeak 2.0 is a redesign of the iPhone app and the website, under a new name: Overload is now GainPeak, with a new icon. Your account and sign-in are the same, nothing you logged changed and nothing was removed; some things moved.",
       ),
       h("Five tabs everywhere"),
       p(
@@ -90,18 +104,18 @@ export const GETTING_STARTED_ARTICLES: readonly HelpArticle[] = [
     id: "find-your-way-around",
     title: "Find your way around: the five tabs",
     summary:
-      "Today, History, Plan, Goals and You hold everything in Overload, on iPhone, in a phone browser and on the desktop.",
+      "Today, History, Plan, Goals and You hold everything in GainPeak, on iPhone, in a phone browser and on the desktop.",
     topic: "getting-started",
     questions: [
       "where is everything",
       "what are the tabs",
       "how do i get around the app",
-      "find my way around overload",
+      "find my way around gainpeak",
     ],
     synonyms: ["navigation", "tabs", "menu", "sidebar", "tab bar"],
     body: [
       p(
-        "Overload has five places. On iPhone and in a phone browser they are the tab bar at the bottom; on a wider screen they are the sidebar or the rail on the left.",
+        "GainPeak has five places. On iPhone and in a phone browser they are the tab bar at the bottom; on a wider screen they are the sidebar or the rail on the left.",
       ),
       p(
         "**Today**: today's workout or rest day, this week's schedule, Wing-It, cardio, the Progress Spotlight and your goals.",
@@ -148,7 +162,7 @@ export const GETTING_STARTED_ARTICLES: readonly HelpArticle[] = [
     synonyms: ["exercise library", "gym list", "training resources", "moved"],
     body: [
       p(
-        "In Overload 2.0, **Exercises** and **Gyms** live in **Plan**, under **Training resources**, with **Plan Library** below them once you have a block. They are part of how you set up your training, so they sit with your plan.",
+        "In GainPeak 2.0, **Exercises** and **Gyms** live in **Plan**, under **Training resources**, with **Plan Library** below them once you have a block. They are part of how you set up your training, so they sit with your plan.",
       ),
       steps([
         "Open **Plan**.",
@@ -203,13 +217,13 @@ export const GETTING_STARTED_ARTICLES: readonly HelpArticle[] = [
   },
   {
     id: "iphone-and-web",
-    title: "Use Overload on iPhone and the web",
+    title: "Use GainPeak on iPhone and the web",
     summary:
-      "One account works in the iPhone app and on the Overload website, and everything you log shows up on both.",
+      "One account works in the iPhone app and on the GainPeak website, and everything you log shows up on both.",
     topic: "getting-started",
     questions: [
       "is there an iphone app",
-      "can i use overload on my phone and computer",
+      "can i use gainpeak on my phone and computer",
       "does my data sync between iphone and web",
       "how do i get the iphone app",
     ],
@@ -219,11 +233,11 @@ export const GETTING_STARTED_ARTICLES: readonly HelpArticle[] = [
         "Sign in with the same email and password on iPhone and on the website. Your plan, workouts, goals and settings belong to one account, so a set logged on one shows on the other.",
       ),
       p(
-        "The iPhone app is in a private beta for invited testers through TestFlight. On any phone you can also use Overload in the browser, with the same tabs as the app.",
+        "The iPhone app is in a private beta for invited testers through TestFlight. On any phone you can also use GainPeak in the browser, with the same tabs as the app.",
       ),
       p(IPHONE_AND_WEB_BILLING_SENTENCE),
       p(
-        "Overload needs a connection to save a set. If the gym has no signal, note your sets and log them when you're back online.",
+        "GainPeak needs a connection to save a set. If the gym has no signal, note your sets and log them when you're back online.",
       ),
     ],
     deepLinks: [],

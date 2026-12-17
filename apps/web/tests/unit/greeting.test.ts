@@ -14,6 +14,7 @@ import {
   timeBand,
   type GreetingInput,
 } from "@/lib/personalization/greeting";
+import { beforeRename } from "../support/gainpeak-copy";
 
 /**
  * The Today greeting (Personalization & Navigation Polish, spec §14.3): a pure
@@ -125,7 +126,7 @@ describe("wording library", () => {
       planned: "{S} is still up.",
       underway: "{S} is still open.",
     });
-    expect(WELCOMES).toEqual(["Welcome to Overload, {N}.", "Welcome, {N}."]);
+    expect(WELCOMES).toEqual(["Welcome to GainPeak, {N}.", "Welcome, {N}."]);
     expect(SALUTATIONS).toEqual({
       morning: "Good morning",
       afternoon: "Good afternoon",
@@ -148,7 +149,10 @@ describe("wording library", () => {
     );
     for (const list of Object.values(CLAUSES))
       for (const clause of list) expect(doc).toContain(clause);
-    for (const v of [...LATE_NIGHT, ...WELCOMES]) expect(doc).toContain(v);
+    // The rename (O2-E RD-E-50) is recorded once, in GainPeak's design doc;
+    // this doc keeps the words that shipped before it.
+    for (const v of [...LATE_NIGHT, ...WELCOMES])
+      expect(doc).toContain(beforeRename(v));
   });
 });
 
@@ -342,7 +346,7 @@ describe("composeGreeting", () => {
             now: chicago(10, 0, day),
           }),
         );
-        expect(["Welcome to Overload, Jordan.", "Welcome, Jordan."]).toContain(
+        expect(["Welcome to GainPeak, Jordan.", "Welcome, Jordan."]).toContain(
           text,
         );
       }
@@ -357,7 +361,7 @@ describe("composeGreeting", () => {
         }),
       );
       expect(text).toMatch(
-        /^(Welcome to Overload|Welcome), Jordan\. (Upper Body is up|Upper Body today|Today is Upper Body)\.$/,
+        /^(Welcome to GainPeak|Welcome), Jordan\. (Upper Body is up|Upper Body today|Today is Upper Body)\.$/,
       );
     });
 
@@ -371,7 +375,7 @@ describe("composeGreeting", () => {
         }),
       );
       expect(text).toMatch(
-        /^(Welcome to Overload|Welcome), Jordan\. Upper Body is still up\.$/,
+        /^(Welcome to GainPeak|Welcome), Jordan\. Upper Body is still up\.$/,
       );
     });
   });
@@ -385,7 +389,7 @@ describe("composeGreeting", () => {
         /^(Late session|Working late|Late one tonight)\. Push Day 1/,
       );
       expect(nameless({ dashboard: noPlan, firstVisit: true })).toMatch(
-        /^(Welcome to Overload|Welcome)\.$/,
+        /^(Welcome to GainPeak|Welcome)\.$/,
       );
       expect(composeGreeting(base({ firstName: "   " }))).toMatch(
         /^Good morning\. /,

@@ -6,7 +6,7 @@ import { ProgressCardComposer } from "@/components/cards/progress-card-composer"
 import { CardNotice } from "@/components/cards/card-notice";
 import { CARD_COPY } from "@overload/shared/cards/copy";
 
-export const metadata = { title: "Progress card · Overload" };
+export const metadata = { title: "Progress card · GainPeak" };
 
 /** W4 for a reached goal (Pitch 28). Read-only: nothing here completes or changes a goal. */
 export default async function GoalCardPage({

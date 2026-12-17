@@ -19,13 +19,13 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const article = helpArticle((await params).articleId, "web");
   if (!article) {
     return {
-      title: `${HELP_COPY.moved} · Overload`,
+      title: `${HELP_COPY.moved} · GainPeak`,
       robots: { index: false, follow: true },
     };
   }
   return publicPageMetadata({
     path: `/help/${article.id}`,
-    title: `${article.title} · Overload Help`,
+    title: `${article.title} · GainPeak Help`,
     description: article.summary,
   });
 }

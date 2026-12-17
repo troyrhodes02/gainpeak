@@ -4,7 +4,7 @@ import { isTurnstileBypassEnabled } from "@/lib/accounts/turnstile-bypass";
 import { ForgotPasswordForm } from "./forgot-form";
 
 export const metadata: Metadata = {
-  title: "Reset your password — Overload",
+  title: "Reset your password — GainPeak",
 };
 
 // Reads `?email=` / `?link=` and the Turnstile site key at request time (no

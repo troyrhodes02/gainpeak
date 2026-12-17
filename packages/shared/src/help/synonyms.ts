@@ -82,6 +82,10 @@ export const HELP_SYNONYMS: readonly HelpSynonymGroup[] = [
     terms: ["block", "mesocycle", "program", "programme", "split", "routine"],
   },
   { id: "pro", terms: ["pro", "premium", "subscription", "paid"] },
+  // The product's name, typed as one word or two (O2-E RD-E-50). The former
+  // name, "overload", is not here: it is also a training word ("progressive
+  // overload"), so only the articles about the app carry it as a synonym.
+  { id: "gainpeak", terms: ["gainpeak", "gain peak"] },
   { id: "iphone", terms: ["iphone", "app", "phone", "mobile", "ios"] },
   {
     id: "progress",

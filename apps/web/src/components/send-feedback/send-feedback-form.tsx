@@ -123,7 +123,7 @@ function SendFeedbackForm({
           Send feedback
         </h1>
         <p className="text-sm text-muted-foreground">
-          Goes straight to the person who runs Overload. Replies aren&apos;t
+          Goes straight to the person who runs GainPeak. Replies aren&apos;t
           sent in the app.
         </p>
       </header>

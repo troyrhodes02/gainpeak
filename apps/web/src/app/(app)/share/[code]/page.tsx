@@ -14,7 +14,7 @@ import {
 import { AddBlockForm } from "@/components/social/add-block-form";
 import { BlockPreview } from "@/components/social/block-preview";
 
-export const metadata = { title: "Shared workout · Overload" };
+export const metadata = { title: "Shared workout · GainPeak" };
 
 /**
  * Pitch 27 S2: a share someone sent. Signed out, the proxy sends the visitor

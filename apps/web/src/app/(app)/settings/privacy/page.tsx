@@ -10,7 +10,7 @@ import { VisibilityLoadFailed } from "@/components/social/visibility-rows";
 import { VisibilitySection } from "@/components/social/visibility-section";
 import { settle } from "../../you/reads";
 
-export const metadata = { title: "Profile & privacy · Overload" };
+export const metadata = { title: "Profile & privacy · GainPeak" };
 
 /**
  * Settings → Profile & privacy (Pitch 27B W3; its own page since Overload

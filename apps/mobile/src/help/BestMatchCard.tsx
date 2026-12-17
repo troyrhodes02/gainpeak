@@ -116,7 +116,7 @@ export function BestMatchCard({
             symbol={helpSymbol(primary.external ? "external" : "openInApp")}
             label={primary.label}
             accessibilityHint={
-              primary.external ? "Opens the Overload website" : undefined
+              primary.external ? "Opens the GainPeak website" : undefined
             }
             onPress={() => openHelpLink(primary)}
             stretch={stacked}

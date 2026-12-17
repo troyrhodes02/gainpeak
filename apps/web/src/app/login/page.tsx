@@ -5,7 +5,7 @@ import { LoginForm } from "./login-form";
 import { safeReturnPath } from "@/lib/auth-routes";
 
 export const metadata: Metadata = {
-  title: "Sign in — Overload",
+  title: "Sign in — GainPeak",
 };
 
 // Reads `?notice=` at request time, so it blocks rather than prerendering a
@@ -32,7 +32,7 @@ export default async function LoginPage({ searchParams }: PageProps) {
       footer={
         <div className="space-y-1">
           <p>
-            New to Overload?{" "}
+            New to GainPeak?{" "}
             <Link
               href="/signup"
               className="font-medium text-accent-text underline-offset-4 hover:underline"

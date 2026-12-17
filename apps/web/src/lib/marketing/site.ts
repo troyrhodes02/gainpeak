@@ -65,7 +65,7 @@ export const SOCIAL_IMAGE = {
   url: `${PUBLIC_SITE_ORIGIN}/opengraph-image.png`,
   width: 1200,
   height: 630,
-  alt: "Overload's Today screen from a demo account, beside the Overload logo.",
+  alt: "The app's Today screen from a demo account, beside its logo.",
 } as const;
 
 /** Metadata for one public page: title, description, canonical, social card. */
@@ -84,7 +84,7 @@ export function publicPageMetadata(input: {
       title: input.title,
       description: input.description,
       url,
-      siteName: "Overload",
+      siteName: "GainPeak",
       type: "website",
       images: [{ ...SOCIAL_IMAGE }],
     },

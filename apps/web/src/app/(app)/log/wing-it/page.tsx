@@ -11,7 +11,7 @@ import {
   wingItBlockedResume,
 } from "@overload/shared/logging/wing-it";
 
-export const metadata = { title: "Start Wing-It workout · Overload" };
+export const metadata = { title: "Start Wing-It workout · GainPeak" };
 
 /**
  * Pitch 25 (design §6.6): where a Wing-It workout starts. An open one is

@@ -43,7 +43,7 @@ import { getOverload2Invitation } from "@/lib/tour/invitation";
 import { getTourAutoStart } from "@/lib/tour/progress";
 import { todayWorkoutInProgress } from "@overload/shared/help/invitation";
 
-export const metadata = { title: "Today · Overload" };
+export const metadata = { title: "Today · GainPeak" };
 
 /**
  * Post-session progression summary on the day-complete state (OVE-28; R52).

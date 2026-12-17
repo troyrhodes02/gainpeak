@@ -53,7 +53,7 @@ export function trialNoticeCopy(
   }
   return {
     title: "Your Pro trial has ended",
-    body: `Your free Pro trial has ended. You're now on Overload Free, so you can still plan workouts, log sets, and access your training history.${
+    body: `Your free Pro trial has ended. You're now on GainPeak Free, so you can still plan workouts, log sets, and access your training history.${
       buy
         ? " Subscribe to Pro whenever you're ready to get your advanced progression insights back."
         : ""

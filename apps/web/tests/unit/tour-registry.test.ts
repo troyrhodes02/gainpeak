@@ -20,6 +20,7 @@ import {
   tourLengthWords,
   type TourId,
 } from "@overload/shared/tour/tours";
+import { renamed } from "../support/gainpeak-copy";
 
 /**
  * The tour registry (Onboarding Tour spec §12–§14.1; R9, R32; Overload 2.0
@@ -158,7 +159,7 @@ describe("the five tours (A5 spec §12.1, design §13)", () => {
       ],
       ["plan-week", "Plan your week", 45, "topicPlans", true],
       ["share-friend", "Share with a friend", 40, "topicSharing", true],
-      ["whats-moved", "What moved in Overload 2.0", 60, "whatsNew", false],
+      ["whats-moved", "What moved in GainPeak 2.0", 60, "whatsNew", false],
     ]);
     expect(LISTED_TOURS.map((t) => t.id)).toEqual([
       "first-workout",
@@ -491,7 +492,9 @@ describe("copy is the design doc's, verbatim (R32)", () => {
         step.body,
         ...step.targets.flatMap((t) => (t.body ? [t.body] : [])),
       ];
-      expect(mine.map((r) => r.body)).toEqual(bodies);
+      // GainPeak 2.0 renamed the product in shipped words (O2-E RD-E-50),
+      // recorded against them in its design doc's rename table.
+      expect(mine.map((r) => renamed(r.body))).toEqual(bodies);
     },
   );
 

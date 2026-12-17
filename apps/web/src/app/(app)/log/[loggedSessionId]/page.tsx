@@ -10,7 +10,7 @@ import {
   PlanCheckFailed,
 } from "@/components/billing/plan-check-failed";
 
-export const metadata = { title: "Workout · Overload" };
+export const metadata = { title: "Workout · GainPeak" };
 
 export default async function WorkoutPage({
   params,

@@ -399,7 +399,7 @@ describe("notice copy", () => {
   it("ended, on the web: Upgrade to Pro / Continue with Free", () => {
     const c = trialNoticeCopy({ phase: "ended", purchasable: true });
     expect(c.title).toBe("Your Pro trial has ended");
-    expect(c.body).toContain("You're now on Overload Free");
+    expect(c.body).toContain("You're now on GainPeak Free");
     expect(c.primary).toBe("Upgrade to Pro");
     expect(c.secondary).toBe("Continue with Free");
   });

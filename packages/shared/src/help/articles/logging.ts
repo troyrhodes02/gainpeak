@@ -116,7 +116,7 @@ export const LOGGING_ARTICLES: readonly HelpArticle[] = [
       p("Bands and other small loads: {{smallLoadStepOptionsLb}} lb."),
       p("Reps always move by {{repsStep}}."),
       callout(
-        "It only changes what one tap does. You can always type any weight, and when Overload says Progress it suggests +{{progressIncrementLb}} lb, whatever the step.",
+        "It only changes what one tap does. You can always type any weight, and when GainPeak says Progress it suggests +{{progressIncrementLb}} lb, whatever the step.",
         { lead: "A step is not a training rule." },
       ),
     ],
@@ -455,7 +455,7 @@ export const LOGGING_ARTICLES: readonly HelpArticle[] = [
         "Only cardio planned on a weekday of your active block can be logged, so with no plan, or on a day without planned cardio, there's nothing to log.",
       ),
       p(
-        "Cardio is a record only: Overload doesn't make calls, trends or goals from it.",
+        "Cardio is a record only: GainPeak doesn't make calls, trends or goals from it.",
       ),
     ],
     deepLinks: [{ destination: "today" }],

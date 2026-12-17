@@ -318,11 +318,12 @@ const LITERAL_NUMBER_RULES: readonly { name: string; re: RegExp }[] = [
  * out (a placeholder is how a number gets in). Empty when it is clean.
  */
 export function literalNumberProblems(text: string): string[] {
-  // "Overload 2.0" is the product's name, not a number a rule uses.
+  // "GainPeak 2.0" is the product's name, not a number a rule uses (the
+  // former name, "Overload 2.0", too).
   const source = text
     .replace(PLACEHOLDER, "X")
     .replace(/\*\*/g, "")
-    .replace(/\bOverload 2\.0\b/gi, "Overload");
+    .replace(/\b(?:GainPeak|Overload) 2\.0\b/gi, "GainPeak");
   return LITERAL_NUMBER_RULES.filter((r) => r.re.test(source)).map(
     (r) => r.name,
   );

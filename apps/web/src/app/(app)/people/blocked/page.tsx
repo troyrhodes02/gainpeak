@@ -6,7 +6,7 @@ import { PeopleList, PersonRow } from "@/components/social/person-row";
 import { PeopleSubHeader } from "@/components/social/person-profile";
 import { RelationshipButton } from "@/components/social/relationship-actions";
 
-export const metadata = { title: "Blocked accounts · Overload" };
+export const metadata = { title: "Blocked accounts · GainPeak" };
 
 /**
  * Blocked accounts (Pitch 27B W1; Overload 2.0 B design §6.6: the shipped

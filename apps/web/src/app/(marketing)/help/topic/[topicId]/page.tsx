@@ -17,10 +17,10 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const topic = helpTopic((await params).topicId);
-  if (!topic) return { title: `${HELP_COPY.title} · Overload` };
+  if (!topic) return { title: `${HELP_COPY.title} · GainPeak` };
   return publicPageMetadata({
     path: `/help/topic/${topic.id}`,
-    title: `${topic.title} · Overload Help`,
+    title: `${topic.title} · GainPeak Help`,
     description: topic.blurb,
   });
 }

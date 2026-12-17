@@ -9,7 +9,7 @@ import { isTurnstileBypassEnabled } from "@/lib/accounts/turnstile-bypass";
 import { SignupForm } from "./signup-form";
 
 export const metadata: Metadata = {
-  title: "Create your account — Overload",
+  title: "Create your account — GainPeak",
 };
 
 /**

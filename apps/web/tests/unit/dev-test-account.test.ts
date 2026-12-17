@@ -279,6 +279,16 @@ describe("arguments", () => {
     expect(argsProblem(ok("--username", "gym_tester"))).toBeNull();
   });
 
+  it("sets the GainPeak capture handles on a test account, though signup reserves them (O2-E RD-E-52, D RD-D-52)", () => {
+    // The sanctioned way the demo accounts get a reserved handle: this
+    // overload-dev-only tool on a reserved test domain, which checks the
+    // username's shape (checkUsername) and never the signup prefix rule.
+    // Public signup and a username change still refuse both.
+    for (const handle of ["gainpeak_demo_sam", "gainpeak_demo_jordan"]) {
+      expect(argsProblem(ok("--username", handle))).toBeNull();
+    }
+  });
+
   it("always needs an explicit email and a known profile", () => {
     expect(argsProblem(args("--profile", "gym"))).toMatch(/--email/);
     expect(argsProblem(args("--email", "nope", "--profile", "gym"))).toMatch(

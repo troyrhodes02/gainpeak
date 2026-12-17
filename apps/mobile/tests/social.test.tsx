@@ -113,7 +113,7 @@ describe("N9 share screen: three actions", () => {
         <ShareWorkoutScreen kind="template" id="sess1" />
       </Providers>,
     );
-    await fireEvent.press(await screen.findByText("Send in Overload"));
+    await fireEvent.press(await screen.findByText("Send in GainPeak"));
     expect(mockRouter.push).toHaveBeenCalledWith(
       "/share-send?kind=template&id=sess1&title=Upper%20A",
     );

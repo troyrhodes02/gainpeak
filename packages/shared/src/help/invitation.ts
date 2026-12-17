@@ -119,7 +119,7 @@ export function todayWorkoutInProgress(
 
 /** The card's words (spec §7.5; RD-A5-40: "We'll only ask once."). */
 export const INVITATION_COPY = {
-  title: "Overload 2.0 is here",
+  title: "GainPeak 2.0 is here",
   caption: `See what moved in ${tourDefinition(INVITATION_TOUR).seconds} seconds. We'll only ask once.`,
   takeTour: "Take the tour",
   notNow: "Not now",

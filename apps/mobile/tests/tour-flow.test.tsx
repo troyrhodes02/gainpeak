@@ -461,7 +461,7 @@ describe("each tour runs start to finish (A5 spec §12)", () => {
     await settle(200);
     expect(cardTitle().props.children).toBe("Today");
     expect(
-      screen.getByText(/What moved in Overload 2\.0 · 1 of 6/i),
+      screen.getByText(/What moved in GainPeak 2\.0 · 1 of 6/i),
     ).toBeTruthy();
   });
 
@@ -538,7 +538,7 @@ describe("each tour runs start to finish (A5 spec §12)", () => {
     await press("Next");
     expect(
       screen.getByText(
-        "Start opens the workout one exercise at a time. On each card you enter the weight and reps you lifted, and Overload uses them to tell you when to progress, hold, or deload.",
+        "Start opens the workout one exercise at a time. On each card you enter the weight and reps you lifted, and GainPeak uses them to tell you when to progress, hold, or deload.",
       ),
     ).toBeTruthy();
     await press("Skip tour");
@@ -605,7 +605,7 @@ describe("Help & guides and Settings (RD-A5-19)", () => {
       ).toBeTruthy();
     }
     expect(
-      screen.queryByRole("button", { name: /What moved in Overload 2\.0/ }),
+      screen.queryByRole("button", { name: /What moved in GainPeak 2\.0/ }),
     ).toBeNull();
   });
 

@@ -226,7 +226,7 @@ describe("marking an exercise not done", () => {
     );
     expect(
       await screen.findByText(
-        "Couldn't update this exercise — Overload needs a connection.",
+        "Couldn't update this exercise — GainPeak needs a connection.",
       ),
     ).toBeTruthy();
     // Still loggable: nothing was marked.
@@ -650,7 +650,7 @@ describe("X1 Swap exercise", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Dumbbell Fly" }));
     expect(
       await screen.findByText(
-        "Couldn't swap the exercise — Overload needs a connection.",
+        "Couldn't swap the exercise — GainPeak needs a connection.",
       ),
     ).toBeTruthy();
     expect(mockRouter.back).not.toHaveBeenCalled();

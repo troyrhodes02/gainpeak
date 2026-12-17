@@ -1,1 +1,1 @@
-Overload's Today screen from a demo account, beside the Overload logo.
+The app's Today screen from a demo account, beside its logo.

@@ -109,26 +109,26 @@ describe("CTA matrix (design §6.9; RD-5/RD-6)", () => {
     string | null,
   ][] = [
     // ctx, primary label, primary href, note, pro href
-    [ctx(true, "closed", false), "Open Overload", "/", null, null],
-    [ctx(true, "invite", false), "Open Overload", "/", null, null],
-    [ctx(true, "public", false), "Open Overload", "/", null, null],
+    [ctx(true, "closed", false), "Open GainPeak", "/", null, null],
+    [ctx(true, "invite", false), "Open GainPeak", "/", null, null],
+    [ctx(true, "public", false), "Open GainPeak", "/", null, null],
     [
       ctx(true, "closed", true),
-      "Open Overload",
+      "Open GainPeak",
       "/",
       null,
       "/settings/billing",
     ],
     [
       ctx(true, "invite", true),
-      "Open Overload",
+      "Open GainPeak",
       "/",
       null,
       "/settings/billing",
     ],
     [
       ctx(true, "public", true),
-      "Open Overload",
+      "Open GainPeak",
       "/",
       null,
       "/settings/billing",
@@ -407,7 +407,7 @@ describe("header-compact placement (RD-D-67)", () => {
     [
       "signed in",
       { ...base, signedIn: true },
-      [{ href: "/", label: "Open Overload" }],
+      [{ href: "/", label: "Open GainPeak" }],
     ],
   ])("%s", async (_name, ctx, expected) => {
     const links = await compact(ctx);

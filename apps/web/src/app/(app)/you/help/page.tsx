@@ -17,7 +17,7 @@ import { requireAccount } from "@/lib/data/account";
 import { getHelpBlockFact } from "@/lib/help/personal";
 import { isAppShellRequest } from "@/lib/platform/request";
 
-export const metadata = { title: "Help & guides · Overload" };
+export const metadata = { title: "Help & guides · GainPeak" };
 
 /**
  * HC1 Help & guides, signed in (Overload 2.0 A5, spec §10.1; design §6, §10;

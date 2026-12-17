@@ -399,7 +399,7 @@ describe("replay from Help", () => {
     expect(b.textContent).toBe("Take the 60-second tour");
     await act(async () => b.click());
     await flush();
-    expect(counterLine()).toMatch(/^What moved in Overload 2\.0 · /);
+    expect(counterLine()).toMatch(/^What moved in GainPeak 2\.0 · /);
   });
 
   it("a second start while a tour runs is ignored", async () => {
@@ -457,7 +457,7 @@ describe("the Overload 2.0 invitation's tour", () => {
     await mount(<TodayPage />);
     expect(invitation()).not.toBeNull();
     await takeTheTour();
-    expect(counterLine()).toMatch(/^What moved in Overload 2\.0 · /);
+    expect(counterLine()).toMatch(/^What moved in GainPeak 2\.0 · /);
     expect(invitation()).toBeNull();
     let leftToday = false;
     for (let guard = 0; guard < 20 && card(); guard++) {

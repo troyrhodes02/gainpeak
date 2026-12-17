@@ -485,15 +485,15 @@ describe("one wording for a failed change (finding 7)", () => {
     expect(
       changeFailureMessage(offline, "save", "Your numbers are still here."),
     ).toBe(
-      "Couldn't save — Overload needs a connection. Your numbers are still here.",
+      "Couldn't save — GainPeak needs a connection. Your numbers are still here.",
     );
     expect(
       changeFailureMessage(down, "save", "Your entries are still here."),
     ).toBe(
-      "Couldn't save — Overload isn't responding. Your entries are still here.",
+      "Couldn't save — GainPeak isn't responding. Your entries are still here.",
     );
     expect(changeFailureMessage(offline, "change the gym")).toBe(
-      "Couldn't change the gym — Overload needs a connection.",
+      "Couldn't change the gym — GainPeak needs a connection.",
     );
     // A refusal is the server's own sentence, unchanged.
     expect(changeFailureMessage(refused, "save", "Kept.")).toBe(

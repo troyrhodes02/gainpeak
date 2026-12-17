@@ -18,7 +18,7 @@ export const PLANS_ARTICLES: readonly HelpArticle[] = [
     synonyms: ["create plan", "new block", "mesocycle", "split", "routine"],
     body: [
       p(
-        "A block (sometimes called a mesocycle) is a run of weeks you train to one plan. You write it; Overload never makes one for you.",
+        "A block (sometimes called a mesocycle) is a run of weeks you train to one plan. You write it; GainPeak never makes one for you.",
       ),
       steps([
         "Open **Plan** and tap **New mesocycle**.",
@@ -282,7 +282,7 @@ export const PLANS_ARTICLES: readonly HelpArticle[] = [
       ),
       steps([
         "To start a draft, open it and tap **Activate**, then choose its start date.",
-        "If another block is active, Overload asks first: keep your current plan, or activate the new block. The current block moves to Archived.",
+        "If another block is active, GainPeak asks first: keep your current plan, or activate the new block. The current block moves to Archived.",
       ]),
       p(
         "An archived block is read-only, and its logged workouts stay in History. **Use again as a draft** copies it into a new draft, and **Duplicate** saves a copy of a block as a draft.",
@@ -356,7 +356,7 @@ export const PLANS_ARTICLES: readonly HelpArticle[] = [
     body: [
       p("Open **Plan → Gyms** to add a gym, or archive one you no longer use."),
       p(
-        "You choose a gym when you start a workout. For machines and cables, the gym decides which weights Overload offers, because each gym is kept separately.",
+        "You choose a gym when you start a workout. For machines and cables, the gym decides which weights GainPeak offers, because each gym is kept separately.",
       ),
       p(
         "Archiving takes a gym out of the list you pick from. Workouts logged there keep it, so History and records stay as they were; that's why gyms are archived rather than deleted. Right after you archive a gym, **Undo** brings it back.",

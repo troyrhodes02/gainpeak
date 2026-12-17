@@ -21,7 +21,7 @@ import {
   personLabel,
 } from "@overload/shared/social/copy";
 
-export const metadata = { title: "Shared with me · Overload" };
+export const metadata = { title: "Shared with me · GainPeak" };
 
 const STATE_LINE = {
   accepted: SOCIAL_COPY.invitationAdded,

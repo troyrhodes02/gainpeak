@@ -151,7 +151,7 @@ function ArticleView({
                 symbol={helpSymbol(l.external ? "external" : "openInApp")}
                 label={l.label}
                 accessibilityHint={
-                  l.external ? "Opens the Overload website" : undefined
+                  l.external ? "Opens the GainPeak website" : undefined
                 }
                 onPress={() => openHelpLink(l)}
                 stretch={stacked}

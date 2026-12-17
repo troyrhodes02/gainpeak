@@ -7,7 +7,7 @@ import { PlanBilling } from "@/components/billing/plan-billing";
 import { SETTINGS_TITLE } from "@/components/settings/settings-subpage";
 import { isAppShellRequest } from "@/lib/platform/request";
 
-export const metadata = { title: "Plan & Billing · Overload" };
+export const metadata = { title: "Plan & Billing · GainPeak" };
 
 /**
  * Plans, Billing & Promo Codes — the Plan & Billing leaf (design Screen 1).

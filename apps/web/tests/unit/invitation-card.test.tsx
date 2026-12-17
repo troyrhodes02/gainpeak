@@ -101,7 +101,7 @@ describe("when the card shows", () => {
     await mount();
     expect(card()).not.toBeNull();
     const heading = host.querySelector("h2");
-    expect(heading?.textContent).toBe("Overload 2.0 is here");
+    expect(heading?.textContent).toBe("GainPeak 2.0 is here");
     expect(host.textContent).toContain(
       "See what moved in 60 seconds. We'll only ask once.",
     );

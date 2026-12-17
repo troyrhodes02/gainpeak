@@ -409,7 +409,7 @@ describe("reps in reserve on the card", () => {
     await fireEvent.press(logButton(1));
     expect(
       await screen.findByText(
-        "Couldn't save — Overload needs a connection. Your numbers are still here.",
+        "Couldn't save — GainPeak needs a connection. Your numbers are still here.",
       ),
     ).toBeTruthy();
     expect(isSelected(1, "1")).toBe(true);
@@ -715,7 +715,7 @@ describe("E1 Edit set", () => {
     await fireEvent.press(save());
     expect(
       await screen.findByText(
-        "Couldn't save — Overload needs a connection. Your correction is still here.",
+        "Couldn't save — GainPeak needs a connection. Your correction is still here.",
       ),
     ).toBeTruthy();
     expect(screen.getByLabelText("Reps").props.value).toBe("7");
@@ -978,7 +978,7 @@ describe("correcting from the logged workout (H2)", () => {
     );
     expect(
       await screen.findByText(
-        "Couldn't change the planned sets — Overload needs a connection.",
+        "Couldn't change the planned sets — GainPeak needs a connection.",
       ),
     ).toBeTruthy();
     expect(screen.getByText(/2 of 3 planned sets/)).toBeTruthy();

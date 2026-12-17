@@ -82,7 +82,7 @@ export function billingCopy(
         label: "Free",
         shortLabel: "Free",
         explanation:
-          "You have the full training tracker. Pro adds Overload's reading of your training.",
+          "You have the full training tracker. Pro adds GainPeak's reading of your training.",
       };
   }
 }

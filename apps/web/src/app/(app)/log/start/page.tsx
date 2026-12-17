@@ -10,7 +10,7 @@ import { movedDayOf } from "@/lib/logging/this-week";
 import { getWingItToday } from "@/lib/logging/wing-it";
 import { WING_IT_NAME } from "@overload/shared/logging/wing-it";
 
-export const metadata = { title: "Start workout · Overload" };
+export const metadata = { title: "Start workout · GainPeak" };
 
 export default async function StartWorkoutPage({
   searchParams,

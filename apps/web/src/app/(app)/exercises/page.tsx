@@ -17,7 +17,7 @@ import { listExercises, type ExerciseList } from "@/lib/exercises/queries";
 import { MUSCLE_GROUP_LABELS } from "@overload/shared/exercises/taxonomy";
 import { requireAccount } from "@/lib/data/account";
 
-export const metadata = { title: "Exercises · Overload" };
+export const metadata = { title: "Exercises · GainPeak" };
 
 type PageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

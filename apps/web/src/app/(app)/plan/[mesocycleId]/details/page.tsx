@@ -5,7 +5,7 @@ import { getMesocycleWeek } from "@/lib/plan/queries";
 import { updateMesocycleDetailsAction } from "../../actions";
 import { requireAccount } from "@/lib/data/account";
 
-export const metadata = { title: "Edit details · Overload" };
+export const metadata = { title: "Edit details · GainPeak" };
 
 type PageProps = { params: Promise<{ mesocycleId: string }> };
 

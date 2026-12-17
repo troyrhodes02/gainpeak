@@ -26,7 +26,7 @@ export const GOALS_ARTICLES: readonly HelpArticle[] = [
         "Each lift can have one active goal at a time. A goal needs a weight, so a bodyweight-only lift can't have one.",
       ),
       p(
-        "Goals have no date. Overload doesn't set deadlines for strength, because a deadline can push you to lift past what you're ready for.",
+        "Goals have no date. GainPeak doesn't set deadlines for strength, because a deadline can push you to lift past what you're ready for.",
       ),
     ],
     deepLinks: [{ destination: "newGoal" }],
@@ -53,7 +53,7 @@ export const GOALS_ARTICLES: readonly HelpArticle[] = [
     synonyms: ["percent", "percentage", "how close"],
     body: [
       p(
-        "A goal and your best set rarely use the same reps, so Overload compares them as estimated one-rep maxes, with the same **e1RM** formula as the trend.",
+        "A goal and your best set rarely use the same reps, so GainPeak compares them as estimated one-rep maxes, with the same **e1RM** formula as the trend.",
       ),
       p(
         "Progress is your best set's estimate as a share of the goal's estimate. Sets from finished workouts count, but not those in a planned deload week. For a machine or cable, only sets at the goal's gym count; for any other lift, a set at any gym does.",
@@ -150,7 +150,7 @@ export const GOALS_ARTICLES: readonly HelpArticle[] = [
     synonyms: ["new best", "personal record", "trophy"],
     body: [
       p(
-        "For each lift, Overload picks your **best set** by its estimated one-rep max (e1RM), with the same formula as goals and the trend. That way a lighter set of more reps can beat a heavy single, and the other way round. For a bodyweight lift, the best set is the one with the most reps.",
+        "For each lift, GainPeak picks your **best set** by its estimated one-rep max (e1RM), with the same formula as goals and the trend. That way a lighter set of more reps can beat a heavy single, and the other way round. For a bodyweight lift, the best set is the one with the most reps.",
       ),
       p(
         "When a set beats every earlier one, it's tagged **New best** in History and on the workout summary. The first time you log a lift is never a new best.",

@@ -33,7 +33,7 @@ export function describeLoadError(
   const e =
     error instanceof ApiError
       ? error
-      : new ApiError("unavailable", "Overload isn't responding right now.");
+      : new ApiError("unavailable", "GainPeak isn't responding right now.");
   const technical = showTechnical
     ? `${what.request} → ${e.status ?? "no answer"} ${e.code}`
     : null;
@@ -42,7 +42,7 @@ export function describeLoadError(
     return {
       ...base,
       icon: "wifi.exclamationmark",
-      title: "Can't reach Overload",
+      title: "Can't reach GainPeak",
       message: `${what.subject} needs a connection. Check your signal or Wi-Fi and try again.`,
     };
   }
@@ -75,7 +75,7 @@ export function describeLoadError(
     return {
       ...base,
       icon: "exclamationmark.icloud",
-      title: "Overload isn't responding",
+      title: "GainPeak isn't responding",
       message: `${what.subject} couldn't load. Try again in a moment.`,
     };
   }

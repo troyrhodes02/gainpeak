@@ -39,7 +39,7 @@ import { ProfileGallery } from "./profile-gallery";
  * not-found.
  */
 export const metadata: Metadata = {
-  title: "Design system · Overload",
+  title: "Design system · GainPeak",
   robots: { index: false, follow: false },
 };
 

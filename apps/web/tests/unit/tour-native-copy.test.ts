@@ -14,7 +14,7 @@ import {
 describe("shared tour copy (Pitch 21k)", () => {
   it("the web's no-Start logging body is the shared sentence, unchanged", () => {
     expect(TOUR_LOGGING_NO_START_BODY).toBe(
-      "When a workout is planned, it appears here with a Start button. Each exercise gets its own card where you enter the weight and reps you lifted, and Overload uses them to tell you when to progress, hold, or deload.",
+      "When a workout is planned, it appears here with a Start button. Each exercise gets its own card where you enter the weight and reps you lifted, and GainPeak uses them to tell you when to progress, hold, or deload.",
     );
     const logging = TOUR_STEPS.find((s) => s.id === "logging");
     expect(logging?.targets.map((t) => t.body)).toEqual([

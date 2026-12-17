@@ -46,7 +46,7 @@ describe("opengraph-image.png", () => {
       .trim();
     expect(alt).toBe(SOCIAL_IMAGE.alt);
     expect(alt).toBe(
-      "Overload's Today screen from a demo account, beside the Overload logo.",
+      "The app's Today screen from a demo account, beside its logo.",
     );
     expect(alt).toContain("demo account");
     expect(alt).not.toMatch(/staging|tester|@|iphone/i);
@@ -98,7 +98,7 @@ describe("og-template.html and its composition (RD-D-58)", () => {
 
   it("never types the word: the lockup is an image", () => {
     const body = template.slice(template.indexOf("<body>"));
-    expect(body).not.toMatch(/>\s*Overload\s*</);
+    expect(body).not.toMatch(/>\s*(GainPeak|Overload)\s*</);
     expect(body).toMatch(/class="lockup"\s+src="\{\{LOCKUP_SRC\}\}"/);
   });
 
@@ -168,7 +168,7 @@ describe("every public page names the social image (RD-D-112)", () => {
       url: `${PUBLIC_SITE_ORIGIN}/opengraph-image.png`,
       width: 1200,
       height: 630,
-      alt: "Overload's Today screen from a demo account, beside the Overload logo.",
+      alt: "The app's Today screen from a demo account, beside its logo.",
     });
     expect(PUBLIC_SITE_ORIGIN).toMatch(/^https:\/\/[^/]+$/);
     expect(SOCIAL_IMAGE.url).not.toMatch(/localhost/);
@@ -194,7 +194,7 @@ describe("every public page names the social image (RD-D-112)", () => {
       title: "Pricing",
       description: "Free and Pro.",
       url: canonicalUrl("/pricing"),
-      siteName: "Overload",
+      siteName: "GainPeak",
       type: "website",
     });
   });

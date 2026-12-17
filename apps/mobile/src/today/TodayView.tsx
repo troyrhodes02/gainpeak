@@ -300,7 +300,7 @@ function TodayContent({
       {stale ? (
         <Banner
           tone="info"
-          message="Can't reach Overload. Showing what was last loaded."
+          message="Can't reach GainPeak. Showing what was last loaded."
         />
       ) : null}
       {showNote ? <Banner tone="info" announce message={resolvedNote} /> : null}
@@ -768,10 +768,10 @@ export function missedDayLabel(missed: MissedDayInfo): string {
 export function resolveFailureMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.code === "network") {
-      return "Couldn't save — Overload needs a connection. Nothing was changed.";
+      return "Couldn't save — GainPeak needs a connection. Nothing was changed.";
     }
     if (error.temporary) {
-      return "Couldn't save — Overload isn't responding. Try again.";
+      return "Couldn't save — GainPeak isn't responding. Try again.";
     }
     return error.message;
   }

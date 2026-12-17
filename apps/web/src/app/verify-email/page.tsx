@@ -8,7 +8,7 @@ import {
 } from "./verify-email-confirmation";
 
 export const metadata: Metadata = {
-  title: "Verify your email — Overload",
+  title: "Verify your email — GainPeak",
 };
 
 // The visitor's auth state is checked per request.
