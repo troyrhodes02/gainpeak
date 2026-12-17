@@ -515,13 +515,15 @@ async function captureViews(
     await page.goto(`${origin}/history`);
     await settle(page);
     // The most recent finished workout, opened by its own URL: the page
-    // then renders the list's weeks with it, where a client navigation
-    // leaves the week before as a placeholder card.
+    // then renders the list with it, where a client navigation leaves the
+    // week before as a placeholder card. Since GainPeak 2.0 E5a the All
+    // workouts rows link with `?from=list` (and the page and filter), so
+    // the detail keeps its way back to the list; the query is kept.
     const href = await page
       .locator('main a[href^="/history/"][aria-label*=" sets"]')
       .first()
       .getAttribute("href");
-    if (!href || !/^\/history\/[0-9a-f-]{36}$/.test(href)) {
+    if (!href || !/^\/history\/[0-9a-f-]{36}(\?[\w=&-]*)?$/.test(href)) {
       throw new CaptureRefused("Refusing: no finished workout in History.");
     }
     await page.goto(`${origin}${href}`);

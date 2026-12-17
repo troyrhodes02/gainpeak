@@ -8,9 +8,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { colors, radius } from "@overload/shared/design/tokens";
 import {
+  OG_FRAME,
   OG_HEIGHT,
+  OG_LOCKUP_CLEARANCE,
+  OG_LOCKUP_LEFT,
+  OG_MARK_HEIGHT,
   OG_WIDTH,
   TRANSPARENT_HEADER_CSS,
+  assertLockupFits,
   composeOgHtml,
   lockupScale,
 } from "../../scripts/marketing-shots/og-compose";
@@ -46,7 +51,7 @@ describe("opengraph-image.png", () => {
       .trim();
     expect(alt).toBe(SOCIAL_IMAGE.alt);
     expect(alt).toBe(
-      "The app's Today screen from a demo account, beside its logo.",
+      "GainPeak's Today screen from a demo account, beside the GainPeak logo.",
     );
     expect(alt).toContain("demo account");
     expect(alt).not.toMatch(/staging|tester|@|iphone/i);
@@ -128,9 +133,24 @@ describe("og-template.html and its composition (RD-D-58)", () => {
     ).toThrow(/NOPE/);
   });
 
-  it("scales the lockup so the mark is 56 px tall", () => {
-    expect(lockupScale(22) * 22).toBeCloseTo(56);
+  it("scales the lockup so the mark is 48 px tall (RD-E-125)", () => {
+    expect(OG_MARK_HEIGHT).toBe(48);
+    expect(lockupScale(22) * 22).toBeCloseTo(48);
     expect(() => lockupScale(0)).toThrow();
+  });
+
+  it("refuses a lockup that would reach the screenshot frame (RD-E-125)", () => {
+    // The template's lockup starts where OG_LOCKUP_LEFT says.
+    expect(template).toMatch(
+      new RegExp(`\\.lockup \\{[^}]*left: ${OG_LOCKUP_LEFT}px;`),
+    );
+    const room = OG_FRAME.left - OG_LOCKUP_LEFT - OG_LOCKUP_CLEARANCE;
+    expect(() => assertLockupFits(room)).not.toThrow();
+    expect(() => assertLockupFits(room + 1)).toThrow(/runs into the frame/);
+    // The 2026-12-17 capture: 380 px at 56 px tall did not fit.
+    expect(() => assertLockupFits(380)).toThrow();
+    const og = fs.readFileSync(path.join(SCRIPTS, "og.ts"), "utf8");
+    expect(og).toContain("assertLockupFits(lockupMeta.width!)");
   });
 
   it("clears the canvas, body, header, glass fill and hairline before the lockup capture", () => {
@@ -168,7 +188,7 @@ describe("every public page names the social image (RD-D-112)", () => {
       url: `${PUBLIC_SITE_ORIGIN}/opengraph-image.png`,
       width: 1200,
       height: 630,
-      alt: "The app's Today screen from a demo account, beside its logo.",
+      alt: "GainPeak's Today screen from a demo account, beside the GainPeak logo.",
     });
     expect(PUBLIC_SITE_ORIGIN).toMatch(/^https:\/\/[^/]+$/);
     expect(SOCIAL_IMAGE.url).not.toMatch(/localhost/);

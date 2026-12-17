@@ -11,7 +11,8 @@
  * 1. The lockup: an element capture of the shipped GainPeakLockup in the
  *    preview's dark /welcome header, with TRANSPARENT_HEADER_CSS injected so
  *    only the mark and the word remain, at the device scale that draws the
- *    mark 56 px tall. The word is the deployment's own Geist, never retyped.
+ *    mark OG_MARK_HEIGHT (48) px tall, and refuses a lockup that would
+ *    run into the screenshot frame (RD-E-125). The word is the deployment's own Geist, never retyped.
  * 2. og-template.html, filled from the dark tokens, the lockup and the
  *    committed dark desktop Today capture, rendered at 1200 × 630, DPR 1.
  * 3. sharp re-encodes the PNG (no metadata unless asked, and it is never
@@ -36,6 +37,7 @@ import {
   OG_HEIGHT,
   OG_WIDTH,
   TRANSPARENT_HEADER_CSS,
+  assertLockupFits,
   composeOgHtml,
   lockupScale,
 } from "./og-compose";
@@ -148,6 +150,8 @@ async function main() {
     const { png: lockupPng, box } = await lockupAt(scale);
     if (!box) throw new Error("the lockup has no box");
     const lockupMeta = await sharp(lockupPng).metadata();
+    // GainPeak 2.0 E9 (RD-E-125): never let the word touch the frame.
+    assertLockupFits(lockupMeta.width!);
     console.log(
       `Lockup: mark ${measured.markHeight} CSS px × ${scale.toFixed(3)} → ${lockupMeta.width} × ${lockupMeta.height} px.`,
     );
