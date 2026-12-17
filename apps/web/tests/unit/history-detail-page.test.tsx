@@ -20,8 +20,17 @@ jest.mock("@/lib/logging/history-week", () => ({
   getHistoryWeek: async () => ({ weekStart: "2026-12-07" }),
 }));
 jest.mock("@/components/history/history-weeks", () => ({
-  HistoryWeeks: ({ selectedId }: { selectedId: string }) => (
+  WeekBrowser: ({ selectedId }: { selectedId: string }) => (
     <span>{`week-list:${selectedId}`}</span>
+  ),
+}));
+// GainPeak 2.0 E5a: opened from History → Workouts, the pane is the archive.
+jest.mock("@/lib/logging/workout-archive", () => ({
+  listWorkoutArchive: async () => ({ page: 1 }),
+}));
+jest.mock("@/components/history/workout-archive", () => ({
+  WorkoutArchive: ({ selectedId }: { selectedId: string }) => (
+    <span>{`archive-list:${selectedId}`}</span>
   ),
 }));
 jest.mock("@/lib/logging/queries", () => ({
@@ -102,11 +111,14 @@ function detail(over: Partial<LoggedWorkoutDetailDto>): LoggedWorkoutDetailDto {
   };
 }
 
-async function render(d: LoggedWorkoutDetailDto): Promise<string> {
+async function render(
+  d: LoggedWorkoutDetailDto,
+  sp: Record<string, string> = {},
+): Promise<string> {
   mockDetail.mockResolvedValue(d);
   const el = await LoggedWorkoutPage({
     params: Promise.resolve({ loggedSessionId: d.loggedSessionId }),
-    searchParams: Promise.resolve({}),
+    searchParams: Promise.resolve(sp),
   });
   const host = document.createElement("div");
   const root = createRoot(host);
@@ -182,6 +194,20 @@ describe("History record (OVE-317)", () => {
     expect(html).toMatch(/href="\/history\/exercises\/ex-1"/);
     expect(html).toContain("week-list:ls-1");
     expect(html).toMatch(/href="\/history\?week=2026-12-06"/);
+  });
+
+  it("E5a: opened from History → Workouts, the pane is that page and Back returns to it", async () => {
+    const html = await render(detail({}), {
+      from: "list",
+      year: "2025",
+      month: "3",
+      page: "2",
+    });
+    expect(html).toContain("archive-list:ls-1");
+    expect(html).not.toContain("week-list:");
+    expect(html).toMatch(
+      /href="\/history\?year=2025&amp;month=3&amp;page=2#all-workouts"/,
+    );
   });
 
   it("A4 (RD-A4-22): a new best set carries the tag, the best it beat, and a card for that set", async () => {

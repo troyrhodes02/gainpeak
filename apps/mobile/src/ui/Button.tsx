@@ -33,6 +33,11 @@ export type ButtonProps = Omit<PressableProps, "children" | "style"> & {
    */
   icon?: SymbolViewProps["name"];
   /**
+   * The icon after the label instead of before it (GainPeak 2.0 E5a: Later
+   * week's chevron points the way it goes, as on the web).
+   */
+  iconPlacement?: "leading" | "trailing";
+  /**
    * A value after the label, past a thin separator at weight 500: Log set's
    * "185 × 8" (Balanced `.log`, `r3.js` 335–337). Not part of the spoken
    * label; pass it as `accessibilityValue` to have it read.
@@ -135,6 +140,7 @@ export function Button({
   size = "lg",
   numberOfLines,
   icon,
+  iconPlacement = "leading",
   detail,
   disabled,
   style,
@@ -196,7 +202,7 @@ export function Button({
               color={buttonAppearance(theme, variant, { disabled: true }).label}
             />
           ) : null}
-          {icon && !loading ? (
+          {icon && !loading && iconPlacement === "leading" ? (
             <Symbol
               name={icon}
               size={17}
@@ -235,6 +241,18 @@ export function Button({
           >
             {label}
           </Text>
+          {icon && !loading && iconPlacement === "trailing" ? (
+            <Symbol
+              name={icon}
+              size={17}
+              color={
+                buttonAppearance(theme, variant, {
+                  pressed,
+                  disabled: !!isDisabled,
+                }).label
+              }
+            />
+          ) : null}
           {detail && !loading ? (
             <>
               <View

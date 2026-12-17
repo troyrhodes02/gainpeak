@@ -98,10 +98,12 @@ import { GET as historyWeekRoute } from "@/app/api/mobile/v1/history/route";
 import { GET as historyMonthRoute } from "@/app/api/mobile/v1/history/calendar/route";
 import { GET as historyWorkoutRoute } from "@/app/api/mobile/v1/history/[loggedSessionId]/route";
 import { GET as historyExercisesRoute } from "@/app/api/mobile/v1/history/exercises/route";
+import { GET as workoutArchiveRoute } from "@/app/api/mobile/v1/history/workouts/route";
 import type { LoggedExerciseListDto } from "@overload/shared/contracts/exercise-history";
 import type {
   HistoryMonthDto,
   HistoryWeekDto,
+  WorkoutArchiveDto,
 } from "@overload/shared/contracts/history";
 import { PUT as resolveMissedDayRoute } from "@/app/api/mobile/v1/mesocycles/[mesocycleId]/missed-days/[missedOn]/route";
 import { PUT as putSetRoute } from "@/app/api/mobile/v1/logged-exercises/[loggedExerciseId]/sets/[setNumber]/route";
@@ -823,6 +825,72 @@ const WORKOUT_CASES: Record<string, () => void> = {
         expect(list.exercises.length).toBeGreaterThan(0);
         for (const e of list.exercises)
           expect(e.historyHref.startsWith("/history/exercises/")).toBe(true);
+      });
+    });
+  },
+
+  "GET api/mobile/v1/history/workouts": () => {
+    accountEndpointMatrix(
+      "GET /history/workouts",
+      workoutArchiveRoute as Handler,
+    );
+    describe("GET /history/workouts: isolation (GainPeak 2.0 E5a)", () => {
+      it("B's archive holds none of A's workouts, years, months or counts, on any page or filter", async () => {
+        const { a, b, plan } = await twoAccounts(lib);
+        const aIds = (
+          await getTestPrisma().loggedSession.findMany({
+            where: { userId: a.userId },
+            select: { id: true },
+          })
+        ).map((r) => r.id);
+        expect(aIds.length).toBeGreaterThan(0);
+        const year = Number(todayIso().slice(0, 4));
+        const month = Number(todayIso().slice(5, 7));
+        for (const query of [
+          undefined,
+          "page=2",
+          `year=${year}`,
+          `year=${year}&month=${month}`,
+          `month=${month}`,
+          "pageSize=50&page=999",
+        ]) {
+          const r = await call(workoutArchiveRoute as Handler, {
+            token: tokenFor(b.userId),
+            query,
+          });
+          expect(r.status).toBe(200);
+          const page = r.body as WorkoutArchiveDto;
+          expect(page.items).toEqual([]);
+          expect(page.total).toBe(0);
+          expect(page.totalPages).toBe(1);
+          expect(page.page).toBe(1);
+          expect(page.years).toEqual([]);
+          expect(page.hasAnyWorkout).toBe(false);
+          if (page.monthsWithWorkouts !== null)
+            expect(page.monthsWithWorkouts).toEqual([]);
+          for (const marker of [...aMarkers(a, plan), ...aIds])
+            expect(r.text).not.toContain(marker);
+        }
+      });
+
+      it("A reads its own workouts; malformed paging is a 400 naming the field", async () => {
+        const { a } = await twoAccounts(lib);
+        const r = await call(workoutArchiveRoute as Handler, {
+          token: tokenFor(a.userId),
+        });
+        expect(r.status).toBe(200);
+        const page = r.body as WorkoutArchiveDto;
+        expect(page.hasAnyWorkout).toBe(true);
+        expect(page.items.length).toBeGreaterThan(0);
+        expect(page.items.length).toBeLessThanOrEqual(10);
+        expect(r.text).toContain("Alpha Push");
+        const bad = await call(workoutArchiveRoute as Handler, {
+          token: tokenFor(a.userId),
+          query: "page=0",
+        });
+        expect(bad.status).toBe(400);
+        expect(bad.body.error.code).toBe("validation_error");
+        expect(Object.keys(bad.body.error.details)).toEqual(["page"]);
       });
     });
   },
@@ -1905,6 +1973,22 @@ const GOAL_CASES: Record<string, () => void> = {
           params: { exerciseId: lib.bench.id },
         });
         expect(own.body.history.sessions.rows).toHaveLength(2);
+        // GainPeak 2.0 E5a: a paged read is scoped the same way.
+        const paged = await call(exerciseHistoryRoute as Handler, {
+          token: tokenFor(b.userId),
+          params: { exerciseId: lib.bench.id },
+          query: "sessionsPage=1",
+        });
+        expect(paged.status).toBe(200);
+        expect(paged.body.history.sessions.rows).toEqual([]);
+        expect(paged.body.history.sessions.page).toEqual({
+          page: 1,
+          pageSize: 10,
+          total: 0,
+          totalPages: 1,
+        });
+        for (const marker of aMarkers(a, plan))
+          expect(paged.text).not.toContain(marker);
       });
 
       it("a Free account's answer carries no Pro value, and says what was withheld", async () => {

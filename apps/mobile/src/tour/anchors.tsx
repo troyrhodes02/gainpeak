@@ -147,6 +147,15 @@ function RegisteredAnchor({
   );
 }
 
+/**
+ * The scroller of the tab root this view sits in (null outside one): lets a
+ * screen bring its own content into view, as GainPeak 2.0 E5a's pager does
+ * when a new page replaces a list (it scrolls to the list's top).
+ */
+export function useScreenScroller(): TourScroller | null {
+  return useContext(TourScrollContext);
+}
+
 /** Gives the anchors inside a screen that screen's scroller. */
 export function TourScrollProvider({
   scroller,

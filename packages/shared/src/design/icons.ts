@@ -164,8 +164,13 @@ export const icons = {
   personNotFound: { lucide: "user-x", sf: "person.crop.circle.badge.xmark" },
   /** Open History's calendar at a month. */
   calendar: { lucide: "calendar", sf: "calendar" },
-  /** The ▾ of a relationship menu. */
+  /** The ▾ of a relationship menu (and of History's Year and Month filters). */
   menuOpen: { lucide: "chevron-down", sf: "chevron.down" },
+  // GainPeak 2.0 E5a (design.md §10.1, RD-E-70): the pager's ends.
+  /** The pager's Previous page. */
+  pagePrevious: { lucide: "chevron-left", sf: "chevron.left" },
+  /** The pager's Next page. */
+  pageNext: { lucide: "chevron-right", sf: "chevron.right" },
   // Overload 2.0 C Granular Social Privacy (spec §7.4, RD-C-42): a system
   // SF Symbol, JavaScript only, OTA-safe.
   /** Shown to friends: the shown-because note and What friends see. */

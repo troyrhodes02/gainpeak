@@ -43,8 +43,6 @@ export const HISTORY_COPY = {
   failed: "History didn't load.",
   failedBody: "Check your connection and try again.",
   earlierFailed: "Couldn't load the earlier week.",
-  loadEarlier: "Show the week before",
-  everything: "That's everything.",
   earlierBlocks: "Earlier blocks",
   chooseWorkout: "Choose a workout to see what you lifted.",
   retry: "Retry",

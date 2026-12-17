@@ -19,6 +19,7 @@ import {
 import type {
   HistoryMonthDto,
   HistoryWeekDto,
+  WorkoutArchiveDto,
 } from "@overload/shared/contracts/history";
 import type {
   AddExerciseContextDto,
@@ -53,6 +54,7 @@ import {
   type TodayDto,
   type WorkoutViewDto,
 } from "@overload/shared/contracts/views";
+import { workoutArchiveQuery } from "@overload/shared/history/workout-filter";
 import { useApi } from "./ApiProvider";
 import type { ApiError } from "./errors";
 
@@ -79,6 +81,17 @@ export const TRAINING_KEYS = {
    * (markDerivedStale's "history" prefix).
    */
   loggedExercises: ["history", "exercises"] as const,
+  /**
+   * GainPeak 2.0 E5a: one page of History → Workouts
+   * (`GET /history/workouts`). Under the "history" prefix, so every training
+   * write marks it stale with the rest of History.
+   */
+  workoutArchive: (q: {
+    page: number;
+    year: number | null;
+    month: number | null;
+  }) =>
+    ["history", "workouts", q.page, q.year ?? "all", q.month ?? "all"] as const,
   /**
    * Pitch 26: one month of History. Its own prefix, never "history-week":
    * applyConfirmedCompletion rewrites week answers by shape (spec RD-26).
@@ -353,6 +366,32 @@ export function useHistoryWeek(week: string | null) {
         week ? `/history?week=${enc(week)}` : "/history",
         { signal },
       ),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * GainPeak 2.0 E5a: one page of the all-time workout archive, filtered by
+ * year and month (`GET /history/workouts?page=&year=&month=`). The previous
+ * page stays on screen while the next loads (`keepPreviousData`), and is
+ * replaced, never appended to.
+ */
+export function useWorkoutArchive(q: {
+  page: number;
+  year: number | null;
+  month: number | null;
+}) {
+  const api = useApi();
+  return useQuery<WorkoutArchiveDto, ApiError>({
+    staleTime: OVERVIEW_STALE_MS,
+    queryKey: TRAINING_KEYS.workoutArchive(q),
+    queryFn: ({ signal }) => {
+      const query = workoutArchiveQuery(q);
+      return api.request<WorkoutArchiveDto>(
+        `/history/workouts${query ? `?${query}` : ""}`,
+        { signal },
+      );
+    },
     placeholderData: keepPreviousData,
   });
 }

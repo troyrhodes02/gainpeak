@@ -102,6 +102,16 @@ const OUTLINE_NONE_ALLOWED: Record<string, { count: number; reason: string }> =
       reason:
         "the search field, whose label draws the outline (has-[:focus-visible]:outline-2)",
     },
+    "components/exercises/history/session-history-list.tsx": {
+      count: 1,
+      reason:
+        "the Sessions heading: focused by script after a page change (tabIndex −1)",
+    },
+    "components/history/workout-archive.tsx": {
+      count: 1,
+      reason:
+        "the All workouts heading: focused by script after a page or filter change (tabIndex −1)",
+    },
     "components/help/tour-cards.tsx": {
       count: 1,
       reason:

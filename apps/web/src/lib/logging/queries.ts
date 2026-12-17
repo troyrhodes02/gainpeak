@@ -379,7 +379,7 @@ async function lastTrained(
  * Today's previews. An open-ended Wing-It exercise (plannedSets NULL) has no
  * extra sets: every saved set counts.
  */
-function workingSetCount(
+export function workingSetCount(
   sets: readonly { setNumber: number }[],
   plannedSets: number | null,
 ): number {

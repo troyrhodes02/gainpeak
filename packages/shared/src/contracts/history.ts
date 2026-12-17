@@ -4,10 +4,12 @@
  * compiler holds the server's output to the contract). Wire conventions:
  * ./wire.ts.
  */
-import type { MesocycleStatusValue } from "../enums";
+import type { LoggedSessionKindValue, MesocycleStatusValue } from "../enums";
 import type { CardioOccurrenceDto } from "./cardio";
 import type { WeekDayDto, WeekDayState } from "./logging";
 import type { CardioState } from "../cardio/schedule";
+import type { Paged } from "../pagination/pager";
+import type { WorkoutFilter } from "../history/workout-filter";
 
 /** A mesocycle a history week refers to. */
 export type BlockRef = {
@@ -162,4 +164,44 @@ export type HistoryMonthDto = {
   days: HistoryCalendarDayDto[];
   /** False when nothing has ever been logged and there is no active block. */
   hasAnyHistory: boolean;
+};
+
+/**
+ * GainPeak 2.0 E5a (RD-E-70, RD-E-71, RD-E-73): one row of History →
+ * Workouts, the all-time workout archive. Free: the lifter's own workouts.
+ * Built on read by `listWorkoutArchive` (apps/web/src/lib/logging/
+ * workout-archive.ts); nothing here is stored.
+ */
+export type WorkoutArchiveRowDto = {
+  loggedSessionId: string;
+  kind: LoggedSessionKindValue;
+  /** The session's name, or the Wing-It workout's. */
+  sessionName: string;
+  /** The workout's gym as its record names it; null when none. */
+  gymName: string | null;
+  /** The day trained, in the account's calendar (`performedOn`). */
+  dateIso: string;
+  /** Finished, or started and not finished (with at least one saved set). */
+  state: "complete" | "in_progress";
+  /** Working sets logged (extras never count), as History's rows count them. */
+  workingSetCount: number;
+  /** Exercises with at least one saved set. */
+  exerciseCount: number;
+};
+
+/**
+ * `GET /history/workouts?page=&pageSize=&year=&month=`: one page of the
+ * archive, newest first (date, then id), with the filter it answered for.
+ */
+export type WorkoutArchiveDto = Paged<WorkoutArchiveRowDto> & {
+  filter: WorkoutFilter;
+  /** Every year with a workout, newest first (the Year menu). */
+  years: number[];
+  /**
+   * The months (1–12) with a workout in the filtered year, for the Month
+   * menu's disabled state; null with no year (every month is offered).
+   */
+  monthsWithWorkouts: number[] | null;
+  /** False when the account has never logged a workout (unfiltered). */
+  hasAnyWorkout: boolean;
 };

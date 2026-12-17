@@ -167,25 +167,28 @@ export function useCreateGoal() {
 }
 
 /**
- * E8 `GET /exercises/{id}/history?scope=&sessions=all`: the web page's gated
- * history and the goals on the lift. A new scope or "all sessions" keeps the
- * shown answer until the next one lands. Training writes mark it stale
+ * E8 `GET /exercises/{id}/history?scope=&sessionsPage=` (GainPeak 2.0 E5a:
+ * one page of sessions, ten a page; this app no longer asks for
+ * `sessions=all`): the web page's gated history and the goals on the lift. A
+ * new scope or page keeps the shown answer until the next one lands. Training writes mark it stale
  * (markDerivedStale), and the screen re-reads when shown.
  */
 export function useExerciseHistory(
   exerciseId: string,
-  opts: { scope: string | null; all: boolean },
+  opts: { scope: string | null; sessionsPage: number },
 ) {
   const api = useApi();
   const q: string[] = [];
   if (opts.scope) q.push(`scope=${enc(opts.scope)}`);
-  if (opts.all) q.push("sessions=all");
+  // GainPeak 2.0 E5a (RD-E-74): one page of sessions, ten a page. The
+  // records, calls and trend are still computed over every session.
+  q.push(`sessionsPage=${opts.sessionsPage}`);
   return useQuery<ExerciseHistoryViewDto, ApiError>({
     queryKey: [
       ...GOAL_KEYS.exerciseHistoryAll,
       exerciseId,
       opts.scope ?? "default",
-      opts.all ? "all" : "recent",
+      `page-${opts.sessionsPage}`,
     ],
     queryFn: ({ signal }) =>
       api.request<ExerciseHistoryViewDto>(

@@ -23,6 +23,10 @@ import {
 } from "@overload/shared/progression/history";
 import { formatSetLine } from "@overload/shared/progression/history-format";
 import {
+  DEFAULT_PAGE_SIZE,
+  slicePage,
+} from "@overload/shared/pagination/pager";
+import {
   describeScope,
   gatherRows,
   gatherOpenEndedRows,
@@ -212,6 +216,14 @@ export async function getExerciseHistory(
     scope?: string | null;
     allSessions?: boolean;
     /**
+     * GainPeak 2.0 E5a (RD-E-70, RD-E-74): one page of the sessions list,
+     * newest first. Everything else — records, calls, trend, "Next time" —
+     * is still computed over every session in scope; only `sessions.rows` is
+     * the page, and `sessions.page` says which. Without it (the legacy read)
+     * the recent ten, or every session with `allSessions`, as before.
+     */
+    sessionsPage?: { page: number | null; pageSize?: number | null };
+    /**
      * The request's entitlement (the Today view's Spotlight, OVE-352): used
      * only when it was resolved for this very account object, else resolved
      * fresh (entitlementFor), so a foreign one never decides this gate.
@@ -240,7 +252,11 @@ export async function getExerciseHistory(
 async function computeExerciseHistory(
   account: Account,
   exerciseId: string,
-  opts: { scope?: string | null; allSessions?: boolean } = {},
+  opts: {
+    scope?: string | null;
+    allSessions?: boolean;
+    sessionsPage?: { page: number | null; pageSize?: number | null };
+  } = {},
 ): Promise<Omit<ExerciseHistoryDto, "locked"> | null> {
   if (!isUuid(exerciseId)) return null;
   const exercise = await account.db.exercise.findUnique({
@@ -428,9 +444,19 @@ async function computeExerciseHistory(
     },
   });
   const newestFirst = scopeRows.slice().sort((a, b) => byDate(b.perf, a.perf));
-  const shown = opts.allSessions
-    ? newestFirst
-    : newestFirst.slice(0, RECENT_SESSIONS);
+  // A page of sessions (E5a) when asked for; otherwise the legacy slice.
+  const paged = opts.sessionsPage
+    ? slicePage(
+        newestFirst,
+        opts.sessionsPage.page,
+        opts.sessionsPage.pageSize ?? DEFAULT_PAGE_SIZE,
+      )
+    : null;
+  const shown = paged
+    ? paged.items
+    : opts.allSessions
+      ? newestFirst
+      : newestFirst.slice(0, RECENT_SESSIONS);
 
   return {
     exerciseId: exercise.id,
@@ -495,7 +521,19 @@ async function computeExerciseHistory(
           (r.finished ? "none" : "in_progress"),
       })),
       total: newestFirst.length,
-      showingAll: !!opts.allSessions || newestFirst.length <= RECENT_SESSIONS,
+      showingAll: paged
+        ? paged.totalPages <= 1
+        : !!opts.allSessions || newestFirst.length <= RECENT_SESSIONS,
+      ...(paged
+        ? {
+            page: {
+              page: paged.page,
+              pageSize: paged.pageSize,
+              total: paged.total,
+              totalPages: paged.totalPages,
+            },
+          }
+        : {}),
     },
   };
 }
