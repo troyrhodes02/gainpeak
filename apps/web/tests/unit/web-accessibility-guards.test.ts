@@ -401,6 +401,24 @@ describe("focus outline contrast (A6; WCAG 2.4.13's 3:1)", () => {
     }
   });
 
+  it("Today's week strip marks a selected day with the full-strength ring, as the calendar (RD-E-28, RD-E-122)", () => {
+    const strip = read(
+      path.join(WEB_SRC, "components/logging/this-week-strip.tsx"),
+    );
+    expect(strip).toContain(
+      '"bg-accent-soft ring-[1.5px] ring-ring ring-inset hover:bg-accent-soft md:bg-accent-soft md:ring-[1.5px] md:ring-ring"',
+    );
+    expect(strip).not.toMatch(/ring-accent-edge/);
+    for (const scheme of ["light", "dark"] as const) {
+      expect(
+        ratio(scheme, "ring", "accentSoft", "surface"),
+      ).toBeGreaterThanOrEqual(3);
+      expect(ratio(scheme, "accentEdge", "accentSoft", "surface")).toBeLessThan(
+        3,
+      );
+    }
+  });
+
   it("a selected Row takes the hover fill when focused", () => {
     const list = read(
       path.join(WEB_SRC, "components/layered/grouped-list.tsx"),

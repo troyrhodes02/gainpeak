@@ -30,6 +30,7 @@ import {
   assertIphoneWords,
   IPHONE_PURCHASE_FORBIDDEN,
 } from "@overload/shared/billing/iphone-words";
+import { contrastRatio } from "@overload/shared/design/contrast";
 import { increasedContrast } from "@overload/shared/design/contrast-mode";
 import { colors as tokenColors } from "@overload/shared/design/tokens";
 import { PLAN_CHECK_COPY } from "@overload/shared/entitlements/copy";
@@ -57,6 +58,7 @@ import { AttentionText, WARNING_SETTLE_MS } from "../src/plan/NewBlockScreen";
 import { NumberField, useTyping } from "../src/plan/builder-ui";
 import {
   WEEK_CELL_OVERHANG,
+  WEEK_SELECTED_RING,
   WEEK_TOUCH_GAP,
   WeekStrip,
 } from "../src/today/WeekSchedule";
@@ -1138,6 +1140,43 @@ describe("Targets (§10.2 item 7; RD-A6-32)", () => {
     // The look is 3 wider each side, so the drawn gap stays 2.
     const lookWidth = touch - 2 * (look.marginHorizontal as number);
     expect((row.gap as number) - (lookWidth - touch)).toBe(2);
+  });
+
+  it("week cells: a selected day that isn't today has the 1.5-point full-strength ring, as the calendar (RD-E-28, RD-E-122)", async () => {
+    await render(
+      <Providers>
+        <WeekStrip week={week()} selectedIso="2026-11-26" onSelect={() => {}} />
+      </Providers>,
+    );
+    const look = (iso: string) =>
+      StyleSheet.flatten(
+        screen.getByTestId(`week-day-cell-${iso}`).props.style,
+      );
+    const rings = [tokenColors.light.ring, tokenColors.dark.ring];
+    const edges = [tokenColors.light.accentEdge, tokenColors.dark.accentEdge];
+    const selected = look("2026-11-26");
+    expect(WEEK_SELECTED_RING).toBe(1.5);
+    expect(selected.borderWidth).toBe(WEEK_SELECTED_RING);
+    expect(rings).toContain(selected.borderColor);
+    expect(edges).not.toContain(selected.borderColor);
+    // Today keeps its flat primary cell (the Balanced reference), and an
+    // unselected day has no ring; the border never changes width.
+    for (const iso of ["2026-11-24", "2026-11-25"]) {
+      expect(look(iso).borderColor).toBe("transparent");
+      expect(look(iso).borderWidth).toBe(WEEK_SELECTED_RING);
+    }
+  });
+
+  it("the week ring holds 3:1 over the selected day's accent wash on the block card, where accentEdge does not", () => {
+    for (const scheme of ["light", "dark"] as const) {
+      const c = tokenColors[scheme];
+      expect(
+        contrastRatio(c.ring, c.accentSoft, c.surface),
+      ).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(c.accentEdge, c.accentSoft, c.surface)).toBeLessThan(
+        3,
+      );
+    }
   });
 
   it("a chart touch selects the nearest point within its 44-point column", () => {

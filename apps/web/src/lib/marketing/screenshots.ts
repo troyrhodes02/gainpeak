@@ -64,15 +64,20 @@ export const SHOT_SIZE: Record<ShotForm, { width: number; height: number }> = {
   desktop: { width: 2880, height: 1800 },
 };
 
-/** Where each capture came from (spec §9.5): the staging deployment, 2026-12-15. */
+/**
+ * Where each capture came from (spec §9.5). GainPeak 2.0 E9 (RD-E-126)
+ * re-captured every shot on 2026-12-17 from the E9 branch preview (staging
+ * 90567357 plus E9's week-strip ring), against overload-dev, as the
+ * `gainpeak_demo_sam` demo account.
+ */
 function provenance(form: ShotForm, route: string): ShotProvenance {
   return {
     synthetic: true,
     client: "web",
     device: form === "phone" ? "web 390 × 844 @2x" : "web 1440 × 900 @2x",
-    source: "dpl_GryEFogh23kNngKwiC8PeXC1XpNa",
-    commit: "6e8492d0ef300d8c793ce838d0bb7a5c5fcd1be2",
-    capturedOn: "2026-12-15",
+    source: "dpl_h8wqxhUn6zbynfhZGtttJrA6i2sP",
+    commit: "30edb35f1a8f14a1ceb407de213b4df5ca8a2d0b",
+    capturedOn: "2026-12-17",
     route,
     account: "demo",
   };
@@ -102,37 +107,37 @@ export const SHOTS: Record<ShotId, Shot> = {
   },
   exercise: {
     id: "exercise",
-    alt: "Barbell Bench Press in History for a demo account: a progress call to try 185 lb next time with its reason (8 reps on every set, two sessions in a row), and the record tiles; the wide screen adds the exercise list and the estimated 1RM trend.",
+    alt: "Barbell Bench Press - Medium Grip in History for a demo account: a progress call to try 185 lb next time with its reason (8 reps on every set, two sessions in a row), and the record tiles; the wide screen adds the exercise list and the estimated 1RM trend.",
     phone: captured(
       "exercise",
       "phone",
-      "/history/exercises/<Barbell Bench Press id>",
+      "/history/exercises/<Barbell Bench Press - Medium Grip id>",
     ),
     desktop: captured(
       "exercise",
       "desktop",
-      "/history/exercises/<Barbell Bench Press id>",
+      "/history/exercises/<Barbell Bench Press - Medium Grip id>",
     ),
   },
   workout: {
     id: "workout",
-    alt: "A workout for a demo account: Barbell Bench Press with last time's sets, set 1 logged at 185 × 8, and set 2 open in the set editor.",
+    alt: "A workout for a demo account: Barbell Bench Press - Medium Grip with its progress call and last time's sets, set 1 logged at 185 × 8, and set 2 open in the set editor.",
     phone: captured("workout", "phone", "/log/<today's workout id>"),
     desktop: null,
   },
   history: {
     id: "history",
-    alt: "History for a demo account: the list of finished workouts beside the most recent one, Lower B, with its sets and new best sets.",
+    alt: "History for a demo account: All workouts, ten to a page with year and month filters, beside the most recent one, Lower B, with its sets and new best sets.",
     phone: null,
     desktop: captured(
       "history",
       "desktop",
-      "/history/<most recent finished workout id>",
+      "/history/<most recent finished workout id>?from=list",
     ),
   },
   profile: {
     id: "profile",
-    alt: "You for a demo account: the profile with its workouts, friends and goals reached, a short bio, and highlights of new best sets.",
+    alt: "You for a demo account: the profile with its workout, friend and goal counts, a short bio, and highlights of new best sets.",
     phone: captured("profile", "phone", "/you"),
     desktop: null,
   },

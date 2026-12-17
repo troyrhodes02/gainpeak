@@ -390,15 +390,18 @@ export function DayCell({
         // Balanced (GainPeak design.md §3.2, §3.8): weekday 12/500, date
         // 18/23 at 500, label 12/500, radius 15; today a flat primary cell
         // (no glow and no inset highlight, OD-15); a selected day that isn't
-        // today is accentSoft with a 1 px accentEdge ring; desktop draws
-        // raised tiles with an inset edge (r3.js 187).
+        // today is accentSoft with a 1.5 px full-strength `ring` (3:1 or
+        // more, as the History calendar, RD-E-28; accentEdge is under 3:1,
+        // RD-E-122); desktop draws raised tiles with an inset edge (r3.js
+        // 187). Today keeps its flat cell when selected (the Balanced
+        // reference), so the strip's default look is unchanged.
         "flex min-h-11 min-w-0 flex-col items-center justify-center rounded-[15px] px-0 pt-1.5 pb-[7px] text-center transition-colors md:min-h-20 md:rounded-panel md:px-0.5 md:pt-2.5 md:pb-[11px] md:ring-1 md:ring-inset",
         day.isToday
           ? "bg-primary text-primary-foreground md:ring-transparent"
           : cn(
               "md:bg-surface-raised md:ring-edge hover:bg-surface-raised",
               selected &&
-                "bg-accent-soft ring-1 ring-accent-edge ring-inset hover:bg-accent-soft md:bg-accent-soft md:ring-1 md:ring-accent-edge",
+                "bg-accent-soft ring-[1.5px] ring-ring ring-inset hover:bg-accent-soft md:bg-accent-soft md:ring-[1.5px] md:ring-ring",
             ),
       )}
     >

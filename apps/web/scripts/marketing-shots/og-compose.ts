@@ -8,8 +8,16 @@ import { colors, elevation, radius } from "@overload/shared/design/tokens";
 
 export const OG_WIDTH = 1200;
 export const OG_HEIGHT = 630;
-/** The mark's height in the image (design §8). */
-export const OG_MARK_HEIGHT = 56;
+/**
+ * The mark's height in the image (design §8). 56 px when the word was
+ * "Overload"; GainPeak 2.0 E9 (RD-E-125) draws it at 48 px, because the
+ * GainPeak lockup's wide mark and word reached the screenshot frame at 56.
+ */
+export const OG_MARK_HEIGHT = 48;
+/** Where the lockup starts (og-template.html's `.lockup` left). */
+export const OG_LOCKUP_LEFT = 80;
+/** The least clear space between the lockup's end and the frame (RD-E-125). */
+export const OG_LOCKUP_CLEARANCE = 40;
 
 /**
  * Injected into the preview's dark /welcome before the lockup's element
@@ -96,6 +104,18 @@ export function composeOgHtml(template: string, inputs: OgInputs): string {
     return value;
   });
   return html;
+}
+
+/**
+ * Refuse a lockup that would run into the screenshot frame: it must end at
+ * least OG_LOCKUP_CLEARANCE before OG_FRAME.left (RD-E-125).
+ */
+export function assertLockupFits(lockupWidth: number): void {
+  if (OG_LOCKUP_LEFT + lockupWidth + OG_LOCKUP_CLEARANCE > OG_FRAME.left) {
+    throw new Error(
+      `the lockup (${lockupWidth} px) runs into the frame at ${OG_FRAME.left}`,
+    );
+  }
 }
 
 /** The device scale that draws a mark of `markCssHeight` CSS px at OG_MARK_HEIGHT pixels. */

@@ -65,7 +65,7 @@ export const SOCIAL_IMAGE = {
   url: `${PUBLIC_SITE_ORIGIN}/opengraph-image.png`,
   width: 1200,
   height: 630,
-  alt: "The app's Today screen from a demo account, beside its logo.",
+  alt: "GainPeak's Today screen from a demo account, beside the GainPeak logo.",
 } as const;
 
 /** Metadata for one public page: title, description, canonical, social card. */
