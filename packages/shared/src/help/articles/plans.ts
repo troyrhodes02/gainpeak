@@ -280,6 +280,9 @@ export const PLANS_ARTICLES: readonly HelpArticle[] = [
       p(
         "**Plan Library** holds every block: the **active** one that drives Today, **drafts** that aren't on your schedule yet (yours, copies and blocks friends shared), and **archived** blocks you trained before.",
       ),
+      p(
+        "Drafts, then archived blocks, show ten to a page, with page numbers at the bottom; the active block always stays at the top. **View all blocks** on **You** opens it too.",
+      ),
       steps([
         "To start a draft, open it and tap **Activate**, then choose its start date.",
         "If another block is active, GainPeak asks first: keep your current plan, or activate the new block. The current block moves to Archived.",
@@ -295,7 +298,7 @@ export const PLANS_ARTICLES: readonly HelpArticle[] = [
       "open-a-shared-workout",
     ],
     audience: "all",
-    lastReviewed: REVIEWED,
+    lastReviewed: "2026-12-16", // GainPeak 2.0 E5b (RD-E-77): pages.
   },
   {
     id: "exercise-library",

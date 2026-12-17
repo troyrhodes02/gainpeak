@@ -5,6 +5,8 @@
  * conventions: ./wire.ts. Weights are pounds on the wire (RD-B-29).
  */
 import type { LoggedExerciseListItemDto } from "./exercise-history";
+import type { WorkoutArchiveRowDto } from "./history";
+import type { MesocycleSummaryDto } from "./plan";
 
 export type ProfileCountsDto = {
   /** Finished workouts, planned and Wing-It (no cardio, no in-progress). */
@@ -61,3 +63,20 @@ export type ProfileSummaryDto = {
 
 /** The API path of the profile summary (relative to `/api/mobile/v1`). */
 export const PROFILE_SUMMARY_PATH = "/me/profile-summary";
+
+/**
+ * `GET /me/profile-recent` (GainPeak 2.0 E5b, PROFILE-01/02; RD-E-72,
+ * RD-E-78): You's compact Blocks and Workouts. Owner-only, computed on read.
+ */
+export const PROFILE_RECENT_PATH = "/me/profile-recent";
+
+export type ProfileRecentDto = {
+  /** The account's today (its time zone), for the blocks' meta lines. */
+  today: string;
+  /** The active block, then the most recently changed others; at most 3. */
+  blocks: MesocycleSummaryDto[];
+  /** Every block the account has (View all blocks shows with any). */
+  totalBlocks: number;
+  /** The 4 most recent FINISHED workouts, newest first (day, then id). */
+  workouts: WorkoutArchiveRowDto[];
+};

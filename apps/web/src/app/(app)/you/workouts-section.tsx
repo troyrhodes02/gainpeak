@@ -1,52 +1,26 @@
 import "server-only";
 import type { Account } from "@/lib/data/account";
-import { monthWorkouts } from "@overload/shared/profile/blocks";
+import { listRecentFinishedWorkouts } from "@/lib/logging/workout-archive";
 import { PROFILE_COPY } from "@overload/shared/profile/copy";
 import { ReadFailedLine } from "@/components/profile/read-failed-line";
-import { WorkoutsPanel } from "@/components/profile/workout-grid";
-import { earliestWorkoutMonth, readWorkoutMonths, settle } from "./reads";
-
-/** "Show November": the Workouts tab, loaded down to that month. */
-export function showMonthHref(month: string): string {
-  return `/you?tab=workouts&through=${month}`;
-}
+import { RecentWorkouts } from "@/components/profile/workout-grid";
+import { settle } from "./reads";
 
 /**
- * The Workouts tab's panel (spec §10.1; design §6.5; RD-B-76, RD-B-79,
- * RD-B-81): its own async server component, streamed inside `<Suspense>` so
- * the History months never hold up the rest of You. It reads the months for
- * this account only (the shipped owner-only calendar read, at most twelve,
- * three at a time) and fails on its own line.
- *
- * `finishedWorkouts` is the profile summary's count, or null when the
- * summary failed. Zero means nothing was ever finished: the empty state,
- * with no month read at all. With no count, the months decide it (nothing in
- * any loaded month and no month before them).
+ * The Workouts tab's panel (GainPeak 2.0 E5b, PROFILE-02; RD-E-72, RD-E-78):
+ * its own async server component, streamed inside `<Suspense>` so it never
+ * holds up the rest of You. One bounded read of this account's own four most
+ * recent finished workouts; History owns the rest. Fails on its own line.
  */
 export async function YouWorkouts({
   account,
-  through,
   todayIso,
-  finishedWorkouts,
 }: {
   account: Account;
-  through: unknown;
   todayIso: string;
-  finishedWorkouts: number | null;
 }) {
-  if (finishedWorkouts === 0) {
-    return (
-      <WorkoutsPanel
-        months={[]}
-        prevMonth={null}
-        neverFinished
-        todayIso={todayIso}
-        showHref={showMonthHref}
-      />
-    );
-  }
-  const months = await settle("months", readWorkoutMonths(account, through));
-  if (!months.ok) {
+  const recent = await settle("workouts", listRecentFinishedWorkouts(account));
+  if (!recent.ok) {
     return (
       <ReadFailedLine
         message={PROFILE_COPY.workoutsFailed}
@@ -54,28 +28,5 @@ export async function YouWorkouts({
       />
     );
   }
-  const loaded = months.value.map((m) => ({
-    month: m.month,
-    workouts: monthWorkouts(m),
-  }));
-  const oldest = months.value[months.value.length - 1];
-  const before = oldest?.prevMonth ?? null;
-  const floor = months.value[0]
-    ? earliestWorkoutMonth(months.value[0].thisMonth)
-    : null;
-  const neverFinished =
-    finishedWorkouts === null
-      ? before === null && loaded.every((m) => m.workouts.length === 0)
-      : false;
-  return (
-    <WorkoutsPanel
-      months={loaded}
-      prevMonth={
-        before !== null && floor !== null && before >= floor ? before : null
-      }
-      neverFinished={neverFinished}
-      todayIso={todayIso}
-      showHref={showMonthHref}
-    />
-  );
+  return <RecentWorkouts workouts={recent.value} todayIso={todayIso} />;
 }

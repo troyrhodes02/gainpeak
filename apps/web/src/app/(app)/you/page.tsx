@@ -2,13 +2,12 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { requireAccount } from "@/lib/data/account";
 import { getMySocial } from "@/lib/social/profiles";
-import { listFriends } from "@/lib/social/friends";
-import { getSocialCounts, listInvitations } from "@/lib/social/invitations";
+import { listFriendsPage } from "@/lib/social/friends";
+import { getSocialCounts, listInvitationsPage } from "@/lib/social/invitations";
 import { getProfileSummary } from "@/lib/profile/summary";
 import { getMyShowcase } from "@/lib/profile/showcase";
-import { listMesocyclesForHome } from "@/lib/plan/queries";
+import { listRecentBlocks } from "@/lib/plan/queries";
 import { todayIso } from "@overload/shared/plan/calendar";
-import { orderBlocks } from "@overload/shared/profile/blocks";
 import { PROFILE_COPY } from "@overload/shared/profile/copy";
 import { YOU_COPY } from "@overload/shared/social/you";
 import { SectionLabel } from "@/components/layered/section-label";
@@ -43,12 +42,19 @@ import { YouWorkouts } from "./workouts-section";
 export const metadata = { title: "You · GainPeak" };
 
 /**
+ * Invitations the inbox reads: it shows the two newest pending ones, and the
+ * paged read sorts pending first, newest first.
+ */
+const INBOX_INVITATIONS = 2;
+
+/**
  * You (Overload 2.0 B, spec §10.1; design §6.1–§6.5, §6.11, §8, §9;
  * `p3s-me-*`, `p3s-meWorkouts-*`, `p3w-mwYou-*`, `p3w-dProfile-*`): your
  * profile, owner-only. Every value is read on the server, for this account
  * only, through the scoped reads: your own fields (`getMySocial`), the
  * profile summary (counts, achievements, Highlights and finished workouts
- * per block; RD-B-43, no Pro value), the plan library, the History months,
+ * per block; RD-B-43, no Pro value), your three most relevant blocks and
+ * four most recent finished workouts (GainPeak 2.0 E5b, RD-E-72),
  * and the shipped friends, invitations and badge counts. Nothing about any
  * other account appears except your own friend count and the names of the
  * people who sent you requests and invitations, as Friends and Shared
@@ -58,7 +64,7 @@ export const metadata = { title: "You · GainPeak" };
  * and a failed summary never shows zeros, with one Retry for it (RD-B-82).
  * Every tab's panel is rendered here and stays mounted, so choosing a tab
  * fetches nothing (RD-B-69, RD-B-80); the Workouts panel streams in its own
- * `<Suspense>`, so its History months never hold up the page (RD-B-79).
+ * `<Suspense>`, so it never holds up the page (RD-B-79).
  *
  * Overload 2.0 C (spec §10.1; design §6.3; RD-C-21, RD-C-28): WHAT FRIENDS
  * SEE, your own settings and rows through `getMyShowcase` (the projection a
@@ -70,16 +76,8 @@ export const metadata = { title: "You · GainPeak" };
  * with no username shows friends nothing (the grant needs a username), so
  * its preview says nothing is shown whatever its settings (RD-C-90).
  */
-export default async function YouPage({
-  searchParams,
-}: {
-  searchParams: Promise<{
-    tab?: string | string[];
-    through?: string | string[];
-  }>;
-}) {
+export default async function YouPage() {
   const account = await requireAccount();
-  const sp = await searchParams;
   const today = todayIso(account.timeZone);
   // Started now, awaited only inside its <Suspense> boundaries.
   const showcase = settle("showcase", getMyShowcase(account));
@@ -88,9 +86,14 @@ export default async function YouPage({
   const [me, summary, home, friends, invitations, counts] = await Promise.all([
     settle("social", getMySocial(account)),
     settle("summary", getProfileSummary(account)),
-    settle("library", listMesocyclesForHome(account)),
-    settle("friends", listFriends(account)),
-    settle("invitations", listInvitations(account)),
+    settle("library", listRecentBlocks(account)),
+    // Bounded (GainPeak 2.0 E5b): the inbox rows show three requests and two
+    // pending invitations, and the badges come from the counts.
+    settle("friends", listFriendsPage(account, { pageSize: 3 })),
+    settle(
+      "invitations",
+      listInvitationsPage(account, { pageSize: INBOX_INVITATIONS }),
+    ),
     settle("counts", getSocialCounts(account)),
   ]);
 
@@ -119,20 +122,15 @@ export default async function YouPage({
     : Promise.resolve({ ok: true, value: {} });
   const summaryValue = summary.ok ? summary.value : null;
   const inbox: InboxData = {
-    requests: friends.ok ? friends.value.incoming : null,
+    requests: friends.ok ? friends.value.incoming.items : null,
     pending: invitations.ok
-      ? pendingIncoming(invitations.value.incoming)
+      ? pendingIncoming(invitations.value.incoming.items)
       : null,
     counts: counts.ok ? counts.value : null,
   };
-  const blocks = home.ok
-    ? orderBlocks({
-        today,
-        active: home.value.active,
-        drafts: home.value.drafts,
-        archived: home.value.previous,
-      })
-    : null;
+  // GainPeak 2.0 E5b (PROFILE-01; RD-E-72, RD-E-78): the active block, then
+  // the most recently changed, three at most; View all blocks → Plan Library.
+  const blocks = home.ok ? home.value.blocks : null;
   const blockWorkouts = summaryValue?.blockWorkouts ?? null;
 
   const blocksContent =
@@ -146,6 +144,7 @@ export default async function YouPage({
         blocks={blocks}
         todayIso={today}
         blockWorkouts={blockWorkouts}
+        viewAll
       />
     );
 
@@ -198,12 +197,7 @@ export default async function YouPage({
 
   const workouts = (
     <Suspense fallback={<WorkoutsSkeleton />}>
-      <YouWorkouts
-        account={account}
-        through={sp.through}
-        todayIso={today}
-        finishedWorkouts={summaryValue?.counts.workouts ?? null}
-      />
+      <YouWorkouts account={account} todayIso={today} />
     </Suspense>
   );
 

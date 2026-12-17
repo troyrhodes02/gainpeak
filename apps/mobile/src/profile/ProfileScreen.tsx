@@ -12,15 +12,17 @@ import {
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { orderBlocks } from "@overload/shared/profile/blocks";
 import { PROFILE_COPY } from "@overload/shared/profile/copy";
 import { YOU_COPY } from "@overload/shared/social/you";
-import { LIBRARY_KEYS, usePlanLibrary } from "../api/library";
-import { PROFILE_KEYS, useProfileSummary } from "../api/profile";
+import {
+  PROFILE_KEYS,
+  useProfileRecent,
+  useProfileSummary,
+} from "../api/profile";
 import { useMe } from "../api/queries";
 import {
-  useFriends,
-  useInvitations,
+  useFriendsPage,
+  useInvitationsPage,
   useMySocial,
   useSocialCounts,
 } from "../api/social";
@@ -59,8 +61,6 @@ import {
 import {
   PROFILE_HREF,
   PROFILE_TABS,
-  calendarHref,
-  linkNonce,
   highlightHref,
   profileBlockHref,
   profileWorkoutHref,
@@ -77,7 +77,16 @@ import {
   WHAT_FRIENDS_SEE_SECTION,
 } from "./showcase-links";
 import { WhatFriendsSee, type WhatFriendsSeeRead } from "./WhatFriendsSee";
-import { WorkoutsPanel } from "./WorkoutGrid";
+import { RecentWorkouts } from "./WorkoutGrid";
+
+/** You's inbox reads the first page of each paged social list. */
+const FIRST_FRIENDS_PAGE = {
+  q: "",
+  requestsPage: 1,
+  sentPage: 1,
+  friendsPage: 1,
+} as const;
+const FIRST_INVITATIONS_PAGE = { incomingPage: 1, outgoingPage: 1 } as const;
 
 /**
  * Y1 Your profile, the You tab's root (Overload 2.0 B spec §11; design §6.1,
@@ -114,18 +123,21 @@ export function ProfileScreen() {
   const me = useMe(true);
   const social = useMySocial();
   const summary = useProfileSummary();
-  const library = usePlanLibrary();
-  const friends = useFriends();
-  const invitations = useInvitations();
+  // GainPeak 2.0 E5b (RD-E-72, RD-E-78): three blocks and four finished
+  // workouts, one bounded read; and the inbox from the first page of each
+  // paged social list (bounded too), as the Friends and Shared screens read.
+  const recent = useProfileRecent();
+  const friends = useFriendsPage(FIRST_FRIENDS_PAGE);
+  const invitations = useInvitationsPage(FIRST_INVITATIONS_PAGE);
   const counts = useSocialCounts();
   useRefetchWhenFocused(PROFILE_KEYS.summary);
   useRefetchWhenInvalidatedWhileFocused(PROFILE_KEYS.summary);
-  useRefetchWhenFocused(LIBRARY_KEYS.list);
+  useRefetchWhenFocused(PROFILE_KEYS.recent);
   useRefetchWhenFocused(VISIBILITY_KEYS.myShowcase);
   useRefetchWhenInvalidatedWhileFocused(VISIBILITY_KEYS.myShowcase);
 
   const accountToday = useAccountToday();
-  const today = library.data?.today ?? accountToday;
+  const today = recent.data?.today ?? accountToday;
 
   const [tab, setTab] = useState<ProfileTab>("highlights");
   const [shown, setShown] = useState<ReadonlySet<ProfileTab>>(
@@ -225,7 +237,7 @@ export function ProfileScreen() {
     me,
     social,
     summary,
-    library,
+    recent,
     friends,
     invitations,
     counts,
@@ -285,11 +297,10 @@ export function ProfileScreen() {
 
   const summaryData = summary.data ?? null;
   const summaryFailed = readFailed(summary);
+  const incomingInvitations = invitations.data?.incoming.items;
   const inbox: InboxData = {
-    requests: friends.data?.incoming ?? null,
-    pending: invitations.data
-      ? pendingIncoming(invitations.data.incoming)
-      : null,
+    requests: friends.data?.incoming.items ?? null,
+    pending: incomingInvitations ? pendingIncoming(incomingInvitations) : null,
     counts: counts.data ?? null,
   };
 
@@ -298,11 +309,10 @@ export function ProfileScreen() {
       me.refetch(),
       social.refetch(),
       summary.refetch(),
-      library.refetch(),
+      recent.refetch(),
       friends.refetch(),
       invitations.refetch(),
       counts.refetch(),
-      client.refetchQueries({ queryKey: PROFILE_KEYS.months, type: "active" }),
       client.refetchQueries({
         queryKey: VISIBILITY_KEYS.myShowcase,
         type: "active",
@@ -417,35 +427,43 @@ export function ProfileScreen() {
     </View>
   );
 
-  const blocks = library.data ? (
+  const blocks = recent.data ? (
     <BlocksList
-      blocks={orderBlocks(library.data)}
+      blocks={recent.data.blocks}
       todayIso={today}
       blockWorkouts={summaryData?.blockWorkouts ?? null}
       onOpen={(b) => router.push(profileBlockHref(b.id))}
       onBuild={() => router.navigate("/plan")}
+      onViewAll={() => router.push(PROFILE_HREF.planLibrary)}
     />
-  ) : readFailed(library) ? (
+  ) : readFailed(recent) ? (
     <CallsFailedLine
       testID="blocks-failed"
       message={PROFILE_COPY.blocksFailed}
-      retrying={library.isFetching}
-      onRetry={() => void library.refetch()}
+      retrying={recent.isFetching}
+      onRetry={() => void recent.refetch()}
     />
   ) : (
     <SkeletonCard rows={3} />
   );
 
-  const workouts = (
-    <WorkoutsPanel
-      finishedWorkouts={summaryData?.counts.workouts ?? null}
+  const workouts = recent.data ? (
+    <RecentWorkouts
+      workouts={recent.data.workouts}
       todayIso={today}
       onOpenWorkout={(id) => router.push(profileWorkoutHref(id))}
-      // A fresh link each time, so a repeated tap moves History's calendar
-      // back to the month (RD-B-117).
-      onCalendar={(month) => router.push(calendarHref(month, linkNonce()))}
+      onHistory={() => router.navigate(PROFILE_HREF.workoutHistory)}
       onToday={() => router.navigate("/today")}
     />
+  ) : readFailed(recent) ? (
+    <CallsFailedLine
+      testID="workouts-failed"
+      message={PROFILE_COPY.workoutsFailed}
+      retrying={recent.isFetching}
+      onRetry={() => void recent.refetch()}
+    />
+  ) : (
+    <SkeletonCard rows={4} />
   );
 
   const panels: Record<ProfileTab, React.ReactNode> = {

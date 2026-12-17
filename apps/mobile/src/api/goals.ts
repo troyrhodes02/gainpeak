@@ -14,6 +14,7 @@ import type {
   ArchiveGoalResponseDto,
   GoalDetailDto,
   GoalHistoryListDto,
+  GoalHistoryPageDto,
   GoalsOverviewDto,
 } from "@overload/shared/contracts/goals";
 import { useApi } from "./ApiProvider";
@@ -60,6 +61,23 @@ export function useGoalHistory() {
     queryFn: ({ signal }) =>
       api.request<GoalHistoryListDto>("/goals/history", { signal }),
     staleTime: OVERVIEW_STALE_MS,
+  });
+}
+
+/**
+ * GainPeak 2.0 E5b (RD-E-77): one page of goal history (10 a page) under
+ * the history key, so every goal write's refresh reaches it.
+ */
+export function useGoalHistoryPage(page: number) {
+  const api = useApi();
+  return useQuery<GoalHistoryPageDto, ApiError>({
+    queryKey: [...GOAL_KEYS.history, { page }],
+    queryFn: ({ signal }) =>
+      api.request<GoalHistoryPageDto>(`/goals/history?page=${page}`, {
+        signal,
+      }),
+    staleTime: OVERVIEW_STALE_MS,
+    placeholderData: keepPreviousData,
   });
 }
 

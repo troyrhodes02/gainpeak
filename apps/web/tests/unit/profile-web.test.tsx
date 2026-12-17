@@ -11,7 +11,12 @@ import {
 import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { LoggedExerciseListItemDto } from "@overload/shared/contracts/exercise-history";
-import type { HistoryMonthDto } from "@overload/shared/contracts/history";
+import type { WorkoutArchiveRowDto } from "@overload/shared/contracts/history";
+import {
+  archiveDateLabel,
+  archiveSetsLabel,
+} from "@overload/shared/history/workout-filter";
+import type { Paged } from "@overload/shared/pagination/pager";
 import type { MesocycleSummaryDto } from "@overload/shared/contracts/plan";
 import type {
   AchievementDto,
@@ -80,7 +85,7 @@ const mockLibrary = jest.fn();
 const mockFriends = jest.fn();
 const mockInvitations = jest.fn();
 const mockCounts = jest.fn();
-const mockMonth = jest.fn();
+const mockRecent = jest.fn();
 jest.mock("@/lib/data/account", () => ({
   requireAccount: async () => mockAccount,
 }));
@@ -90,18 +95,20 @@ jest.mock("@/lib/social/profiles", () => ({
 jest.mock("@/lib/profile/summary", () => ({
   getProfileSummary: (...a: unknown[]) => mockSummary(...a),
 }));
+// GainPeak 2.0 E5b (RD-E-78): You's reads are bounded — three blocks, four
+// finished workouts, and the first page of each social list.
 jest.mock("@/lib/plan/queries", () => ({
-  listMesocyclesForHome: (...a: unknown[]) => mockLibrary(...a),
+  listRecentBlocks: (...a: unknown[]) => mockLibrary(...a),
 }));
 jest.mock("@/lib/social/friends", () => ({
-  listFriends: (...a: unknown[]) => mockFriends(...a),
+  listFriendsPage: (...a: unknown[]) => mockFriends(...a),
 }));
 jest.mock("@/lib/social/invitations", () => ({
-  listInvitations: (...a: unknown[]) => mockInvitations(...a),
+  listInvitationsPage: (...a: unknown[]) => mockInvitations(...a),
   getSocialCounts: (...a: unknown[]) => mockCounts(...a),
 }));
-jest.mock("@/lib/logging/history-month", () => ({
-  getHistoryMonth: (...a: unknown[]) => mockMonth(...a),
+jest.mock("@/lib/logging/workout-archive", () => ({
+  listRecentFinishedWorkouts: (...a: unknown[]) => mockRecent(...a),
 }));
 // Overload 2.0 C: What friends see (your own settings and rows).
 const mockShowcase = jest.fn();
@@ -111,10 +118,6 @@ jest.mock("@/lib/profile/showcase", () => ({
 
 import YouPage from "@/app/(app)/you/page";
 import YouLoading from "@/app/(app)/you/loading";
-import {
-  PROFILE_WORKOUT_MONTHS_MAX,
-  readWorkoutMonths,
-} from "@/app/(app)/you/reads";
 import { YouWorkouts } from "@/app/(app)/you/workouts-section";
 import { YouWhatFriendsSee } from "@/app/(app)/you/what-friends-see-section";
 import { AchievementsSection } from "@/components/profile/achievements";
@@ -133,10 +136,11 @@ import {
 } from "@/components/profile/profile-tabs";
 import { SideCards } from "@/components/profile/side-cards";
 import {
-  WorkoutTile,
-  WorkoutsPanel,
+  RecentWorkouts,
+  WORKOUT_HISTORY_HREF,
   WorkoutsSkeleton,
 } from "@/components/profile/workout-grid";
+import { ALL_BLOCKS_HREF } from "@/components/profile/blocks-list";
 
 const TODAY = "2026-12-10";
 
@@ -301,7 +305,17 @@ const ACTIVE = block({
   endDate: "2026-12-27",
 });
 const ARCHIVED = block({ id: "m-1", name: "Strength Block 1" });
-const HOME = { active: ACTIVE, drafts: [], previous: [ARCHIVED] };
+const HOME = { blocks: [ACTIVE, ARCHIVED], total: 2 };
+
+function paged<T>(items: T[]): Paged<T> {
+  return {
+    items,
+    page: 1,
+    pageSize: 20,
+    total: items.length,
+    totalPages: 1,
+  };
+}
 
 function invitation(
   over: Partial<InvitationSummaryDto> & { id: string },
@@ -322,69 +336,43 @@ function invitation(
   };
 }
 
-type Entry = {
-  id: string | null;
-  name?: string;
-  kind?: "planned" | "wing_it";
-  state?: "complete" | "in_progress";
-  working?: number;
-  planned?: number | null;
-};
-function month(
-  m: string,
-  days: Record<string, Entry[]>,
-  prevMonth: string | null,
-): HistoryMonthDto {
+function row(
+  over: Partial<WorkoutArchiveRowDto> & { loggedSessionId: string },
+): WorkoutArchiveRowDto {
   return {
-    month: m,
-    monthLabel: m,
-    todayIso: TODAY,
-    thisMonth: "2026-12",
-    isThisMonth: m === "2026-12",
-    prevMonth,
-    nextMonth: null,
-    hasAnyHistory: true,
-    days: Object.entries(days).map(([dateIso, entries]) => ({
-      dateIso,
-      entries: entries.map((e) => ({
-        type: "workout" as const,
-        loggedSessionId: e.id,
-        sessionName: e.name ?? "Upper A",
-        kind: e.kind ?? "planned",
-        state: e.state ?? "complete",
-        blockName: null,
-        gymName: null,
-        exerciseCount: 4,
-        workingSetCount: e.working ?? 9,
-        plannedSetCount: e.planned === undefined ? 12 : e.planned,
-      })),
-    })) as HistoryMonthDto["days"],
+    kind: "planned",
+    sessionName: "Upper A",
+    gymName: "Northside Strength",
+    dateIso: "2026-12-03",
+    state: "complete",
+    workingSetCount: 14,
+    exerciseCount: 4,
+    ...over,
   };
 }
-const DECEMBER = month(
-  "2026-12",
-  {
-    "2026-12-03": [{ id: "w-thu", name: "Upper A", working: 14, planned: 12 }],
-    "2026-12-04": [{ id: "w-fri", name: "Lower A", working: 9, planned: 12 }],
-    "2026-12-08": [{ id: "w-open", name: "Upper B", state: "in_progress" }],
-  },
-  "2026-11",
-);
-const NOVEMBER = month(
-  "2026-11",
-  {
-    "2026-11-21": [
-      {
-        id: "w-wing",
-        name: "Wing-It",
-        kind: "wing_it",
-        working: 7,
-        planned: null,
-      },
-    ],
-  },
-  null,
-);
+/** The four most recent finished workouts, newest first (the read's order). */
+const RECENT: WorkoutArchiveRowDto[] = [
+  row({
+    loggedSessionId: "w-fri",
+    sessionName: "Lower A",
+    dateIso: "2026-12-04",
+    workingSetCount: 9,
+  }),
+  row({ loggedSessionId: "w-thu", dateIso: "2026-12-03" }),
+  row({
+    loggedSessionId: "w-wing",
+    kind: "wing_it",
+    sessionName: "Wing-It",
+    gymName: null,
+    dateIso: "2026-11-21",
+    workingSetCount: 7,
+  }),
+  row({
+    loggedSessionId: "w-old",
+    sessionName: "Upper B",
+    dateIso: "2025-11-20",
+  }),
+];
 
 function happyReads() {
   mockGetMySocial.mockResolvedValue(ME);
@@ -392,27 +380,31 @@ function happyReads() {
   mockSummary.mockResolvedValue(SUMMARY);
   mockLibrary.mockResolvedValue(HOME);
   mockFriends.mockResolvedValue({
-    friends: [],
-    incoming: [person("tess_squats", "Tess Ng"), person("ben_rows", null)],
-    outgoing: [],
-    blocked: [],
+    friends: paged([]),
+    incoming: paged([
+      person("tess_squats", "Tess Ng"),
+      person("ben_rows", null),
+    ]),
+    outgoing: paged([]),
+    blockedCount: 0,
+    q: "",
   });
+  // The paged read's order: pending first, newest first.
   mockInvitations.mockResolvedValue({
-    incoming: [
+    incoming: paged([
+      invitation({ id: "i-new" }),
       invitation({
         id: "i-old",
         title: "Older",
         createdAt: "2026-12-01T10:00:00Z",
       }),
-      invitation({ id: "i-new" }),
       invitation({ id: "i-done", title: "Done", status: "accepted" }),
-    ],
-    outgoing: [],
+    ]),
+    outgoing: paged([]),
+    pendingIncoming: 2,
   });
   mockCounts.mockResolvedValue({ incomingRequests: 2, pendingInvitations: 2 });
-  mockMonth.mockImplementation(async (_a: unknown, m?: string | null) =>
-    m ? NOVEMBER : DECEMBER,
-  );
+  mockRecent.mockResolvedValue(RECENT);
 }
 
 /**
@@ -464,7 +456,7 @@ async function resolveServer(node: unknown): Promise<unknown> {
 async function pageTree(sp: Record<string, string> = {}) {
   // The tabs read the URL's ?tab= (useSearchParams), as the page does.
   mockParams = new URLSearchParams(sp);
-  return YouPage({ searchParams: Promise.resolve(sp) });
+  return YouPage();
 }
 
 async function renderPage(sp: Record<string, string> = {}) {
@@ -966,6 +958,29 @@ describe("Highlights, achievements and blocks (design §6.3, §6.4; RD-B-6, RD-B
     );
   });
 
+  it("viewAll: a quiet View all blocks row to the Plan Library (E5b, PROFILE-01)", () => {
+    render(
+      <BlocksList
+        blocks={[ACTIVE, ARCHIVED]}
+        todayIso={TODAY}
+        blockWorkouts={{}}
+        viewAll
+      />,
+    );
+    expect(ALL_BLOCKS_HREF).toBe("/plan#plan-library");
+    const all = linkTo(ALL_BLOCKS_HREF);
+    expect(all).toHaveLength(1);
+    expect(all[0].textContent).toContain(PROFILE_COPY.viewAllBlocks);
+    // It is the last row, after the blocks.
+    const links = $$("a").map((a) => a.getAttribute("href"));
+    expect(links[links.length - 1]).toBe(ALL_BLOCKS_HREF);
+    // Without viewAll (the gallery's plain list), no such row.
+    render(
+      <BlocksList blocks={[ACTIVE]} todayIso={TODAY} blockWorkouts={{}} />,
+    );
+    expect(linkTo(ALL_BLOCKS_HREF)).toHaveLength(0);
+  });
+
   it("no blocks: No blocks yet. with Build a block", () => {
     render(<BlocksList blocks={[]} todayIso={TODAY} blockWorkouts={{}} />);
     expect(text()).toContain(PROFILE_COPY.blocksEmpty);
@@ -973,174 +988,50 @@ describe("Highlights, achievements and blocks (design §6.3, §6.4; RD-B-6, RD-B
   });
 });
 
-describe("Workouts (design §6.5, §10; RD-B-12, RD-B-47)", () => {
-  it("above the plan: 12 dots all filled, 14 sets, 12 planned", () => {
-    render(
-      <WorkoutTile
-        workout={{
-          loggedSessionId: "w-thu",
-          dateIso: "2026-12-03",
-          sessionName: "Upper A",
-          working: 14,
-          planned: 12,
-        }}
-        todayIso={TODAY}
-      />,
+describe("Workouts (GainPeak 2.0 E5b, PROFILE-02; RD-E-78)", () => {
+  it("the recent workouts as History's archive rows, then View workout history", () => {
+    render(<RecentWorkouts workouts={RECENT} todayIso={TODAY} />);
+    const rows = RECENT.map((w) => linkTo(`/history/${w.loggedSessionId}`)[0]);
+    expect(rows.every(Boolean)).toBe(true);
+    // Session, gym, date and sets, the same words All workouts draws.
+    for (const w of RECENT) {
+      const r = linkTo(`/history/${w.loggedSessionId}`)[0];
+      expect(r.textContent).toContain(w.sessionName);
+      if (w.gymName) expect(r.textContent).toContain(w.gymName);
+      expect(r.textContent).toContain(archiveDateLabel(w.dateIso, TODAY));
+      expect(r.textContent).toContain(archiveSetsLabel(w, TODAY));
+    }
+    // Spoken: the session, the day (its year when not this year), gym, sets.
+    expect(rows[0].getAttribute("aria-label")).toBe(
+      `Lower A, Friday, December 4, Northside Strength, ${archiveSetsLabel(RECENT[0], TODAY)}`,
     );
-    const a = $("a")!;
-    expect(a.getAttribute("href")).toBe("/history/w-thu");
-    expect(a.getAttribute("aria-label")).toBe(
-      "Thursday, Dec 3, Upper A, 14 sets, 12 planned",
-    );
-    const dots = testId("workout-dots")!;
-    expect(dots.getAttribute("aria-hidden")).toBe("true");
-    expect(dots.children).toHaveLength(12);
-    expect(dots.querySelectorAll("[data-filled]")).toHaveLength(12);
-    expect(a.textContent).toBe("Thu · Dec 3Upper A14 sets, 12 planned");
-  });
-
-  it("below the plan, and Wing-It", () => {
-    render(
-      <>
-        <WorkoutTile
-          workout={{
-            loggedSessionId: "a",
-            dateIso: "2026-12-04",
-            sessionName: "Lower A",
-            working: 9,
-            planned: 12,
-          }}
-          todayIso={TODAY}
-        />
-        <WorkoutTile
-          workout={{
-            loggedSessionId: "b",
-            dateIso: "2026-11-21",
-            sessionName: "Wing-It",
-            working: 7,
-            planned: null,
-          }}
-          todayIso={TODAY}
-        />
-      </>,
-    );
-    const [lower, wing] = $$("a");
-    expect(lower.getAttribute("aria-label")).toBe(
-      "Friday, Dec 4, Lower A, 9 of 12 planned sets",
-    );
-    const [ld, wd] = $$('[data-testid="workout-dots"]');
-    expect(ld.children).toHaveLength(12);
-    expect(ld.querySelectorAll("[data-filled]")).toHaveLength(9);
-    expect(wing.getAttribute("aria-label")).toBe(
-      "Saturday, Nov 21, Wing-It, 7 sets",
-    );
-    expect(wd.querySelectorAll("[data-filled]")).toHaveLength(7);
-  });
-
-  it("a month line with Calendar, an empty month's line, and Show {month}", () => {
-    render(
-      <WorkoutsPanel
-        months={[
-          { month: "2026-12", workouts: [] },
-          {
-            month: "2026-11",
-            workouts: [
-              {
-                loggedSessionId: "w",
-                dateIso: "2026-11-21",
-                sessionName: "Wing-It",
-                working: 7,
-                planned: null,
-              },
-            ],
-          },
-        ]}
-        prevMonth="2026-10"
-        neverFinished={false}
-        todayIso={TODAY}
-        showHref={(m) => `/you?tab=workouts&through=${m}`}
-      />,
-    );
-    expect(text()).toContain("No workouts finished in December yet.");
-    expect($("h2")!.textContent).toBe("November · 1 workout");
-    expect(linkTo("/history?view=calendar&month=2026-11")[0].textContent).toBe(
-      "Calendar",
-    );
-    expect(linkTo("/you?tab=workouts&through=2026-10")[0].textContent).toBe(
-      "Show October",
-    );
-  });
-
-  it("an earlier year's month carries its year", () => {
-    render(
-      <WorkoutsPanel
-        months={[{ month: "2025-12", workouts: [] }]}
-        prevMonth="2025-11"
-        neverFinished={false}
-        todayIso={TODAY}
-        showHref={(m) => m}
-      />,
-    );
-    expect(text()).toContain("No workouts finished in December 2025.");
-    expect(text()).not.toContain("yet");
-    expect(linkTo("2025-11")[0].textContent).toBe("Show November 2025");
-  });
-
-  it("only this month says yet; an earlier empty month is over (RD-B-118)", () => {
-    render(
-      <WorkoutsPanel
-        months={[
-          { month: "2026-12", workouts: [] },
-          { month: "2026-11", workouts: [] },
-          { month: "2026-10", workouts: [] },
-        ]}
-        prevMonth="2026-09"
-        neverFinished={false}
-        todayIso={TODAY}
-        showHref={(m) => m}
-      />,
-    );
-    const lines = $$("p").map((p) => p.textContent);
-    expect(lines).toEqual([
-      PROFILE_COPY.monthEmpty("December"),
-      PROFILE_COPY.monthEmptyPast("November"),
-      PROFILE_COPY.monthEmptyPast("October"),
+    expect(rows[3].getAttribute("aria-label")).toContain("2025");
+    // In the order given; then the quiet row to History's All workouts.
+    const hrefs = $$("a").map((a) => a.getAttribute("href"));
+    expect(hrefs).toEqual([
+      "/history/w-fri",
+      "/history/w-thu",
+      "/history/w-wing",
+      "/history/w-old",
+      WORKOUT_HISTORY_HREF,
     ]);
-    expect(lines).toEqual([
-      "No workouts finished in December yet.",
-      "No workouts finished in November.",
-      "No workouts finished in October.",
-    ]);
+    expect(WORKOUT_HISTORY_HREF).toBe("/history#all-workouts");
+    expect(linkTo(WORKOUT_HISTORY_HREF)[0].textContent).toContain(
+      PROFILE_COPY.viewWorkoutHistory,
+    );
+    // No month grid, dots or Calendar any more.
+    expect(testId("workout-dots")).toBeNull();
+    expect(text()).not.toMatch(/Calendar|Show (December|November)/);
   });
 
   it("nothing ever finished: Finished workouts show here. with Go to Today", () => {
-    render(
-      <WorkoutsPanel
-        months={[]}
-        prevMonth={null}
-        neverFinished
-        todayIso={TODAY}
-        showHref={(m) => m}
-      />,
-    );
+    render(<RecentWorkouts workouts={[]} todayIso={TODAY} />);
     expect(text()).toContain(PROFILE_COPY.workoutsEmpty);
     expect(linkTo("/")[0].textContent).toBe(PROFILE_COPY.goToToday);
+    expect(linkTo(WORKOUT_HISTORY_HREF)).toHaveLength(0);
   });
 
-  it("at the first month (or the cap) there is no Show; an empty month is its line, not the empty state", () => {
-    render(
-      <WorkoutsPanel
-        months={[{ month: "2026-12", workouts: [] }]}
-        prevMonth={null}
-        neverFinished={false}
-        todayIso={TODAY}
-        showHref={(m) => m}
-      />,
-    );
-    expect(text()).toBe("No workouts finished in December yet.");
-  });
-
-  it("while the months load: a busy skeleton with nothing to read", () => {
+  it("while the rows load: a busy skeleton with nothing to read", () => {
     render(<WorkoutsSkeleton />);
     const busy = testId("workouts-loading")!;
     expect(busy.getAttribute("aria-busy")).toBe("true");
@@ -1196,9 +1087,13 @@ describe("the You page (spec §10.1; design §6.1–§6.5, §6.11, §8)", () => 
       mockInvitations,
       mockCounts,
     ]) {
-      expect(read).toHaveBeenCalledWith(mockAccount);
+      expect(read.mock.calls[0][0]).toBe(mockAccount);
     }
-    expect(mockMonth).toHaveBeenCalledWith(mockAccount);
+    expect(mockRecent).toHaveBeenCalledWith(mockAccount);
+    // Bounded (E5b, RD-E-78): three blocks by default, first pages only.
+    expect(mockLibrary).toHaveBeenCalledWith(mockAccount);
+    expect(mockFriends).toHaveBeenCalledWith(mockAccount, { pageSize: 3 });
+    expect(mockInvitations).toHaveBeenCalledWith(mockAccount, { pageSize: 2 });
   });
 
   it("renders the header, rows, side cards, tabs and the owner note", async () => {
@@ -1228,56 +1123,41 @@ describe("the You page (spec §10.1; design §6.1–§6.5, §6.11, §8)", () => 
     expect(text()).not.toMatch(/\bPro\b|Explore|Upgrade|locked/i);
   });
 
-  it("?tab=workouts selects Workouts: finished workouts newest first, with the dot rows", async () => {
+  it("?tab=workouts selects Workouts: the four most recent finished workouts, then View workout history (E5b)", async () => {
     happyReads();
     await renderPage({ tab: "workouts" });
     expect($('[role="tab"][aria-selected="true"]')!.textContent).toBe(
       "Workouts",
     );
-    const tiles = $$('[data-testid="workout-tile"]');
-    // The workout still in progress is not a finished workout.
-    expect(tiles.map((t) => t.getAttribute("href"))).toEqual([
+    const panel = activePanel()!;
+    const hrefs = [...panel.querySelectorAll("a")].map((a) =>
+      a.getAttribute("href"),
+    );
+    expect(hrefs).toEqual([
       "/history/w-fri",
       "/history/w-thu",
+      "/history/w-wing",
+      "/history/w-old",
+      WORKOUT_HISTORY_HREF,
     ]);
-    expect(text()).toContain("December · 2 workouts");
-    expect(linkTo("/you?tab=workouts&through=2026-11")[0].textContent).toBe(
-      "Show November",
+    // No month query param survives: ?through= is gone.
+    expect($$('a[href*="through="]')).toHaveLength(0);
+  });
+
+  it("?tab=blocks: the three blocks the read gave, then View all blocks (E5b, PROFILE-01)", async () => {
+    happyReads();
+    await renderPage({ tab: "blocks" });
+    const panel = activePanel()!;
+    const hrefs = [...panel.querySelectorAll("a")].map((a) =>
+      a.getAttribute("href"),
     );
+    expect(hrefs).toEqual(["/plan/m-2", "/plan/m-1", ALL_BLOCKS_HREF]);
   });
 
-  it("?through= loads down to it; an invalid or future one is ignored", async () => {
+  it("streams the Workouts panel in Suspense: its read never holds up the page (RD-B-79)", async () => {
     happyReads();
-    await renderPage({ tab: "workouts", through: "2026-11" });
-    expect(mockMonth).toHaveBeenCalledWith(mockAccount, "2026-11");
-    expect(text()).toContain("November · 1 workout");
-    mockMonth.mockClear();
-    const future = await readWorkoutMonths(mockAccount as never, "2027-03");
-    expect(future.map((m) => m.month)).toEqual(["2026-12"]);
-    expect(mockMonth).toHaveBeenCalledTimes(1);
-    const invalid = await readWorkoutMonths(mockAccount as never, "nope");
-    expect(invalid.map((m) => m.month)).toEqual(["2026-12"]);
-  });
-
-  it("each month between is read once, and the first month clamps through", async () => {
-    happyReads();
-    const OCT = month("2026-10", {}, null);
-    mockMonth.mockImplementation(async (_a: unknown, m?: string | null) =>
-      !m ? DECEMBER : m === "2026-11" ? NOVEMBER : OCT,
-    );
-    const months = await readWorkoutMonths(mockAccount as never, "2020-01");
-    expect(months.map((m) => m.month)).toEqual([
-      "2026-12",
-      "2026-11",
-      "2026-10",
-    ]);
-    expect(mockMonth).toHaveBeenCalledTimes(3);
-  });
-
-  it("streams the Workouts panel in Suspense: the months never hold up the page (RD-B-79)", async () => {
-    happyReads();
-    mockMonth.mockImplementation(() => new Promise(() => {}));
-    // The page answers while the months are still pending.
+    mockRecent.mockImplementation(() => new Promise(() => {}));
+    // The page answers while the workouts are still pending.
     const tree = await pageTree({ tab: "workouts" });
     const all = elementsOf(tree);
     // Overload 2.0 C adds What friends see's own boundaries (twice, one read).
@@ -1294,108 +1174,12 @@ describe("the You page (spec §10.1; design §6.1–§6.5, §6.11, §8)", () => 
     };
     expect(fallback.type).toBe(WorkoutsSkeleton);
     expect(children.type).toBe(YouWorkouts);
-    expect(children.props).toMatchObject({
+    expect(children.props).toEqual({
       account: mockAccount,
-      through: undefined,
       todayIso: "2026-12-10",
-      finishedWorkouts: 86,
     });
-    // The page itself read no month; the panel does, on its own.
-    expect(mockMonth).not.toHaveBeenCalled();
-  });
-
-  it("caps ?through= at eleven months back, read three at a time (RD-B-76)", async () => {
-    happyReads();
-    // A calendar that starts in 1900: every month has an earlier one.
-    let inFlight = 0;
-    let most = 0;
-    const asked: (string | null | undefined)[] = [];
-    mockMonth.mockImplementation(async (_a: unknown, m?: string | null) => {
-      asked.push(m);
-      inFlight += 1;
-      most = Math.max(most, inFlight);
-      await new Promise((r) => setTimeout(r, 1));
-      inFlight -= 1;
-      const mm = m ?? "2026-12";
-      const [y, mo] = mm.split("-").map(Number);
-      const prev =
-        mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, "0")}`;
-      return month(mm, { [`${mm}-02`]: [{ id: `w-${mm}` }] }, prev);
-    });
-    const months = await readWorkoutMonths(mockAccount as never, "1900-01");
-    expect(PROFILE_WORKOUT_MONTHS_MAX).toBe(12);
-    expect(months).toHaveLength(12);
-    expect(months[0].month).toBe("2026-12");
-    expect(months[11].month).toBe("2026-01");
-    expect(asked).toHaveLength(12);
-    expect(asked).toContain("2026-01");
-    expect(asked).not.toContain("1900-01");
-    expect(most).toBeLessThanOrEqual(3);
-    // On the page: twelve month sections and no Show past the cap.
-    await renderPage({ tab: "workouts", through: "1900-01" });
-    expect($$('[data-testid="workout-tile"]')).toHaveLength(12);
-    expect(linkTo("/you?tab=workouts&through=2025-12")).toHaveLength(0);
-    expect(text()).not.toMatch(/Show December 2025/);
-  });
-
-  it("cardio or an unfinished workout but nothing finished: the empty state (RD-B-81)", async () => {
-    happyReads();
-    mockSummary.mockResolvedValue({
-      ...SUMMARY,
-      counts: { workouts: 0, friends: 6, goalsReached: 0 },
-      achievements: [],
-      highlights: [],
-    });
-    const CARDIO_NOV = {
-      ...month("2026-11", {}, "2026-10"),
-      days: [
-        {
-          dateIso: "2026-11-20",
-          entries: [
-            {
-              type: "cardio",
-              id: "c1",
-              cardioType: "Run",
-              durationMinutes: 20,
-            },
-          ],
-        },
-      ],
-    } as unknown as HistoryMonthDto;
-    const OPEN_DEC = month(
-      "2026-12",
-      { "2026-12-08": [{ id: "w-open", state: "in_progress" }] },
-      "2026-11",
-    );
-    mockMonth.mockImplementation(async (_a: unknown, m?: string | null) =>
-      m ? CARDIO_NOV : OPEN_DEC,
-    );
-    await renderPage({ tab: "workouts" });
-    expect(text()).toContain(PROFILE_COPY.workoutsEmpty);
-    expect(text()).not.toMatch(/No workouts finished in|Show November/);
-    expect(mockMonth).not.toHaveBeenCalled();
-    // With the summary failed, the months decide, and say each month's line
-    // rather than claim nothing was ever finished.
-    mockSummary.mockRejectedValue(new Error("x"));
-    const log = jest.spyOn(console, "error").mockImplementation(() => {});
-    await renderPage({ tab: "workouts" });
-    expect(text()).toContain("No workouts finished in December yet.");
-    // A past month is over: no "yet" (RD-B-118).
-    expect(text()).toContain("No workouts finished in November.");
-    expect(text()).not.toContain("No workouts finished in November yet.");
-    expect(text()).toContain("Show October");
-    log.mockRestore();
-  });
-
-  it("an empty current month loads the previous month at once (RD-B-12)", async () => {
-    happyReads();
-    const EMPTY_DEC = month("2026-12", {}, "2026-11");
-    mockMonth.mockImplementation(async (_a: unknown, m?: string | null) =>
-      m ? NOVEMBER : EMPTY_DEC,
-    );
-    await renderPage({ tab: "workouts" });
-    expect(text()).toContain("No workouts finished in December yet.");
-    expect(text()).toContain("November · 1 workout");
+    // The page itself read no workouts; the panel does, on its own.
+    expect(mockRecent).not.toHaveBeenCalled();
   });
 
   it("a failed summary: no counts and no zeros, Highlights' own line, no achievements (RD-B-32)", async () => {
@@ -1424,7 +1208,7 @@ describe("the You page (spec §10.1; design §6.1–§6.5, §6.11, §8)", () => 
   it("each other read fails on its own line", async () => {
     happyReads();
     mockLibrary.mockRejectedValue(new Error("x"));
-    mockMonth.mockRejectedValue(new Error("x"));
+    mockRecent.mockRejectedValue(new Error("x"));
     mockFriends.mockRejectedValue(new Error("x"));
     mockInvitations.mockRejectedValue(new Error("x"));
     mockCounts.mockRejectedValue(new Error("x"));
@@ -1481,22 +1265,25 @@ describe("the You page (spec §10.1; design §6.1–§6.5, §6.11, §8)", () => 
       blockWorkouts: {},
       highlights: [],
     });
-    mockLibrary.mockResolvedValue({ active: null, drafts: [], previous: [] });
+    mockLibrary.mockResolvedValue({ blocks: [], total: 0 });
     mockFriends.mockResolvedValue({
-      friends: [],
-      incoming: [],
-      outgoing: [],
-      blocked: [],
+      friends: paged([]),
+      incoming: paged([]),
+      outgoing: paged([]),
+      blockedCount: 0,
+      q: "",
     });
-    mockInvitations.mockResolvedValue({ incoming: [], outgoing: [] });
+    mockInvitations.mockResolvedValue({
+      incoming: paged([]),
+      outgoing: paged([]),
+      pendingIncoming: 0,
+    });
     mockCounts.mockResolvedValue({
       incomingRequests: 0,
       pendingInvitations: 0,
     });
-    mockMonth.mockResolvedValue(month("2026-12", {}, null));
+    mockRecent.mockResolvedValue([]);
     await renderPage();
-    // Nothing finished, so the Workouts panel reads no month (RD-B-81).
-    expect(mockMonth).not.toHaveBeenCalled();
     expect($$("a[aria-label='0 workouts']").length).toBeGreaterThan(0);
     expect(text()).toContain(PROFILE_COPY.highlightsEmpty);
     expect(testId("achievements")).toBeNull();

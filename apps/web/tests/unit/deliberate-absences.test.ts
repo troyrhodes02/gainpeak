@@ -173,6 +173,10 @@ describe("no workout logging, plan building, or progression", () => {
     };
     walk(peopleDir);
     expect(pages.sort()).toEqual([
+      // GainPeak 2.0 E5b (RD-E-79): the Friends list as a parallel-route
+      // slot (no URL segment of its own), so it reads its page params.
+      "@list/[...rest]/page.tsx",
+      "@list/page.tsx",
       "[username]/page.tsx",
       "[username]/send/page.tsx",
       "blocked/page.tsx",

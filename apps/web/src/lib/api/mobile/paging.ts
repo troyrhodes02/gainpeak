@@ -62,3 +62,31 @@ export function workoutFilterParams(params: URLSearchParams): WorkoutFilter {
   }
   return { year, month };
 }
+
+/**
+ * Whether a request asks for the paged answer (GainPeak 2.0 E5b; RD-E-77):
+ * any of `names` is present, even malformed (which then 400s). An endpoint
+ * with a legacy shape answers it unchanged when none is, so installed builds
+ * (which never send them) keep working.
+ */
+export function wantsPage(params: URLSearchParams, names: readonly string[]) {
+  return names.some((n) => params.has(n));
+}
+
+/** The longest search term the Friends list takes (RD-E-79). */
+export const FRIENDS_QUERY_MAX = 64;
+
+/**
+ * `q` (the Friends search), trimmed with a leading `@` dropped (a username
+ * typed as a handle), then checked: "" when absent; 400 when still longer
+ * than 64 characters.
+ */
+export function searchParam(params: URLSearchParams, name = "q"): string {
+  const raw = params.get(name);
+  if (raw === null) return "";
+  const q = raw.trim().replace(/^@/, "").trim();
+  if (q.length > FRIENDS_QUERY_MAX) {
+    throw bad(name, `Use at most ${FRIENDS_QUERY_MAX} characters.`);
+  }
+  return q;
+}

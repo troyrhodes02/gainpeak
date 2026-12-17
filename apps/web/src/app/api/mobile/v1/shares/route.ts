@@ -9,11 +9,14 @@ import { readShares, shareFromRequest } from "@/lib/api/mobile/sharing";
  * workout: repeating returns the same link, refreshed. Free.
  *
  * GET /api/mobile/v1/shares (E2): the account's live links, newest first.
+ * GainPeak 2.0 E5b (RD-E-77): `?page=&pageSize=` answers one page (20 a
+ * page, `{ items, page, pageSize, total, totalPages }`); without `page`, the
+ * legacy `{ shares }`.
  */
 export const POST = mobileRoute(async ({ account, request }) =>
   apiJson(await shareFromRequest(account, request)),
 );
 
-export const GET = mobileRoute(async ({ account }) =>
-  apiJson(await readShares(account)),
+export const GET = mobileRoute(async ({ account, request }) =>
+  apiJson(await readShares(account, new URL(request.url).searchParams)),
 );

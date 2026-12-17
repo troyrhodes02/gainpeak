@@ -6,6 +6,7 @@
  */
 import type { MesocycleStatusValue, SplitTypeValue } from "../enums";
 import type { Readiness } from "../plan/readiness";
+import type { PageMeta } from "../pagination/pager";
 import type { CardioOccurrenceDto } from "./cardio";
 import type { WeekDayState } from "./logging";
 
@@ -171,6 +172,15 @@ export type PlanLibraryDto = {
   active: MesocycleSummaryDto | null;
   drafts: MesocycleSummaryDto[];
   archived: MesocycleSummaryDto[];
+  /**
+   * GainPeak 2.0 E5b (RD-E-77): only with `?page=` — drafts then archived
+   * are one numbered list (10 a page) and `drafts` / `archived` hold this
+   * page's part of each. Absent in the legacy answer (every block).
+   */
+  libraryPage?: PageMeta;
+  /** With `?page=`: every draft and every archived block, counted. */
+  draftCount?: number;
+  archivedCount?: number;
 };
 
 /** Pitch 27C `GET /mesocycles/{id}`: one block's full structure. */

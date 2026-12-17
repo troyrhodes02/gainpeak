@@ -3,6 +3,13 @@ import type { Account } from "@/lib/data/account";
 import type { AccountDb } from "@/lib/data/account-db";
 import type { Equipment, Prisma } from "@prisma/client";
 import { isUuid } from "@/lib/actions/result";
+import {
+  DEFAULT_PAGE_SIZE,
+  clampPageSize,
+  pageMeta,
+  pageOffset,
+  type Paged,
+} from "@overload/shared/pagination/pager";
 import { isGymVariable } from "@overload/shared/exercises/gym-variable";
 import { requiresExternalWeight } from "@overload/shared/exercises/loading-mode";
 import { getExercise } from "@/lib/exercises/queries";
@@ -224,6 +231,37 @@ export async function listGoalHistory(
   });
   const tz = account.timeZone;
   return rows.map((g) => toHistory(g, tz));
+}
+
+/**
+ * Goal history, paged (GainPeak 2.0 E5b; RD-E-70, RD-E-77): the same order as
+ * `listGoalHistory` (most recently archived first, then id), 10 a page.
+ * Bounded: one COUNT and one `skip`/`take` read. A page past the last is the
+ * last page.
+ */
+export async function listGoalHistoryPage(
+  account: Account,
+  query: { page?: number | null; pageSize?: number | null } = {},
+): Promise<Paged<GoalHistoryDto>> {
+  const where = { status: "archived" } as const;
+  const total = await account.db.goal.count({ where });
+  const meta = pageMeta(
+    total,
+    query.page,
+    clampPageSize(query.pageSize, DEFAULT_PAGE_SIZE),
+  );
+  const rows =
+    total === 0
+      ? []
+      : await account.db.goal.findMany({
+          where,
+          include: goalInclude,
+          orderBy: [{ archivedAt: "desc" }, { id: "asc" }],
+          skip: pageOffset(meta),
+          take: meta.pageSize,
+        });
+  const tz = account.timeZone;
+  return { ...meta, items: rows.map((g) => toHistory(g, tz)) };
 }
 
 export async function countGoalHistory(account: Account): Promise<number> {

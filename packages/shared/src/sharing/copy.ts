@@ -14,6 +14,13 @@ export const SHARE_KIND_LABEL: Record<WorkoutShareKindValue, string> = {
   block: "Training block",
 };
 
+/** The Shared screen's pager names (GainPeak 2.0 E5b; RD-E-81). */
+export const SHARE_PAGES = {
+  with: "Shared with me pages",
+  by: "Shared by me pages",
+  links: "Shared links pages",
+} as const;
+
 export const SHARE_COPY = {
   shareTemplate: "Share",
   shareStructure: "Share workout structure",

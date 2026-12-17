@@ -15,6 +15,13 @@ import {
   snapshotExercises,
 } from "@overload/shared/sharing/snapshot";
 import type { ShareDto } from "@overload/shared/contracts/sharing";
+import {
+  SOCIAL_PAGE_SIZE,
+  clampPageSize,
+  pageMeta,
+  pageOffset,
+  type Paged,
+} from "@overload/shared/pagination/pager";
 import type { WorkoutShareKindValue } from "@overload/shared/enums";
 import { buildSnapshot, type ShareSource } from "./snapshots";
 
@@ -161,6 +168,36 @@ export async function listShares(account: Account): Promise<ShareDto[]> {
     select: shareSelect,
   });
   return rows.map(toDto);
+}
+
+/**
+ * The live links, paged (GainPeak 2.0 E5b; RD-E-70, RD-E-77): `listShares`'s
+ * order (most recently refreshed first, then id), 20 a page. One clock for
+ * the COUNT and the page, so a link expiring between them can't shift a
+ * page. Bounded: one COUNT and one `skip`/`take` read.
+ */
+export async function listSharesPage(
+  account: Account,
+  query: { page?: number | null; pageSize?: number | null } = {},
+): Promise<Paged<ShareDto>> {
+  const where = { revokedAt: null, expiresAt: { gt: new Date() } };
+  const total = await account.db.workoutShare.count({ where });
+  const meta = pageMeta(
+    total,
+    query.page,
+    clampPageSize(query.pageSize, SOCIAL_PAGE_SIZE),
+  );
+  const rows =
+    total === 0
+      ? []
+      : await account.db.workoutShare.findMany({
+          where,
+          orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+          select: shareSelect,
+          skip: pageOffset(meta),
+          take: meta.pageSize,
+        });
+  return { ...meta, items: rows.map(toDto) };
 }
 
 /**

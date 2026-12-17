@@ -31,7 +31,9 @@ export const PROFILE_COPY = {
   counts: {
     workouts: "Workouts",
     friends: SOCIAL_COPY.friends,
-    goalsReached: "Goals reached",
+    // GainPeak 2.0 E5b (PROFILE-03, RD-E-72): one short word, one line; the
+    // count is still goals reached, and `countLabel` still says so.
+    goalsReached: "Goals",
   },
   /** A count's one accessible label: "86 workouts" (design §10). */
   countLabel: (
@@ -106,19 +108,14 @@ export const PROFILE_COPY = {
   buildBlock: "Build a block",
   blockTags: { active: "Active", draft: "Draft", archived: "Archived" },
 
-  // Workouts (design §6.5).
-  /** "December · 4 workouts". */
-  monthLine: (monthLabel: string, n: number): string =>
-    `${monthLabel} · ${plural(n, "workout", "workouts")}`,
-  calendar: "Calendar",
-  /** "Show November". */
-  showMonth: (monthName: string): string => `Show ${monthName}`,
-  /** "No workouts finished in December yet." */
-  monthEmpty: (monthName: string): string =>
-    `No workouts finished in ${monthName} yet.`,
-  /** A past month with none (B PR 5 review, RD-B-118): "No workouts finished in October." */
-  monthEmptyPast: (monthName: string): string =>
-    `No workouts finished in ${monthName}.`,
+  // GainPeak 2.0 E5b (PROFILE-01, RD-E-72): three blocks, then the Plan
+  // Library, which pages them all.
+  viewAllBlocks: "View all blocks",
+
+  // Workouts (GainPeak 2.0 E5b, PROFILE-02, RD-E-72): the four most recent
+  // finished workouts (named `recentWorkouts`, below), then History, which
+  // owns the full archive.
+  viewWorkoutHistory: "View workout history",
   workoutsEmpty: "Finished workouts show here.",
 
   /**

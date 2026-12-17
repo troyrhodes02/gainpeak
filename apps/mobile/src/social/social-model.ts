@@ -1,4 +1,3 @@
-import type { PersonDto } from "@overload/shared/contracts/social";
 import { icons } from "@overload/shared/design/icons";
 import type { WorkoutShareKindValue } from "@overload/shared/enums";
 import { PROFILE_COPY } from "@overload/shared/profile/copy";
@@ -53,20 +52,6 @@ export function sendConfirmHref(
   username: string,
 ): string {
   return `${shareSendHref(kind, sourceId, title)}&to=${enc(username)}`;
-}
-
-/**
- * Whether a person matches the Friends search (RD-B-31): their display name
- * or username contains the words typed, ignoring case and a leading "@".
- * On the device; no request.
- */
-export function matchesFriend(p: PersonDto, rawQuery: string): boolean {
-  const q = rawQuery.trim().replace(/^@/, "").toLowerCase();
-  if (!q) return true;
-  return (
-    p.username.toLowerCase().includes(q) ||
-    (p.displayName ?? "").toLowerCase().includes(q)
-  );
 }
 
 /**

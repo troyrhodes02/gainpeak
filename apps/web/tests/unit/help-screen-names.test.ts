@@ -302,6 +302,9 @@ describe("controls named from shared copy use its exact words", () => {
         SOCIAL_COPY.addFriend,
         SOCIAL_COPY.requests,
         PROFILE_COPY.friendRequests,
+        // GainPeak 2.0 E5b (RD-E-79).
+        PROFILE_COPY.sentSection,
+        PROFILE_COPY.searchFriends,
       ],
     ],
     [
@@ -321,7 +324,10 @@ describe("controls named from shared copy use its exact words", () => {
         PROFILE_COPY.tabs.highlights,
         PROFILE_COPY.tabs.blocks,
         PROFILE_COPY.tabs.workouts,
-        PROFILE_COPY.calendar,
+        // GainPeak 2.0 E5b (RD-E-78, RD-E-82).
+        PROFILE_COPY.viewAllBlocks,
+        PROFILE_COPY.viewWorkoutHistory,
+        PROFILE_COPY.counts.goalsReached,
         // Overload 2.0 C (design §17).
         VISIBILITY_COPY.whatFriendsSee,
         VISIBILITY_COPY.change,

@@ -4,6 +4,8 @@
  * compiler holds the server's output to the contract). Wire conventions:
  * ./wire.ts.
  */
+import type { Paged } from "../pagination/pager";
+
 export type GoalContextDto = {
   goalId: string;
   exerciseId: string;
@@ -118,6 +120,13 @@ export type GoalsOverviewDto = {
 
 /** `GET /goals/history`: reached and archived goals, most recent first. */
 export type GoalHistoryListDto = { goals: GoalHistoryDto[] };
+
+/**
+ * `GET /goals/history?page=&pageSize=` (GainPeak 2.0 E5b; RD-E-77): one page
+ * of the history, most recently archived first, 10 a page. Without `page`
+ * the endpoint answers the legacy `GoalHistoryListDto`.
+ */
+export type GoalHistoryPageDto = Paged<GoalHistoryDto>;
 
 /** `POST /goals`: the new goal, and whether history already met it. */
 export type CreateGoalResponseDto = {

@@ -6,6 +6,20 @@ import { createRoot } from "react-dom/client";
 import type { InvitationSummaryDto } from "@overload/shared/contracts/social";
 import type { ShareDto } from "@overload/shared/contracts/sharing";
 import type { WorkoutCardSetsDto } from "@overload/shared/contracts/cards";
+import type { Paged } from "@overload/shared/pagination/pager";
+import { SHARE_PAGES } from "@overload/shared/sharing/copy";
+
+/** One page holding `items` (GainPeak 2.0 E5b's Paged shape). */
+function paged<T>(items: T[], over: Partial<Paged<T>> = {}): Paged<T> {
+  return {
+    items,
+    page: 1,
+    pageSize: 20,
+    total: items.length,
+    totalPages: 1,
+    ...over,
+  };
+}
 
 /**
  * Overload 2.0 A4 slice 5 (design §10, §11; RD-A4-22, RD-A4-24, RD-A4-31):
@@ -16,7 +30,7 @@ import type { WorkoutCardSetsDto } from "@overload/shared/contracts/cards";
  */
 const mockCardSets = jest.fn();
 const mockInvitations = jest.fn();
-const mockShares = jest.fn<Promise<ShareDto[]>, []>();
+const mockShares = jest.fn<Promise<Paged<ShareDto>>, [unknown, unknown]>();
 
 jest.mock("@/lib/data/account", () => ({
   requireAccount: async () => ({ userId: "u-1", timeZone: "UTC" }),
@@ -25,10 +39,10 @@ jest.mock("@/lib/cards/sources", () => ({
   getWorkoutCardSets: () => mockCardSets(),
 }));
 jest.mock("@/lib/social/invitations", () => ({
-  listInvitations: () => mockInvitations(),
+  listInvitationsPage: (...a: unknown[]) => mockInvitations(...a),
 }));
 jest.mock("@/lib/sharing/shares", () => ({
-  listShares: () => mockShares(),
+  listSharesPage: (a: unknown, b: unknown) => mockShares(a, b),
 }));
 jest.mock("@/components/social/invitation-buttons", () => ({
   InvitationButton: ({ op }: { op: string }) => <button>{op}</button>,
@@ -174,15 +188,16 @@ const invitation = (
 });
 
 describe("the Shared inbox (W5, restyled)", () => {
-  beforeEach(() => mockShares.mockResolvedValue([]));
+  beforeEach(() => mockShares.mockResolvedValue(paged([])));
 
   it("Pending, then Earlier, with each row's shipped words", async () => {
     mockInvitations.mockResolvedValue({
-      incoming: [
+      incoming: paged([
         invitation({}),
         invitation({ id: "inv-2", title: "Push Day", status: "accepted" }),
-      ],
-      outgoing: [],
+      ]),
+      outgoing: paged([]),
+      pendingIncoming: 1,
     });
     const host = await mount(
       await SharedPage({ searchParams: Promise.resolve({}) }),
@@ -199,7 +214,11 @@ describe("the Shared inbox (W5, restyled)", () => {
   });
 
   it("More ways to share opens a link or code, also when nothing was shared", async () => {
-    mockInvitations.mockResolvedValue({ incoming: [], outgoing: [] });
+    mockInvitations.mockResolvedValue({
+      incoming: paged([]),
+      outgoing: paged([]),
+      pendingIncoming: 0,
+    });
     const host = await mount(
       await SharedPage({ searchParams: Promise.resolve({}) }),
     );
@@ -209,10 +228,35 @@ describe("the Shared inbox (W5, restyled)", () => {
     expect(open?.textContent).toContain(SHARE_COPY.openLinkOrCodeHelp);
   });
 
+  it("a pending invitation you sent hides its Pending tag on a phone (Withdraw says it); others keep theirs (E5b review)", async () => {
+    mockInvitations.mockResolvedValue({
+      incoming: paged([]),
+      outgoing: paged([
+        invitation({ id: "out-1", title: "A very long block name" }),
+        invitation({ id: "out-2", title: "Push Day", status: "accepted" }),
+      ]),
+      pendingIncoming: 0,
+    });
+    const host = await mount(
+      await SharedPage({ searchParams: Promise.resolve({ tab: "by" }) }),
+    );
+    const tags = [...host.querySelectorAll("li span.rounded-full")].map((t) => [
+      t.textContent,
+      t.className.includes("max-sm:hidden"),
+    ]);
+    expect(tags).toEqual([
+      ["Pending", true],
+      ["Accepted", false],
+    ]);
+    // Withdraw (mocked here as its op) stays on the pending row at every width.
+    expect(host.textContent).toContain("Pendingwithdraw");
+  });
+
   it("the two segments are a tablist, no text faded with opacity", async () => {
     mockInvitations.mockResolvedValue({
-      incoming: [invitation({})],
-      outgoing: [],
+      incoming: paged([invitation({})]),
+      outgoing: paged([]),
+      pendingIncoming: 1,
     });
     const host = await mount(
       await SharedPage({ searchParams: Promise.resolve({}) }),
@@ -225,6 +269,41 @@ describe("the Shared inbox (W5, restyled)", () => {
     for (const t of tabs) {
       expect(t.className).toContain("text-text-secondary");
     }
+  });
+});
+
+describe("the Shared inbox's pages (GainPeak 2.0 E5b; RD-E-70, RD-E-81)", () => {
+  it("reads each list's page from the URL, badges every pending invitation, and keeps the others' pages in each pager", async () => {
+    mockInvitations.mockResolvedValue({
+      incoming: paged([invitation({})], { page: 2, total: 41, totalPages: 3 }),
+      outgoing: paged([], { total: 0 }),
+      pendingIncoming: 23,
+    });
+    mockShares.mockResolvedValue(paged([], { total: 0 }));
+    const host = await mount(
+      await SharedPage({
+        searchParams: Promise.resolve({ withPage: "2", linksPage: "junk" }),
+      }),
+    );
+    expect(mockInvitations).toHaveBeenCalledWith(expect.anything(), {
+      incomingPage: 2,
+      outgoingPage: null,
+    });
+    expect(mockShares).toHaveBeenCalledWith(expect.anything(), { page: null });
+    // The badge counts every pending invitation, not this page's one.
+    expect(host.querySelector('[role="tab"]')?.textContent).toBe(
+      "Shared with me23",
+    );
+    const nav = host.querySelector(`nav[aria-label="${SHARE_PAGES.with}"]`)!;
+    const hrefs = [...nav.querySelectorAll("a")].map((a) =>
+      a.getAttribute("href"),
+    );
+    expect(hrefs).toContain("/shared#shared-with-me");
+    expect(hrefs).toContain("/shared?withPage=3#shared-with-me");
+    // One page of links: no pager.
+    expect(
+      host.querySelector(`nav[aria-label="${SHARE_PAGES.links}"]`),
+    ).toBeNull();
   });
 });
 

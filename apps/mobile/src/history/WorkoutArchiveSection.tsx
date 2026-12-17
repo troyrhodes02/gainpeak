@@ -287,7 +287,7 @@ function FilterPill({
 }
 
 /** One workout: name and gym, then the date over the sets (preview §2). */
-function ArchiveRow({
+export function ArchiveRow({
   row,
   first,
   today,

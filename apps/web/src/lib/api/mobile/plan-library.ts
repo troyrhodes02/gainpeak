@@ -6,7 +6,11 @@ import {
   archiveDraftMesocycle,
   duplicateMesocycle,
 } from "@/lib/plan/mesocycles";
-import { getMesocycleWeek, listMesocyclesForHome } from "@/lib/plan/queries";
+import {
+  getMesocycleWeek,
+  listMesocyclesForHome,
+  listPlanLibraryPage,
+} from "@/lib/plan/queries";
 import { todayIso } from "@overload/shared/plan/calendar";
 import { PLAN_LIBRARY_COPY } from "@overload/shared/plan/library";
 import type {
@@ -19,6 +23,7 @@ import type {
 import { readJsonObject } from "./body";
 import { ApiFailure } from "./errors";
 import { withIdempotency } from "./idempotency";
+import { pageParam, pageSizeParam, wantsPage } from "./paging";
 import { requireIdempotencyKey, RESOURCE_BODY_LIMIT } from "./resources";
 
 /**
@@ -29,10 +34,32 @@ import { requireIdempotencyKey, RESOURCE_BODY_LIMIT } from "./resources";
  * with the first result.
  */
 
-/** `GET /mesocycles`: every retained block, grouped. */
+/**
+ * `GET /mesocycles`: every retained block, grouped. GainPeak 2.0 E5b
+ * (RD-E-77): with `?page=` (and `pageSize`), drafts then archived are one
+ * numbered list, 10 a page, and the answer adds `libraryPage` and the
+ * counts; without it, the legacy answer, byte for byte.
+ */
 export async function readPlanLibrary(
   account: Account,
+  params: URLSearchParams = new URLSearchParams(),
 ): Promise<PlanLibraryDto> {
+  if (wantsPage(params, ["page"])) {
+    const page = pageParam(params, "page");
+    const lib = await listPlanLibraryPage(account, {
+      page,
+      pageSize: pageSizeParam(params),
+    });
+    return {
+      today: todayIso(account.timeZone),
+      active: lib.active,
+      drafts: lib.drafts,
+      archived: lib.previous,
+      libraryPage: lib.meta,
+      draftCount: lib.draftCount,
+      archivedCount: lib.archivedCount,
+    };
+  }
   const home = await listMesocyclesForHome(account);
   return {
     today: todayIso(account.timeZone),

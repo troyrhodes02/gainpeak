@@ -1,10 +1,16 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import type {
   AddSharedToPlanResponseDto,
   RecordSharedWorkoutResponseDto,
   RevokeShareResponseDto,
   SharePreviewDto,
   ShareResponseDto,
+  SharesPageDto,
   SharesResponseDto,
 } from "@overload/shared/contracts/sharing";
 import type {
@@ -102,6 +108,20 @@ export function useShares() {
     queryKey: SHARE_KEYS.mine,
     queryFn: ({ signal }) =>
       api.request<SharesResponseDto>("/shares", { signal }),
+  });
+}
+
+/**
+ * GainPeak 2.0 E5b (RD-E-77): one page of your live links (20 a page),
+ * under the links' key, so stopping one refreshes it.
+ */
+export function useSharesPage(page: number) {
+  const api = useApi();
+  return useQuery<SharesPageDto, ApiError>({
+    queryKey: [...SHARE_KEYS.mine, { page }],
+    queryFn: ({ signal }) =>
+      api.request<SharesPageDto>(`/shares?page=${page}`, { signal }),
+    placeholderData: keepPreviousData,
   });
 }
 

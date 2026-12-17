@@ -3,6 +3,7 @@ import { Layers } from "lucide-react";
 import type { MesocycleSummaryDto } from "@overload/shared/contracts/plan";
 import { PROFILE_COPY } from "@overload/shared/profile/copy";
 import { blockMetaLine } from "@overload/shared/profile/blocks";
+import { PLAN_LIBRARY_ANCHOR } from "@overload/shared/plan/library";
 import { GroupedList, IconTile, Row } from "@/components/layered/grouped-list";
 import { Tag } from "@/components/layered/tag";
 import { Button } from "@/components/ui/button";
@@ -41,20 +42,31 @@ export function BlockRow({
   );
 }
 
+/** The Plan Library on the web, where View all blocks lands (RD-E-72). */
+export const ALL_BLOCKS_HREF = `/plan#${PLAN_LIBRARY_ANCHOR}`;
+
 /**
- * The Blocks list (design §6.4): one grouped card in `orderBlocks` order, or
- * "No blocks yet." with Build a block. `blockWorkouts` is the summary's
- * finished workouts per block; null when the summary failed, so an archived
- * line leaves its count out rather than show a zero.
+ * The Blocks list (design §6.4): one grouped card, or "No blocks yet." with
+ * Build a block. `blockWorkouts` is the summary's finished workouts per
+ * block; null when the summary failed, so an archived line leaves its count
+ * out rather than show a zero.
+ *
+ * GainPeak 2.0 E5b (PROFILE-01; design.md §10.4; RD-E-72, RD-E-78): on You
+ * it holds at most three blocks (the active one, then the most recently
+ * changed) and ends with a quiet **View all blocks ›** row to the Plan
+ * Library, which pages every block (`viewAll`).
  */
 export function BlocksList({
   blocks,
   todayIso,
   blockWorkouts,
+  viewAll = false,
 }: {
   blocks: readonly MesocycleSummaryDto[];
   todayIso: string;
   blockWorkouts: Record<string, number> | null;
+  /** End with View all blocks (You's compact section). */
+  viewAll?: boolean;
 }) {
   if (blocks.length === 0) {
     return (
@@ -80,6 +92,13 @@ export function BlocksList({
           }
         />
       ))}
+      {viewAll ? (
+        <Row
+          href={ALL_BLOCKS_HREF}
+          title={PROFILE_COPY.viewAllBlocks}
+          titleClassName="text-accent-text"
+        />
+      ) : null}
     </GroupedList>
   );
 }

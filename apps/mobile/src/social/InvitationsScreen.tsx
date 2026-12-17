@@ -10,7 +10,10 @@ import {
   personLabel,
 } from "@overload/shared/social/copy";
 import { ApiError } from "../api/errors";
-import { useInvitations, useWithdrawInvitation } from "../api/social";
+import { useInvitationsPage, useWithdrawInvitation } from "../api/social";
+import { Pager } from "../ui/Pager";
+import { usePageParam } from "../ui/usePageParam";
+import { usePageScroll } from "../ui/usePageScroll";
 import { Banner } from "../ui/Banner";
 import { Button } from "../ui/Button";
 import { GroupedList, ListRow } from "../ui/GroupedList";
@@ -22,7 +25,7 @@ import { Surface } from "../ui/Surface";
 import { Text } from "../ui/Text";
 import { useTheme } from "../ui/ThemeProvider";
 import { invitationHref } from "../sharing/share-model";
-import { SHARE_COPY } from "@overload/shared/sharing/copy";
+import { SHARE_COPY, SHARE_PAGES } from "@overload/shared/sharing/copy";
 import { icons } from "@overload/shared/design/icons";
 
 const line = (i: InvitationSummaryDto, dir: "in" | "out") =>
@@ -38,6 +41,11 @@ const line = (i: InvitationSummaryDto, dir: "in" | "out") =>
  * first). Links stay under Shared links (27A M5). Overload 2.0 A4 (design
  * §11; RD-A4-24): restyled only, in Layered (Pending and Earlier sections,
  * icon tiles, the sent list as one card); what each row says is unchanged.
+ *
+ * GainPeak 2.0 E5b (RD-E-70, RD-E-81): each direction is numbered pages of
+ * 20 (`GET /invitations?incomingPage=&outgoingPage=`), nothing silently cut
+ * at 50, with the pager under its list; the pages live in the route's
+ * `withPage` and `byPage` params.
  */
 export function InvitationsScreen({
   initial = "with",
@@ -46,10 +54,21 @@ export function InvitationsScreen({
 }) {
   const { colors, spacing } = useTheme();
   const [tab, setTab] = useState<"with" | "by">(initial);
-  const query = useInvitations();
+  const [withPage, setWithPage] = usePageParam("withPage");
+  const [byPage, setByPage] = usePageParam("byPage");
+  const query = useInvitationsPage({
+    incomingPage: withPage,
+    outgoingPage: byPage,
+  });
   const withdraw = useWithdrawInvitation();
   const [failure, setFailure] = useState<string | null>(null);
   const d = query.data;
+  const { scrollRef, onListLayout } = usePageScroll(
+    tab === "with"
+      ? `with|${d?.incoming.page ?? withPage}`
+      : `by|${d?.outgoing.page ?? byPage}`,
+    d !== undefined && !query.isPlaceholderData,
+  );
 
   function confirmWithdraw(i: InvitationSummaryDto) {
     Alert.alert(SOCIAL_COPY.withdrawTitle, SOCIAL_COPY.withdrawBody, [
@@ -75,8 +94,8 @@ export function InvitationsScreen({
     ]);
   }
 
-  const pending = d?.incoming.filter((i) => i.status === "pending") ?? [];
-  const earlier = d?.incoming.filter((i) => i.status !== "pending") ?? [];
+  const pending = d?.incoming.items.filter((i) => i.status === "pending") ?? [];
+  const earlier = d?.incoming.items.filter((i) => i.status !== "pending") ?? [];
   return (
     <>
       <Stack.Screen
@@ -86,6 +105,7 @@ export function InvitationsScreen({
         }}
       />
       <ScrollView
+        ref={scrollRef}
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: colors.background }}
         contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
@@ -101,6 +121,11 @@ export function InvitationsScreen({
           onChange={setTab}
         />
         {failure ? <Banner message={failure} /> : null}
+        {/* Where the lists start (the ScrollView's gap cancelled). */}
+        <View
+          onLayout={onListLayout}
+          style={{ height: 0, marginTop: -spacing.md }}
+        />
         {!d ? (
           query.isError ? (
             <LoadErrorState
@@ -114,7 +139,7 @@ export function InvitationsScreen({
             <SkeletonCard rows={3} />
           )
         ) : tab === "with" ? (
-          d.incoming.length === 0 ? (
+          d.incoming.total === 0 ? (
             <Text variant="callout" tone="muted">
               {SOCIAL_COPY.nothingShared}
             </Text>
@@ -147,43 +172,57 @@ export function InvitationsScreen({
                   ))}
                 </GroupedList>
               ) : null}
+              <Pager
+                meta={d.incoming}
+                onChange={setWithPage}
+                label={SHARE_PAGES.with}
+                testID="shared-with-pager"
+              />
             </>
           )
-        ) : d.outgoing.length === 0 ? (
+        ) : d.outgoing.total === 0 ? (
           <Text variant="callout" tone="muted">
             {SOCIAL_COPY.nothingSent}
           </Text>
         ) : (
-          <Surface padded={false}>
-            {d.outgoing.map((i, n) => (
-              <View
-                key={i.id}
-                style={{
-                  gap: spacing.xxs,
-                  paddingHorizontal: spacing.lg,
-                  paddingVertical: spacing.md,
-                  borderTopWidth: n === 0 ? 0 : 1,
-                  borderTopColor: colors.edge,
-                }}
-              >
-                <Text variant="bodyStrong">{i.title}</Text>
-                <Text variant="caption" tone="muted">
-                  {line(i, "out")} · {INVITATION_STATUS_LABEL[i.status]}
-                </Text>
-                {i.status === "pending" ? (
-                  <View style={{ flexDirection: "row" }}>
-                    <Button
-                      label={SOCIAL_COPY.withdraw}
-                      variant="destructive-text"
-                      disabled={withdraw.isPending}
-                      accessibilityHint={`Withdraws ${i.title}`}
-                      onPress={() => confirmWithdraw(i)}
-                    />
-                  </View>
-                ) : null}
-              </View>
-            ))}
-          </Surface>
+          <>
+            <Surface padded={false}>
+              {d.outgoing.items.map((i, n) => (
+                <View
+                  key={i.id}
+                  style={{
+                    gap: spacing.xxs,
+                    paddingHorizontal: spacing.lg,
+                    paddingVertical: spacing.md,
+                    borderTopWidth: n === 0 ? 0 : 1,
+                    borderTopColor: colors.edge,
+                  }}
+                >
+                  <Text variant="bodyStrong">{i.title}</Text>
+                  <Text variant="caption" tone="muted">
+                    {line(i, "out")} · {INVITATION_STATUS_LABEL[i.status]}
+                  </Text>
+                  {i.status === "pending" ? (
+                    <View style={{ flexDirection: "row" }}>
+                      <Button
+                        label={SOCIAL_COPY.withdraw}
+                        variant="destructive-text"
+                        disabled={withdraw.isPending}
+                        accessibilityHint={`Withdraws ${i.title}`}
+                        onPress={() => confirmWithdraw(i)}
+                      />
+                    </View>
+                  ) : null}
+                </View>
+              ))}
+            </Surface>
+            <Pager
+              meta={d.outgoing}
+              onChange={setByPage}
+              label={SHARE_PAGES.by}
+              testID="shared-by-pager"
+            />
+          </>
         )}
         {/* Pitch 27C RD-18: the link tools moved here from the You hub. */}
         <GroupedList header={SHARE_COPY.moreWays}>

@@ -5,6 +5,7 @@ import type { AccountTx } from "@/lib/data/account-db";
 import {
   invitationForRecipient,
   invitationForSender,
+  listInvitationPages,
   listInvitations as listInvitationRows,
   resolvePerson,
   settleInvitation,
@@ -31,6 +32,7 @@ import type {
   AcceptInvitationResponseDto,
   InvitationPreviewDto,
   InvitationResponseDto,
+  InvitationsPageDto,
   InvitationsResponseDto,
   InvitationSummaryDto,
   SendInvitationResponseDto,
@@ -46,6 +48,10 @@ import {
 } from "@overload/shared/sharing/snapshot";
 import { SOCIAL_COPY } from "@overload/shared/social/copy";
 import { INVITATIONS_PENDING_MAX } from "@overload/shared/social/limits";
+import {
+  SOCIAL_PAGE_SIZE,
+  clampPageSize,
+} from "@overload/shared/pagination/pager";
 import {
   personDto,
   requireOwnUsername,
@@ -154,6 +160,33 @@ export async function listInvitations(
   return {
     incoming: incoming.map(summaryDto),
     outgoing: outgoing.map(summaryDto),
+  };
+}
+
+/**
+ * Shared with me and Shared by me, paged (GainPeak 2.0 E5b; RD-E-81): each
+ * direction 20 a page, nothing silently cut, and the pending incoming count.
+ */
+export async function listInvitationsPage(
+  account: Account,
+  query: {
+    incomingPage?: number | null;
+    outgoingPage?: number | null;
+    pageSize?: number | null;
+  } = {},
+): Promise<InvitationsPageDto> {
+  const pageSize = clampPageSize(query.pageSize, SOCIAL_PAGE_SIZE);
+  const { incoming, outgoing, pendingIncoming } = await listInvitationPages(
+    account,
+    {
+      incoming: { page: query.incomingPage ?? null, pageSize },
+      outgoing: { page: query.outgoingPage ?? null, pageSize },
+    },
+  );
+  return {
+    incoming: { ...incoming.meta, items: incoming.items.map(summaryDto) },
+    outgoing: { ...outgoing.meta, items: outgoing.items.map(summaryDto) },
+    pendingIncoming,
   };
 }
 

@@ -1,9 +1,17 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import type {
   AddSharedBlockResponseDto,
+  BlockedPageDto,
+  FriendsPageDto,
   FriendsResponseDto,
   InvitationPreviewDto,
   InvitationResponseDto,
+  InvitationsPageDto,
   InvitationsResponseDto,
   MySocialDto,
   PeopleSearchResponseDto,
@@ -34,6 +42,7 @@ export const SOCIAL_KEYS = {
   search: (q: string) => ["social", "search", q] as const,
   person: (u: string) => ["social", "person", u] as const,
   friends: ["social", "friends"] as const,
+  blocked: ["social", "blocked"] as const,
   counts: ["social", "counts"] as const,
   invitations: ["social", "invitations"] as const,
   invitation: (id: string) => ["social", "invitation", id] as const,
@@ -114,6 +123,50 @@ export function useFriends() {
   });
 }
 
+/** The Friends screen's lists' state (GainPeak 2.0 E5b; RD-E-79). */
+export type FriendsPageState = {
+  q: string;
+  friendsPage: number;
+  requestsPage: number;
+  sentPage: number;
+};
+
+/**
+ * GainPeak 2.0 E5b (RD-E-79): Requests, Sent and Friends one page each (20
+ * a page), searched on the server by `q`, and the blocked count. Under the
+ * friends key, so every relationship write refreshes it; the last answer
+ * stays shown while the next loads.
+ */
+export function useFriendsPage(state: FriendsPageState) {
+  const api = useApi();
+  return useQuery<FriendsPageDto, ApiError>({
+    queryKey: [...SOCIAL_KEYS.friends, "page", state],
+    queryFn: ({ signal }) => {
+      const q = new URLSearchParams({
+        friendsPage: String(state.friendsPage),
+        requestsPage: String(state.requestsPage),
+        sentPage: String(state.sentPage),
+      });
+      if (state.q.trim() !== "") q.set("q", state.q.trim());
+      return api.request<FriendsPageDto>(`/friends?${q.toString()}`, {
+        signal,
+      });
+    },
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** GainPeak 2.0 E5b (RD-E-79): your blocks, newest first, 20 a page. */
+export function useBlockedPage(page: number) {
+  const api = useApi();
+  return useQuery<BlockedPageDto, ApiError>({
+    queryKey: [...SOCIAL_KEYS.blocked, page],
+    queryFn: ({ signal }) =>
+      api.request<BlockedPageDto>(`/blocks?page=${page}`, { signal }),
+    placeholderData: keepPreviousData,
+  });
+}
+
 export type RelationshipOp =
   "request" | "accept" | "decline" | "end" | "block" | "unblock";
 
@@ -165,6 +218,27 @@ export function useInvitations() {
     queryKey: SOCIAL_KEYS.invitations,
     queryFn: ({ signal }) =>
       api.request<InvitationsResponseDto>("/invitations", { signal }),
+  });
+}
+
+/**
+ * GainPeak 2.0 E5b (RD-E-81): Shared with me and Shared by me one page each
+ * (20 a page; incoming pending first) and the pending count, under the
+ * invitations key so every write refreshes it.
+ */
+export function useInvitationsPage(state: {
+  incomingPage: number;
+  outgoingPage: number;
+}) {
+  const api = useApi();
+  return useQuery<InvitationsPageDto, ApiError>({
+    queryKey: [...SOCIAL_KEYS.invitations, "page", state],
+    queryFn: ({ signal }) =>
+      api.request<InvitationsPageDto>(
+        `/invitations?incomingPage=${state.incomingPage}&outgoingPage=${state.outgoingPage}`,
+        { signal },
+      ),
+    placeholderData: keepPreviousData,
   });
 }
 

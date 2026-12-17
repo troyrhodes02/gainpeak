@@ -117,10 +117,21 @@ describe("isolation: WorkoutShare", () => {
       plan.custom.id,
       loggedSessionId,
       structure.id,
-      "155",
     ]) {
       expect([marker, preview.includes(marker)]).toEqual([marker, false]);
     }
+    // A's weight (155 lb) never travels. The ids left are ones B may see
+    // (library ids, B's own options; A's were refused just above) and the
+    // code B holds; their characters can hold "155" by chance, so mask them
+    // and look for 155 as a number of its own.
+    const masked = preview
+      .replace(
+        /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi,
+        "<id>",
+      )
+      .split(structure.code)
+      .join("<code>");
+    expect(masked).not.toMatch(/\b155(\.0+)?\b/);
   });
 
   it("imports create only the importer's rows and leave A byte-identical", async () => {

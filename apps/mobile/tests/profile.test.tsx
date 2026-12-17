@@ -14,7 +14,6 @@ import {
   fireEvent,
   render,
   screen,
-  waitFor,
   within,
 } from "@testing-library/react-native";
 import {
@@ -23,10 +22,8 @@ import {
 } from "@overload/shared/billing/iphone-words";
 import type { ProfileSummaryDto } from "@overload/shared/contracts/profile";
 import { achievementLabel } from "@overload/shared/profile/achievements";
-import type { QueryClient } from "@tanstack/react-query";
 import type { MeDto } from "@overload/shared/contracts/account";
 import { ApiError } from "../src/api/errors";
-import { PROFILE_KEYS } from "../src/api/profile";
 import { QUERY_KEYS } from "../src/api/queries";
 import { exerciseHistoryHref } from "../src/exercise-history/history-model";
 import MoreScreen from "../src/app/(tabs)/more/index";
@@ -34,12 +31,13 @@ import { meDto, Providers } from "./harness";
 import {
   ACTIVE,
   ARCHIVED,
-  DECEMBER,
-  LIBRARY,
+  FRIENDS_PAGE_PATH,
+  INVITATIONS_PAGE_PATH,
   MY_SOCIAL,
-  historyMonth,
-  NOVEMBER,
   PROFILE_TODAY,
+  RECENT,
+  archiveRow,
+  paged,
   profileRead,
   SUMMARY,
 } from "./fixtures/profile";
@@ -98,13 +96,11 @@ const failing = () => () => {
 };
 const reads = () => mockApi.request.mock.calls.map(([p]) => p as string);
 
-let client: QueryClient;
 async function renderYou(me: MeDto | null = meDto()) {
   await render(
     <Providers
       me={me ?? meDto()}
       seed={(c) => {
-        client = c;
         if (me === null) c.removeQueries({ queryKey: QUERY_KEYS.me });
       }}
     >
@@ -112,10 +108,6 @@ async function renderYou(me: MeDto | null = meDto()) {
     </Providers>,
   );
   await screen.findByTestId("owner-note");
-}
-/** Re-read the profile's Workouts months, as when You is shown again. */
-async function rereadMonths() {
-  await act(() => client.refetchQueries({ queryKey: PROFILE_KEYS.months }));
 }
 
 const tab = (name: "Highlights" | "Blocks" | "Workouts") =>
@@ -142,10 +134,17 @@ describe("Y1 your profile", () => {
     expect(screen.getByText("Sam Rivera")).toBeTruthy();
     expect(screen.getByText("@sam_lifts · Private profile")).toBeTruthy();
     expect(screen.getByText(MY_SOCIAL.bio!)).toBeTruthy();
-    // Three counts, each one button read as a phrase.
+    // Three counts, each one button read as a phrase. GainPeak 2.0 E5b
+    // (PROFILE-03, RD-E-82): the third label reads Goals, on one line; it
+    // is still spoken as goals reached.
     for (const name of ["86 workouts", "6 friends", "4 goals reached"]) {
       expect(screen.getByRole("button", { name })).toBeTruthy();
     }
+    const goals = within(
+      screen.getByTestId("profile-count-goalsReached"),
+    ).getByText("Goals");
+    expect(goals.props.numberOfLines).toBe(1);
+    expect(screen.queryByText("Goals reached")).toBeNull();
     // The two rows, each with its badge spoken after the title.
     expect(
       await screen.findByRole("button", {
@@ -206,7 +205,9 @@ describe("Y1 your profile", () => {
     expect(tab("Workouts").props.accessibilityState).toMatchObject({
       selected: true,
     });
-    expect(await screen.findByText("December · 2 workouts")).toBeTruthy();
+    expect(
+      await screen.findByRole("button", { name: /^Lower A, / }),
+    ).toBeTruthy();
     expect(mockRouter.push).not.toHaveBeenCalled();
   });
 
@@ -273,8 +274,18 @@ describe("Y1 your profile", () => {
 
   it("nothing waiting: Friends · No requests waiting, Nothing waiting, no badges", async () => {
     serve({
-      "/friends": { friends: [], incoming: [], outgoing: [], blocked: [] },
-      "/invitations": { incoming: [], outgoing: [] },
+      [FRIENDS_PAGE_PATH]: {
+        friends: paged([]),
+        incoming: paged([]),
+        outgoing: paged([]),
+        blockedCount: 0,
+        q: "",
+      },
+      [INVITATIONS_PAGE_PATH]: {
+        incoming: paged([]),
+        outgoing: paged([]),
+        pendingIncoming: 0,
+      },
       "/social/counts": { incomingRequests: 0, pendingInvitations: 0 },
     });
     await renderYou();
@@ -419,11 +430,13 @@ describe("a failed summary (RD-B-32, RD-B-82)", () => {
     expect(screen.queryByText("Couldn't load your counts.")).toBeNull();
   });
 
-  it("the Workouts tab decides from the months", async () => {
+  it("the Workouts tab still lists the recent workouts, from their own read", async () => {
     serve({ "/me/profile-summary": failing() });
     await renderYou();
     await fireEvent.press(tab("Workouts"));
-    expect(await screen.findByText("December · 2 workouts")).toBeTruthy();
+    expect(
+      await screen.findByRole("button", { name: /^Lower A, / }),
+    ).toBeTruthy();
   });
 });
 
@@ -441,8 +454,8 @@ describe("each other read fails on its own line", () => {
 
   it("the rows keep their titles and places with no subtitle or badge", async () => {
     serve({
-      "/friends": failing(),
-      "/invitations": failing(),
+      [FRIENDS_PAGE_PATH]: failing(),
+      [INVITATIONS_PAGE_PATH]: failing(),
       "/social/counts": failing(),
     });
     await renderYou();
@@ -452,14 +465,14 @@ describe("each other read fails on its own line", () => {
   });
 
   it("blocks", async () => {
-    serve({ "/mesocycles": failing() });
+    serve({ "/me/profile-recent": failing() });
     await renderYou();
     await fireEvent.press(tab("Blocks"));
     expect(await screen.findByText("Couldn't load your blocks.")).toBeTruthy();
   });
 
   it("workouts", async () => {
-    serve({ "/history/calendar": failing() });
+    serve({ "/me/profile-recent": failing() });
     await renderYou();
     await fireEvent.press(tab("Workouts"));
     expect(
@@ -479,15 +492,26 @@ describe("Blocks", () => {
     ]);
     await fireEvent.press(rows[1]);
     expect(mockRouter.push).toHaveBeenLastCalledWith("/more/block/m-1");
+    // GainPeak 2.0 E5b (PROFILE-01): then View all blocks → Plan Library.
+    await fireEvent.press(
+      screen.getByRole("button", { name: "View all blocks" }),
+    );
+    expect(mockRouter.push).toHaveBeenLastCalledWith("/plan/library");
+    // You reads three blocks at most, never the whole library.
+    expect(reads()).toContain("/me/profile-recent");
+    expect(reads().some((p) => p.startsWith("/mesocycles"))).toBe(false);
   });
 
   it("empty: No blocks yet. with Build a block", async () => {
     serve({
-      "/mesocycles": { ...LIBRARY, active: null, archived: [] },
+      "/me/profile-recent": { ...RECENT, blocks: [], totalBlocks: 0 },
     });
     await renderYou();
     await fireEvent.press(tab("Blocks"));
     expect(screen.getByText("No blocks yet.")).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: "View all blocks" }),
+    ).toBeNull();
     await fireEvent.press(
       screen.getByRole("button", { name: "Build a block" }),
     );
@@ -495,190 +519,62 @@ describe("Blocks", () => {
   });
 });
 
-describe("Workouts", () => {
-  it("this month's tiles, then Show {month} adds the one before", async () => {
+describe("Workouts (GainPeak 2.0 E5b, PROFILE-02; RD-E-78)", () => {
+  it("the most recent finished workouts as History's rows, then View workout history", async () => {
     await renderYou();
-    // Not read until the tab is shown.
-    expect(reads()).not.toContain("/history/calendar");
     await fireEvent.press(tab("Workouts"));
-    expect(await screen.findByText("December · 2 workouts")).toBeTruthy();
-    const tiles = screen.getAllByTestId("workout-tile");
-    expect(tiles.map((t) => t.props.accessibilityLabel)).toEqual([
-      "Friday, Dec 4, Lower A, 9 of 12 planned sets",
-      "Thursday, Dec 3, Upper A, 14 sets, 12 planned",
-    ]);
-    expect(screen.getByText("Fri · Dec 4")).toBeTruthy();
-    expect(screen.getByText("14 sets, 12 planned")).toBeTruthy();
-    // 9 of 12: nine filled dots of twelve.
-    const dots = within(tiles[0]).getAllByTestId(/^dot-/, {
-      includeHiddenElements: true,
+    const rows = await screen.findAllByRole("button", {
+      name: /^(Lower A|Upper A|Wing-It), /,
     });
-    expect(dots).toHaveLength(12);
-    expect(dots.filter((d) => d.props.testID === "dot-filled")).toHaveLength(9);
-    // The workout in progress is not a tile.
-    expect(screen.queryByText("Upper B")).toBeNull();
-    await fireEvent.press(tiles[0]);
+    expect(rows.map((r) => r.props.accessibilityLabel)).toEqual([
+      "Lower A, Friday, December 4, Northside Strength, 9 sets",
+      "Upper A, Thursday, December 3, Northside Strength, 14 sets",
+      "Wing-It, Saturday, November 21, 7 sets",
+    ]);
+    await fireEvent.press(rows[0]);
     expect(mockRouter.push).toHaveBeenLastCalledWith("/more/logged/w-fri");
     await fireEvent.press(
-      screen.getByRole("button", { name: "Calendar, December" }),
+      screen.getByRole("button", { name: "View workout history" }),
     );
-    // A fresh link each tap (RD-B-117); this month's has no month.
-    expect(mockRouter.push).toHaveBeenLastCalledWith(
-      expect.stringMatching(/^\/history\?view=calendar&link=[^&]+$/),
+    expect(mockRouter.navigate).toHaveBeenLastCalledWith(
+      "/history?view=workouts",
     );
-    await fireEvent.press(
-      screen.getByRole("button", { name: "Show November" }),
-    );
-    expect(await screen.findByText("November · 1 workout")).toBeTruthy();
-    expect(screen.getByText("7 sets")).toBeTruthy();
-    expect(reads()).toContain("/history/calendar?month=2026-11");
-    await fireEvent.press(
-      screen.getByRole("button", { name: "Calendar, November" }),
-    );
-    expect(mockRouter.push).toHaveBeenLastCalledWith(
-      expect.stringMatching(
-        /^\/history\?view=calendar&month=2026-11&link=[^&]+$/,
-      ),
-    );
-    // November is the first month: nothing earlier to show.
+    // No month grid: no calendar read, no Show {month}, no Calendar link.
+    expect(reads().some((p) => p.startsWith("/history/calendar"))).toBe(false);
     expect(screen.queryByRole("button", { name: /^Show / })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Calendar/ })).toBeNull();
   });
 
-  it("an empty month loads the one before at once", async () => {
+  it("four at most, as the server answers them", async () => {
     serve({
-      "/history/calendar": { ...DECEMBER, days: [] },
-    });
-    await renderYou();
-    await fireEvent.press(tab("Workouts"));
-    expect(
-      await screen.findByText("No workouts finished in December yet."),
-    ).toBeTruthy();
-    expect(await screen.findByText("November · 1 workout")).toBeTruthy();
-    expect(NOVEMBER.prevMonth).toBeNull();
-  });
-
-  it('a past month with none says so without "yet" (RD-B-118)', async () => {
-    serve({
-      "/history/calendar?month=2026-11": { ...NOVEMBER, days: [] },
-    });
-    await renderYou();
-    await fireEvent.press(tab("Workouts"));
-    await screen.findByText("December · 2 workouts");
-    await fireEvent.press(
-      screen.getByRole("button", { name: "Show November" }),
-    );
-    expect(
-      await screen.findByText("No workouts finished in November."),
-    ).toBeTruthy();
-    expect(screen.queryByText(/November yet/)).toBeNull();
-  });
-
-  // An unbroken run of months back from this one (RD-B-112).
-  const OCTOBER = historyMonth(
-    "2026-10",
-    { "2026-10-20": [{ id: "w-oct", name: "Upper A" }] },
-    null,
-  );
-  const EARLY: Record<string, unknown> = {
-    "/history/calendar": { ...DECEMBER, days: [] },
-    "/history/calendar?month=2026-11": { ...NOVEMBER, prevMonth: "2026-10" },
-    "/history/calendar?month=2026-10": OCTOBER,
-  };
-
-  it("finishing a workout early in the month keeps every month shown", async () => {
-    serve(EARLY);
-    await renderYou();
-    await fireEvent.press(tab("Workouts"));
-    expect(await screen.findByText("November · 1 workout")).toBeTruthy();
-    await fireEvent.press(screen.getByRole("button", { name: "Show October" }));
-    expect(await screen.findByText("October · 1 workout")).toBeTruthy();
-    // A workout is finished this month; You is shown again.
-    serve({ ...EARLY, "/history/calendar": DECEMBER });
-    await rereadMonths();
-    expect(await screen.findByText("December · 2 workouts")).toBeTruthy();
-    expect(screen.getByText("November · 1 workout")).toBeTruthy();
-    expect(screen.getByText("October · 1 workout")).toBeTruthy();
-  });
-
-  it("a new month leaves no gap: the run starts again from it", async () => {
-    serve();
-    await renderYou();
-    await fireEvent.press(tab("Workouts"));
-    await screen.findByText("December · 2 workouts");
-    await fireEvent.press(
-      screen.getByRole("button", { name: "Show November" }),
-    );
-    await screen.findByText("November · 1 workout");
-    // January begins; You is shown again.
-    const JANUARY = {
-      ...historyMonth(
-        "2027-01",
-        { "2027-01-02": [{ id: "w-jan", name: "Lower B" }] },
-        "2026-12",
-      ),
-      thisMonth: "2027-01",
-      isThisMonth: true,
-    };
-    serve({
-      "/history/calendar": JANUARY,
-      "/history/calendar?month=2026-12": DECEMBER,
-    });
-    await rereadMonths();
-    expect(await screen.findByText("January 2027 · 1 workout")).toBeTruthy();
-    // December follows January: the month shown before is never skipped.
-    expect(await screen.findByText("December · 2 workouts")).toBeTruthy();
-    expect(screen.queryByText("November · 1 workout")).toBeNull();
-    expect(screen.getByRole("button", { name: "Show November" })).toBeTruthy();
-  });
-
-  it("never finished one: the summary decides, and no month is read (RD-B-81)", async () => {
-    serve({
-      "/me/profile-summary": {
-        ...SUMMARY,
-        counts: { ...SUMMARY.counts, workouts: 0 },
+      "/me/profile-recent": {
+        ...RECENT,
+        workouts: [1, 2, 3, 4].map((n) =>
+          archiveRow({
+            loggedSessionId: `w-${n}`,
+            sessionName: `Session ${n}`,
+            dateIso: `2026-12-0${n}`,
+          }),
+        ),
       },
     });
     await renderYou();
     await fireEvent.press(tab("Workouts"));
-    expect(screen.getByText("Finished workouts show here.")).toBeTruthy();
-    expect(reads().some((p) => p.startsWith("/history/calendar"))).toBe(false);
-    await fireEvent.press(screen.getByRole("button", { name: "Go to Today" }));
-    expect(mockRouter.navigate).toHaveBeenLastCalledWith("/today");
+    expect(
+      await screen.findAllByRole("button", { name: /^Session \d, / }),
+    ).toHaveLength(4);
   });
 
-  it("stops twelve months back, as on the web (RD-B-76)", async () => {
-    // Every month has one workout and a month before it.
-    const months: Record<string, unknown> = {};
-    for (let i = 0; i < 14; i++) {
-      const d = new Date(Date.UTC(2026, 11 - i, 1));
-      const m = d.toISOString().slice(0, 7);
-      const p = new Date(Date.UTC(2026, 10 - i, 1)).toISOString().slice(0, 7);
-      months[i === 0 ? "/history/calendar" : `/history/calendar?month=${m}`] = {
-        ...DECEMBER,
-        month: m,
-        isThisMonth: i === 0,
-        prevMonth: p,
-        days: [
-          {
-            dateIso: `${m}-02`,
-            entries: [{ ...DECEMBER.days[0].entries[0], loggedSessionId: m }],
-          },
-        ],
-      };
-    }
-    serve(months);
+  it("never finished one: Finished workouts show here. with Go to Today", async () => {
+    serve({ "/me/profile-recent": { ...RECENT, workouts: [] } });
     await renderYou();
     await fireEvent.press(tab("Workouts"));
-    await screen.findByText("December · 1 workout");
-    for (let i = 0; i < 11; i++) {
-      const show = await screen.findByRole("button", { name: /^Show / });
-      await fireEvent.press(show);
-      await waitFor(() =>
-        expect(screen.getAllByTestId("workout-tile")).toHaveLength(i + 2),
-      );
-    }
-    expect(screen.queryByRole("button", { name: /^Show / })).toBeNull();
-    expect(reads()).not.toContain("/history/calendar?month=2025-12");
+    expect(screen.getByText("Finished workouts show here.")).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: "View workout history" }),
+    ).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "Go to Today" }));
+    expect(mockRouter.navigate).toHaveBeenLastCalledWith("/today");
   });
 });
 
@@ -699,6 +595,11 @@ describe("at accessibility text sizes (design §9, §10)", () => {
     ).getByText("Highlights");
     expect(label.props.numberOfLines).toBeUndefined();
     expect(StyleSheet.flatten(label.props.style).flexShrink).toBe(1);
+    // The counts' labels may wrap rather than shrink (E5b, RD-E-82).
+    const goals = within(
+      screen.getByTestId("profile-count-goalsReached"),
+    ).getByText("Goals");
+    expect(goals.props.numberOfLines).toBeUndefined();
     // Highlights tiles go to one column.
     const tiles = screen.getByTestId("highlight-tiles");
     expect(tiles.children).toHaveLength(SUMMARY.highlights.length);

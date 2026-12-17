@@ -1,10 +1,13 @@
 import { useState } from "react";
-import { ScrollView } from "react-native";
+import { ScrollView, View } from "react-native";
 import { Stack } from "expo-router";
 import type { PersonDto } from "@overload/shared/contracts/social";
 import { PROFILE_COPY, personName } from "@overload/shared/profile/copy";
-import { SOCIAL_COPY } from "@overload/shared/social/copy";
-import { useFriends } from "../api/social";
+import { FRIENDS_PAGES, SOCIAL_COPY } from "@overload/shared/social/copy";
+import { useBlockedPage } from "../api/social";
+import { Pager } from "../ui/Pager";
+import { usePageParam } from "../ui/usePageParam";
+import { usePageScroll } from "../ui/usePageScroll";
 import { CallsFailedLine } from "../insights/CallsFailedLine";
 import { readFailed } from "../profile/profile-model";
 import { Banner } from "../ui/Banner";
@@ -22,16 +25,26 @@ import { usePersonActions } from "./RelationshipControl";
  * RD-B-120): the account's own blocks from the shipped `GET /friends`, each
  * with Unblock. Before B the iPhone listed them at the end of Friends; the
  * same people and the same write moved here, so nothing is lost (OD-5).
+ *
+ * GainPeak 2.0 E5b (RD-E-70, RD-E-79): from `GET /blocks?page=`, newest
+ * block first, 20 a page, with the pager under the list (route param
+ * `page`).
  */
 export function BlockedAccountsScreen() {
   const { colors, spacing } = useTheme();
-  const query = useFriends();
+  const [page, setPage] = usePageParam("page");
+  const query = useBlockedPage(page);
   const [failure, setFailure] = useState<string | null>(null);
-  const blocked = query.data?.blocked;
+  const blocked = query.data?.items;
+  const { scrollRef, onListLayout } = usePageScroll(
+    String(query.data?.page ?? page),
+    query.data !== undefined && !query.isPlaceholderData,
+  );
   return (
     <>
       <Stack.Screen options={{ title: PROFILE_COPY.blockedAccounts }} />
       <ScrollView
+        ref={scrollRef}
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: colors.background }}
         contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
@@ -49,18 +62,28 @@ export function BlockedAccountsScreen() {
               {SOCIAL_COPY.noBlocked}
             </Text>
           ) : (
-            <GroupedList>
-              {blocked.map((p) => (
-                <PersonRow
-                  key={p.username}
-                  testID={`blocked-${p.username}`}
-                  person={p}
-                  subtitle={`@${p.username}`}
-                  dividerInset={PERSON_ROW_INSET}
-                  trailing={<UnblockPill person={p} onFailure={setFailure} />}
+            <View onLayout={onListLayout} style={{ gap: spacing.md }}>
+              <GroupedList>
+                {blocked.map((p) => (
+                  <PersonRow
+                    key={p.username}
+                    testID={`blocked-${p.username}`}
+                    person={p}
+                    subtitle={`@${p.username}`}
+                    dividerInset={PERSON_ROW_INSET}
+                    trailing={<UnblockPill person={p} onFailure={setFailure} />}
+                  />
+                ))}
+              </GroupedList>
+              {query.data ? (
+                <Pager
+                  meta={query.data}
+                  onChange={setPage}
+                  label={FRIENDS_PAGES.blocked}
+                  testID="blocked-pager"
                 />
-              ))}
-            </GroupedList>
+              ) : null}
+            </View>
           )
         ) : readFailed(query) ? (
           <CallsFailedLine

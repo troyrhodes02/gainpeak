@@ -5,6 +5,7 @@
  */
 import type { IncomingSharePolicyValue, WorkoutShareKindValue } from "../enums";
 import type { InvitationStatusValue, RelationshipValue } from "../social/copy";
+import type { Paged } from "../pagination/pager";
 import type {
   AddSharedToPlanResponseDto,
   RecordSharedWorkoutResponseDto,
@@ -44,6 +45,38 @@ export type FriendsResponseDto = {
   blocked: PersonDto[];
 };
 
+/**
+ * The Friends screen's page parameters (GainPeak 2.0 E5b; RD-E-79): each
+ * list's own page, the shared page size, and the search term.
+ */
+export type FriendsPageQuery = {
+  friendsPage?: number | null;
+  requestsPage?: number | null;
+  sentPage?: number | null;
+  pageSize?: number | null;
+  q?: string | null;
+};
+
+/**
+ * `GET /friends?friendsPage=&requestsPage=&sentPage=&pageSize=&q=` (GainPeak
+ * 2.0 E5b; RD-E-79): each list one page (20 a page), narrowed by `q` on the
+ * username or display name, and the number of blocked accounts. Without any
+ * of those parameters the endpoint answers the legacy `FriendsResponseDto`.
+ */
+export type FriendsPageDto = {
+  friends: Paged<PersonDto>;
+  /** Requests to you. */
+  incoming: Paged<PersonDto>;
+  /** Requests you sent. */
+  outgoing: Paged<PersonDto>;
+  blockedCount: number;
+  /** The search term the lists answer for ("" for none). */
+  q: string;
+};
+
+/** `GET /blocks?page=&pageSize=` (RD-E-79): your blocks, newest first. */
+export type BlockedPageDto = Paged<PersonDto>;
+
 /** Friend and block writes. */
 export type PersonResponseDto = { person: PersonDto };
 
@@ -70,6 +103,18 @@ export type InvitationSummaryDto = {
 export type InvitationsResponseDto = {
   incoming: InvitationSummaryDto[];
   outgoing: InvitationSummaryDto[];
+};
+
+/**
+ * `GET /invitations?incomingPage=&outgoingPage=&pageSize=` (GainPeak 2.0 E5b;
+ * RD-E-81): each direction one page (20 a page; incoming pending first, then
+ * newest), and how many incoming are pending. Without those parameters the
+ * legacy `InvitationsResponseDto`.
+ */
+export type InvitationsPageDto = {
+  incoming: Paged<InvitationSummaryDto>;
+  outgoing: Paged<InvitationSummaryDto>;
+  pendingIncoming: number;
 };
 
 /** `POST /invitations`. */

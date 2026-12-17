@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { Check, Copy } from "lucide-react";
 import { revokeShareAction } from "@/app/(app)/share/actions";
 import { Tag } from "@/components/layered/tag";
@@ -20,9 +20,12 @@ import type { ShareDto } from "@overload/shared/contracts/sharing";
 export function SharedWorkoutsSection({
   shares,
   timeZone,
+  pager = null,
 }: {
   shares: ShareDto[];
   timeZone: string;
+  /** GainPeak 2.0 E5b: the links' pager (20 a page), under the list. */
+  pager?: ReactNode;
 }) {
   const [confirm, setConfirm] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
@@ -56,7 +59,8 @@ export function SharedWorkoutsSection({
     <section aria-labelledby="shares-heading" className="space-y-2">
       <h2
         id="shares-heading"
-        className="px-1 text-[17px] leading-[22px] font-medium tracking-[-0.01em] text-foreground"
+        tabIndex={-1}
+        className="scroll-mt-4 px-1 text-[17px] leading-[22px] font-medium tracking-[-0.01em] text-foreground focus:outline-none"
       >
         {SHARE_COPY.listTitle}
       </h2>
@@ -144,6 +148,7 @@ export function SharedWorkoutsSection({
           ))}
         </ul>
       )}
+      {pager}
       {error ? (
         <p role="alert" className="text-sm text-destructive-text">
           {error}

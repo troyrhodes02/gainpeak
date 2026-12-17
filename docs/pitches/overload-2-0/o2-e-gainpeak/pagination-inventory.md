@@ -1,6 +1,6 @@
 # Pagination inventory (GainPeak 2.0, PAG-01)
 
-Every collection a lifter (or the owner) can scroll through, on both clients, with the decision RD-E-70 to RD-E-76 apply to it. Audited on `staging` at `94030d35` (2026-12-16). "Bounded" means the server never reads more than a fixed number of rows for one request.
+Every collection a lifter (or the owner) can scroll through, on both clients, with the decision RD-E-70 to RD-E-79, RD-E-81 and RD-E-82 apply to it. Audited on `staging` at `94030d35` (2026-12-16); E5b status added on `0d0f3500`. "Bounded" means the server never reads more than a fixed number of rows for one request.
 
 Page sizes: **10** for workouts, sessions, rep records and blocks; **20** for friends, requests and shared items; never more than **50** (`MAX_PAGE_SIZE`). The pager model is `packages/shared/src/pagination/pager.ts`; the controls are `apps/web/src/components/layered/pagination.tsx` and `apps/mobile/src/ui/Pager.tsx`.
 
@@ -13,21 +13,19 @@ Page sizes: **10** for workouts, sessions, rep records and blocks; **20** for fr
 | Exercise History → Sessions | `/history/exercises/[id]` | Exercise page | Recent 10, then "View all N sessions" read and rendered every session | Numbered pages (RD-E-75) | 10 | Every session is still read to compute records, calls and the trend (they must cover all history); only the rows sent are the page. `sessionsPage` on `GET /exercises/{id}/history` |
 | Exercise History → Rep records | Exercise page | Exercise page | "All rep records" toggle, list capped at 6 (R10) | Numbered pages, display-only; never shows while the cap is 6 (RD-E-75, OQ-E-5) | 10 | Already bounded by the cap |
 
-## Paginated in E5b (planned)
+## Paginated in E5b
 
-| Collection | Web | iPhone | Today | Decision | Size | Backend today |
-|---|---|---|---|---|---|---|
-| Plan library (blocks) | `/plan` | Plan → Library | Every block, unbounded (`listMesocyclesForHome`, `lib/plan/queries.ts`) | Numbered pages; You's Blocks shows 3 then View all blocks (RD-E-72) | 10 | Unbounded read: needs COUNT + `skip`/`take` |
-| Archived blocks | `/plan` (archived group) | Plan → Library | Part of the same unbounded read | Paged with the library | 10 | As above |
-| Clone sources (Start from a block) | `/plan/new`, `/plan/clone/[sourceId]` | Web only | Every block, unbounded (`lib/plan/queries.ts`) | Numbered pages | 10 | Unbounded read |
-| Goal history | `/goals/history` | Goals → History | Every past goal, unbounded (`listGoalHistory`, `lib/goals/queries.ts`) | Numbered pages | 10 | Unbounded read |
-| Shared items: invitations | `/shared` | Invitations | `LIMIT 50` each direction, the rest silently cut (`listInvitations` → `social-access.ts`) | Numbered pages; nothing silently dropped | 20 | Capped, not paged |
-| Shared items: sent share links | `/shared` | Invitations (sent links) | Live links, unbounded (`listShares`, `lib/sharing/shares.ts`) | Numbered pages | 20 | Unbounded read |
-| Friends | `/people` | Friends | Every friend, unbounded (`listRelationships`, `social-access.ts`) | Numbered pages | 20 | Unbounded read |
-| Friend requests | `/people` (requests group) | Friends (requests group) | Outgoing capped at 50 (`FRIEND_REQUESTS_PENDING_MAX`), incoming uncapped | Numbered pages, each direction | 20 | Same read as friends |
-| Blocked accounts | `/people/blocked` | Blocked accounts | Every block, unbounded | Numbered pages | 20 | Unbounded read |
-| You: Blocks section | `/you` | You | Not yet compact | 3 most recent, then View all blocks → Plan library (RD-E-72) | 3 | Bounded preview |
-| You: Workouts section | `/you` | You | Not yet compact | 4 most recent finished, then View workout history → History (RD-E-72) | 4 | Bounded preview |
+| Collection | Web | iPhone | Before | Decision | Size | Backend now | Status |
+|---|---|---|---|---|---|---|---|
+| Plan library: drafts and archived blocks | `/plan?page=` (`#plan-library`) | Plan → Library (route param `page`) | Every block, unbounded (`listMesocyclesForHome`) | Drafts then archived as ONE numbered list; the active block above, never paged (RD-E-77) | 10 | `listPlanLibraryPage`: two COUNTs, at most one `skip`/`take` per group; `GET /mesocycles?page=` adds `libraryPage`, `draftCount`, `archivedCount` | Done (E5b) |
+| Clone sources (Clone a mesocycle) | `/plan/clone?page=` | Web only | Every active and archived block, unbounded | Numbered pages, the active block first (RD-E-77) | 10 | `listCloneSourcesPage`: COUNT + `skip`/`take` per group | Done (E5b) |
+| Goal history | `/goals/history?page=` | Goals → History (route param `page`) | Every past goal, unbounded | Numbered pages, `archivedAt` desc then id (RD-E-77) | 10 | `listGoalHistoryPage`: COUNT + `skip`/`take`; `GET /goals/history?page=` | Done (E5b) |
+| Shared with me / Shared by me (invitations) | `/shared?withPage=&byPage=` | Shared with me / by me (route params `withPage`, `byPage`) | `LIMIT 50` each direction, the rest silently cut | Numbered pages each direction; the pending-hiding rule in SQL so pages are full; the badge counts every pending invitation (RD-E-81) | 20 | `listInvitationPages`: one COUNT, one `LIMIT`/`OFFSET` per direction; `GET /invitations?incomingPage=&outgoingPage=` | Done (E5b) |
+| Shared links | `/shared?tab=by&linksPage=` | Shared links (route param `page`) | Live links, unbounded | Numbered pages (RD-E-77) | 20 | `listSharesPage`: COUNT + `skip`/`take`; `GET /shares?page=` | Done (E5b) |
+| Friends, Requests, Sent | `/people?friendsPage=&requestsPage=&sentPage=&q=` (the `@list` slot, beside every `/people` page) | Friends (route params of the same names) | Every relationship, unbounded; search on the device | Three numbered lists, each with its pager; search on the server over every friend, 300 ms after typing rests (RD-E-79) | 20 | `listRelationshipPages`: one COUNT for all three (and the blocked count), one `LIMIT`/`OFFSET` per list; `GET /friends?friendsPage=&requestsPage=&sentPage=&q=` | Done (E5b) |
+| Blocked accounts | `/people/blocked?page=` | Blocked accounts (route param `page`) | Every block, unbounded | Numbered pages, newest first (RD-E-79) | 20 | `listBlockedPage`: COUNT + `LIMIT`/`OFFSET`; new `GET /blocks?page=` | Done (E5b) |
+| You: Blocks section | `/you` (Blocks tab; desktop Highlights column) | You → Blocks | Every block (read the whole library) | The active block, then the most recently changed, 3 in all, then View all blocks → Plan Library (RD-E-78) | 3 | `listRecentBlocks`; iPhone `GET /me/profile-recent` | Done (E5b) |
+| You: Workouts section | `/you` (Workouts tab) | You → Workouts | One month per read, up to 12 months via "Show {month}" | The 4 most recent finished workouts as History rows, then View workout history → History All workouts (RD-E-78) | 4 | `listRecentFinishedWorkouts` (`take 4`); iPhone `GET /me/profile-recent` | Done (E5b) |
 
 ## Not paginated (decided)
 
@@ -45,7 +43,9 @@ Page sizes: **10** for workouts, sessions, rep records and blocks; **20** for fr
 | People search | Both | `LIMIT 10`, three characters minimum |
 | Social badge counts | Both | `LIMIT 500` count for a badge |
 | Profile highlights / achievements | Both | Highlights max 4; achievements max 50, 5 shown then "Show all (N)" in place |
-| Profile workout grid | Both | One month per read, up to 12 months via "Show <Month>" |
+| Friend picker (Send a workout) | Both | A searchable picker, not a list screen; still the shipped friends read (OQ-E-7) |
+| Between you (a person's profile) | Both | The shipped invitations read (50 each way), filtered to that one person (OQ-E-7) |
+| Send picker: your own blocks and recent workouts | Both | A picker over your own blocks and this and last month's workouts (OQ-E-7) |
 | Friend showcase | Both | A bounded window by design (Overload 2.0 C) |
 | Help catalogue and search | Both | Static (~64 articles); search shows at most 8 |
 | What's New | Both | Static (~31 entries) |

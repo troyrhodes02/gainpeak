@@ -144,7 +144,11 @@ describe("disposable domains and reserved usernames (2b, 2c)", () => {
       .readdirSync(people, { withFileTypes: true })
       .filter(
         (d) =>
-          d.isDirectory() && !d.name.startsWith("[") && !d.name.startsWith("("),
+          d.isDirectory() &&
+          !d.name.startsWith("[") &&
+          !d.name.startsWith("(") &&
+          // A parallel-route slot (`@list`, E5b) is no URL segment.
+          !d.name.startsWith("@"),
       )
       .map((d) => d.name)
       .sort();
