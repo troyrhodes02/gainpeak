@@ -67,20 +67,14 @@ describe("Help & guides in the navigation (A5)", () => {
     }
   });
 
-  // Balanced (GainPeak E3, design.md §7): the active sidebar item is the
-  // raised fill with text (no longer the accent wash). A bare
-  // `bg-surface-raised`, not the `hover:` one every quiet item carries.
-  const ACTIVE_FILL = /(?<![\w:-])bg-surface-raised(?![\w-])/;
-
-  it("Help & guides takes the active fill; What's New, when current, does not", () => {
+  it("Help & guides takes the accent fill; What's New, when current, does not", () => {
     const footerLink = (html: string, href: string) =>
       html.match(new RegExp(`<a[^>]*href="${href}"[^>]*>`))?.[0] ?? "";
     mockPath = "/you/help";
     const onHelp = renderToStaticMarkup(
       <AppNav account={ACCOUNT} isAdmin={false} />,
     );
-    expect(footerLink(onHelp, "/you/help")).toMatch(ACTIVE_FILL);
-    expect(footerLink(onHelp, "/you/help")).not.toContain("bg-accent-soft");
+    expect(footerLink(onHelp, "/you/help")).toContain("bg-accent-soft");
 
     mockPath = "/settings/whats-new";
     const onWhatsNew = renderToStaticMarkup(
@@ -88,11 +82,10 @@ describe("Help & guides in the navigation (A5)", () => {
     );
     const whatsNew = footerLink(onWhatsNew, "/settings/whats-new");
     expect(whatsNew).toContain('aria-current="page"');
-    expect(whatsNew).not.toMatch(ACTIVE_FILL);
     expect(whatsNew).not.toContain("bg-accent-soft");
     expect(whatsNew).not.toContain("text-accent-text");
     expect(whatsNew).toContain("text-foreground");
-    expect(footerLink(onWhatsNew, "/you/help")).not.toMatch(ACTIVE_FILL);
+    expect(footerLink(onWhatsNew, "/you/help")).not.toContain("bg-accent-soft");
   });
 
   it("on You itself, You is marked and Help is not", () => {

@@ -100,20 +100,17 @@ export function AppNav({
                   className={cn(
                     "relative flex min-h-11 items-center rounded-control text-[15px] font-medium lg:rounded-[21px]",
                     "flex-col justify-center gap-1 px-1 py-2 text-[12px] lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-[15px]",
-                    // Balanced (GainPeak design.md §3.10, §7): the active
-                    // item is a raised fill with text and an accent icon,
+                    // The active item matches the tab bar's selection
+                    // (RD-E-27): accentSoft with accentText, icon and label,
                     // no ring and no light.
                     active
-                      ? "bg-surface-raised text-foreground"
+                      ? "bg-accent-soft text-accent-text"
                       : "text-text-secondary hover:bg-surface-raised hover:text-foreground",
                   )}
                 >
                   <Icon
                     aria-hidden
-                    className={cn(
-                      "size-5 shrink-0",
-                      active && "text-accent-text",
-                    )}
+                    className="size-5 shrink-0"
                     strokeWidth={1.75}
                   />
                   <span>{d.label}</span>
@@ -180,10 +177,10 @@ export function AppNav({
               {...(l.tourAnchor ? tourAnchor(l.tourAnchor) : {})}
               className={cn(
                 "flex min-h-11 items-center justify-center gap-3 rounded-control px-3 text-[14px] lg:justify-start lg:rounded-[21px]",
-                // Help & guides takes the destinations' active fill
-                // (RD-A5-83; Balanced: raised, GainPeak design.md §7);
-                // What's New and Admin keep their quiet state.
-                on && help && "bg-surface-raised font-medium text-foreground",
+                // Help & guides takes the destinations' accent-soft fill
+                // (RD-A5-83, RD-E-27); What's New and Admin keep their quiet
+                // state.
+                on && help && "bg-accent-soft font-medium text-accent-text",
                 on && !help && "text-foreground",
                 !on &&
                   "text-text-secondary hover:bg-surface-raised hover:text-foreground",
@@ -193,10 +190,7 @@ export function AppNav({
             >
               <Icon
                 aria-hidden
-                className={cn(
-                  "size-5 shrink-0",
-                  on && help && "text-accent-text",
-                )}
+                className="size-5 shrink-0"
                 strokeWidth={1.75}
               />
               <span className="sr-only lg:not-sr-only">{l.label}</span>
