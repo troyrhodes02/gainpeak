@@ -30,6 +30,7 @@ import { MAIN_ID, SkipLink } from "@/components/shell/skip-link";
 import { FriendsGallery } from "./friends-gallery";
 import { PrivacyGallery } from "./privacy-gallery";
 import { ProfileGallery } from "./profile-gallery";
+import { UnitsGallery } from "./units-gallery";
 
 /**
  * The Layered component gallery (Overload 2.0 A1, RD-8): every shared web
@@ -343,7 +344,7 @@ export default function DesignSystemPage() {
         <Section title="Goal cards (A4 RD-A4-14)">
           <div className="grid gap-3 lg:grid-cols-2">
             {GALLERY_GOALS.map((g) => (
-              <GoalCard key={g.goalId} goal={g} />
+              <GoalCard key={g.goalId} goal={g} unit="lb" />
             ))}
           </div>
         </Section>
@@ -359,6 +360,8 @@ export default function DesignSystemPage() {
         <FriendsGallery />
 
         <PrivacyGallery />
+
+        <UnitsGallery />
 
         <Section title="Glass (floating chrome only)">
           <div className="rounded-card bg-linear-to-br from-primary/40 via-canvas to-progress-fill p-6">

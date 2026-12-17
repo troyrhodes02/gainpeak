@@ -76,7 +76,7 @@ describe("Free exercise history renders logged data, not Pro values", () => {
       repRecords: null,
     };
     const html = renderToStaticMarkup(
-      <ExerciseRecords records={free} scopeName={null} />,
+      <ExerciseRecords unit="lb" records={free} scopeName={null} />,
     );
     expect(html).toContain("185 × 8");
     expect(html).toContain("Part of Pro");
@@ -103,7 +103,7 @@ describe("Free exercise history renders logged data, not Pro values", () => {
       repRecords: [SET],
     };
     const html = renderToStaticMarkup(
-      <ExerciseRecords records={pro} scopeName={null} />,
+      <ExerciseRecords unit="lb" records={pro} scopeName={null} />,
     );
     expect(html).toContain("234");
     expect(html).toContain("Rep records");
@@ -130,6 +130,7 @@ describe("Free exercise history renders logged data, not Pro values", () => {
     };
     const html = renderToStaticMarkup(
       <SessionHistoryList
+        unit="lb"
         rows={[row]}
         page={{ page: 1, pageSize: 10, total: 1, totalPages: 1 }}
         hrefFor={(p) => `/exercises/x?sessionsPage=${p}`}

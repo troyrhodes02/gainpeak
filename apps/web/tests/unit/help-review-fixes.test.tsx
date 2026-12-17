@@ -177,6 +177,7 @@ describe("the exercise page's call ? (RD-A5-109, RD-A5-112)", () => {
     act(() =>
       root.render(
         <ExerciseHistoryPage
+          unit="lb"
           exercise={{
             id: "ex-1",
             name: "Barbell Bench Press",
@@ -305,7 +306,12 @@ describe("a drag that starts on a help sheet's scrim never pages the card", () =
   it("a horizontal drag from the scrim leaves the same exercise in place", async () => {
     act(() =>
       root.render(
-        <WorkoutRunner workout={workout} activeGyms={[]} progression={{}} />,
+        <WorkoutRunner
+          unit="lb"
+          workout={workout}
+          activeGyms={[]}
+          progression={{}}
+        />,
       ),
     );
     expect(position()).toBe("Exercise 1 of 2");

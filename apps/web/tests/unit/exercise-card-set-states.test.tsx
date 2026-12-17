@@ -114,6 +114,7 @@ function card(overrides: Partial<ExerciseCardDto> = {}): ExerciseCardDto {
 const render = (dto: ExerciseCardDto) =>
   renderToStaticMarkup(
     <ExerciseCard
+      unit="lb"
       exercise={dto}
       gymLocked={false}
       workoutDateIso="2026-10-20"
@@ -284,6 +285,7 @@ describe("progression suggestions stay display-only (R8)", () => {
   it("a +5 recommendation does not become the offered weight", () => {
     const html = renderToStaticMarkup(
       <ExerciseCard
+        unit="lb"
         exercise={card()}
         gymLocked={false}
         workoutDateIso="2026-10-20"
@@ -308,6 +310,7 @@ describe("the recommendation lines (Smarter & Explainable Progression, Screen 1)
   const render = (p: Parameters<typeof ExerciseCard>[0]["progression"]) =>
     renderToStaticMarkup(
       <ExerciseCard
+        unit="lb"
         exercise={card()}
         gymLocked={false}
         workoutDateIso="2026-10-20"
@@ -430,6 +433,7 @@ describe("RIR on the card (RIR Logging & Autoregulation preview §01–§03)", (
   const renderCard = (overrides: Partial<ExerciseCardDto> = {}) =>
     renderToStaticMarkup(
       <ExerciseCard
+        unit="lb"
         exercise={card(overrides)}
         gymLocked={false}
         workoutDateIso="2026-10-20"
@@ -507,6 +511,7 @@ describe("recurring workouts (Prescription-Aware Intelligence, Screen 1)", () =>
   const renderIn = (dto: ExerciseCardDto, deload = false) =>
     renderToStaticMarkup(
       <ExerciseCard
+        unit="lb"
         exercise={dto}
         gymLocked={false}
         workoutDateIso="2026-10-21"

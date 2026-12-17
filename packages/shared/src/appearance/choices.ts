@@ -15,15 +15,12 @@ import type { Appearance } from "./appearance";
  *   superseded choice (see AppearanceSync).
  */
 export function createChoiceTracker(initial: Appearance) {
-  let latest = 0;
-  let confirmed = initial;
-  let confirmedSeq = 0;
-
+  const choices = createLatestChoice(initial);
   return {
     /** Starts a save for a tap; returns its sequence number. */
     begin(): number {
       inFlight += 1;
-      return ++latest;
+      return choices.begin();
     },
     /**
      * Records a save's outcome. `revertTo` is set only when this was the
@@ -35,6 +32,35 @@ export function createChoiceTracker(initial: Appearance) {
       ok: boolean,
     ): { isLatest: boolean; revertTo: Appearance | null } {
       inFlight = Math.max(0, inFlight - 1);
+      return choices.settle(seq, value, ok);
+    },
+    get confirmed(): Appearance {
+      return choices.confirmed;
+    },
+  };
+}
+
+/**
+ * The same last-choice-wins ordering for any choice saved in the background
+ * (Weight Units' Settings tiles, A4c design Screen 1), without the
+ * appearance-only in-flight count the shell reads.
+ */
+export function createLatestChoice<T>(initial: T) {
+  let latest = 0;
+  let confirmed = initial;
+  let confirmedSeq = 0;
+
+  return {
+    /** Starts a save for a tap; returns its sequence number. */
+    begin(): number {
+      return ++latest;
+    },
+    /** As `createChoiceTracker().settle`. */
+    settle(
+      seq: number,
+      value: T,
+      ok: boolean,
+    ): { isLatest: boolean; revertTo: T | null } {
       if (ok && seq > confirmedSeq) {
         confirmed = value;
         confirmedSeq = seq;
@@ -42,7 +68,7 @@ export function createChoiceTracker(initial: Appearance) {
       const isLatest = seq === latest;
       return { isLatest, revertTo: isLatest && !ok ? confirmed : null };
     },
-    get confirmed(): Appearance {
+    get confirmed(): T {
       return confirmed;
     },
   };

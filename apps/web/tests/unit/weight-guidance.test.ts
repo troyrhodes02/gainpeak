@@ -33,7 +33,7 @@ describe("the caption", () => {
   it("Progress over last time's 180: not adjusted, and Use 185 lb", () => {
     expect(g({ callKind: "progress", suggestedLbs: 185 })).toEqual({
       caption: NOT_ADJUSTED_CAPTION,
-      use: { lbs: 185, label: "Use 185 lb" },
+      use: { lbs: 185, value: 185, label: "Use 185 lb" },
     });
   });
   it("a reactive Deload (no number): not adjusted, and no action", () => {
@@ -72,12 +72,12 @@ describe("the one-tap action", () => {
   it("Deload week with an empty box: Use 160 lb", () => {
     expect(
       g({ offer: null, callKind: "scheduled_deload", suggestedLbs: 160 }).use,
-    ).toEqual({ lbs: 160, label: "Use 160 lb" });
+    ).toEqual({ lbs: 160, value: 160, label: "Use 160 lb" });
   });
   it("over a typed weight it says what it replaces", () => {
     expect(
       g({ typed: "175", callKind: "progress", suggestedLbs: 185 }).use,
-    ).toEqual({ lbs: 185, label: "Replace 175 with 185 lb" });
+    ).toEqual({ lbs: 185, value: 185, label: "Replace 175 with 185 lb" });
     expect(
       g({ typed: "185", callKind: "progress", suggestedLbs: 185 }).use,
     ).toBeNull();

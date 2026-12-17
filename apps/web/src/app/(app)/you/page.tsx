@@ -170,7 +170,11 @@ export default async function YouPage() {
         </div>
       ) : (
         <div className="grid gap-2">
-          <HighlightTiles items={summaryValue.highlights} todayIso={today} />
+          <HighlightTiles
+            items={summaryValue.highlights}
+            todayIso={today}
+            unit={account.weightUnit}
+          />
           <Link
             href="/history/exercises"
             className="inline-flex min-h-11 items-center justify-self-end rounded-md px-1 text-[13.5px] font-semibold text-accent-text hover:underline"
@@ -190,6 +194,7 @@ export default async function YouPage() {
         <AchievementsSection
           achievements={summaryValue.achievements}
           todayIso={today}
+          unit={account.weightUnit}
         />
       ) : null}
     </>

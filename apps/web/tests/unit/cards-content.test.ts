@@ -87,6 +87,10 @@ describe("goal card lines", () => {
       ],
       second: "Reached with 320 lb × 1",
       meta: "Reached Nov 30, 2026",
+      spoken: {
+        result: "315 pounds, 1 rep",
+        second: "Reached with 320 pounds, 1 rep",
+      },
     });
   });
 
@@ -126,6 +130,7 @@ describe("set card lines", () => {
       ],
       second: null,
       meta: "Dec 1, 2026",
+      spoken: { result: "1002.5 pounds, 8 reps", second: null },
     });
   });
 

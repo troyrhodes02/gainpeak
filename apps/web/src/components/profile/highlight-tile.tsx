@@ -1,3 +1,4 @@
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import Link from "next/link";
 import type { LoggedExerciseListItemDto } from "@overload/shared/contracts/exercise-history";
 import { highlightTileWords } from "@overload/shared/profile/highlights";
@@ -16,11 +17,14 @@ import { cn } from "@/lib/utils";
 export function HighlightTile({
   item,
   todayIso,
+  unit,
 }: {
   item: LoggedExerciseListItemDto;
   todayIso: string;
+  /** Weight Units: the best set reads in the account's unit. */
+  unit: WeightUnit;
 }) {
-  const words = highlightTileWords(item, todayIso);
+  const words = highlightTileWords(item, todayIso, unit);
   if (!words) return null;
   return (
     <Link
@@ -57,10 +61,13 @@ export function HighlightTiles({
   items,
   todayIso,
   className,
+  unit,
 }: {
   items: readonly LoggedExerciseListItemDto[];
   todayIso: string;
   className?: string;
+  /** Weight Units: the account's unit. */
+  unit: WeightUnit;
 }) {
   return (
     <div
@@ -70,7 +77,12 @@ export function HighlightTiles({
       )}
     >
       {items.map((item) => (
-        <HighlightTile key={item.exerciseId} item={item} todayIso={todayIso} />
+        <HighlightTile
+          key={item.exerciseId}
+          item={item}
+          todayIso={todayIso}
+          unit={unit}
+        />
       ))}
     </div>
   );

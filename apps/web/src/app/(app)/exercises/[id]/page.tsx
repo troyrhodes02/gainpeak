@@ -67,6 +67,7 @@ export default async function ExerciseDetailPage({
 
   return (
     <ExerciseHistoryPage
+      unit={account.weightUnit}
       {...page}
       sp={sp}
       basePath={`/exercises/${page.exercise.id}`}

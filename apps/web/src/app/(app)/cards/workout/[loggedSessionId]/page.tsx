@@ -7,6 +7,7 @@ import { getWorkoutCardSets } from "@/lib/cards/sources";
 import { CardNotice } from "@/components/cards/card-notice";
 import { CARD_COPY } from "@overload/shared/cards/copy";
 import { formatCardSet } from "@overload/shared/cards/content";
+import { setWeightIn } from "@overload/shared/units/dto";
 import { LayeredCard } from "@/components/layered/card";
 import { GroupedList, Row } from "@/components/layered/grouped-list";
 import { BACK_LINK, TITLE } from "@/components/cards/card-classes";
@@ -72,7 +73,11 @@ export default async function ChooseSetPage({
                   titleClassName="font-medium text-text-secondary"
                   trail={
                     <span className="text-[15px] font-semibold tabular-nums">
-                      {formatCardSet(s.weightLbs, s.reps)}
+                      {formatCardSet(
+                        setWeightIn(s, account.weightUnit),
+                        s.reps,
+                        account.weightUnit,
+                      )}
                     </span>
                   }
                 />

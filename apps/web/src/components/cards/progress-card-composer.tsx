@@ -60,6 +60,7 @@ import {
   describeCardFraming,
   resetCardFraming,
 } from "@overload/shared/cards/framing";
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import { CARD_COPY } from "@overload/shared/cards/copy";
 import {
   CARD_HEIGHT,
@@ -290,10 +291,16 @@ export function ProgressCardComposer({
   initialSource,
   backHref,
   backLabel,
+  unit,
 }: {
   initialSource: CardSourceDto;
   backHref: string;
   backLabel: string;
+  /**
+   * Weight Units (A4c design Screen 7): the account's unit. The card draws
+   * its weights in it; the card file is drawn once, in the unit of the day.
+   */
+  unit: WeightUnit;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -350,8 +357,8 @@ export function ProgressCardComposer({
   const [webShare, setWebShare] = useState(false);
 
   const lines = useMemo(
-    () => cardLines(source, selection),
-    [source, selection],
+    () => cardLines(source, selection, unit),
+    [source, selection, unit],
   );
   const id = source.kind === "goal" ? source.goalId : source.loggedSetId;
   const isVideo = background === "video" && media?.kind === "video";
@@ -714,7 +721,7 @@ export function ProgressCardComposer({
       }
       return false;
     }
-    if (!sameCardContent(source, fresh.data)) {
+    if (!sameCardContent(source, fresh.data, unit)) {
       setSource(fresh.data);
       setStatus("changed");
       return false;

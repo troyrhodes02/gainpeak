@@ -66,6 +66,7 @@ function Harness() {
   const [step, setStep] = useState(5);
   return (
     <ExerciseCard
+      unit="lb"
       exercise={card}
       gymLocked={false}
       step={step}
@@ -143,7 +144,8 @@ describe("the inline set editor", () => {
     expect(mockLogSet).toHaveBeenCalledWith({
       loggedExerciseId: "le-1",
       setNumber: 1,
-      weightLbs: 190,
+      // Weight Units: the typed value with its unit (RD-U8).
+      weight: { value: 190, unit: "lb" },
       reps: 6,
       rir: null,
     });
@@ -164,7 +166,10 @@ describe("the inline set editor", () => {
     expect(logButton().textContent).toContain("187.5 × 6");
     await act(async () => logButton().click());
     expect(mockLogSet).toHaveBeenCalledWith(
-      expect.objectContaining({ weightLbs: 187.5, reps: 6 }),
+      expect.objectContaining({
+        weight: { value: 187.5, unit: "lb" },
+        reps: 6,
+      }),
     );
   });
 

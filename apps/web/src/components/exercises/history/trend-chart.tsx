@@ -39,7 +39,8 @@ export function TrendChart({
   showProjected = false,
 }: {
   points: TrendPointDto[];
-  unit: "lb" | "reps";
+  /** The values' unit (Weight Units: the account's, for a load trend). */
+  unit: "lb" | "kg" | "reps";
   seriesName: string;
   label: string;
   /**

@@ -6,7 +6,10 @@ import {
 } from "@overload/shared/logging/wing-it";
 import { AddedTag } from "@/components/workout/added-tag";
 import { checkLoggedReps } from "@overload/shared/logging/reps";
-import { checkWeightLbs } from "@overload/shared/logging/weight";
+import { checkWeight } from "@overload/shared/logging/weight";
+import { setWeightIn } from "@overload/shared/units/dto";
+import { formatStoredWeight, unitLabel } from "@overload/shared/units/format";
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import { formatRepTarget } from "@overload/shared/plan/rep-target";
 import {
   useEffect,
@@ -21,9 +24,8 @@ import { Check, Lock, Plus, RotateCcwClock } from "lucide-react";
 import {
   readWeight,
   stepReps,
-  stepSpoken,
   stepWeight,
-  REPS_STEP_LABEL,
+  weightSteps,
 } from "@overload/shared/logging/increments";
 import {
   exerciseRing,
@@ -38,14 +40,13 @@ import { LayeredCard, Panel } from "@/components/layered/card";
 import { Ring } from "@/components/layered/ring";
 import { CallTag } from "@/components/progression/call-tag";
 import { ExerciseActions } from "@/components/workout/exercise-actions";
-import { StepChip, StepperPill } from "@/components/workout/set-steppers";
+import { SetEditorRow } from "@/components/workout/set-editor-row";
 import { cn } from "@/lib/utils";
 import {
   logSetAction,
   setExerciseSkippedAction,
 } from "@/app/(app)/log/actions";
 import { EditSetDialog } from "@/components/logging/edit-set-dialog";
-import { RirPicker } from "@/components/logging/rir-picker";
 import type { ExerciseCardDto } from "@/lib/logging/queries";
 import {
   activeSetNumber,
@@ -53,11 +54,9 @@ import {
   formatWeight,
   loggedRowLabel,
   offerFor,
+  offerValue,
+  weightToSend,
 } from "@overload/shared/logging/set-entry";
-import {
-  setEntryFieldEm,
-  setEntryNumeralSize,
-} from "@overload/shared/design/set-entry";
 import { weightGuidance } from "@overload/shared/logging/weight-guidance";
 import { rirSpoken, rirSuffix } from "@overload/shared/logging/rir";
 import type {
@@ -121,7 +120,17 @@ export type CardProgression = {
  * carried, R23), is part of the draft like the numbers, and is sent with them
  * on Log set — an untouched choice sends null ("not recorded"), never 0.
  */
-type Draft = { weight: string | null; reps: string; rir: number | null };
+type Draft = {
+  weight: string | null;
+  /**
+   * Weight Units (A4c §8.2): the unit the weight was typed in. A typed
+   * weight is never read in another unit: after a preference change the
+   * box goes back to the offer instead.
+   */
+  weightUnit?: WeightUnit;
+  reps: string;
+  rir: number | null;
+};
 
 /**
  * Typed values the runner keeps per exercise while the workout is open, so
@@ -135,48 +144,6 @@ type FocusIntent =
   | { kind: "none" }
   | { kind: "mount" }
   | { kind: "after-log"; setNumber: number };
-
-/**
- * The inline set editor's weight and reps box (UX-02, RD-E-40; GainPeak
- * design.md §3.6, §6.4; `set-field` in globals.css): one 62 px box, radius
- * 14, the same whether focused or not. Focus adds only a 1.5 px inset ring
- * (an inset shadow) in the full-strength `ring` (4.73:1 on the dark focused
- * fill, 3.44:1 on the light one), which takes no layout, so focus moves
- * nothing;
- * the unfocused 1 px underline hides on focus. The number and its unit sit
- * on one baseline in an inner row centred in the box. This box replaces the
- * global outline (the input switches it off); forced colors drop shadows,
- * so there the label draws the usual outline in
- * `Highlight`.
- */
-const SET_FIELD_FRAME =
-  "set-field mx-2 mb-1.5 forced-colors:has-[:focus-visible]:outline-2 forced-colors:has-[:focus-visible]:outline-offset-2 forced-colors:has-[:focus-visible]:outline-[Highlight]";
-
-/** The number box's inner row: the numeral and its unit on one baseline. */
-const SET_FIELD_ROW = "flex min-w-0 items-baseline justify-center gap-[5px]";
-
-/**
- * The typed numeral's style (UX-02): the display size stepped down by the
- * value's length (46, 40, 34, 30; shared with the iPhone), a line box equal
- * to the font size so the glyphs centre in the box, and a width that fits
- * the value (or, empty, its placeholder) so the unit sits beside it. The box is a size container, so a
- * box narrower than the value's room at its step (a narrow phone, a long
- * unit) steps the numeral further down instead of clipping it: `reserve` is
- * the unit (15 px "lb" 14, "reps" 31), its 5 px gap and 4 px each side.
- * Browser zoom scales it with the box.
- */
-function numeralStyle(value: string, unit: "lb" | "reps", placeholder = "") {
-  const em = setEntryFieldEm(value, placeholder);
-  const reserve = (unit === "lb" ? 14 : 31) + 5 + 8;
-  return {
-    fontSize: `min(${setEntryNumeralSize(value)}px, calc((100cqw - ${reserve}px) / ${em.toFixed(3)}))`,
-    width: `${em.toFixed(3)}em`,
-  };
-}
-
-/** The numeral's classes: 500, −0.04em, tabular, centred, no padding. */
-const SET_FIELD_INPUT =
-  "min-w-0 bg-transparent p-0 text-center leading-none font-medium tracking-[-0.04em] tabular-nums outline-none aria-disabled:opacity-50";
 
 export function ExerciseCard({
   exercise,
@@ -195,6 +162,7 @@ export function ExerciseCard({
   forward,
   end,
   draftStore,
+  unit,
 }: {
   exercise: ExerciseCardDto;
   gymLocked: boolean;
@@ -228,6 +196,12 @@ export function ExerciseCard({
   end?: React.ReactNode;
   /** Keeps this card's typed values while the lifter is on another card. */
   draftStore?: DraftStore;
+  /**
+   * Weight Units (A4c design Screen 3): the account's unit. Every weight on
+   * the card is shown, stepped and typed in it, and Log set sends the typed
+   * value with this unit (never read from the preference on the server).
+   */
+  unit: WeightUnit;
 }) {
   const router = useRouter();
   const needsWeight = exercise.requiresExternalWeight;
@@ -269,17 +243,33 @@ export function ExerciseCard({
     exercise.plannedSets,
     pendingExtra,
   );
-  const offer = offerFor({
-    requiresExternalWeight: needsWeight,
-    sets: exercise.sets,
-    workingWeightLbs: exercise.suggestedWeightLbs,
-    workingWeightFromBaseline: exercise.workingWeightFromBaseline,
-  });
-  const draft: Draft =
+  const offer = offerFor(
+    {
+      requiresExternalWeight: needsWeight,
+      sets: exercise.sets,
+      workingWeightLbs: exercise.suggestedWeightLbs,
+      workingWeight: exercise.suggestedWeight,
+      workingWeightFromBaseline: exercise.workingWeightFromBaseline,
+    },
+    unit,
+  );
+  const stored: Draft =
     active !== null ? (drafts[active] ?? EMPTY_DRAFT) : EMPTY_DRAFT;
+  // A weight typed in another unit (before a preference change) is dropped,
+  // never reinterpreted (A4c §8.2): the box shows the offer again.
+  const draft: Draft =
+    stored.weight !== null && (stored.weightUnit ?? "lb") !== unit
+      ? { ...stored, weight: null, weightUnit: undefined }
+      : stored;
   // An untouched box always shows the current offer; a typed one stays theirs.
   const weightValue =
-    draft.weight ?? (offer ? formatWeight(offer.weightLbs) : "");
+    draft.weight ?? (offer ? formatWeight(offerValue(offer)) : "");
+  // The server's suggestion in this unit (gated: absent on Free). An older
+  // server without per-unit numbers offers nothing in kilograms.
+  const suggestion = progression?.suggestion ?? null;
+  const suggestedInUnit = suggestion
+    ? (suggestion.byUnit?.[unit] ?? (unit === "lb" ? suggestion.lbs : null))
+    : null;
   // How the box relates to the call (Pitch 21g OVE-229; the iPhone card
   // uses the same rule): "last time's weight, not adjusted" under a change
   // call, and the server's number as a one-tap choice for the unsaved box.
@@ -287,13 +277,16 @@ export function ExerciseCard({
     offer,
     typed: active !== null ? draft.weight : null,
     callKind: progression?.recommendation?.kind ?? null,
-    suggestedLbs: progression?.suggestion?.lbs ?? null,
+    suggestedLbs: suggestedInUnit === null ? null : (suggestion?.lbs ?? null),
+    suggested: suggestedInUnit,
+    unit,
     externalLoad: needsWeight,
     anySaved,
   });
   const showCaption =
     needsWeight && draft.weight === null && guidance.caption !== null;
-  const weightStep = step ?? 5;
+  const weightStep =
+    step ?? weightSteps(exercise.equipmentType, unit).suggested;
   const repStart = openEnded ? 1 : exercise.plannedRepRange.min;
 
   // Focus only ever follows the lifter's own action (R13): after a confirmed
@@ -502,6 +495,7 @@ export function ExerciseCard({
         isGymVariable: exercise.isGymVariable,
         gymName: exercise.gymName,
         referenceIso,
+        unit,
       });
 
   function addExtraSet() {
@@ -513,7 +507,12 @@ export function ExerciseCard({
   function setDraft(n: number, patch: Partial<Draft>) {
     setDrafts((d) => ({
       ...d,
-      [n]: { ...(d[n] ?? EMPTY_DRAFT), ...patch },
+      [n]: {
+        ...(d[n] ?? EMPTY_DRAFT),
+        ...patch,
+        // A typed weight remembers its unit (A4c §8.2).
+        ...("weight" in patch ? { weightUnit: unit } : {}),
+      },
     }));
   }
 
@@ -529,8 +528,9 @@ export function ExerciseCard({
     const weight = readWeight(weightValue) ?? Number.NaN;
     const reps = Number(draft.reps);
     if (needsWeight) {
-      // The same rule the server applies (lib/logging/weight.ts, OVE-135).
-      const checked = checkWeightLbs(weight);
+      // The same rule the server applies (lib/logging/weight.ts, OVE-135),
+      // in the unit the box is typed in (A4c §12).
+      const checked = checkWeight(weight, unit);
       if (!checked.ok) {
         fail(n, { message: checked.message, field: "weight" });
         return;
@@ -554,7 +554,10 @@ export function ExerciseCard({
       const res = await logSetAction({
         loggedExerciseId: exercise.loggedExerciseId,
         setNumber: n,
-        weightLbs: needsWeight ? weight : null,
+        // Weight Units (A4c RD-U8): the typed value with its own unit, so
+        // the server never reads the preference to interpret it; a box still
+        // reading the offer sends the offer as it was entered (RD-E-112).
+        weight: needsWeight ? weightToSend(offer, weight, unit) : null,
         reps,
         rir: draft.rir,
       });
@@ -578,8 +581,10 @@ export function ExerciseCard({
         setNotice(res.error.message);
         return;
       }
-      if (details?.weightLbs) {
-        fail(n, { message: details.weightLbs, field: "weight" });
+      // A refused weight is reported under the field sent (RD-E-92).
+      const weightMessage = details?.weight ?? details?.weightLbs;
+      if (weightMessage) {
+        fail(n, { message: weightMessage, field: "weight" });
       } else if (details?.reps) {
         fail(n, { message: details.reps, field: "reps" });
       } else if (details?.rir) {
@@ -637,6 +642,7 @@ export function ExerciseCard({
                     ),
                 when: "today",
                 externalLoad: needsWeight,
+                unit,
               }}
             />
           </Panel>
@@ -679,6 +685,8 @@ export function ExerciseCard({
                   exerciseName={exercise.performedExerciseName}
                   requiresExternalWeight={needsWeight}
                   weightLbs={s.weightLbs}
+                  weight={s.weight}
+                  unit={unit}
                   reps={s.reps}
                   rir={s.rir}
                   trigger={
@@ -689,9 +697,11 @@ export function ExerciseCard({
                         {
                           setNumber: s.setNumber,
                           weightLbs: s.weightLbs,
+                          weight: s.weight,
                           reps: s.reps,
                         },
                         rirSpoken(s.rir),
+                        unit,
                       )}
                       className="flex min-h-11 w-full items-center rounded-panel px-3 text-left hover:bg-surface-raised"
                     >
@@ -703,8 +713,8 @@ export function ExerciseCard({
                           </>
                         ) : (
                           <>
-                            {formatWeight(s.weightLbs)} <SetUnit>lb</SetUnit> ×{" "}
-                            {s.reps}
+                            {formatStoredWeight(setWeightIn(s, unit) ?? 0)}{" "}
+                            <SetUnit>{unitLabel(unit)}</SetUnit> × {s.reps}
                           </>
                         )}
                         {suffix ? (
@@ -728,7 +738,7 @@ export function ExerciseCard({
 
             if (s.setNumber !== active) {
               const later =
-                offer && needsWeight ? formatWeight(offer.weightLbs) : null;
+                offer && needsWeight ? formatWeight(offerValue(offer)) : null;
               return (
                 // UX-03 (RD-E-41): no trailing "Next"; the row keeps its
                 // offered value, and Up next and Log set say what follows.
@@ -743,7 +753,7 @@ export function ExerciseCard({
                   >
                     {later ? (
                       <>
-                        {later} <SetUnit>lb</SetUnit> × –
+                        {later} <SetUnit>{unitLabel(unit)}</SetUnit> × –
                       </>
                     ) : (
                       "—"
@@ -755,241 +765,56 @@ export function ExerciseCard({
             }
 
             const err = errors[s.setNumber];
-            const captionId = `${exercise.loggedExerciseId}-${s.setNumber}-offer`;
-            const errorId = `${exercise.loggedExerciseId}-${s.setNumber}-error`;
             const hint = weightFocused
               ? "Type a weight"
               : needsWeight
                 ? prefillHint(offer, draft.weight !== null)
                 : null;
-            const nextWeight = (dir: 1 | -1) =>
-              stepWeight(weightValue, weightStep, dir);
-            const nextReps = (dir: 1 | -1) =>
-              stepReps(draft.reps, dir, repStart);
+            const nextWeight = (dir: 1 | -1) => {
+              const v = stepWeight(weightValue, weightStep, dir, unit);
+              return v === null ? null : formatWeight(v);
+            };
+            const nextReps = (dir: 1 | -1) => {
+              const v = stepReps(draft.reps, dir, repStart);
+              return v === null ? null : String(v);
+            };
             return (
-              <Panel key={s.setNumber} current data-no-swipe className="my-0.5">
-                <form
-                  noValidate
-                  aria-label={`Set ${s.setNumber}`}
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    confirm(s.setNumber);
-                  }}
-                  className="space-y-2.5"
-                >
-                  <div className="flex items-center justify-between gap-2 px-1 text-[13.5px] leading-[18px]">
-                    <p className="font-semibold text-accent-text">
-                      Set {s.setNumber}
-                      {s.extra ? " · extra" : ""} · Now
-                    </p>
-                    {hint ? (
-                      <p className="text-text-secondary">{hint}</p>
-                    ) : null}
-                  </div>
-                  {/* UX-02: weight and reps are symmetrical (1fr 1fr). */}
-                  <div
-                    className={cn(
-                      "-mt-0.5 grid gap-2",
-                      needsWeight ? "grid-cols-2" : "grid-cols-1",
-                    )}
-                  >
-                    {needsWeight ? (
-                      <div className="min-w-0">
-                        <label className={SET_FIELD_FRAME}>
-                          <span className={SET_FIELD_ROW}>
-                            <input
-                              ref={weightRef}
-                              aria-label={`Set ${s.setNumber} weight in pounds`}
-                              aria-describedby={
-                                [
-                                  showCaption ? captionId : "",
-                                  err ? errorId : "",
-                                ]
-                                  .filter(Boolean)
-                                  .join(" ") || undefined
-                              }
-                              aria-invalid={
-                                err?.field === "weight" || undefined
-                              }
-                              inputMode="decimal"
-                              enterKeyHint="next"
-                              autoComplete="off"
-                              className={SET_FIELD_INPUT}
-                              // Sized to its digits, so the unit sits beside the
-                              // number (design §9.4), and stepped down by length
-                              // so "9999.99" fits (UX-02).
-                              style={numeralStyle(weightValue, "lb")}
-                              value={weightValue}
-                              // Read-only, not disabled, while saving: disabling the
-                              // focused field would blur it and drop the phone
-                              // keyboard (R13; review of #76).
-                              readOnly={saving}
-                              aria-disabled={saving || undefined}
-                              onFocus={(e) => {
-                                setWeightFocused(true);
-                                // An offered weight is selected, so typing replaces it.
-                                const el = e.currentTarget;
-                                el.select();
-                                requestAnimationFrame(() => {
-                                  if (document.activeElement === el)
-                                    el.select();
-                                });
-                              }}
-                              onBlur={() => setWeightFocused(false)}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") {
-                                  e.preventDefault();
-                                  repsRef.current?.focus();
-                                }
-                              }}
-                              onChange={(e) =>
-                                setDraft(s.setNumber, {
-                                  weight: e.target.value,
-                                })
-                              }
-                            />
-                            <span
-                              aria-hidden
-                              className="text-[15px] font-medium text-text-secondary"
-                            >
-                              lb
-                            </span>
-                          </span>
-                        </label>
-                        <StepperPill
-                          decreaseLabel={`Decrease weight by ${stepSpoken(weightStep)}`}
-                          increaseLabel={`Increase weight by ${stepSpoken(weightStep)}`}
-                          canDecrease={nextWeight(-1) !== null}
-                          canIncrease={nextWeight(1) !== null}
-                          disabled={saving}
-                          onDecrease={() => {
-                            const v = nextWeight(-1);
-                            if (v !== null)
-                              setDraft(s.setNumber, {
-                                weight: formatWeight(v),
-                              });
-                          }}
-                          onIncrease={() => {
-                            const v = nextWeight(1);
-                            if (v !== null)
-                              setDraft(s.setNumber, {
-                                weight: formatWeight(v),
-                              });
-                          }}
-                        >
-                          <StepChip
-                            equipment={exercise.equipmentType}
-                            step={weightStep}
-                            onChange={(v) => onStepChange?.(v)}
-                            disabled={saving}
-                          />
-                        </StepperPill>
-                      </div>
-                    ) : null}
-                    <div className="min-w-0">
-                      <label className={SET_FIELD_FRAME}>
-                        <span className={SET_FIELD_ROW}>
-                          <input
-                            ref={repsRef}
-                            aria-label={`Set ${s.setNumber} reps`}
-                            aria-describedby={err ? errorId : undefined}
-                            aria-invalid={err?.field === "reps" || undefined}
-                            inputMode="numeric"
-                            pattern="[0-9]*"
-                            enterKeyHint="done"
-                            autoComplete="off"
-                            placeholder="–"
-                            className={cn(
-                              SET_FIELD_INPUT,
-                              "placeholder:font-normal placeholder:text-text-secondary/60",
-                            )}
-                            style={numeralStyle(draft.reps, "reps", "–")}
-                            value={draft.reps}
-                            readOnly={saving}
-                            aria-disabled={saving || undefined}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter") {
-                                e.preventDefault();
-                                confirm(s.setNumber);
-                              }
-                            }}
-                            onChange={(e) =>
-                              setDraft(s.setNumber, { reps: e.target.value })
-                            }
-                          />
-                          <span
-                            aria-hidden
-                            className="text-[15px] font-medium text-text-secondary"
-                          >
-                            reps
-                          </span>
-                        </span>
-                      </label>
-                      <StepperPill
-                        decreaseLabel="One rep fewer"
-                        increaseLabel="One rep more"
-                        canDecrease={nextReps(-1) !== null}
-                        canIncrease={nextReps(1) !== null}
-                        disabled={saving}
-                        onDecrease={() => {
-                          const v = nextReps(-1);
-                          if (v !== null)
-                            setDraft(s.setNumber, { reps: String(v) });
-                        }}
-                        onIncrease={() => {
-                          const v = nextReps(1);
-                          if (v !== null)
-                            setDraft(s.setNumber, { reps: String(v) });
-                        }}
-                      >
-                        <span className="text-[13.5px] font-medium whitespace-nowrap text-text-secondary">
-                          {REPS_STEP_LABEL}
-                        </span>
-                      </StepperPill>
-                    </div>
-                  </div>
-                  {showCaption ? (
-                    <p
-                      id={captionId}
-                      className="text-[13px] text-text-secondary"
-                    >
-                      {guidance.caption}
-                    </p>
-                  ) : null}
-                  {guidance.use ? (
-                    // The lifter's choice, never automatic: it fills this
-                    // unsaved box only (nothing is saved, focus stays put).
-                    <Button
-                      type="button"
-                      variant="link"
-                      className="h-11 px-0.5"
-                      onClick={() =>
-                        setDraft(s.setNumber, {
-                          weight: formatWeight(guidance.use!.lbs),
-                        })
+              <SetEditorRow
+                key={s.setNumber}
+                setNumber={s.setNumber}
+                extra={s.extra}
+                hint={hint}
+                needsWeight={needsWeight}
+                unit={unit}
+                equipment={exercise.equipmentType}
+                weightValue={weightValue}
+                repsValue={draft.reps}
+                rir={draft.rir}
+                weightStep={weightStep}
+                weightTargets={{ down: nextWeight(-1), up: nextWeight(1) }}
+                repsTargets={{ down: nextReps(-1), up: nextReps(1) }}
+                caption={showCaption ? guidance.caption : null}
+                captionId={`${exercise.loggedExerciseId}-${s.setNumber}-offer`}
+                use={
+                  guidance.use
+                    ? {
+                        label: guidance.use.label,
+                        value: formatWeight(guidance.use.value),
                       }
-                    >
-                      {guidance.use.label}
-                    </Button>
-                  ) : null}
-                  <RirPicker
-                    label={`Set ${s.setNumber} RIR (reps in reserve, optional)`}
-                    value={draft.rir}
-                    help
-                    disabled={saving}
-                    onChange={(rir) => setDraft(s.setNumber, { rir })}
-                  />
-                  {err ? (
-                    <p
-                      id={errorId}
-                      role="alert"
-                      className="text-[13px] text-destructive-text"
-                    >
-                      {err.message}
-                    </p>
-                  ) : null}
-                </form>
-              </Panel>
+                    : null
+                }
+                error={err}
+                errorId={`${exercise.loggedExerciseId}-${s.setNumber}-error`}
+                saving={saving}
+                weightRef={weightRef}
+                repsRef={repsRef}
+                onWeightChange={(weight) => setDraft(s.setNumber, { weight })}
+                onRepsChange={(reps) => setDraft(s.setNumber, { reps })}
+                onRirChange={(rir) => setDraft(s.setNumber, { rir })}
+                onStepChange={(v) => onStepChange?.(v)}
+                onWeightFocusChange={setWeightFocused}
+                onSubmit={() => confirm(s.setNumber)}
+              />
             );
           })}
         </div>
@@ -1046,7 +871,13 @@ export function ExerciseCard({
             aria-label={
               saving
                 ? `Saving set ${active}`
-                : logSetSpoken(active, weightNumber, draft.reps, needsWeight)
+                : logSetSpoken(
+                    active,
+                    weightNumber,
+                    draft.reps,
+                    needsWeight,
+                    unit,
+                  )
             }
             disabled={saving}
             // Keep focus (and the phone keyboard) in the field (R13).

@@ -105,6 +105,7 @@ const PROPS: SettingsListProps = {
   timeZone: "America/Chicago",
   planLabel: "Pro — trial · 9d",
   appearance: "system",
+  weightUnit: "lb",
 };
 const text = (el: Element | null | undefined) => el?.textContent?.trim() ?? "";
 const link = (name: string) =>
@@ -127,6 +128,7 @@ describe("S1 Settings, web (RD-A4-17)", () => {
       "Plan",
       "App",
       "Appearance",
+      "Units",
       "Help",
       "Your data",
     ]);
@@ -136,7 +138,7 @@ describe("S1 Settings, web (RD-A4-17)", () => {
       /text-destructive-text/,
     );
     // Every row leads with its icon tile.
-    expect(host.querySelectorAll('[data-slot="icon-tile"]').length).toBe(13);
+    expect(host.querySelectorAll('[data-slot="icon-tile"]').length).toBe(14);
   });
 
   it("each row opens the page that already shipped", async () => {
@@ -233,10 +235,13 @@ describe("S1 Settings, web (RD-A4-17)", () => {
     });
     await mount(<SettingsList {...PROPS} />);
     const radios = [...host.querySelectorAll('[role="radio"]')];
+    // Appearance's three, then Units' two (Weight Units).
     expect(radios.map((r) => r.getAttribute("value"))).toEqual([
       "system",
       "light",
       "dark",
+      "lb",
+      "kg",
     ]);
     expect(radios[0].getAttribute("aria-checked")).toBe("true");
     await act(async () => (radios[2] as HTMLButtonElement).click());

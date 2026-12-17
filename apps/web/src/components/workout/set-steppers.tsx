@@ -4,12 +4,13 @@ import { useState } from "react";
 import { Check, ChevronDown, Minus, Plus } from "lucide-react";
 import type { EquipmentValue } from "@overload/shared/exercises/taxonomy";
 import {
-  formatStep,
   stepChipLabel,
   stepSpoken,
   stepSuggestionLine,
   weightSteps,
 } from "@overload/shared/logging/increments";
+import { formatWeightWithUnit } from "@overload/shared/units/format";
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import {
   Popover,
   PopoverContent,
@@ -83,24 +84,26 @@ export function StepperPill({
  */
 export function StepChip({
   equipment,
+  unit,
   step,
   onChange,
   disabled,
 }: {
   equipment: EquipmentValue | null | undefined;
+  /** Weight Units (A4c design §5.1): the steps are the unit's own plates. */
+  unit: WeightUnit;
   step: number;
   onChange: (step: number) => void;
   disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const { options } = weightSteps(equipment);
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button
           type="button"
           disabled={disabled}
-          aria-label={`Weight step, ${stepSpoken(step)}. Change step`}
+          aria-label={`Weight step, ${stepSpoken(step, unit)}. Change step`}
           className="relative flex h-8 min-w-0 items-center gap-0.5 rounded-[16px] bg-surface pr-[7px] pl-2.5 text-[13.5px] font-semibold whitespace-nowrap tabular-nums inset-ring inset-ring-edge-strong before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] dark:bg-surface-strong"
         >
           {stepChipLabel(step)}
@@ -111,33 +114,64 @@ export function StepChip({
         </button>
       </PopoverTrigger>
       <PopoverContent align="center" className="w-60 p-1.5">
-        <p className="px-2.5 pt-1.5 pb-2 text-[13px] text-text-secondary">
-          Step for − and +
-          <br />
-          {stepSuggestionLine(equipment)}
-        </p>
-        <div role="radiogroup" aria-label="Weight step">
-          {options.map((o) => (
-            <button
-              key={o}
-              type="button"
-              role="radio"
-              aria-checked={o === step}
-              onClick={() => {
-                onChange(o);
-                setOpen(false);
-              }}
-              className={cn(
-                "flex h-11 w-full items-center justify-between rounded-lg px-2.5 text-left text-[15px] tabular-nums hover:bg-surface-raised",
-                o === step && "bg-accent-soft text-accent-text",
-              )}
-            >
-              {formatStep(o)} lb
-              {o === step ? <Check aria-hidden className="size-4" /> : null}
-            </button>
-          ))}
-        </div>
+        <StepOptions
+          equipment={equipment}
+          unit={unit}
+          step={step}
+          onChoose={(o) => {
+            onChange(o);
+            setOpen(false);
+          }}
+        />
       </PopoverContent>
     </Popover>
+  );
+}
+
+/**
+ * The step sheet's contents (A4c design §5.1): the unit's caption and its
+ * steps as radios, the current one checked. The chip shows it in a popover;
+ * the design-system gallery draws it open, in kilograms.
+ */
+export function StepOptions({
+  equipment,
+  unit,
+  step,
+  onChoose,
+}: {
+  equipment: EquipmentValue | null | undefined;
+  unit: WeightUnit;
+  step: number;
+  onChoose: (step: number) => void;
+}) {
+  const { options } = weightSteps(equipment, unit);
+  return (
+    <>
+      <p className="px-2.5 pt-1.5 pb-2 text-[13px] text-text-secondary">
+        Step for − and +
+        <br />
+        {stepSuggestionLine(equipment, unit)}
+      </p>
+      <div role="radiogroup" aria-label="Weight step">
+        {options.map((o) => (
+          <button
+            key={o}
+            type="button"
+            role="radio"
+            aria-checked={o === step}
+            // Spoken with the unit's word (A4c design §10): "2.5 kilograms".
+            aria-label={stepSpoken(o, unit)}
+            onClick={() => onChoose(o)}
+            className={cn(
+              "flex h-11 w-full items-center justify-between rounded-lg px-2.5 text-left text-[15px] tabular-nums hover:bg-surface-raised",
+              o === step && "bg-accent-soft text-accent-text",
+            )}
+          >
+            {formatWeightWithUnit(o, unit)}
+            {o === step ? <Check aria-hidden className="size-4" /> : null}
+          </button>
+        ))}
+      </div>
+    </>
   );
 }

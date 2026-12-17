@@ -139,7 +139,7 @@ describe("achievementsOf: goals, blocks, order and cap", () => {
       ],
       blocksFinished: [],
     });
-    expect(a.map(achievementTitle)).toEqual([
+    expect(a.map((x) => achievementTitle(x))).toEqual([
       "Barbell Bench Press 225 × 5",
       "Old Archived Curl 225 × 5",
     ]);
@@ -183,7 +183,7 @@ describe("achievementsOf: goals, blocks, order and cap", () => {
         { mesocycleId: "m0", blockName: "Base", dateIso: "2026-05-01" },
       ],
     });
-    expect(a.map(achievementTitle)).toEqual([
+    expect(a.map((x) => achievementTitle(x))).toEqual([
       "Finished Strength Block 1",
       "Deadlift 225 × 5",
       "Squat 225 × 5",

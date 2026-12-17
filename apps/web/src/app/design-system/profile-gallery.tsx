@@ -208,8 +208,12 @@ const WORKOUTS: WorkoutArchiveRowDto[] = [
 export function ProfileGallery() {
   const highlights = (
     <>
-      <HighlightTiles items={HIGHLIGHTS} todayIso={TODAY} />
-      <AchievementsSection achievements={ACHIEVEMENTS} todayIso={TODAY} />
+      <HighlightTiles unit="lb" items={HIGHLIGHTS} todayIso={TODAY} />
+      <AchievementsSection
+        unit="lb"
+        achievements={ACHIEVEMENTS}
+        todayIso={TODAY}
+      />
     </>
   );
   return (

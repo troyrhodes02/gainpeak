@@ -18,6 +18,7 @@ export type SettingsRowId =
   | "timeZone"
   | "plan"
   | "appearance"
+  | "units"
   | "whatsNew"
   | "tour"
   | "help"
@@ -106,6 +107,10 @@ export const SETTINGS_ROWS: readonly SettingsGroupDef[] = [
         icon: "appearance",
         clients: BOTH,
       },
+      // Weight Units (A4c design §4, Screen 1): under Appearance. The web
+      // shows it from GainPeak E8c-1; the iPhone's Units screen joins in the
+      // iPhone slice (A4c S5), which adds "ios" here.
+      { id: "units", title: "Units", icon: "weightUnit", clients: ["web"] },
       { id: "whatsNew", title: "What's New", icon: "whatsNew", clients: BOTH },
       { id: "tour", title: "Take a tour", icon: "tour", clients: BOTH },
     ],

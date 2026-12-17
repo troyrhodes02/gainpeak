@@ -1,3 +1,4 @@
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Trophy } from "lucide-react";
@@ -34,10 +35,17 @@ const PILL_TONE: Record<ChangeTone, TagTone> = {
   flat: "neutral",
 };
 
-export function SpotlightCard({ spotlight }: { spotlight: SpotlightDto }) {
+export function SpotlightCard({
+  spotlight,
+  unit,
+}: {
+  spotlight: SpotlightDto;
+  /** Weight Units: the figure and pill read in the account's unit. */
+  unit: WeightUnit;
+}) {
   const s = spotlight;
-  const figure = spotlightFigure(s);
-  const pill = spotlightPill(s);
+  const figure = spotlightFigure(s, unit);
+  const pill = spotlightPill(s, unit);
   const call = spotlightCallLine(s);
   return (
     <Link
@@ -197,14 +205,16 @@ export function SpotlightFailed() {
  */
 export function SpotlightSection({
   spotlight,
+  unit,
 }: {
   spotlight: SpotlightDto | null | undefined;
+  unit: WeightUnit;
 }) {
   if (spotlight === null) return null;
   return (
     <SpotlightSlot>
       {spotlight ? (
-        <SpotlightCard spotlight={spotlight} />
+        <SpotlightCard spotlight={spotlight} unit={unit} />
       ) : (
         <SpotlightFailed />
       )}
@@ -241,10 +251,12 @@ export function SpotlightSlot({ children }: { children: ReactNode }) {
 /** The streamed section: awaits the Spotlight read inside the page's Suspense. */
 export async function TodaySpotlight({
   load,
+  unit,
 }: {
   load: Promise<SpotlightDto | null | undefined>;
+  unit: WeightUnit;
 }) {
-  return <SpotlightSection spotlight={await load} />;
+  return <SpotlightSection spotlight={await load} unit={unit} />;
 }
 
 /** The Suspense fallback: the section's shape while the read streams in. */

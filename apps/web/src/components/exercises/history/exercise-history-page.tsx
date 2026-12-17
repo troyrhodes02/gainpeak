@@ -1,3 +1,4 @@
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { ArchiveExerciseButton } from "@/components/exercises/archive-exercise-button";
@@ -52,8 +53,14 @@ export function ExerciseHistoryPage({
   archiveBackHref,
   planUnknown = false,
   planCheckLine = false,
+  unit,
 }: {
   exercise: ExerciseDetailDto;
+  /**
+   * Weight Units (A4c design Screen 7): the account's unit. Records, trends,
+   * sessions and goals read in it; the server's call text already does.
+   */
+  unit: WeightUnit;
   history: ExerciseHistoryDto;
   goals: ExerciseGoalsDto;
   sp: Params;
@@ -151,6 +158,7 @@ export function ExerciseHistoryPage({
                 : null,
               when: "next",
               externalLoad: history.externalLoad,
+              unit,
             }}
           />
         ) : null}
@@ -297,6 +305,7 @@ export function ExerciseHistoryPage({
             planUnknown={planUnknown}
             recordsPage={recordsPage}
             recordsHref={(p) => hrefWith({ recordsPage: p }, "records-heading")}
+            unit={unit}
           />
         ) : null}
         {history.hasHistory ? (
@@ -309,6 +318,7 @@ export function ExerciseHistoryPage({
               noGymScope={noGymScope}
               externalLoad={history.externalLoad}
               planUnknown={planUnknown}
+              unit={unit}
             />
             <SessionHistoryList
               rows={history.sessions.rows}
@@ -317,10 +327,11 @@ export function ExerciseHistoryPage({
               externalLoad={history.externalLoad}
               noGymScope={noGymScope}
               scopeName={scopeName}
+              unit={unit}
             />
           </>
         ) : null}
-        <ExerciseGoals goals={goals} newGoalHref={newGoalHref} />
+        <ExerciseGoals goals={goals} newGoalHref={newGoalHref} unit={unit} />
         <section aria-labelledby="about-heading" className="space-y-3">
           <h2 id="about-heading" className="text-base font-medium">
             About

@@ -317,7 +317,11 @@ describe("LoggedExerciseList (History → Exercises)", () => {
     [...host.querySelectorAll("li a")].map((a) => a.getAttribute("href"));
 
   it("lists every lift most recent first with its meta line; archived is marked", () => {
-    act(() => root.render(<LoggedExerciseList data={LIST} todayIso={TODAY} />));
+    act(() =>
+      root.render(
+        <LoggedExerciseList unit="lb" data={LIST} todayIso={TODAY} />,
+      ),
+    );
     expect(names()).toEqual([
       "/history/exercises/ex-bench",
       "/history/exercises/ex-curl",
@@ -332,7 +336,11 @@ describe("LoggedExerciseList (History → Exercises)", () => {
   });
 
   it("search is case- and accent-blind; no match offers Clear search", () => {
-    act(() => root.render(<LoggedExerciseList data={LIST} todayIso={TODAY} />));
+    act(() =>
+      root.render(
+        <LoggedExerciseList unit="lb" data={LIST} todayIso={TODAY} />,
+      ),
+    );
     const input = host.querySelector<HTMLInputElement>('input[type="search"]')!;
     typeInto(input, "ECARTE");
     expect(names()).toEqual(["/history/exercises/ex-curl"]);
@@ -350,7 +358,12 @@ describe("LoggedExerciseList (History → Exercises)", () => {
   it("the search capsule lands with the field focused", () => {
     act(() =>
       root.render(
-        <LoggedExerciseList data={LIST} todayIso={TODAY} autoFocusSearch />,
+        <LoggedExerciseList
+          unit="lb"
+          data={LIST}
+          todayIso={TODAY}
+          autoFocusSearch
+        />,
       ),
     );
     expect(document.activeElement).toBe(
@@ -361,7 +374,11 @@ describe("LoggedExerciseList (History → Exercises)", () => {
   it("empty: the never-logged state, no search", () => {
     act(() =>
       root.render(
-        <LoggedExerciseList data={{ exercises: [] }} todayIso={TODAY} />,
+        <LoggedExerciseList
+          unit="lb"
+          data={{ exercises: [] }}
+          todayIso={TODAY}
+        />,
       ),
     );
     expect(host.textContent).toContain("No lifts logged yet.");
@@ -372,6 +389,7 @@ describe("LoggedExerciseList (History → Exercises)", () => {
     act(() =>
       root.render(
         <LoggedExerciseList
+          unit="lb"
           data={{
             ...LIST,
             calls: { "ex-bench": "progress", "ex-curl": "hold_flat" },
@@ -387,6 +405,7 @@ describe("LoggedExerciseList (History → Exercises)", () => {
     act(() =>
       root.render(
         <LoggedExerciseList
+          unit="lb"
           data={{ ...LIST, locked: "progression_insights" }}
           todayIso={TODAY}
         />,
@@ -403,6 +422,7 @@ describe("LoggedExerciseList (History → Exercises)", () => {
     act(() =>
       root.render(
         <LoggedExerciseList
+          unit="lb"
           data={LIST}
           todayIso={TODAY}
           selectedId="ex-curl"
@@ -440,7 +460,11 @@ describe("LoggedExerciseListPane (the exercise page's desktop list)", () => {
     wide = false;
     act(() =>
       root.render(
-        <LoggedExerciseListPane todayIso={TODAY} selectedId="ex-bench" />,
+        <LoggedExerciseListPane
+          unit="lb"
+          todayIso={TODAY}
+          selectedId="ex-bench"
+        />,
       ),
     );
     await flush();
@@ -453,7 +477,11 @@ describe("LoggedExerciseListPane (the exercise page's desktop list)", () => {
     mockLoadList.mockResolvedValue({ ok: true, data: LIST });
     act(() =>
       root.render(
-        <LoggedExerciseListPane todayIso={TODAY} selectedId="ex-curl" />,
+        <LoggedExerciseListPane
+          unit="lb"
+          todayIso={TODAY}
+          selectedId="ex-curl"
+        />,
       ),
     );
     await flush();
@@ -472,7 +500,11 @@ describe("LoggedExerciseListPane (the exercise page's desktop list)", () => {
     mockLoadList.mockResolvedValue({ ok: true, data: LIST });
     act(() =>
       root.render(
-        <LoggedExerciseListPane todayIso={TODAY} selectedId="ex-curl" />,
+        <LoggedExerciseListPane
+          unit="lb"
+          todayIso={TODAY}
+          selectedId="ex-curl"
+        />,
       ),
     );
     await flush();
@@ -494,7 +526,11 @@ describe("LoggedExerciseListPane (the exercise page's desktop list)", () => {
       .mockResolvedValueOnce({ ok: true, data: LIST });
     act(() =>
       root.render(
-        <LoggedExerciseListPane todayIso={TODAY} selectedId="ex-curl" />,
+        <LoggedExerciseListPane
+          unit="lb"
+          todayIso={TODAY}
+          selectedId="ex-curl"
+        />,
       ),
     );
     await flush();
@@ -526,6 +562,7 @@ describe("ExerciseTrend (RD-A4-9)", () => {
     act(() =>
       root.render(
         <ExerciseTrend
+          unit="lb"
           e1rm={trend([240])}
           weight={trend([185])}
           reps={trend([8])}
@@ -543,6 +580,7 @@ describe("ExerciseTrend (RD-A4-9)", () => {
     act(() =>
       root.render(
         <ExerciseTrend
+          unit="lb"
           e1rm={null}
           weight={null}
           reps={trend([8])}
@@ -575,6 +613,7 @@ describe("ExerciseTrend (RD-A4-9)", () => {
     act(() =>
       root.render(
         <ExerciseTrend
+          unit="lb"
           e1rm={null}
           weight={null}
           reps={trend([18, 20])}

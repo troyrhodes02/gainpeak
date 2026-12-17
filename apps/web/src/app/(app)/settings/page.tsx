@@ -56,6 +56,7 @@ export default async function SettingsPage() {
         timeZone={account.timeZone}
         planLabel={billing?.shortLabel ?? null}
         appearance={appearance}
+        weightUnit={account.weightUnit}
       />
     </section>
   );

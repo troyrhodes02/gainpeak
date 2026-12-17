@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import { Image as ImageIcon } from "lucide-react";
 import type { NewBestSetDto } from "@overload/shared/contracts/logging";
 import {
@@ -23,14 +24,17 @@ export function NewBestSetCard({
   best,
   referenceIso,
   cardHref,
+  unit,
 }: {
   exerciseName: string;
   best: NewBestSetDto;
+  /** Weight Units: the account's unit. */
+  unit: WeightUnit;
   /** For the year on the previous best's date ("Dec 3" or "Dec 3, 2025"). */
   referenceIso: string;
   cardHref: string;
 }) {
-  const set = formatBestSet(best);
+  const set = formatBestSet(best, unit);
   return (
     <LayeredCard
       data-testid="new-best-set-card"
@@ -45,7 +49,7 @@ export function NewBestSetCard({
       </p>
       <p className="text-[13.5px] leading-[18px] text-text-secondary tabular-nums">
         {NEW_BEST_COPY.previous(
-          formatBestSet(best.previousBest),
+          formatBestSet(best.previousBest, unit),
           formatMonthDay(best.previousBest.dateIso, referenceIso),
         )}
       </p>

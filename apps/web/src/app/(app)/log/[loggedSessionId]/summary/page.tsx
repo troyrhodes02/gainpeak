@@ -148,6 +148,7 @@ export default async function WorkoutSummaryPage({
         >
           {newBests.map(({ exercise: e, best }) => (
             <NewBestSetCard
+              unit={account.weightUnit}
               key={e.loggedExerciseId}
               exerciseName={e.performedName}
               best={best}

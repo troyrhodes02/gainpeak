@@ -1,3 +1,4 @@
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import Link from "next/link";
 import { ProgressTag } from "@/components/progression/progress-tag";
 import type {
@@ -40,8 +41,11 @@ export function SessionHistoryList({
   externalLoad,
   noGymScope,
   scopeName,
+  unit,
 }: {
   rows: SessionRowDto[];
+  /** Weight Units: the account's unit for the set lines. */
+  unit: WeightUnit;
   /** The page shown (from the paged read). */
   page: PageMeta | undefined;
   /** The URL of a sessions page (keeps the page's other parameters). */
@@ -104,7 +108,7 @@ export function SessionHistoryList({
                 <Call row={r} />
               </div>
               <span className="text-sm tabular-nums">
-                {formatSetLine(r, externalLoad)}
+                {formatSetLine(printed(r), externalLoad, unit)}
               </span>
               {rir ? (
                 <span className="text-xs tabular-nums text-muted-foreground">
@@ -133,6 +137,19 @@ export function SessionHistoryList({
       ) : null}
     </section>
   );
+}
+
+/** A row's sets as the shared printer takes them: typed kilograms kept. */
+function printed(row: SessionRowDto) {
+  const set = (s: SessionRowDto["extraSets"][number]) => ({
+    weightLbs: s.weightLbs,
+    weightKg: s.weight?.unit === "kg" ? s.weight.kg : null,
+    reps: s.reps,
+  });
+  return {
+    workingSets: row.workingSets.map(set),
+    extraSets: row.extraSets.map(set),
+  };
 }
 
 function Call({ row }: { row: SessionRowDto }) {

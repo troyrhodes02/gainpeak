@@ -1,5 +1,6 @@
 "use server";
 
+import type { WeightInput } from "@overload/shared/contracts/units";
 import { refresh } from "next/cache";
 import { requireAccount } from "@/lib/data/account";
 import { toActionResult, type ActionResult } from "@/lib/actions/result";
@@ -47,6 +48,11 @@ export async function editLoggedSetAction(input: {
   loggedSetId: string;
   /** Omit / null for a bodyweight exercise (reps only). */
   weightLbs?: number | null;
+  /**
+   * Weight Units (A4c RD-U8): the typed weight with its own unit; wins over
+   * `weightLbs`. The server never reads the preference to interpret it.
+   */
+  weight?: WeightInput | null;
   reps: number;
   /** Omit to keep the stored RIR; null clears it (RIR Logging R9). */
   rir?: number | null;

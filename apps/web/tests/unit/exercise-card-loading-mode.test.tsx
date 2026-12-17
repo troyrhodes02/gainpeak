@@ -67,7 +67,9 @@ function card(overrides: Partial<ExerciseCardDto>): ExerciseCardDto {
 }
 
 const render = (dto: ExerciseCardDto) =>
-  renderToStaticMarkup(<ExerciseCard exercise={dto} gymLocked={false} />);
+  renderToStaticMarkup(
+    <ExerciseCard unit="lb" exercise={dto} gymLocked={false} />,
+  );
 
 describe("ExerciseCard loading mode", () => {
   it("a bodyweight exercise renders no weight input — reps only, for every set", () => {

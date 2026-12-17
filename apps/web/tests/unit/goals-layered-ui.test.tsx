@@ -131,7 +131,7 @@ const render = (node: React.ReactNode) => act(() => root.render(node));
 
 describe("GoalCard (RD-A4-14)", () => {
   it("the ring keeps the whole percent on one line and says it in words", () => {
-    render(<GoalCard goal={BENCH} />);
+    render(<GoalCard unit="lb" goal={BENCH} />);
     const ring = host.querySelector('[role="progressbar"]')!;
     expect(ring.getAttribute("aria-label")).toBe("86 percent of goal");
     expect(ring.getAttribute("aria-valuenow")).toBe("86");
@@ -151,7 +151,7 @@ describe("GoalCard (RD-A4-14)", () => {
   });
 
   it("before any performance: '—' and the words, never 0%", () => {
-    render(<GoalCard goal={CHEST} />);
+    render(<GoalCard unit="lb" goal={CHEST} />);
     const text = host.textContent ?? "";
     expect(text).toContain("—");
     expect(text).not.toContain("0%");
@@ -171,7 +171,7 @@ describe("GoalCard (RD-A4-14)", () => {
         "Single-Arm Half-Kneeling Landmine Press With Pause At The Bottom",
       exerciseArchived: true,
     };
-    render(<GoalCard goal={long} />);
+    render(<GoalCard unit="lb" goal={long} />);
     expect(host.textContent).toContain("Archived");
     const label = [...host.querySelectorAll("span")].find(
       (s) => s.textContent === `Goal · ${long.exerciseName}`,
@@ -184,7 +184,10 @@ describe("GoalCard (RD-A4-14)", () => {
 
   it("Today renders the same card", () => {
     const html = renderToStaticMarkup(
-      <TodayGoals goals={{ reached: [], active: [BENCH], activeTotal: 1 }} />,
+      <TodayGoals
+        unit="lb"
+        goals={{ reached: [], active: [BENCH], activeTotal: 1 }}
+      />,
     );
     expect(html).toContain('data-testid="goal-card"');
     expect(html).toContain("86%");
@@ -195,6 +198,7 @@ describe("G1 Goals", () => {
   it("reached card, GoalCards in two columns from 1024, history row, New goal", () => {
     render(
       <GoalsOverview
+        unit="lb"
         reached={[SQUAT]}
         goals={[BENCH, CHEST]}
         historyCount={4}
@@ -224,7 +228,9 @@ describe("G1 Goals", () => {
 
   it("the reached card is calm (the card surface, no tint) and acknowledges", async () => {
     mockAcknowledge.mockResolvedValue({ ok: true, data: null });
-    render(<GoalsOverview reached={[SQUAT]} goals={[]} historyCount={0} />);
+    render(
+      <GoalsOverview unit="lb" reached={[SQUAT]} goals={[]} historyCount={0} />,
+    );
     const card = host.querySelector('[role="status"]')!;
     expect(card.className).toContain("layered-card");
     expect(card.className).not.toMatch(/bg-primary|border-primary/);
@@ -239,7 +245,9 @@ describe("G1 Goals", () => {
   });
 
   it("no goals: one card that says so, with New goal; no history row", () => {
-    render(<GoalsOverview reached={[]} goals={[]} historyCount={0} />);
+    render(
+      <GoalsOverview unit="lb" reached={[]} goals={[]} historyCount={0} />,
+    );
     const text = host.textContent ?? "";
     expect(text).toContain("No goals yet.");
     expect(text).toContain(
@@ -254,7 +262,7 @@ describe("G2 Goal detail", () => {
   const ACTIVE: GoalDetailDto = { kind: "active", ...BENCH };
 
   it("active: 104 ring, target, Best and Target rows, scope, history, Archive", () => {
-    render(<GoalDetailView goal={ACTIVE} />);
+    render(<GoalDetailView unit="lb" goal={ACTIVE} />);
     expect(host.querySelector("h1")!.textContent).toBe(
       "Barbell Bench Press · set Nov 2, 2026",
     );
@@ -276,7 +284,7 @@ describe("G2 Goal detail", () => {
   });
 
   it("a machine goal before any performance: '—', its gym, and its history at that gym", () => {
-    render(<GoalDetailView goal={{ kind: "active", ...CHEST }} />);
+    render(<GoalDetailView unit="lb" goal={{ kind: "active", ...CHEST }} />);
     const text = host.textContent ?? "";
     expect(text).toContain("—");
     expect(text).not.toContain("0%");
@@ -308,7 +316,7 @@ describe("G2 Goal detail", () => {
   });
 
   it("reached: outcome, target, dates, Share achievement, Set a new goal; no ring", () => {
-    render(<GoalDetailView goal={archived()} />);
+    render(<GoalDetailView unit="lb" goal={archived()} />);
     const text = host.textContent ?? "";
     expect(text).toContain("Reached Dec 4, 2026");
     expect(text).toContain("Set Nov 2, 2026");
@@ -324,6 +332,7 @@ describe("G2 Goal detail", () => {
   it("archived by hand: no Share achievement; no new goal when the server says none", () => {
     render(
       <GoalDetailView
+        unit="lb"
         goal={archived({ outcome: "manual", newGoalHref: null })}
       />,
     );

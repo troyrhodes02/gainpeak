@@ -12,7 +12,13 @@ import type {
 import type { HistoryRowFactsDto, HistoryWeekView } from "../contracts/history";
 import type { WeekDayState } from "../contracts/logging";
 import { addDays, formatMonthDay } from "../plan/calendar";
-import { formatLoad } from "./history-format";
+import type { WeightDto } from "../contracts/units";
+import { setWeightIn } from "../units/dto";
+import {
+  formatStoredWeight,
+  formatStoredWeightWithUnit,
+} from "../units/format";
+import type { WeightUnit } from "../units/weight-unit";
 import type { ProgressionTag } from "./types";
 
 export type LoggedExerciseSort = "recent" | "az";
@@ -81,14 +87,19 @@ export const NEW_BEST_COPY = {
   spoken: "new best set",
 } as const;
 
-/** "185 × 8", or "12 reps" for a bodyweight set. */
-export function formatBestSet(set: {
-  weightLbs: number | null;
-  reps: number;
-}): string {
-  return set.weightLbs === null
+/** "185 × 8", or "12 reps" for a bodyweight set; in `unit` (pounds by default). */
+export function formatBestSet(
+  set: {
+    weightLbs: number | null;
+    weight?: WeightDto | null;
+    reps: number;
+  },
+  unit: WeightUnit = "lb",
+): string {
+  const weight = setWeightIn(set, unit);
+  return weight === null
     ? `${set.reps} reps`
-    : `${formatLoad(set.weightLbs)} × ${set.reps}`;
+    : `${formatStoredWeight(weight)} × ${set.reps}`;
 }
 
 /**
@@ -103,18 +114,30 @@ export function loggedExerciseMeta(
     "kind" | "lastIso" | "bestSet" | "machine"
   >,
   todayIso: string,
+  unit: WeightUnit = "lb",
 ): string {
   const date = formatMonthDay(item.lastIso, todayIso);
   const tail = ` · last ${date}`;
   const best = item.bestSet;
   if (item.kind === "machine") {
     const gym = item.machine?.gymName ?? null;
-    const working = item.machine?.workingWeightLbs ?? null;
+    // The stored machine working weight is a canonical pound value (a
+    // median), so in kilograms it is always the shared conversion
+    // (GainPeak RD-E-103).
+    const working = item.machine
+      ? setWeightIn(
+          {
+            weightLbs: item.machine.workingWeightLbs,
+            weight: item.machine.workingWeight,
+          },
+          unit,
+        )
+      : null;
     if (working !== null && gym !== null) {
-      return `${formatLoad(working)} lb at ${gym}${tail}`;
+      return `${formatStoredWeightWithUnit(working, unit)} at ${gym}${tail}`;
     }
     if (best && best.weightLbs !== null) {
-      return `Best ${formatBestSet(best)}${gym ? ` at ${gym}` : ""}${tail}`;
+      return `Best ${formatBestSet(best, unit)}${gym ? ` at ${gym}` : ""}${tail}`;
     }
     return `Last ${date}`;
   }
@@ -122,7 +145,7 @@ export function loggedExerciseMeta(
     return best ? `Most reps ${best.reps}${tail}` : `Last ${date}`;
   }
   return best && best.weightLbs !== null
-    ? `Best ${formatBestSet(best)}${tail}`
+    ? `Best ${formatBestSet(best, unit)}${tail}`
     : `Last ${date}`;
 }
 

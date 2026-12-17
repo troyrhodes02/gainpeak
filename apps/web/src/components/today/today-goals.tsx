@@ -1,3 +1,4 @@
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import Link from "next/link";
 import type { TodayGoalsDto } from "@overload/shared/contracts/views";
 import { SectionLabel } from "@/components/layered/section-label";
@@ -10,7 +11,14 @@ import { GoalReachedCard } from "@/components/goals/goal-reached-card";
  * active goals as GoalCards (shared with the Goals tab, A4 RD-A4-14). "All
  * goals" on the label. With none, one quiet link.
  */
-export function TodayGoals({ goals }: { goals: TodayGoalsDto }) {
+export function TodayGoals({
+  goals,
+  unit,
+}: {
+  goals: TodayGoalsDto;
+  /** Weight Units: the account's unit for the cards' current-best lines. */
+  unit: WeightUnit;
+}) {
   const { reached, active, activeTotal } = goals;
   return (
     <section aria-label="Goals" className="space-y-3">
@@ -49,7 +57,7 @@ export function TodayGoals({ goals }: { goals: TodayGoalsDto }) {
         <ul className="space-y-3">
           {active.map((g) => (
             <li key={g.goalId}>
-              <GoalCard goal={g} />
+              <GoalCard goal={g} unit={unit} />
             </li>
           ))}
         </ul>

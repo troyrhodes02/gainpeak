@@ -139,6 +139,10 @@ describe("goal card source", () => {
       ],
       second: "Reached with 225 lb × 5",
       meta: expect.stringMatching(/^Reached [A-Z][a-z]{2} \d{1,2}, \d{4}$/),
+      spoken: {
+        result: "225 pounds, 5 reps",
+        second: "Reached with 225 pounds, 5 reps",
+      },
     });
   });
 

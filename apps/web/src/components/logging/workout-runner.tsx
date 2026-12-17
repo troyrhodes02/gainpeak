@@ -22,6 +22,7 @@ import {
   WING_IT_COPY,
 } from "@overload/shared/logging/wing-it";
 import { weightSteps } from "@overload/shared/logging/increments";
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import {
   endOfWorkout,
   exercisePositionLabel,
@@ -91,6 +92,7 @@ export function WorkoutRunner({
   progression,
   initialExerciseId,
   notice = null,
+  unit,
 }: {
   workout: WorkoutDto;
   activeGyms: GymOption[];
@@ -103,6 +105,8 @@ export function WorkoutRunner({
    * couldn't be checked, or the calls couldn't be read. Logging is unchanged.
    */
   notice?: ReactNode;
+  /** Weight Units (A4c design Screen 3): the account's unit for every card. */
+  unit: WeightUnit;
 }) {
   const router = useRouter();
   const wingIt = workout.kind === "wing_it";
@@ -461,6 +465,7 @@ export function WorkoutRunner({
               scheduledDeloadWeek={workout.scheduledDeloadWeek}
               focusOnMount={navigated}
               draftStore={draftStore}
+              unit={unit}
               onPlannedSetsDone={focusPrimary}
               wingIt={wingIt}
               links={{
@@ -471,18 +476,23 @@ export function WorkoutRunner({
                 // Every workout (A3b): planned adds are this workout only.
                 addExercise: addHref,
               }}
+              // A chosen step belongs to its unit: after a unit change the
+              // card starts again at that unit's suggested step (RD-A3-13).
               step={
-                steps[current.loggedExerciseId] ??
-                weightSteps(current.equipmentType).suggested
+                steps[`${unit}:${current.loggedExerciseId}`] ??
+                weightSteps(current.equipmentType, unit).suggested
               }
               onStepChange={(v) =>
-                setSteps((m) => ({ ...m, [current.loggedExerciseId]: v }))
+                setSteps((m) => ({
+                  ...m,
+                  [`${unit}:${current.loggedExerciseId}`]: v,
+                }))
               }
               upNext={
                 upNext && upNextAt !== null ? (
                   <UpNext
                     name={upNext.performedExerciseName}
-                    detail={upNextDetail(upNext)}
+                    detail={upNextDetail(upNext, unit)}
                     onSelect={() => go(upNextAt)}
                   />
                 ) : null

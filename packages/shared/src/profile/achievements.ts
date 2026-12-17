@@ -11,7 +11,9 @@
  */
 import type { AchievementDto, WorkoutMilestone } from "../contracts/profile";
 import type { MesocycleStatusValue } from "../enums";
-import { formatWeightLbs } from "../logging/weight";
+import { weightValueIn } from "../units/dto";
+import { formatStoredWeight } from "../units/format";
+import type { WeightUnit } from "../units/weight-unit";
 import {
   addDays,
   formatMonthDay,
@@ -138,15 +140,25 @@ function thousands(n: number): string {
   return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 
-/** An achievement row's title (design §6.3). */
-export function achievementTitle(a: AchievementDto): string {
+/**
+ * An achievement row's title (design §6.3). A goal's target weight prints in
+ * `unit` (pounds by default; Weight Units) with no unit word, as shipped.
+ */
+export function achievementTitle(
+  a: AchievementDto,
+  unit: WeightUnit = "lb",
+): string {
   switch (a.kind) {
     case "first_workout":
       return "First workout";
     case "workouts":
       return `${thousands(a.count)} workouts`;
     case "goal_reached": {
-      const target = `${a.exerciseName} ${formatWeightLbs(a.targetWeightLbs)} × ${a.targetReps}`;
+      const weight = weightValueIn(
+        { weightLbs: a.targetWeightLbs, weight: a.targetWeight },
+        unit,
+      );
+      const target = `${a.exerciseName} ${formatStoredWeight(weight)} × ${a.targetReps}`;
       return a.gymName ? `${target} at ${a.gymName}` : target;
     }
     case "block_finished":
@@ -177,7 +189,11 @@ export function achievementDateLine(
 }
 
 /** The row's one accessible label: "100 workouts, reached Nov 20" (design §10). */
-export function achievementLabel(a: AchievementDto, todayIso: string): string {
+export function achievementLabel(
+  a: AchievementDto,
+  todayIso: string,
+  unit: WeightUnit = "lb",
+): string {
   const line = achievementDateLine(a, todayIso);
   // "Reached …" and "Goal reached …" continue the sentence; a bare date
   // ("Nov 15") keeps its month's capital.
@@ -185,5 +201,5 @@ export function achievementLabel(a: AchievementDto, todayIso: string): string {
     a.kind === "workouts" || a.kind === "goal_reached"
       ? `${line.charAt(0).toLowerCase()}${line.slice(1)}`
       : line;
-  return `${achievementTitle(a)}, ${spoken}`;
+  return `${achievementTitle(a, unit)}, ${spoken}`;
 }

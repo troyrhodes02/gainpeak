@@ -149,6 +149,7 @@ export default async function NewGoalTargetPage({
             gymVariable={ctx.gymVariable}
             gyms={ctx.gyms}
             defaultGymId={ctx.defaultGymId}
+            unit={account.weightUnit}
           />
         </>
       )}

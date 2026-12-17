@@ -32,6 +32,7 @@ export default async function GoalCardPage({
   return (
     <ProgressCardComposer
       initialSource={result.source}
+      unit={account.weightUnit}
       backHref={backHref}
       backLabel="Goal"
     />

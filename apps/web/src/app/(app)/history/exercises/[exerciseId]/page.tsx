@@ -48,10 +48,12 @@ export default async function HistoryExercisePage({
         <LoggedExerciseListPane
           todayIso={accountToday(account)}
           selectedId={page.exercise.id}
+          unit={account.weightUnit}
         />
       </div>
       <div className="min-w-0">
         <ExerciseHistoryPage
+          unit={account.weightUnit}
           {...page}
           sp={sp}
           basePath={`/history/exercises/${page.exercise.id}`}

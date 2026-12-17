@@ -19,6 +19,9 @@ import type {
 } from "../progression/types";
 import type { HelpPlatform, HelpText } from "./types";
 import { HELP_VALUES, plainHelpText } from "./values";
+import { progressIncrement } from "../progression/config";
+import { formatWeightWithUnit } from "../units/format";
+import type { WeightUnit } from "../units/weight-unit";
 
 export type HelpContextId =
   | "workout.call"
@@ -146,6 +149,11 @@ export type CallHelpInput = {
   repTarget: string | null;
   when: "today" | "next";
   externalLoad: boolean;
+  /**
+   * Weight Units: the unit the lifter reads weights in (pounds by default),
+   * for the Progress titles' step ("Why +2.5 kg today?").
+   */
+  unit?: WeightUnit;
 };
 
 export type CallHelp = {
@@ -214,7 +222,7 @@ const LOG_HARDER =
  */
 export const CALL_HELP: Readonly<Record<CallHelpKind, KindWords>> = {
   progress: {
-    title: "Why +{{progressIncrementLb}} lb {when}?",
+    title: "Why +{increment} {when}?",
     tag: "progress",
     explanation:
       "Reaching the top of your planned range on every set in {{progressSessionsInARow}} is the signal to add weight.",
@@ -233,7 +241,7 @@ export const CALL_HELP: Readonly<Record<CallHelpKind, KindWords>> = {
   // one (engine.ts: "No external load → no e1RM → no stall gate"); its
   // bodyweight words exist so no sheet can ever name a weight it lacks.
   progressReleased: {
-    title: "Why +{{progressIncrementLb}} lb {when}?",
+    title: "Why +{increment} {when}?",
     bodyweightTitle: "Why make it harder {when}?",
     tag: "progress",
     explanation:
@@ -248,7 +256,7 @@ export const CALL_HELP: Readonly<Record<CallHelpKind, KindWords>> = {
   // a Progress there may be plain or released by RIR, so its words are true
   // of both and leave the reason to the evidence line above.
   progressGeneral: {
-    title: "Why +{{progressIncrementLb}} lb {when}?",
+    title: "Why +{increment} {when}?",
     bodyweightTitle: "Why make it harder {when}?",
     tag: "progress",
     explanation:
@@ -385,8 +393,13 @@ export function callHelp(input: CallHelpInput): CallHelp {
   const template =
     bodyweight && words.bodyweightTitle ? words.bodyweightTitle : words.title;
   const when = input.when === "today" ? "today" : "next time";
+  const unit = input.unit ?? "lb";
+  const increment = formatWeightWithUnit(progressIncrement(unit), unit);
   return {
-    title: plainHelpText(template.replace("{when}", when), HELP_VALUES),
+    title: plainHelpText(
+      template.replace("{when}", when).replace("{increment}", increment),
+      HELP_VALUES,
+    ),
     tag: words.tag,
     action: input.recommendation.action,
     planLine: input.repTarget
