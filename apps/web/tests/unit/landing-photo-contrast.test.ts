@@ -19,7 +19,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
-import { contrastRatio } from "@overload/shared/design/contrast";
+import { contrastRatio, TEXT_PAIRS } from "@overload/shared/design/contrast";
 import { colors } from "@overload/shared/design/tokens";
 import {
   PHONE_PHOTO_ZONE_VW,
@@ -147,6 +147,15 @@ describe("landing photo bands: the scrims are the canvas token (RD-E-31)", () =>
     expect(band).toContain(`pb-[${PHONE_PHOTO_ZONE_VW}vw]`);
     expect(band).toContain("md:max-w-[min(55%,32.5rem)]");
     expect(band).not.toMatch(/backdrop-blur|backdrop-filter/);
+  });
+
+  it("the closing band's Sign in reads on its glassSolid fill (a measured design pair)", () => {
+    expect(TEXT_PAIRS).toContainEqual(["foreground", "glassSolid", 4.5]);
+    expect(
+      contrastRatio(dark.foreground, dark.glassSolid),
+    ).toBeGreaterThanOrEqual(4.5);
+    // Opaque: Reduce Transparency has nothing to remove.
+    expect(dark.glassSolid).toMatch(/^#[0-9a-f]{6}$/i);
   });
 
   it("draws the stops as canvas color-mix gradients", () => {

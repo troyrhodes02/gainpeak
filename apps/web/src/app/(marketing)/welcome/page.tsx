@@ -404,7 +404,7 @@ export default function LandingPage() {
               {FINAL_CTA.title}
             </h2>
             <p className={BAND_BODY}>{FINAL_CTA.body}</p>
-            <ModeCta placement="hero" />
+            <ModeCta placement="hero" onPhoto />
           </div>
         </Reveal>
       </PhotoBand>

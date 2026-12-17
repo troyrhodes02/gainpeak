@@ -191,6 +191,19 @@ describe("landing (Overload 2.0 D, design §5; spec §8.3, §8.4, §11.1)", () =
       }
     });
 
+    it("the closing band's Sign in takes the glassSolid fill; the hero's keeps the plain secondary (preview §6)", async () => {
+      const html = await page("welcome", off({ signupMode: "public" }));
+      const signIns = [
+        ...html.matchAll(/<a [^>]*href="\/login"[^>]*>([\s\S]*?)<\/a>/g),
+      ].filter((m) => text(m[1]).trim() === "Sign in");
+      // The hero's and the closing band's (the header is the layout's), in page order.
+      expect(signIns).toHaveLength(2);
+      expect(signIns.map((m) => /\bbg-glass-solid\b/.test(m[0]))).toEqual([
+        false,
+        true,
+      ]);
+    });
+
     it("no visible word names the photography", async () => {
       for (const ctx of [off(), off({ signupMode: "public" })]) {
         const t = text(await page("welcome", ctx));
