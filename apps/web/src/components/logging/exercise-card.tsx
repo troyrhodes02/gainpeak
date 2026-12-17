@@ -55,7 +55,7 @@ import {
   offerFor,
 } from "@overload/shared/logging/set-entry";
 import {
-  setEntryNumeralEm,
+  setEntryFieldEm,
   setEntryNumeralSize,
 } from "@overload/shared/design/set-entry";
 import { weightGuidance } from "@overload/shared/logging/weight-guidance";
@@ -159,15 +159,14 @@ const SET_FIELD_ROW = "flex min-w-0 items-baseline justify-center gap-[5px]";
  * The typed numeral's style (UX-02): the display size stepped down by the
  * value's length (46, 40, 34, 30; shared with the iPhone), a line box equal
  * to the font size so the glyphs centre in the box, and a width that fits
- * the value so the unit sits beside it. The box is a size container, so a
+ * the value (or, empty, its placeholder) so the unit sits beside it. The box is a size container, so a
  * box narrower than the value's room at its step (a narrow phone, a long
  * unit) steps the numeral further down instead of clipping it: `reserve` is
  * the unit (15 px "lb" 14, "reps" 31), its 5 px gap and 4 px each side.
  * Browser zoom scales it with the box.
  */
 function numeralStyle(value: string, unit: "lb" | "reps", placeholder = "") {
-  const shown = value || placeholder || "0";
-  const em = Math.max(setEntryNumeralEm(shown), setEntryNumeralEm("00")) + 0.1;
+  const em = setEntryFieldEm(value, placeholder);
   const reserve = (unit === "lb" ? 14 : 31) + 5 + 8;
   return {
     fontSize: `min(${setEntryNumeralSize(value)}px, calc((100cqw - ${reserve}px) / ${em.toFixed(3)}))`,

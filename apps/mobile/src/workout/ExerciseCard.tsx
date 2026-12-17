@@ -61,6 +61,8 @@ import type { InsightView } from "./insight-model";
 import { fontFamily, roleStyle } from "../ui/theme";
 import {
   fittedSetEntryNumeralSize,
+  setEntryFieldEm,
+  setEntryNumeralEm,
   SET_ENTRY_BOX,
   SET_ENTRY_TEXT_SCALE_CAP,
 } from "@overload/shared/design/set-entry";
@@ -1418,11 +1420,18 @@ function NumberField({
   const [boxWidth, setBoxWidth] = useState(0);
   const [unitWidth, setUnitWidth] = useState(0);
   const display = roleStyle("display");
+  // The field is as wide as its value plus 0.1 em of caret room (the web
+  // does the same), so iOS never scrolls a long value to show the caret and
+  // clip its first digit. That room comes out of the box's measured room.
+  const widthEm = numberFieldEm(value);
+  const valueEm = setEntryNumeralEm(value);
+  const room =
+    boxWidth > 0 ? boxWidth - 2 * NUMBER_BOX_INSET - unitWidth - 5 : 0;
   const fontSize = fittedSetEntryNumeralSize(value, {
     fontScale,
-    availableWidth:
-      boxWidth > 0 ? boxWidth - 2 * NUMBER_BOX_INSET - unitWidth - 5 : 0,
+    availableWidth: room > 0 && valueEm > 0 ? (room * valueEm) / widthEm : 0,
   });
+  const field = numberFieldSize(value, fontSize);
   return (
     <>
       <Pressable
@@ -1480,8 +1489,12 @@ function NumberField({
             // The caret and selection in brand blue (design.md §3.6).
             selectionColor={colors.brand}
             style={{
-              minWidth: 24,
-              flexShrink: 1,
+              // An explicit width and height: the width so a long value never
+              // scrolls; the height (Geist's own line box, 1.3 em) so iOS
+              // measures the field the same focused or not at every text size,
+              // keeping weight and reps one size and on their unit's baseline.
+              width: field.width,
+              height: field.height,
               textAlign: "center",
               fontSize,
               letterSpacing:
@@ -1548,6 +1561,22 @@ function NumberField({
       </InputAccessoryView>
     </>
   );
+}
+
+/** Geist's line box (ascent 1005 + descent 295 per 1000): 1.3 em. */
+const GEIST_LINE_EM = 1.3;
+
+/** A number field's width in em: its value, or the "–" placeholder when empty (shared with the web). */
+function numberFieldEm(value: string): number {
+  return setEntryFieldEm(value, "–");
+}
+
+/** The number field's explicit size at a numeral size (UX-02). */
+function numberFieldSize(value: string, fontSize: number) {
+  return {
+    width: Math.ceil(numberFieldEm(value) * fontSize),
+    height: Math.ceil(fontSize * GEIST_LINE_EM),
+  };
 }
 
 /** The number box's margin in its column (`r3.js` 310: `margin: 0 8px`). */

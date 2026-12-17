@@ -33,6 +33,15 @@ jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({
     fontScale: mockFontScale,
   }),
 }));
+// Symbols render as a View named for the symbol, so a test can find one.
+jest.mock("../src/ui/Symbol", () => {
+  const { createElement } = jest.requireActual("react");
+  const { View } = jest.requireActual("react-native");
+  return {
+    Symbol: ({ name }: { name: string }) =>
+      createElement(View, { testID: `symbol-${name}` }),
+  };
+});
 const mockApi = { request: jest.fn() };
 jest.mock("../src/api/ApiProvider", () => ({ useApi: () => mockApi }));
 jest.mock("expo-router", () => ({
@@ -229,6 +238,85 @@ describe("UX-02: one box, one baseline, centred numerals (RD-E-40)", () => {
     } finally {
       mockFontScale = 1;
     }
+  });
+});
+
+describe("UX-02 review: long values and large text (PR #533)", () => {
+  // Geist 500, tabular, −0.04em (measured): a digit 0.572 em, the point 0.173.
+  const em = (v: string) =>
+    [...v].reduce((n, ch) => n + (ch === "." ? 0.173 : 0.572), 0);
+
+  it("the field is as wide as its value plus caret room, so a long value never scrolls and clips", async () => {
+    serve({ "/workouts/ls-1": oneSaved() });
+    await open();
+    // The box's measured width at 390 pt and the unit beside the number.
+    await act(async () => {
+      fireEvent(boxes()[0], "layout", {
+        nativeEvent: { layout: { width: 134, height: 62, x: 0, y: 0 } },
+      });
+      fireEvent(within(boxes()[0]).getByText("lb"), "layout", {
+        nativeEvent: { layout: { width: 13, height: 20, x: 0, y: 0 } },
+      });
+    });
+    const room = 134 - 2 * 4 - 13 - 5;
+    for (const v of ["9", "99", "999", "9999", "9999.", "9999.9", "9999.99"]) {
+      await fireEvent.changeText(weightBox(), v);
+      const s = flat(weightBox().props.style);
+      const width = Math.max(em(v), em("00")) + 0.1;
+      expect(s.width).toBe(Math.ceil(width * (s.fontSize as number)));
+      // The whole field, caret room included, fits the box's room.
+      expect(s.width).toBeLessThanOrEqual(room + 1);
+      // Never a shrink-to-text field that iOS scrolls for the caret.
+      expect(s.flexShrink).toBeUndefined();
+    }
+  });
+
+  it("both fields have one explicit height (Geist's 1.3 em line box), focused or not, at the largest text", async () => {
+    mockFontScale = 3.1;
+    try {
+      serve({ "/workouts/ls-1": oneSaved() });
+      await open();
+      await fireEvent.changeText(weightBox(), "185");
+      await fireEvent.changeText(repsBox(), "8");
+      const w = flat(weightBox().props.style);
+      const r = flat(repsBox().props.style);
+      expect(w.fontSize).toBe(60);
+      expect(w.height).toBe(Math.ceil(60 * 1.3));
+      expect(r.height).toBe(w.height);
+      await act(async () => {
+        fireEvent(weightBox(), "focus");
+      });
+      expect(flat(weightBox().props.style).height).toBe(w.height);
+      expect(flat(weightBox().props.style).width).toBe(w.width);
+    } finally {
+      mockFontScale = 1;
+    }
+  });
+});
+
+describe("the pager row at accessibility text sizes (PR #533 review)", () => {
+  it("wraps the position and All exercises onto two lines instead of overlapping", async () => {
+    serve({ "/workouts/ls-1": oneSaved() });
+    await open();
+    const row = flat(screen.getByTestId("exercise-pager-row").props.style);
+    expect(row.flexWrap).toBe("wrap");
+    expect(row.rowGap).toBeGreaterThan(0);
+    // The position may wrap too: it is never forced onto one line.
+    const position = screen.getByText(/^Exercise \d+ of \d+$/);
+    expect(position.props.numberOfLines).toBeUndefined();
+  });
+});
+
+describe("Log set carries the checkmark (PR #533 review)", () => {
+  it("leads with the icon map's logSet symbol, as the board and the web do", async () => {
+    serve({ "/workouts/ls-1": oneSaved() });
+    await open();
+    const bar = screen.getByTestId("log-set-bar");
+    expect(
+      within(bar).getByTestId("symbol-checkmark", {
+        includeHiddenElements: true,
+      }),
+    ).toBeTruthy();
   });
 });
 

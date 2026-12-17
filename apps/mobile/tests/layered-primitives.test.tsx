@@ -230,14 +230,26 @@ describe("tags use the Layered status pairs", () => {
 });
 
 describe("elevationStyle", () => {
-  it("maps the token's largest shadow to iOS shadow props", () => {
-    const theme = buildTheme("dark");
-    const s = elevation.dark.card[0];
-    expect(elevationStyle(theme, "card")).toEqual({
+  // PR #533 review: iOS has no spread, so the web's tucked shadow (negative
+  // spread) is cast at the card's full size and read heavier than the board
+  // in light. The mapping now tucks it: radius shortened by the spread, the
+  // offset lifted by half of it, the opacity faded by the share of the blur
+  // the spread hides.
+  it("maps the token's largest shadow to iOS shadow props, tucked by a negative spread", () => {
+    const dark = elevation.dark.card[0];
+    expect(elevationStyle(buildTheme("dark"), "card")).toEqual({
       shadowColor: "#000000",
-      shadowOpacity: 0xd9 / 255,
-      shadowRadius: (s.blur + s.spread) / 2,
-      shadowOffset: { width: 0, height: s.y },
+      shadowOpacity:
+        Math.round((0xd9 / 255) * (1 + dark.spread / dark.blur) * 1000) / 1000,
+      shadowRadius: (dark.blur + dark.spread) / 2,
+      shadowOffset: { width: 0, height: dark.y + dark.spread / 2 },
+    });
+    // Light: 0 14 32 −20 at 30% becomes radius 6, offset 4, opacity 0.113.
+    expect(elevationStyle(buildTheme("light"), "card")).toEqual({
+      shadowColor: "#101114",
+      shadowOpacity: 0.113,
+      shadowRadius: 6,
+      shadowOffset: { width: 0, height: 4 },
     });
   });
 });

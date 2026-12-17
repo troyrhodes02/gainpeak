@@ -1,5 +1,6 @@
 import {
   fittedSetEntryNumeralSize,
+  setEntryFieldEm,
   SET_ENTRY_BOX,
   SET_ENTRY_NUMERAL_STEPS,
   SET_ENTRY_TEXT_SCALE_CAP,
@@ -87,5 +88,21 @@ describe("set-entry numeral steps (UX-02)", () => {
     expect(fittedSetEntryNumeralSize("9999.99", { availableWidth: 40 })).toBe(
       20,
     );
+  });
+
+  it("sizes a field from its value plus caret room, and an empty one from its placeholder", () => {
+    // Typed: never under two digits, plus 0.1 em for the caret.
+    expect(setEntryFieldEm("8")).toBeCloseTo(2 * 0.572 + 0.1, 3);
+    expect(setEntryFieldEm("185")).toBeCloseTo(3 * 0.572 + 0.1, 3);
+    expect(setEntryFieldEm("9999.99")).toBeCloseTo(
+      setEntryNumeralEm("9999.99") + 0.1,
+      3,
+    );
+    // Empty with the "–" placeholder: the dash alone (measured 0.553 em), so
+    // "–" sits beside "reps" with no wide gap (PR #533 review).
+    expect(setEntryFieldEm("", "–")).toBeCloseTo(0.653, 3);
+    expect(setEntryFieldEm("", "–")).toBeLessThan(setEntryFieldEm("8"));
+    // Empty with no placeholder keeps the two-digit width.
+    expect(setEntryFieldEm("")).toBeCloseTo(setEntryFieldEm("8"), 3);
   });
 });

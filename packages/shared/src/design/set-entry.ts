@@ -43,6 +43,11 @@ export const SET_ENTRY_BOX = {
 const DIGIT_EM = 0.572;
 const POINT_EM = 0.173;
 
+/** The en dash placeholder's advance in em (measured with the digits). */
+const DASH_EM = 0.553;
+/** Room for the caret after the value, so a field never scrolls its text. */
+const CARET_EM = 0.1;
+
 /** The smallest a numeral steps to when its room is narrow. */
 const SET_ENTRY_NUMERAL_MIN = 20;
 
@@ -93,4 +98,19 @@ export function fittedSetEntryNumeralSize(
     return Math.round(grown);
   const fit = Math.floor(opts.availableWidth / em);
   return Math.max(SET_ENTRY_NUMERAL_MIN, Math.min(Math.round(grown), fit));
+}
+
+/**
+ * A number field's width in em at its numeral size: the typed value (never
+ * narrower than two digits, so a one-digit value doesn't jitter the unit), or
+ * the placeholder alone when it is empty (so an empty reps field keeps "–"
+ * beside "reps"), plus caret room. Both clients size their field with it.
+ */
+export function setEntryFieldEm(value: string, placeholder = ""): number {
+  const typed = shown(value);
+  if (!typed) {
+    const hint = shown(placeholder);
+    return (hint ? hint.length * DASH_EM : 2 * DIGIT_EM) + CARET_EM;
+  }
+  return Math.max(setEntryNumeralEm(typed), 2 * DIGIT_EM) + CARET_EM;
 }

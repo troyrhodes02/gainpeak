@@ -628,6 +628,8 @@ export function WorkoutScreen({
                     ? theme.controlHeight.logSetKeyboard
                     : theme.controlHeight.logSet,
                 }}
+                // The checkmark the board and the web carry (icon map: logSet).
+                icon={logState.saving ? undefined : icons.logSet.sf}
                 label={
                   logState.saving ? "Saving…" : `Log set ${logState.setNumber}`
                 }
@@ -704,11 +706,16 @@ function Pager({
   const { colors, spacing, scheme } = useTheme();
   return (
     <View
+      testID="exercise-pager-row"
+      // At accessibility text sizes the position and All exercises no longer
+      // fit side by side: they wrap onto two lines instead of overlapping.
       style={{
         flexDirection: "row",
+        flexWrap: "wrap",
         alignItems: "center",
         justifyContent: "space-between",
-        gap: spacing.sm,
+        columnGap: spacing.sm,
+        rowGap: spacing.xs,
       }}
     >
       <View
@@ -753,8 +760,7 @@ function Pager({
         <Text
           variant="label"
           tone="muted"
-          numberOfLines={1}
-          style={{ fontSize: 13 }}
+          style={{ fontSize: 13, flexShrink: 1 }}
         >
           {exercisePositionLabel(index, exercises.length)}
         </Text>
