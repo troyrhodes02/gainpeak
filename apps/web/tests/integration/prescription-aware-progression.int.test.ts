@@ -105,7 +105,14 @@ describe("Scenario C — independent calls, one voice per workout", () => {
     expect(wedCall.suggestion).toBeNull();
     // Wednesday's number is Wednesday's own weight, never Saturday's.
     expect(JSON.stringify(wedCall.recommendation)).toContain("230");
-    expect(JSON.stringify(wedCall.recommendation)).not.toMatch(/255|260/);
+    // As numbers of their own: any id the recommendation carries is masked
+    // first, since its characters can hold "255" or "260" by chance.
+    expect(
+      JSON.stringify(wedCall.recommendation).replace(
+        /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi,
+        "<id>",
+      ),
+    ).not.toMatch(/\b(255|260)(\.0+)?\b/);
   });
 
   it("the card, the planned list, the summary, and the exercise page agree", async () => {

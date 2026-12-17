@@ -920,7 +920,15 @@ describe("direct invitations", () => {
       kind: "structure",
       sourceId: loggedSessionId,
     });
-    expect(JSON.stringify(sent)).not.toContain("225");
+    // The weight logged (225 lb) isn't in the invitation. Its ids (the
+    // invitation's, the library exercise's) are A's to see and can hold
+    // "225" by chance: mask them, then look for 225 as a number of its own.
+    expect(
+      JSON.stringify(sent).replace(
+        /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi,
+        "<id>",
+      ),
+    ).not.toMatch(/\b225(\.0+)?\b/);
     const version = await versionOf(b, sent.invitation.id);
     await acceptInvitation(b, sent.invitation.id, {
       version,

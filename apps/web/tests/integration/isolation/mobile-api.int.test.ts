@@ -24,6 +24,10 @@ jest.mock("@/lib/data/access-token", () => ({
   },
 }));
 
+/** Any UUID in an answer's text (masked before a small-number search). */
+const UUID_ANYWHERE =
+  /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+
 // Pitch 21d: native signup and the reset request run the web's own modules
 // against this real database. Only Supabase Auth's admin create and the
 // stateless sign-in / reset email are faked, at their seams.
@@ -3898,10 +3902,20 @@ const CASES: Record<string, () => void> = {
             aDone.id,
             t.id,
             s.id,
-            "135",
           ]) {
             expect([marker, text.includes(marker)]).toEqual([marker, false]);
           }
+          // A's numbers (135 lb) never travel. Every id left in the answer is
+          // one B may see (library ids, B's own options; A's ids were refused
+          // just above), as are the codes; their characters can hold "135" by
+          // chance, so mask them and look for 135 as a number of its own.
+          const masked = text
+            .replace(UUID_ANYWHERE, "<id>")
+            .split(t.code)
+            .join("<code>")
+            .split(s.code)
+            .join("<code>");
+          expect(masked).not.toMatch(/\b135(\.0+)?\b/);
         }
         expect(await snapshotAccount(a.userId)).toEqual(aSnap);
         expect(await snapshotAccount(b.userId)).toEqual(
