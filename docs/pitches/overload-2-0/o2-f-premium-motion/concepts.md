@@ -249,25 +249,25 @@ The tag follows the read layer's `toTag`, drawn by the shared `CallTag`. A plain
 
 ## 7. Measured results
 
-**Method.** `capture.mjs` (Playwright, the Chrome channel) against the pull request's Vercel preview at commit `36c984f8`, on 2026-12-17, with a cold cache (a fresh browser context per load). Each page was loaded three times at 390 × 844 with 4× CPU throttling; the run with the median LCP is reported, and all three runs are in `perf.json`. CLS was read at load and again after scrolling the whole page. Long tasks are the PerformanceObserver `longtask` total. JS is the script bytes transferred. The live `/welcome` was measured on the same preview for comparison.
+**Method.** `capture.mjs` (Playwright, the Chrome channel) against the pull request's Vercel preview after the review fixes (commit `19f86415`), on 2026-12-17, with a cold cache (a fresh browser context per load). Each page was loaded three times at 390 × 844 with 4× CPU throttling; the run with the median LCP is reported, and all three runs are in `perf.json`. CLS was read at load and again after scrolling the whole page. Long tasks are the PerformanceObserver `longtask` total. JS is the script bytes transferred. The live `/welcome` was measured on the same preview for comparison. An earlier capture at `36c984f8` gave the same picture; the table is the recapture.
 
-| Page | LCP (ms) | CLS load / scroll | Long tasks (ms) | JS transferred (KB) |
-|---|---|---|---|---|
-| Live `/welcome` | 720 | 0.047 / 0.047 | 0 (runs: 59, 0, 56) | 277 |
-| A — Cinematic Flow | 332 | 0 / 0 | 55 (one task) | 317 |
-| B — Interactive Product Story | 436 | 0 / 0 | 66 (one task) | 317 |
-| C — Glass & Depth | not recorded | 0 / 0 | 62 (one task) | 317 |
+| Page | LCP (ms), median (runs) | CLS load / scroll | Long tasks (ms) | JS transferred (KB) | Sideways overflow at 320 / 390 |
+|---|---|---|---|---|---|
+| Live `/welcome` | 336 (328, 336, 380) | 0 / 0 | 56 (one task) | 277 | not checked |
+| A — Cinematic Flow | 348 (348, 348, 388) | 0 / 0 | 56 (one task) | 319 | none / none |
+| B — Interactive Product Story | 368 (364, 368, 388) | 0 / 0 | 56 (one task) | 319 | none / none |
+| C — Glass & Depth | no LCP entry; hero paint 440 (384, 440, 9,532 cold start) | 0 / 0 | 56 (one task) | 319 | none / none |
 
 **Reading the numbers:**
 
-- **Load cost is about the same for all three.** They ship identical JavaScript (317 KB, 40 KB more than the live page: the demo, the reveal observer and the carousel ship to every concept as one bundle), and each has one long task of 55–66 ms at hydration. The live page's median run shows 0 ms of long tasks, but its other two runs show 59 and 56 ms, so that gap is noise, not a difference.
-- **None of the three moved on load (CLS 0).** The live page shifted 0.047 in one of its three runs.
-- **LCP is faster than the live page's** in A and B in this run. One cold run per page (A's and the live page's slowest) took about 7 s, from the preview's cold start, which is why the median is reported.
-- **C's LCP was not recorded.** Chrome emitted no `largest-contentful-paint` entry in any of its three runs. A static page with the same three-depth transform, scroll timeline and glass rim did report its image as LCP, so the cause is not confirmed. The capture script now also records the hero frame's paint time through Element Timing (`elementtiming="lc-hero"` on the concepts' priority captures) and the number of LCP entries, so the recapture gives C a comparable hero-paint figure either way.
+- **Load cost is the same as the live page within noise.** All three concepts ship identical JavaScript, 42 KB more than the live page (the demo, the reveal observer and the carousel ship to every concept as one bundle; the final page would ship only what the chosen concept uses). Each has one hydration long task of about 56 ms, the same as the live page.
+- **Nothing shifts (CLS 0)** for the three concepts and the live page, at load and after scrolling.
+- **LCP is within about 30 ms of the live page** for A and B. One cold run per preview can take seconds (the 9.5 s C run is a cold start), which is why the median is reported.
+- **C emits no `largest-contentful-paint` entry** in any run. Its hero image paints at about 440 ms by Element Timing (`elementtiming="lc-hero"`), comparable with A and B. The likely cause is that Chrome does not report LCP candidates for content under the hero's 3D transform; if C is chosen this needs a real LCP before the final page ships.
 - **Scroll cost is not measured** by these load figures. It is estimated, and the index page says so: lowest in A (one-time transforms), low in B (the demo works only when a sample is picked), and highest in C (translucent blur repaints as content scrolls under it).
-- **Sideways overflow.** The recapture also checks 320 and 390 px for horizontal overflow (`overflow` in `perf.json`), after the fix in this revision.
+- **No sideways overflow** at 320 or 390 px in any concept after the fix.
 
-Screenshots in `assets/concepts/` (from the same run; to be replaced by the recapture after the review fixes):
+Screenshots in `assets/concepts/` (from the same recapture):
 
 - `<a|b|c>-<390|1440>-<light|dark>.jpg`;
 - `<a|b|c>-390-reduced-motion.jpg`;
@@ -275,7 +275,7 @@ Screenshots in `assets/concepts/` (from the same run; to be replaced by the reca
 
 ## 8. Not verified by this slice
 
-- The review fixes in the browser (no sideways scroll at 320 and 390 px, the switcher's new place on phones, C's capsule at 360–389 px), until the recapture. No local production build or dev server was run in this slice.
+- No local production build or dev server was run in this slice; every render above is from the Vercel preview.
 - Real-device feel: iPhone Safari supports scroll-driven animations from Safari 26, and older iOS shows the static settled state.
 - VoiceOver and TalkBack reading of the live region and the radio group.
 - Windows High Contrast rendering of the marks, the glass fallback and the picker's checked outline (the CSS is in place and parses; it has not been seen under forced colours).
