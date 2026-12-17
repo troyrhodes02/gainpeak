@@ -183,6 +183,20 @@ describe("HistoryCalendar", () => {
     );
   });
 
+  it("marks selection with the full-strength ring, outside today's cell (RD-E-28)", () => {
+    mount(NOV);
+    const mark = (iso: string) => cell(iso).querySelector("span")!.className;
+    // Today selected: the solid cell with the ring 2 px outside it.
+    expect(mark("2026-11-28")).toContain("bg-primary");
+    expect(mark("2026-11-28")).toContain("ring-ring");
+    expect(mark("2026-11-28")).toContain("ring-offset-2");
+    act(() => cell("2026-11-27").click());
+    expect(mark("2026-11-27")).toContain("bg-accent-soft");
+    expect(mark("2026-11-27")).toContain("ring-[1.5px] ring-ring");
+    expect(mark("2026-11-27")).not.toContain("accent-edge");
+    expect(mark("2026-11-28")).not.toContain("ring-ring");
+  });
+
   it("speaks every entry of a date, and marks without color alone", () => {
     mount(NOV);
     expect(cell("2026-11-27").getAttribute("aria-label")).toBe(

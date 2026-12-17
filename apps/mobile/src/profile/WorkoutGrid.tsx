@@ -31,8 +31,9 @@ import {
 /**
  * A Workouts tile (Overload 2.0 B design §4 "Workout tile", §6.5, §10;
  * `p3s-meWorkouts-*`; RD-B-47): "Fri · Dec 4", the session's name in
- * `headline`, a dot row of working sets against planned (filled `accent`,
- * empty `surfaceInset`, hidden from VoiceOver) and its label ("9 sets",
+ * `headline`, a dot row of working sets against planned (filled `brand`,
+ * empty `surfaceStrong`, as the web and GainPeak design.md §3.8; hidden from
+ * VoiceOver) and its label ("9 sets",
  * "14 sets, 12 planned"). One button, read as "Friday, Dec 4, Lower A, 9 of
  * 12 planned sets"; it opens the workout's record in the You stack.
  */
@@ -93,7 +94,7 @@ export function WorkoutTile({
                     borderRadius: 3,
                     // Progress dots in `brand` (GainPeak design.md §3.8).
                     backgroundColor:
-                      i < tile.filled ? colors.brand : colors.surfaceInset,
+                      i < tile.filled ? colors.brand : colors.surfaceStrong,
                   }}
                 />
               ))}

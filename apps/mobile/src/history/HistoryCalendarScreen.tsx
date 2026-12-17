@@ -55,6 +55,15 @@ const NUMERAL_MAX_SCALE = 1.4;
  * calendar opens at the month and moves there again on every new link,
  * even one naming the month it already left.
  */
+/** The selected day's ring (RD-E-28): 1.5 pt, as the focused field. */
+const SELECTED_RING = 1.5;
+/**
+ * Where today's outer selection ring sits, measured inward from the cell's
+ * border (absolute children start inside it): the cell's own border, a 2 pt
+ * gap, then the ring itself, so the ring is 2 pt outside the primary cell.
+ */
+const OUTER_RING_INSET = SELECTED_RING + 2 + SELECTED_RING;
+
 export function HistoryCalendarScreen({
   viewSwitch,
   openLink,
@@ -356,19 +365,38 @@ function DayCell({
           borderRadius: 17,
           alignItems: "center",
           justifyContent: "center",
-          // Balanced (GainPeak design.md §3.8, §7 rule 4), as Today's week
-          // strip: today is a flat `primary` fill with white text (no glow,
-          // OD-15); another selected day the `accentSoft` fill with a 1 pt
-          // `accentEdge` ring.
+          // Balanced (RD-E-28; GainPeak design.md §3.8, §7 rule 4): today is
+          // a flat `primary` fill with white text (no glow, OD-15). A
+          // selected day is marked by a 1.5 pt full-strength `ring` (brand,
+          // 3:1 or more on the card, as the focused field): over the
+          // `accentSoft` fill on another day, and 2 pt outside the primary
+          // cell when today is the one selected. The border is always 1.5,
+          // so nothing moves when the selection does.
           backgroundColor: today
             ? colors.primary
             : selected
               ? colors.accentSoft
               : "transparent",
-          borderWidth: 1,
-          borderColor: selected && !today ? colors.accentEdge : "transparent",
+          borderWidth: SELECTED_RING,
+          borderColor: selected && !today ? colors.ring : "transparent",
         }}
       >
+        {selected && today ? (
+          <View
+            testID="selected-today-ring"
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              top: -OUTER_RING_INSET,
+              bottom: -OUTER_RING_INSET,
+              left: -OUTER_RING_INSET,
+              right: -OUTER_RING_INSET,
+              borderRadius: 17 + 2 + SELECTED_RING,
+              borderWidth: SELECTED_RING,
+              borderColor: colors.ring,
+            }}
+          />
+        ) : null}
         <Text
           weight={selected || today ? "semibold" : "regular"}
           tone={today ? "inverse" : "default"}

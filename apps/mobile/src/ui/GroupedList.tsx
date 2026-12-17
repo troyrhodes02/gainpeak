@@ -199,10 +199,9 @@ export function ListRow({
     accessibilityLabel ?? [title, subtitle, value].filter(Boolean).join(", ");
   const below = valuePlacement === "below";
   const tiled = !!iconTile;
-  // Balanced density (GainPeak design.md §3.3, §7 rule 8): a row with a
-  // subtitle takes the two-line anatomy (title `bodyStrong`, subtitle
-  // `caption`) and is at least 52 points tall; a tiled row stays 56.
-  const twoLine = tiled || !!subtitle;
+  // Balanced rows (GainPeak design.md §3.3, §4.2, §7 rule 8): every title
+  // is `bodyStrong` (15 / 500) and a subtitle is `caption`; a row with a
+  // subtitle is at least 52 points tall, a tiled row stays 56.
   const row = (
     <View
       style={{
@@ -241,7 +240,7 @@ export function ListRow({
       ) : null}
       <View testID="list-row-title" style={{ flex: 1, gap: spacing.xxs }}>
         <Text
-          variant={twoLine ? "bodyStrong" : undefined}
+          variant="bodyStrong"
           tone={
             tone === "destructive"
               ? "destructive"

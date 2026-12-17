@@ -25,7 +25,6 @@ import {
 } from "@/components/plan/plan-overview";
 import { ChangeThisWeek } from "@/components/plan/change-this-week";
 import { GroupedList, IconTile, Row } from "@/components/layered/grouped-list";
-import { SectionLabel } from "@/components/layered/section-label";
 import { Tag } from "@/components/layered/tag";
 
 export const metadata = { title: "Plan · Overload" };
@@ -162,9 +161,13 @@ export default async function PlanHomePage() {
               </p>
             </div>
 
+            {/* Groups under the Plan Library title step down to 15 / 500
+                textSecondary, as SectionHeading level 3 does (plan-bits). */}
             {drafts.length > 0 && (
               <div className="grid gap-2">
-                <SectionLabel as="h3">{PLAN_LIBRARY_COPY.drafts}</SectionLabel>
+                <h3 className="text-[15px] leading-5 font-medium text-text-secondary">
+                  {PLAN_LIBRARY_COPY.drafts}
+                </h3>
                 <p className="-mt-1 text-[13px] text-text-secondary">
                   {PLAN_LIBRARY_COPY.draftsHelp}
                 </p>
@@ -178,9 +181,9 @@ export default async function PlanHomePage() {
 
             {previous.length > 0 && (
               <div className="grid gap-2">
-                <SectionLabel as="h3">
+                <h3 className="text-[15px] leading-5 font-medium text-text-secondary">
                   {PLAN_LIBRARY_COPY.archived}
-                </SectionLabel>
+                </h3>
                 <p className="-mt-1 text-[13px] text-text-secondary">
                   {PLAN_LIBRARY_COPY.archivedHelp}
                 </p>

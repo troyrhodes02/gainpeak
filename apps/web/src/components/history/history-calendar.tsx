@@ -313,13 +313,20 @@ function DayCell({
       <span
         className={cn(
           "flex size-8 items-center justify-center rounded-full text-sm tabular-nums",
-          // Balanced (GainPeak design.md §3.8, §7 rule 4): today is the
-          // solid primary cell with white text (no glow); a selected day
-          // that isn't today is the accentSoft fill with a 1 px accentEdge.
+          // Balanced (RD-E-28; GainPeak design.md §3.8, §7 rule 4): today
+          // is the solid primary cell with white text (no glow). A selected
+          // day is marked by a 1.5 px full-strength ring (brand, 3:1 or more
+          // on the card, as the focused field): over the accentSoft fill on
+          // another day, and 2 px outside the primary cell when today is
+          // the one selected, so selection on today stays visible.
           today
-            ? "bg-primary font-medium text-primary-foreground"
+            ? cn(
+                "bg-primary font-medium text-primary-foreground",
+                selected &&
+                  "ring-[1.5px] ring-ring ring-offset-2 ring-offset-surface",
+              )
             : selected
-              ? "bg-accent-soft font-medium text-foreground ring-1 ring-accent-edge"
+              ? "bg-accent-soft font-medium text-foreground ring-[1.5px] ring-ring"
               : "",
         )}
       >

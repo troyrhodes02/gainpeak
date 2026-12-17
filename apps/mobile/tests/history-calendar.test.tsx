@@ -188,6 +188,19 @@ describe.each(["light", "dark"] as const)(
       expect(screen.getByText("Saturday, November 28")).toBeTruthy();
     });
 
+    it("marks selection with the full-strength ring, outside today's cell (RD-E-28)", async () => {
+      serve({ "/history": WEEK, "/history/calendar": NOV });
+      await openCalendar();
+      // Today selected: the solid cell keeps an outer ring 2 pt away.
+      expect(screen.getByTestId("selected-today-ring")).toBeTruthy();
+      await fireEvent.press(
+        screen.getByLabelText(
+          "Friday, November 27: Upper B, Upcoming; Wing-It workout, Done",
+        ),
+      );
+      expect(screen.queryByTestId("selected-today-ring")).toBeNull();
+    });
+
     it("speaks every entry of a date and opens only logged workouts", async () => {
       serve({ "/history": WEEK, "/history/calendar": NOV });
       await openCalendar();

@@ -858,7 +858,7 @@ function ExerciseRow({
       className={
         "scroll-mt-24 space-y-2 rounded-md border p-2 md:grid md:grid-cols-[minmax(0,1fr)_auto] md:items-start md:gap-x-6 md:gap-y-1 md:space-y-0 md:p-3 " +
         (unresolved
-          ? "border border-destructive/40 bg-destructive/5"
+          ? "border-destructive/40 bg-destructive/5"
           : "border-edge/60")
       }
     >
