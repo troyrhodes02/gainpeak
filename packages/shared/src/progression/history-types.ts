@@ -7,6 +7,7 @@ import type { Capability } from "../billing/plans";
 import type { PageMeta } from "../pagination/pager";
 import type { SessionCallKind } from "./history";
 import type { ProgressionTag, RecommendationDto } from "./types";
+import type { LoadByUnitDto, WeightDto } from "../contracts/units";
 
 export type { SessionCallKind } from "./history";
 
@@ -21,8 +22,18 @@ export type SessionRowDto = {
   /** Set only for a gym-consistent exercise (a machine's scope is its gym). */
   gymName: string | null;
   gymArchived: boolean;
-  workingSets: { weightLbs: number | null; reps: number; rir: number | null }[];
-  extraSets: { weightLbs: number | null; reps: number }[];
+  /** `weight` (Weight Units, A4c §11.3): both units and the entered unit; unit-aware reads only. */
+  workingSets: {
+    weightLbs: number | null;
+    weight?: WeightDto | null;
+    reps: number;
+    rir: number | null;
+  }[];
+  extraSets: {
+    weightLbs: number | null;
+    weight?: WeightDto | null;
+    reps: number;
+  }[];
   plannedSets: number;
   /** The planned exercise's name when a swap put this one in its place. */
   swappedFromName: string | null;
@@ -37,6 +48,8 @@ export type SessionRowDto = {
 
 export type RecordSetDto = {
   weightLbs: number;
+  /** Weight Units (A4c §11.3): the weight in both units and its entered unit. Unit-aware reads only. */
+  weight?: WeightDto;
   reps: number;
   dateIso: string;
   dateLabel: string;
@@ -51,6 +64,11 @@ export type ExerciseRecordsDto =
        * (the e1RM estimate is Pro; the plain best set stays Free). Plans, Billing.
        */
       bestE1rm: number | null;
+      /**
+       * Weight Units (A4c §11.3): `bestE1rm` in each unit; null exactly when
+       * `bestE1rm` is withheld. Unit-aware reads only.
+       */
+      bestE1rmByUnit?: LoadByUnitDto | null;
       heaviest: RecordSetDto;
       /**
        * The rep-record frontier. Null when withheld on a Free account (it is
@@ -67,8 +85,13 @@ export type TrendPointDto = {
   dateIso: string;
   dateLabel: string;
   value: number;
+  /**
+   * Weight Units (A4c §11.3): `value` in each unit (e1RM and weight trends);
+   * null on the reps trend. Unit-aware reads only.
+   */
+  valueByUnit?: LoadByUnitDto | null;
   scheduledDeload: boolean;
-  /** The working sets behind the point, for the tooltip and hidden table. */
+  /** The working sets behind the point, in the response's display unit. */
   setsLabel: string;
   /**
    * Speculative e1RM projected from this session's reported RIR (OVE-80), or
@@ -77,12 +100,16 @@ export type TrendPointDto = {
    * only — never stored, never read by the engine, goals, or baselines.
    */
   projected?: number | null;
+  /** Weight Units (A4c §11.3): `projected` in each unit (e1RM trend, unit-aware reads). */
+  projectedByUnit?: LoadByUnitDto | null;
 };
 
 export type TrendDto = {
   points: TrendPointDto[];
   /** The latest point outside a scheduled-deload week (R29). */
   latest: number | null;
+  /** Weight Units (A4c §11.3): `latest` in each unit; null on the reps trend. Unit-aware reads only. */
+  latestByUnit?: LoadByUnitDto | null;
 };
 
 export type HistoryNextDto =

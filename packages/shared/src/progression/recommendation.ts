@@ -22,8 +22,9 @@
  */
 import { formatMonthDay } from "../plan/calendar";
 import { formatRepTarget } from "../plan/rep-target";
-import { formatWeightLbs } from "../logging/weight";
-import { PROGRESS_INCREMENT_LBS, SCHEDULED_DELOAD_FACTOR } from "./config";
+import { formatWeightWithUnit } from "../units/format";
+import type { WeightUnit } from "../units/weight-unit";
+import { progressIncrement, SCHEDULED_DELOAD_FACTOR } from "./config";
 import type { DecisionEvidence, RecommendationDto, RirEffect } from "./types";
 
 export type { RecommendationDto } from "./types";
@@ -32,12 +33,21 @@ export type { RecommendationDto } from "./types";
 export type RecommendationState =
   "insufficient" | "hold" | "progress" | "deload" | "stalled";
 
+/**
+ * Weight Units (A4c spec §11.3, §11.4; RD-U9): `unit` is the display unit of
+ * the words, pounds when omitted (every shipped caller, and an app that never
+ * said it understands units). The load fields (`deloadLoadLbs`,
+ * `workingWeightLbs`, `progressLoadLbs`; the names predate Weight Units) are
+ * then numbers IN `unit`, worked out by the caller (progression/
+ * loads-by-unit.ts); this module only prints them.
+ */
 export type RecommendationInput =
   | {
       scheduledDeload: true;
       externalLoad: boolean;
       /** The existing scheduled-deload load; null without working-weight context. */
       deloadLoadLbs: number | null;
+      unit?: WeightUnit;
     }
   | {
       scheduledDeload: false;
@@ -58,6 +68,7 @@ export type RecommendationInput =
       referenceIso: string;
       /** Which session the advice is for (R18). */
       when: "today" | "next";
+      unit?: WeightUnit;
     };
 
 const SCHEDULED_EVIDENCE =
@@ -137,6 +148,7 @@ function mismatch(state: string, kind: string): null {
 export function buildRecommendation(
   input: RecommendationInput,
 ): RecommendationDto | null {
+  const unit: WeightUnit = input.unit ?? "lb";
   if (input.scheduledDeload) {
     const pct = Math.round(SCHEDULED_DELOAD_FACTOR * 100);
     return {
@@ -144,7 +156,7 @@ export function buildRecommendation(
       tone: "quiet",
       action:
         input.externalLoad && input.deloadLoadLbs !== null
-          ? `Deload week: ${formatWeightLbs(input.deloadLoadLbs)} lb (${pct}%)`
+          ? `Deload week: ${formatWeightWithUnit(input.deloadLoadLbs, unit)} (${pct}%)`
           : "Deload week",
       evidence: SCHEDULED_EVIDENCE,
     };
@@ -177,7 +189,7 @@ export function buildRecommendation(
           : "the top of the range";
       action = `${When}, go past ${top} or make it harder`;
     } else if (ctx.progressLoadLbs !== null) {
-      action = `Try ${formatWeightLbs(ctx.progressLoadLbs)} lb ${when} (+${PROGRESS_INCREMENT_LBS} lb)`;
+      action = `Try ${formatWeightWithUnit(ctx.progressLoadLbs, unit)} ${when} (+${formatWeightWithUnit(progressIncrement(unit), unit)})`;
     } else {
       action = `Ready to add weight ${when}`;
     }
@@ -215,7 +227,7 @@ export function buildRecommendation(
     tone: "quiet",
     action:
       ctx.externalLoad && ctx.workingWeightLbs !== null
-        ? `Stay at ${formatWeightLbs(ctx.workingWeightLbs)} lb ${when}`
+        ? `Stay at ${formatWeightWithUnit(ctx.workingWeightLbs, unit)} ${when}`
         : `Hold steady ${when}`,
     evidence,
   };

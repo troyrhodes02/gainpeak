@@ -3,6 +3,10 @@ import { exportSocial } from "@/lib/data/social-access";
 import type { Account } from "@/lib/data/account";
 import { todayIso } from "@overload/shared/plan/calendar";
 import { EXPORT_FORMAT_VERSION } from "@overload/shared/accounts/export-file";
+import {
+  exportUnitsNote,
+  type ExportUnitsNote,
+} from "@overload/shared/units/export";
 
 /**
  * DATA EXPORT (Public Accounts spec §9, R7; design doc Screen 8, D4).
@@ -113,6 +117,13 @@ export type AccountExport = {
   userBlocks: unknown[];
   /** Friends, requests, blocked usernames, and invitations both ways. */
   social: unknown;
+  /**
+   * Weight Units (A4c spec §11.5; RD-U12): how to read the weight columns.
+   * The rows themselves carry `profile.weightUnit`, `loggedSets[].weightKg`
+   * and `goals[].targetWeightKg` as whole Prisma rows. Additive; the format
+   * version stays 1.
+   */
+  units: ExportUnitsNote;
 };
 
 /**
@@ -255,6 +266,7 @@ export async function buildAccountExport(
     shareInvitations,
     userBlocks,
     social,
+    units: exportUnitsNote(account.weightUnit),
   };
 }
 

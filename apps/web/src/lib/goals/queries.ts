@@ -1,5 +1,13 @@
 import "server-only";
 import type { Account } from "@/lib/data/account";
+import { decimalOrNull, weightViewOf } from "@/lib/units/view";
+import type { WeightView } from "@overload/shared/units/view";
+import type { StoredWeight } from "@overload/shared/units/unchanged";
+import {
+  loadByUnit,
+  storedWeightIn,
+  weightDto,
+} from "@overload/shared/units/dto";
 import type { AccountDb } from "@/lib/data/account-db";
 import type { Equipment, Prisma } from "@prisma/client";
 import { isUuid } from "@/lib/actions/result";
@@ -74,8 +82,28 @@ const goalInclude = {
 
 type GoalRow = Prisma.GoalGetPayload<{ include: typeof goalInclude }>;
 
-function toContext(g: GoalRow, tz: string): GoalContextDto {
+/**
+ * How a goal read prints (Weight Units, A4c §11.3): the account's calendar,
+ * and the request's weight view (the display unit of `targetLabel`, and
+ * whether the unit fields are added).
+ */
+type GoalFmt = { timeZone: string; view: WeightView };
+
+function goalFmt(account: Account): GoalFmt {
+  return { timeZone: account.timeZone, view: weightViewOf(account) };
+}
+
+/** The goal's target as a stored weight: canonical pounds and typed kilograms. */
+function targetOf(g: GoalRow): StoredWeight {
+  return {
+    lbs: Number(g.targetWeightLbs),
+    kg: decimalOrNull(g.targetWeightKg),
+  };
+}
+
+function toContext(g: GoalRow, tz: GoalFmt): GoalContextDto {
   const weight = Number(g.targetWeightLbs);
+  const target = targetOf(g);
   return {
     goalId: g.id,
     exerciseId: g.exerciseId,
@@ -85,10 +113,17 @@ function toContext(g: GoalRow, tz: string): GoalContextDto {
     gymName: g.gym?.name ?? null,
     gymArchived: g.gym ? g.gym.deletedAt !== null : false,
     targetWeightLbs: weight,
+    ...(tz.view.byUnit
+      ? { targetWeight: weightDto(target.lbs, target.kg) }
+      : {}),
     targetReps: g.targetReps,
-    targetLabel: formatGoalTarget(weight, g.targetReps),
+    targetLabel: formatGoalTarget(
+      storedWeightIn(target, tz.view.unit),
+      g.targetReps,
+      tz.view.unit,
+    ),
     createdAtIso: g.createdAt.toISOString(),
-    createdLabel: formatGoalDate(g.createdAt, tz),
+    createdLabel: formatGoalDate(g.createdAt, tz.timeZone),
   };
 }
 
@@ -130,16 +165,30 @@ function progressOf(g: GoalRow, perfs: QualifyingE1rm[]): GoalProgress {
 function toActive(
   g: GoalRow,
   progress: GoalProgress,
-  tz: string,
+  tz: GoalFmt,
 ): ActiveGoalDto {
   return {
     ...toContext(g, tz),
     percent: progress.percent,
     targetE1rm: Math.round(progress.targetE1rm),
+    ...(tz.view.byUnit
+      ? { targetE1rmByUnit: loadByUnit(progress.targetE1rm) }
+      : {}),
     best: progress.best
       ? {
           e1rm: Math.round(progress.best.e1rm),
+          ...(tz.view.byUnit
+            ? { e1rmByUnit: loadByUnit(progress.best.e1rm) }
+            : {}),
           weightLbs: progress.best.weightLbs,
+          ...(tz.view.byUnit
+            ? {
+                weight: weightDto(
+                  progress.best.weightLbs,
+                  progress.best.weightKg ?? null,
+                ),
+              }
+            : {}),
           reps: progress.best.reps,
           dateIso: progress.best.dateIso,
           dateLabel: formatPlanDate(progress.best.dateIso),
@@ -151,18 +200,18 @@ function toActive(
 async function activeDto(
   account: Account,
   g: GoalRow,
-  tz: string,
+  tz: GoalFmt,
 ): Promise<ActiveGoalDto> {
   return toActive(g, progressOf(g, await performancesFor(account, g)), tz);
 }
 
-function toHistory(g: GoalRow, tz: string): GoalHistoryDto {
+function toHistory(g: GoalRow, tz: GoalFmt): GoalHistoryDto {
   const archivedAt = g.archivedAt ?? g.updatedAt;
   return {
     ...toContext(g, tz),
     outcome: g.archiveReason === "completed" ? "completed" : "manual",
     archivedAtIso: archivedAt.toISOString(),
-    archivedLabel: formatGoalDate(archivedAt, tz),
+    archivedLabel: formatGoalDate(archivedAt, tz.timeZone),
   };
 }
 
@@ -212,7 +261,7 @@ export async function listActiveGoals(
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     ...(opts?.take ? { take: opts.take } : {}),
   });
-  const tz = account.timeZone;
+  const tz = goalFmt(account);
   return Promise.all(rows.map((g) => activeDto(account, g, tz)));
 }
 
@@ -229,7 +278,7 @@ export async function listGoalHistory(
     include: goalInclude,
     orderBy: [{ archivedAt: "desc" }, { id: "asc" }],
   });
-  const tz = account.timeZone;
+  const tz = goalFmt(account);
   return rows.map((g) => toHistory(g, tz));
 }
 
@@ -260,7 +309,7 @@ export async function listGoalHistoryPage(
           skip: pageOffset(meta),
           take: meta.pageSize,
         });
-  const tz = account.timeZone;
+  const tz = goalFmt(account);
   return { ...meta, items: rows.map((g) => toHistory(g, tz)) };
 }
 
@@ -277,7 +326,7 @@ export async function listUnacknowledgedCompletions(
     include: goalInclude,
     orderBy: [{ archivedAt: "desc" }, { id: "asc" }],
   });
-  const tz = account.timeZone;
+  const tz = goalFmt(account);
   return rows.map((g) => ({
     ...toContext(g, tz),
     alreadyReached: isAlreadyReached(g),
@@ -306,7 +355,7 @@ export async function getGoalDetail(
     include: goalInclude,
   });
   if (!g) return null;
-  const tz = account.timeZone;
+  const tz = goalFmt(account);
   if (g.status === "active")
     return { kind: "active", ...(await activeDto(account, g, tz)) };
 
@@ -347,7 +396,7 @@ export async function getGoalFormContext(
     return {
       kind: "duplicate",
       exerciseName: exercise.name,
-      existing: await activeDto(account, existing, account.timeZone),
+      existing: await activeDto(account, existing, goalFmt(account)),
     };
   }
 
@@ -436,8 +485,9 @@ export async function getSessionGoalSummary(
     const base = {
       goalId: g.id,
       exerciseName: g.exercise.name,
+      // The number in the display unit (A4c §11.3).
       targetLabel: formatGoalTargetCompact(
-        Number(g.targetWeightLbs),
+        storedWeightIn(targetOf(g), weightViewOf(account).unit),
         g.targetReps,
       ),
     };
@@ -496,7 +546,7 @@ export async function getExerciseGoals(
     include: goalInclude,
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
-  const tz = account.timeZone;
+  const tz = goalFmt(account);
   const activeRow = rows.find((g) => g.status === "active") ?? null;
   const past = rows
     .filter((g) => g.status === "archived")

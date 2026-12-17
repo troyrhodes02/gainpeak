@@ -7,6 +7,7 @@
 import type { LoggedExerciseListItemDto } from "./exercise-history";
 import type { WorkoutArchiveRowDto } from "./history";
 import type { MesocycleSummaryDto } from "./plan";
+import type { WeightDto } from "./units";
 
 export type ProfileCountsDto = {
   /** Finished workouts, planned and Wing-It (no cardio, no in-progress). */
@@ -35,6 +36,8 @@ export type AchievementDto =
       /** The goal's gym for a machine goal (owner-only, RD-B-46); else null. */
       gymName: string | null;
       targetWeightLbs: number;
+      /** Weight Units (A4c §11.3): the target in both units. Unit-aware reads only. */
+      targetWeight?: WeightDto;
       targetReps: number;
       dateIso: string;
     }

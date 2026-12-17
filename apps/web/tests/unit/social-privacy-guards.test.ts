@@ -1018,9 +1018,11 @@ describe("the showcase's key set, and the shipped DTOs unchanged (RD-C-19, RD-C-
       keyof MySocialDto,
       "username" | "displayName" | "bio" | "discoverable" | "incomingShares"
     > = true;
+    // Weight Units (A4c §11.3) adds the owner's own `weight` beside
+    // `weightLbs` on a unit-aware read; nothing social reads this DTO.
     const newBest: Equal<
       keyof NewBestSetDto,
-      "loggedSetId" | "weightLbs" | "reps" | "previousBest"
+      "loggedSetId" | "weightLbs" | "weight" | "reps" | "previousBest"
     > = true;
     expect([person, profile, mine, newBest]).toEqual([true, true, true, true]);
   });

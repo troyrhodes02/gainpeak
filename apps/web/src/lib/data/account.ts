@@ -13,6 +13,7 @@ import {
   todayIso,
 } from "@overload/shared/plan/calendar";
 import type { WeightUnit } from "@overload/shared/units/weight-unit";
+import { preferenceView, type WeightView } from "@overload/shared/units/view";
 import { initialReleaseSeen } from "@/lib/release-notes/seen";
 import { addDays, TRIAL_DURATION_DAYS } from "@/lib/billing/config";
 import {
@@ -38,6 +39,17 @@ export type Account = {
    * own unit).
    */
   readonly weightUnit: WeightUnit;
+  /**
+   * Weight Units (A4c §11.2, §11.3; GainPeak RD-E-97): how THIS request's
+   * reads print and carry weights. The web sets the account's preference
+   * with the unit fields (resolveAccountState); the mobile pipeline sets the
+   * preference only when the app sends `X-Overload-Weight-Units: 1`.
+   * Absent means the legacy view (pounds, no unit field), which is what an
+   * installed app that has never heard of kilograms reads. Read it through
+   * `weightViewOf` (src/lib/units/view.ts). Display only: never used to
+   * interpret a number a client sends.
+   */
+  readonly weightView?: WeightView;
   readonly db: AccountClient;
 };
 
@@ -107,6 +119,8 @@ export async function resolveAccountState(
         ? profile.timeZone
         : DEFAULT_PROFILE_TIME_ZONE,
       weightUnit: profile.weightUnit,
+      // The web always reads the account's own unit (A4c §11.2).
+      weightView: preferenceView(profile.weightUnit),
       db,
     },
     status: profile.status,

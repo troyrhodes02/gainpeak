@@ -134,7 +134,7 @@ export async function editSetFromRequest(
       ? { rir: body.rir as number | null | undefined }
       : {}),
   });
-  return toLoggedSetDto(set);
+  return toLoggedSetDto(account, set);
 }
 
 /**

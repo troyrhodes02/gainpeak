@@ -1,5 +1,6 @@
 import "server-only";
 import type { Account } from "@/lib/data/account";
+import { nullableWeightField, weightViewOf } from "@/lib/units/view";
 import {
   can,
   entitlementFor,
@@ -32,6 +33,7 @@ import type {
 import type {
   ExerciseHistoryDto,
   HistoryNextDto,
+  TrendPointDto,
 } from "@overload/shared/progression/history-types";
 
 /**
@@ -211,11 +213,17 @@ async function buildSpotlight(
           },
     state: stateOf(choice.rule, { insufficient, insights, tag: call?.tag }),
     bodyweight,
-    bestSet: recordBest(history),
+    bestSet: recordBest(account, history),
     previousBest:
       choice.rule === 2 && fromLast?.previousBest
         ? {
             weightLbs: fromLast.previousBest.weightLbs,
+            ...nullableWeightField(
+              account,
+              "weight",
+              fromLast.previousBest.weightLbs,
+              fromLast.previousBest.weightKg ?? null,
+            ),
             reps: fromLast.previousBest.reps,
             dateIso: fromLast.previousBest.dateIso,
             dateLabel: label(fromLast.previousBest.dateIso),
@@ -227,6 +235,10 @@ async function buildSpotlight(
             amount: trend.latest,
             unit: bodyweight ? "reps" : "lb",
             caption: bodyweight ? "Most reps" : "Estimated 1RM",
+            // Weight Units (A4c §11.3): the e1RM in each unit.
+            ...(!bodyweight && trend.latestByUnit
+              ? { amountByUnit: trend.latestByUnit }
+              : {}),
           }
         : null,
     change: change
@@ -234,6 +246,7 @@ async function buildSpotlight(
           amount: change.amount,
           sinceDateIso: change.sinceDateIso,
           sinceLabel: label(change.sinceDateIso),
+          ...(!bodyweight ? changeByUnit(window, change.sinceDateIso) : {}),
         }
       : null,
     sparkline:
@@ -248,7 +261,32 @@ async function buildSpotlight(
     // (the Entitlement Audit: no upgrade note standing in for missing data).
     locked: !insights && !insufficient ? "progression_insights" : null,
   };
-  return { ...dto, accessibilityLabel: spotlightSentence(dto) };
+  return {
+    ...dto,
+    accessibilityLabel: spotlightSentence(dto, weightViewOf(account).unit),
+  };
+}
+
+/**
+ * Weight Units (A4c §11.3): the window's change in each unit, the latest
+ * counted point minus the first (the points `spotlightChange` read), from
+ * the points' own per-unit values; `{}` on a legacy read (no per-unit values).
+ */
+function changeByUnit(
+  window: readonly TrendPointDto[],
+  sinceDateIso: string,
+): { amountByUnit?: { lb: number; kg: number } } {
+  const counted = window.filter((p) => !p.scheduledDeload);
+  const first = counted.find((p) => p.dateIso === sinceDateIso);
+  const latest = counted[counted.length - 1];
+  if (!first?.valueByUnit || !latest?.valueByUnit) return {};
+  const diff = (a: number, b: number) => Math.round((a - b) * 100) / 100;
+  return {
+    amountByUnit: {
+      lb: diff(latest.valueByUnit.lb, first.valueByUnit.lb),
+      kg: diff(latest.valueByUnit.kg, first.valueByUnit.kg),
+    },
+  };
 }
 
 function stateOf(
@@ -269,12 +307,16 @@ function stateOf(
 }
 
 /** The records' best set (Free): loaded best set, or a bodyweight lift's most reps. */
-function recordBest(history: ExerciseHistoryDto): SpotlightSetDto | null {
+function recordBest(
+  account: Account,
+  history: ExerciseHistoryDto,
+): SpotlightSetDto | null {
   const r = history.records;
   if (!r) return null;
   if (r.kind === "bodyweight") {
     return {
       weightLbs: null,
+      ...nullableWeightField(account, "weight", null),
       reps: r.mostReps.reps,
       dateIso: r.mostReps.dateIso,
       dateLabel: r.mostReps.dateLabel,
@@ -282,6 +324,7 @@ function recordBest(history: ExerciseHistoryDto): SpotlightSetDto | null {
   }
   return {
     weightLbs: r.bestSet.weightLbs,
+    ...(r.bestSet.weight ? { weight: r.bestSet.weight } : {}),
     reps: r.bestSet.reps,
     dateIso: r.bestSet.dateIso,
     dateLabel: r.bestSet.dateLabel,
@@ -356,7 +399,13 @@ async function bestSetFlags(
       loggedSessionId: true,
       sets: {
         orderBy: { setNumber: "asc" },
-        select: { setNumber: true, weightLbs: true, reps: true, rir: true },
+        select: {
+          setNumber: true,
+          weightLbs: true,
+          weightKg: true,
+          reps: true,
+          rir: true,
+        },
       },
       loggedSession: {
         select: {

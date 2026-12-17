@@ -13,7 +13,15 @@ import { isGymVariable } from "@overload/shared/exercises/gym-variable";
 import { requiresExternalWeight } from "@overload/shared/exercises/loading-mode";
 import { prescriptionOf } from "@overload/shared/progression/recurring";
 import { rowSegmentEndingAt, segmentRows, type RowAnchor } from "./recurring";
-import { PROGRESS_INCREMENT_LBS } from "@overload/shared/progression/config";
+import {
+  deloadLoadByUnit,
+  deloadLoadIn,
+  progressLoadByUnit,
+  progressLoadIn,
+} from "@overload/shared/progression/loads-by-unit";
+import { loadByUnit, storedWeightIn } from "@overload/shared/units/dto";
+import type { StoredWeight } from "@overload/shared/units/unchanged";
+import { weightViewOf } from "@/lib/units/view";
 import {
   can,
   entitlementFor,
@@ -24,10 +32,7 @@ import {
   gatePlanned,
   gateSessionSummary,
 } from "@/lib/entitlements/gate";
-import {
-  isScheduledDeloadWeek,
-  scheduledDeloadLoad,
-} from "@overload/shared/progression/deload";
+import { isScheduledDeloadWeek } from "@overload/shared/progression/deload";
 import {
   byDate,
   evaluateReactiveDecision,
@@ -326,8 +331,8 @@ export type QualifyingE1rm = {
   gymId: string | null;
   /** Precise (unrounded) session-level e1RM (R18). */
   e1rm: number;
-  /** The working set that produced `e1rm`. */
-  bestSet: { weightLbs: number; reps: number };
+  /** The working set that produced `e1rm` (`weightKg`: its typed kilograms). */
+  bestSet: { weightLbs: number; weightKg: number | null; reps: number };
 };
 
 /**
@@ -386,7 +391,11 @@ export async function getQualifyingSessionE1rms(
       dateIso: p.dateIso,
       gymId: p.gymId,
       e1rm: sessionE1rm(loaded),
-      bestSet: { weightLbs: best.weightLbs, reps: best.reps },
+      bestSet: {
+        weightLbs: best.weightLbs,
+        weightKg: best.weightKg ?? null,
+        reps: best.reps,
+      },
     });
   }
   return out;
@@ -397,18 +406,23 @@ export async function getQualifyingSessionE1rms(
 function toPoints(
   rows: Row[],
   gymNameOverride?: string | null,
+  byUnit = false,
 ): E1rmPointDto[] {
   return rows
     .filter((r) => r.finished && loadedSets(r.perf.workingSets).length > 0)
     .slice()
     .sort((a, b) => (a.perf.dateIso < b.perf.dateIso ? -1 : 1))
-    .map((r) => ({
-      dateIso: r.perf.dateIso,
-      dateLabel: formatPlanDate(r.perf.dateIso),
-      e1rm: Math.round(sessionE1rm(loadedSets(r.perf.workingSets))),
-      scheduledDeload: r.perf.scheduledDeload,
-      gymName: gymNameOverride !== undefined ? gymNameOverride : r.gymName,
-    }));
+    .map((r) => {
+      const exact = sessionE1rm(loadedSets(r.perf.workingSets));
+      return {
+        dateIso: r.perf.dateIso,
+        dateLabel: formatPlanDate(r.perf.dateIso),
+        e1rm: Math.round(exact),
+        ...(byUnit ? { e1rmByUnit: loadByUnit(exact) } : {}),
+        scheduledDeload: r.perf.scheduledDeload,
+        gymName: gymNameOverride !== undefined ? gymNameOverride : r.gymName,
+      };
+    });
 }
 
 /** Most recent NON-deload finished e1RM point in scope (R42); null if none. */
@@ -435,27 +449,62 @@ function currentE1rm(rows: Row[]): number | null {
  * a deload week's reduced load (so a 90% suggestion never compounds).
  */
 export function segmentWorkingWeight(rows: readonly Row[]): number | null {
+  return segmentWorkingSet(rows)?.lbs ?? null;
+}
+
+/**
+ * The same working weight as a stored weight (Weight Units, A4c §11.4): the
+ * heaviest set's canonical pounds and, when it was typed in kilograms, the
+ * kilograms as typed. The heaviest is chosen on canonical pounds (the first
+ * one on a tie, as `Math.max` read it), so the call never depends on the unit.
+ */
+export function segmentWorkingSet(rows: readonly Row[]): StoredWeight | null {
   const normal = rows
     .filter((r) => r.finished && !r.perf.scheduledDeload)
     .slice()
     .sort((a, b) => byDate(b.perf, a.perf));
   for (const r of normal) {
-    const loads = loadedSets(r.perf.workingSets).map((s) => s.weightLbs);
-    if (loads.length > 0) return Math.max(...loads);
+    let top: StoredWeight | null = null;
+    for (const s of loadedSets(r.perf.workingSets)) {
+      if (top === null || s.weightLbs > top.lbs) {
+        top = { lbs: s.weightLbs, kg: s.weightKg ?? null };
+      }
+    }
+    if (top) return top;
   }
   return null;
 }
 
-/** 90% of the segment's last normal working weight, rounded down (R33–R36). */
+/**
+ * 90% of the segment's last normal working weight, rounded down (R33–R36):
+ * `lbs` the shipped pound arithmetic, `byUnit` the same rule in each unit
+ * (A4c §11.4) on a unit-aware read.
+ */
 function scheduledDeloadSuggestion(
+  account: Account,
   segment: readonly Row[],
   externalLoad: boolean,
 ): SuggestedLoadDto {
   // Bodyweight: no load to reduce to 90% of; show the state without a number.
   if (!externalLoad) return null;
-  const base = segmentWorkingWeight(segment);
+  const base = segmentWorkingSet(segment);
   if (base == null) return null; // show state without a number (R36)
-  return { lbs: scheduledDeloadLoad(base), kind: "scheduled_deload" };
+  return {
+    lbs: deloadLoadIn(base, "lb"),
+    kind: "scheduled_deload",
+    ...(weightViewOf(account).byUnit ? { byUnit: deloadLoadByUnit(base) } : {}),
+  };
+}
+
+/** The scheduled-deload load in the request's display unit, for the words. */
+function deloadLoadInView(
+  account: Account,
+  segment: readonly Row[],
+  externalLoad: boolean,
+): number | null {
+  if (!externalLoad) return null;
+  const base = segmentWorkingSet(segment);
+  return base ? deloadLoadIn(base, weightViewOf(account).unit) : null;
 }
 
 /** The most recent finished performance in scope (session complete), or null. */
@@ -510,13 +559,20 @@ async function describeDecision(
   // The same segment the engine judged supplies the number, and it prints
   // only when it is the judged session's top load — for every equipment type
   // now that the gym baseline is not a source (RD-9, RD-10; R33).
-  const read = needsWeight ? segmentWorkingWeight(args.scopeRows) : null;
+  const read = needsWeight ? segmentWorkingSet(args.scopeRows) : null;
+  // The trust check stays on canonical pounds (A4c §11.4): the unit a set
+  // was typed in never changes whether its number is printed.
   const trusted =
-    read !== null && read === decision.latestTopLoadLbs ? read : null;
+    read !== null && read.lbs === decision.latestTopLoadLbs ? read : null;
+  const view = weightViewOf(account);
   // Bodyweight never gets "+5 lb"; no trusted weight → no number (R31).
   const suggestion: SuggestedLoadDto =
     decision.state === "progress" && trusted !== null
-      ? { lbs: trusted + PROGRESS_INCREMENT_LBS, kind: "progress_increment" }
+      ? {
+          lbs: progressLoadIn(trusted, "lb"),
+          kind: "progress_increment",
+          ...(view.byUnit ? { byUnit: progressLoadByUnit(trusted) } : {}),
+        }
       : null;
   const e = decision.evidence;
   const latestId = "latest" in e ? e.latest.loggedExerciseId : null;
@@ -526,8 +582,14 @@ async function describeDecision(
     rirEffect: decision.rirEffect,
     evidence: e,
     externalLoad: args.externalLoad,
-    workingWeightLbs: decision.state === "progress" ? null : trusted,
-    progressLoadLbs: suggestion?.lbs ?? null,
+    // Both numbers in the display unit (A4c §11.3, §11.4).
+    workingWeightLbs:
+      decision.state === "progress" || trusted === null
+        ? null
+        : storedWeightIn(trusted, view.unit),
+    progressLoadLbs:
+      suggestion && trusted ? progressLoadIn(trusted, view.unit) : null,
+    unit: view.unit,
     gymName: args.gymVariable ? args.gymName : null,
     latestIsLastTime:
       latestId !== null &&
@@ -618,7 +680,11 @@ export async function describeScope(
     currentE1rm: trendApplicable ? currentE1rm(scopeRows) : null,
     qualifyingCount: qualifyingSequence(scopeRows.map((r) => r.perf)).length,
     points: trendApplicable
-      ? toPoints(scopeRows, gymVariable ? (gym?.name ?? null) : null)
+      ? toPoints(
+          scopeRows,
+          gymVariable ? (gym?.name ?? null) : null,
+          weightViewOf(account).byUnit,
+        )
       : [],
   };
 }
@@ -859,6 +925,7 @@ async function computePlannedProgression(
     return {
       ...empty,
       suggestion: scheduledDeloadSuggestion(
+        account,
         segment,
         requiresExternalWeight(exercise),
       ),
@@ -976,7 +1043,11 @@ async function computeOccurrenceProgression(
   if (scheduledDeloadWeek) {
     // Reactive evaluation is suppressed entirely during a scheduled-deload week
     // (R37): no tag, only the reduced-load suggestion — and no engine call.
-    const suggestion = scheduledDeloadSuggestion(scopeRows, externalLoad);
+    const suggestion = scheduledDeloadSuggestion(
+      account,
+      scopeRows,
+      externalLoad,
+    );
     return {
       loggedExerciseId,
       scheduledDeloadWeek: true,
@@ -987,7 +1058,8 @@ async function computeOccurrenceProgression(
       recommendation: buildRecommendation({
         scheduledDeload: true,
         externalLoad,
-        deloadLoadLbs: suggestion?.lbs ?? null,
+        deloadLoadLbs: deloadLoadInView(account, scopeRows, externalLoad),
+        unit: weightViewOf(account).unit,
       }),
       insufficientNote: null,
     };

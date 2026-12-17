@@ -166,7 +166,15 @@ export function gateHistory(
   if (records && records.kind === "loaded") {
     if (!trends && records.bestE1rm !== null) {
       withheld.add("e1rm_trends");
-      records = { ...records, bestE1rm: null };
+      // Weight Units (A4c §11.3): the per-unit estimate falls with it, so a
+      // Free account never receives the number in either unit.
+      records = {
+        ...records,
+        bestE1rm: null,
+        ...(records.bestE1rmByUnit !== undefined
+          ? { bestE1rmByUnit: null }
+          : {}),
+      };
     }
     if (!intel && records.repRecords !== null) {
       if (records.repRecords.length > 0) {

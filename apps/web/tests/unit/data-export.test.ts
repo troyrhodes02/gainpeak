@@ -184,6 +184,8 @@ describe("buildAccountExport (spec §9, R7)", () => {
       "profile",
       // Pitch 27B: friends, requests, blocked, and invitations by username.
       "social",
+      // Weight Units (A4c spec §11.5; RD-U12): how to read the weight columns.
+      "units",
       ...OWNED_MODELS.map((m) => OWNED_MODEL_EXPORT[m].exportKey),
     ];
     expect(keys).toEqual([...new Set(expected)].sort());

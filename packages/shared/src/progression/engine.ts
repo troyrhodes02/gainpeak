@@ -30,6 +30,12 @@ export type WorkingSet = {
   setNumber: number;
   /** External load; null for a pure bodyweight (reps-only) set. */
   weightLbs: number | null;
+  /**
+   * Weight Units (A4c §11.4): the kilograms the lifter typed, or null (typed
+   * in pounds, or bodyweight). Display and suggestion wording only: the
+   * engine, e1RM and every comparison read `weightLbs` and never this.
+   */
+  weightKg?: number | null;
   reps: number;
   /** Reported reps in reserve; null = not recorded (never treated as 0). */
   rir: number | null;

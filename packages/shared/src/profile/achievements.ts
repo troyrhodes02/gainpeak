@@ -18,6 +18,7 @@ import {
   parseIsoDate,
   plannedEndDate,
 } from "../plan/calendar";
+import type { WeightDto } from "../contracts/units";
 
 export const WORKOUT_MILESTONES = [
   10, 25, 50, 100, 250, 500, 1000,
@@ -54,6 +55,8 @@ export function achievementsOf(input: {
     exerciseName: string;
     gymName: string | null;
     targetWeightLbs: number;
+    /** Weight Units (A4c §11.3): set only on a unit-aware read. */
+    targetWeight?: WeightDto;
     targetReps: number;
     dateIso: string;
   }[];
