@@ -402,7 +402,8 @@ describe("F1 Friends (design §6.6)", () => {
     expect(screen.getByText("Jordan Lee")).toBeTruthy();
     await waitFor(() => expect(screen.queryByText("Jordan Lee")).toBeNull());
     expect(asked.slice(1)).toEqual([
-      "/friends?friendsPage=1&requestsPage=1&sentPage=1&q=%40PRI",
+      // Trimmed, the leading @ dropped (the server's own rule).
+      "/friends?friendsPage=1&requestsPage=1&sentPage=1&q=PRI",
     ]);
     expect(screen.getByText("Priya")).toBeTruthy();
     expect(screen.queryByText("Tess Ng")).toBeNull();
@@ -415,6 +416,45 @@ describe("F1 Friends (design §6.6)", () => {
     expect(
       screen.getByRole("button", { name: "Blocked accounts, 1" }),
     ).toBeTruthy();
+  });
+
+  it("a search is at most 64 characters, and a failed search keeps its box so it can be cleared (E5b review)", async () => {
+    const asked: string[] = [];
+    const lists = friendsServer(FRIENDS, asked);
+    let failSearch = true;
+    serve({
+      "GET /friends?*": (o: Call, path: string) => {
+        if (failSearch && path.includes("q="))
+          throw new ApiError("validation_error", "x", 400, { q: "Too long." });
+        return lists(o, path);
+      },
+      "GET /me/social": MY_SOCIAL,
+    });
+    await render(
+      <Providers>
+        <FriendsScreen />
+      </Providers>,
+    );
+    await screen.findByTestId("friends-list");
+    const box = () => screen.getByLabelText("Search friends");
+    // The box itself stops at the server's limit.
+    expect(box().props.maxLength).toBe(64);
+    // Even if more arrives (a paste), only 64 characters are asked for.
+    await fireEvent.changeText(box(), `  @${"a".repeat(70)}  `);
+    expect(await screen.findByText("Couldn't load your friends.")).toBeTruthy();
+    expect(asked).toEqual(["/friends?friendsPage=1&requestsPage=1&sentPage=1"]);
+    const sent = mockApi.request.mock.calls
+      .map(([p]) => p as string)
+      .filter((p) => p.includes("q="));
+    expect(sent.at(-1)).toBe(
+      `/friends?friendsPage=1&requestsPage=1&sentPage=1&q=${"a".repeat(64)}`,
+    );
+    // The lists failed, not the search: the box is still there to change.
+    expect(box().props.value).toBe(`  @${"a".repeat(70)}  `);
+    failSearch = false;
+    await fireEvent.changeText(box(), "");
+    expect(await screen.findByText("Jordan Lee")).toBeTruthy();
+    expect(screen.queryByText("Couldn't load your friends.")).toBeNull();
   });
 
   it("a long list pages: its pager reads the next page, and the page is in the route (E5b)", async () => {

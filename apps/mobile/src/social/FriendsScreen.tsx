@@ -55,6 +55,34 @@ export const FRIENDS_SEARCH_DEBOUNCE_MS = 300;
  * (each list back to page 1). The last answer stays shown while the next
  * loads.
  */
+/** The server's longest search (RD-E-79); longer is a 400. */
+export const FRIENDS_SEARCH_MAX = 64;
+
+/** What the box asks the server: trimmed, a leading @ dropped, ≤ 64. */
+export function friendsQuery(typed: string): string {
+  return typed.trim().replace(/^@/, "").slice(0, FRIENDS_SEARCH_MAX);
+}
+
+/** The Friends search box, in the lists and above a failed read alike. */
+function FriendsSearch({
+  typed,
+  onType,
+}: {
+  typed: string;
+  onType: (q: string) => void;
+}) {
+  return (
+    <SearchBox
+      testID="friends-search"
+      label={PROFILE_COPY.searchFriends}
+      placeholder={PROFILE_COPY.searchFriends}
+      value={typed}
+      onChangeText={onType}
+      maxLength={FRIENDS_SEARCH_MAX}
+    />
+  );
+}
+
 export function FriendsScreen() {
   const { colors, spacing } = useTheme();
   const [requestsPage, setRequestsPage] = usePageParam("requestsPage");
@@ -63,9 +91,9 @@ export function FriendsScreen() {
   const [typed, setTyped] = useState("");
   const [q, setQ] = useState("");
   useEffect(() => {
-    if (typed.trim() === q) return;
+    if (friendsQuery(typed) === q) return;
     const t = setTimeout(() => {
-      setQ(typed.trim());
+      setQ(friendsQuery(typed));
       setRequestsPage(1);
       setSentPage(1);
       setFriendsPage(1);
@@ -132,12 +160,19 @@ export function FriendsScreen() {
               }}
             />
           ) : readFailed(query) ? (
-            <CallsFailedLine
-              testID="friends-failed"
-              message={PROFILE_COPY.friendsFailed}
-              retrying={query.isFetching}
-              onRetry={() => void query.refetch()}
-            />
+            <View style={{ gap: spacing.lg }}>
+              {/* A failed search keeps its box, so it can be changed or
+                  cleared (the lists are what failed, not the search). */}
+              {typed !== "" || q !== "" ? (
+                <FriendsSearch typed={typed} onType={setTyped} />
+              ) : null}
+              <CallsFailedLine
+                testID="friends-failed"
+                message={PROFILE_COPY.friendsFailed}
+                retrying={query.isFetching}
+                onRetry={() => void query.refetch()}
+              />
+            </View>
           ) : (
             <SkeletonCard rows={4} />
           )}
@@ -207,12 +242,7 @@ function FriendsList({
       accessibilityState={{ busy: searching }}
       style={{ gap: spacing.lg }}
     >
-      <SearchBox
-        label={PROFILE_COPY.searchFriends}
-        placeholder={PROFILE_COPY.searchFriends}
-        value={typed}
-        onChangeText={onType}
-      />
+      <FriendsSearch typed={typed} onType={onType} />
       {noMatch ? (
         <Text
           testID="no-friends-match"

@@ -7,11 +7,10 @@ import {
   useTransition,
   type ReactNode,
 } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Ban } from "lucide-react";
 import type { PersonDto } from "@overload/shared/contracts/social";
 import type { Paged } from "@overload/shared/pagination/pager";
-import { pagedHref } from "@/lib/paging/url";
 import { PROFILE_COPY, personName } from "@overload/shared/profile/copy";
 import { GroupedList, IconTile, Row } from "@/components/layered/grouped-list";
 import { RequestActions } from "@/components/profile/request-actions";
@@ -85,6 +84,7 @@ export function FriendsList({
   const [searching, startSearch] = useTransition();
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const shown = selectedUsername(pathname);
   // The server's answer is the truth: a new `q` (Back, a link) resets the box.
   const answered = useRef(q);
@@ -99,13 +99,20 @@ export function FriendsList({
     if (next === q.trim()) return;
     const timer = setTimeout(() => {
       startSearch(() => {
-        router.replace(pagedHref(pathname ?? "/people", { q: next }), {
+        // The page's own params stay (Blocked accounts' page, the send
+        // picker's); a new search starts every list at page 1.
+        const params = new URLSearchParams(searchParams?.toString() ?? "");
+        for (const key of ["requestsPage", "sentPage", "friendsPage", "q"])
+          params.delete(key);
+        if (next !== "") params.set("q", next);
+        const query = params.toString();
+        router.replace(`${pathname ?? "/people"}${query ? `?${query}` : ""}`, {
           scroll: false,
         });
       });
     }, FRIENDS_SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [value, q, pathname, router]);
+  }, [value, q, pathname, router, searchParams]);
   // The profile itself is the page; the send picker is a page within it.
   const selected = (username: string): boolean | "within" =>
     shown !== username

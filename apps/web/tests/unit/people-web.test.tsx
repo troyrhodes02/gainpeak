@@ -27,6 +27,7 @@ import { SOCIAL_COPY } from "@overload/shared/social/copy";
  */
 
 let mockPathname = "/people";
+let mockSearchParams = new URLSearchParams();
 const mockPush = jest.fn();
 const mockRefresh = jest.fn();
 const mockReplace = jest.fn();
@@ -37,6 +38,7 @@ jest.mock("next/navigation", () => ({
     replace: mockReplace,
   }),
   usePathname: () => mockPathname,
+  useSearchParams: () => mockSearchParams,
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
   },
@@ -438,6 +440,48 @@ describe("FriendsList (design §6.6; p3s-friends-*, p3w-dFriends-*; RD-B-31)", (
       // A person's row keeps the lists' state.
       expect(linkTo("/people/jordan_lee?friendsPage=2")).toHaveLength(1);
     } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("a search keeps the page's own params and drops only the lists' pages (E5b review)", () => {
+    jest.useFakeTimers();
+    try {
+      mockPathname = "/people/blocked";
+      mockSearchParams = new URLSearchParams(
+        "page=2&friendsPage=3&sentPage=2&q=old",
+      );
+      render(
+        <FriendsList lists={lists} blockedCount={0} hidden={false} q="old" />,
+      );
+      const input = $("input[type=search]") as HTMLInputElement;
+      const type = (v: string) =>
+        act(() => {
+          const set = Object.getOwnPropertyDescriptor(
+            HTMLInputElement.prototype,
+            "value",
+          )!.set!;
+          set.call(input, v);
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+      type("pri");
+      act(() => {
+        jest.advanceTimersByTime(FRIENDS_SEARCH_DEBOUNCE_MS);
+      });
+      expect(mockReplace).toHaveBeenLastCalledWith(
+        "/people/blocked?page=2&q=pri",
+        { scroll: false },
+      );
+      // Clearing the search drops `q` and keeps the page's own param.
+      type("");
+      act(() => {
+        jest.advanceTimersByTime(FRIENDS_SEARCH_DEBOUNCE_MS);
+      });
+      expect(mockReplace).toHaveBeenLastCalledWith("/people/blocked?page=2", {
+        scroll: false,
+      });
+    } finally {
+      mockSearchParams = new URLSearchParams();
       jest.useRealTimers();
     }
   });

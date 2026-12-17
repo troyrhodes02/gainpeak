@@ -76,11 +76,15 @@ export function wantsPage(params: URLSearchParams, names: readonly string[]) {
 /** The longest search term the Friends list takes (RD-E-79). */
 export const FRIENDS_QUERY_MAX = 64;
 
-/** `q` (the Friends search), trimmed; "" when absent; 400 when too long. */
+/**
+ * `q` (the Friends search), trimmed with a leading `@` dropped (a username
+ * typed as a handle), then checked: "" when absent; 400 when still longer
+ * than 64 characters.
+ */
 export function searchParam(params: URLSearchParams, name = "q"): string {
   const raw = params.get(name);
   if (raw === null) return "";
-  const q = raw.trim();
+  const q = raw.trim().replace(/^@/, "").trim();
   if (q.length > FRIENDS_QUERY_MAX) {
     throw bad(name, `Use at most ${FRIENDS_QUERY_MAX} characters.`);
   }

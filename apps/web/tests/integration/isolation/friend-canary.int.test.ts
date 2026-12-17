@@ -224,6 +224,17 @@ function queriesFor(route: string, w: CanaryWorld): string[] {
       return [`scope=${gym}&sessions=all`, "scope=none"];
     case "api/mobile/v1/exercises/[exerciseId]/goal-form":
       return [`gymId=${gym}`, ""];
+    // GainPeak 2.0 E5b: each list's legacy answer and its paged form (the
+    // friends search names A, so a leak through search would show).
+    case "api/mobile/v1/friends":
+      return ["", `friendsPage=1&requestsPage=1&sentPage=1&q=${w.names.a}`];
+    case "api/mobile/v1/invitations":
+      return ["", "incomingPage=1&outgoingPage=1"];
+    case "api/mobile/v1/blocks":
+    case "api/mobile/v1/shares":
+    case "api/mobile/v1/mesocycles":
+    case "api/mobile/v1/goals/history":
+      return ["", "page=1"];
     default:
       return [""];
   }
@@ -334,7 +345,12 @@ type Sweep = {
  */
 function partyAllowed(me: Sweep["me"], label: string, keyPath: string | null) {
   if (me !== "b") return false;
-  if (label === "GET api/mobile/v1/invitations") return true;
+  // Its own invitations, legacy and paged (GainPeak 2.0 E5b): the same two.
+  if (
+    label === "GET api/mobile/v1/invitations" ||
+    label === "GET api/mobile/v1/invitations?incomingPage=1&outgoingPage=1"
+  )
+    return true;
   if (label.startsWith("GET api/mobile/v1/invitations/[id]")) return true;
   if (label === "web listInvitations" || label === "web betweenYou")
     return true;

@@ -228,6 +228,30 @@ describe("the Shared inbox (W5, restyled)", () => {
     expect(open?.textContent).toContain(SHARE_COPY.openLinkOrCodeHelp);
   });
 
+  it("a pending invitation you sent hides its Pending tag on a phone (Withdraw says it); others keep theirs (E5b review)", async () => {
+    mockInvitations.mockResolvedValue({
+      incoming: paged([]),
+      outgoing: paged([
+        invitation({ id: "out-1", title: "A very long block name" }),
+        invitation({ id: "out-2", title: "Push Day", status: "accepted" }),
+      ]),
+      pendingIncoming: 0,
+    });
+    const host = await mount(
+      await SharedPage({ searchParams: Promise.resolve({ tab: "by" }) }),
+    );
+    const tags = [...host.querySelectorAll("li span.rounded-full")].map((t) => [
+      t.textContent,
+      t.className.includes("max-sm:hidden"),
+    ]);
+    expect(tags).toEqual([
+      ["Pending", true],
+      ["Accepted", false],
+    ]);
+    // Withdraw (mocked here as its op) stays on the pending row at every width.
+    expect(host.textContent).toContain("Pendingwithdraw");
+  });
+
   it("the two segments are a tablist, no text faded with opacity", async () => {
     mockInvitations.mockResolvedValue({
       incoming: paged([invitation({})]),

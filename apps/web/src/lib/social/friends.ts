@@ -79,7 +79,6 @@ export async function listFriends(
   };
 }
 
-/** Request, or accept their request if they already asked (RD-26). */
 /**
  * The Friends screen, paged (GainPeak 2.0 E5b; RD-E-79): requests, sent and
  * friends, 20 a page each, narrowed by the search term on the server (so a
@@ -124,6 +123,7 @@ export async function listBlockedPage(
   return { ...meta, items: items.map(personDto) };
 }
 
+/** Request, or accept their request if they already asked (RD-26). */
 export async function sendFriendRequest(
   account: Account,
   rawUsername: unknown,

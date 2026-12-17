@@ -77,7 +77,16 @@ function InvitationRow({
           {dateLabel(item.createdAt)}
         </span>
       ) : (
-        <Tag tone={item.status === "pending" ? "accent" : "neutral"}>
+        <Tag
+          tone={item.status === "pending" ? "accent" : "neutral"}
+          // A pending invitation you sent shows Withdraw, which says it is
+          // pending: on a phone the tag gives its room to the title (E5b).
+          className={
+            direction === "out" && item.status === "pending"
+              ? "max-sm:hidden"
+              : undefined
+          }
+        >
           {INVITATION_STATUS_LABEL[item.status]}
         </Tag>
       )}

@@ -171,11 +171,6 @@ export async function listShares(account: Account): Promise<ShareDto[]> {
 }
 
 /**
- * Stop sharing a link. Idempotent: an already revoked or expired link of the
- * account answers the same. Copies recipients already took are untouched —
- * nothing references them (RD-8, RD-9).
- */
-/**
  * The live links, paged (GainPeak 2.0 E5b; RD-E-70, RD-E-77): `listShares`'s
  * order (most recently refreshed first, then id), 20 a page. One clock for
  * the COUNT and the page, so a link expiring between them can't shift a
@@ -205,6 +200,11 @@ export async function listSharesPage(
   return { ...meta, items: rows.map(toDto) };
 }
 
+/**
+ * Stop sharing a link. Idempotent: an already revoked or expired link of the
+ * account answers the same. Copies recipients already took are untouched —
+ * nothing references them (RD-8, RD-9).
+ */
 export async function revokeShare(
   account: Account,
   shareId: string,
