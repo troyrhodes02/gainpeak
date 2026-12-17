@@ -35,6 +35,29 @@ import type { ReleaseNoteEntry } from "./types";
  */
 export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
   {
+    // GainPeak 2.0 E5 and E6 (O2-E E9b closeout, overload-onboarding), web
+    // and iPhone: the entry the E4 entry below promised for list pages and
+    // the tour changes. E5 (PAG-01, PROFILE-01 to 03): History → Workouts
+    // gains All workouts with Year and Month filters, long lists page with
+    // numbered pages instead of growing without end, and You shows the
+    // three latest blocks and four latest workouts with View all rows. E6
+    // (HELP-01): a tour started from Help returns to Help. Not significant,
+    // as every GainPeak 2.0 entry (RD-A5-25, RD-C-33): the one-time
+    // "GainPeak 2.0 is here" invitation is the 2.0 announcement. No tour
+    // step: the pagers and filters sit on screens the tours already cover,
+    // and a returning tour is a fix, not a new surface; the History help
+    // articles describe them. No unit words (unit-word guard) and no
+    // purchase words (it reaches iPhone through GET /release-notes).
+    // PROVISIONAL date: written 2026-12-17 at staging delivery; re-date it
+    // (and its id) to the day it reaches Production with GainPeak 2.0.
+    id: "2026-12-17-find-any-workout",
+    date: "2026-12-17",
+    title: "Find any workout, and tidier long lists",
+    body: "History → Workouts has All workouts, with year and month filters, and long lists now turn in numbered pages. You shows your latest blocks and workouts with a View all link, and a tour you start from Help brings you back to Help.",
+    significant: false,
+    audience: "internal",
+  },
+  {
     // Weight Units (A4c design §12, S6; GainPeak E8c-2, overload-onboarding),
     // web and iPhone: Settings → Units, and every weight typed, stepped and
     // read in the chosen unit; logged sets keep the unit they were typed in.

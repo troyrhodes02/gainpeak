@@ -51,14 +51,14 @@ Each slice is its own pitch folder with design, preview (if it has UI), spec, ru
 | A3 | Done on `staging`: A3a Today (#465), workout (#466), device fixes (#467 to #469), Progress Spotlight (design and spec #480, implementation #483, staging OTA 01264651) |
 | A3b | Done on `staging`: plan and reads (#470), migration 9x with writes and API (#472; 9x applied to overload-dev only), UI on web and iPhone (#473); staging OTA 55bb9f51. Owner device checks pending (runbook §2) |
 | A4b | On staging 2026-12-08: preview and spec (#478), server and mobile API E1–E15 (#479, OVE-350), iPhone screens (#481, OVE-351), guidance (#484, OVE-353); latest staging OTA 0555505a (runtime 0b2196ff). Owner device check pending. No migration; Production not approved |
-| A4c | Approved for implementation in phase E (E8, spec RD-E-90); upstream amendments A1–A5 applied in E0; no migration applied yet |
+| A4c | Done on `staging` in phase E (E8a–E8c-2, #540–#543; spec RD-E-90): `9y` applied to overload-dev only (2026-12-17); staging OTA 2582bbae. Owner device checks pending (GainPeak runbook §8). Production not approved (gate E-G2) |
 | A4 | Done on `staging`: History and Exercises (#486), Plan and training resources (#487), Goals (#488), Settings and Plan & access/Billing (#490), progress cards and sharing (#491), guidance (#492), gallery baselines (#493); latest staging OTA 5adbf8ad. Owner device checks pending. |
 | A5 | Done on staging (#495–#501), OTAs up to 95913804; owner device checks pending; Production not approved |
 | A6 | Done on staging (#502–#509, iPhone via staging OTAs); owner device and browser checks pending; Production not approved |
 | B | Done on staging (#510–#517, iPhone via staging OTAs df71b23c, 92e8097e and 8ddd687b); owner device and browser checks pending; Production not approved |
 | C | Done on staging: docs (#519), server, API and `9z` (#520; 9z applied to overload-dev only), web (#521), iPhone (#522, staging OTA d77f3a12), guidance and closeout (#523, staging OTA e2c5d206; security reviews 1 and 2 passed); owner device and browser checks pending; Production not approved (gates: 9z, privacy policy, App Store privacy answers, installed-build words) |
 | D | Done on `staging`: docs (#525), BLIZZY clean-up and usernames (#526), landing (#527; the Help sentence by staging OTA bf83cea2), screenshots and OG image (#528), and the regression run and Closeout (#529) merged. Owner device and browser checks are pending (spec Closeout item 12). Production not approved (runbook §3 gates G1–G13, including A4c and OQ-D-9). |
-| E | E0 docs in review (governance, Balanced references, source assets) |
+| E | **Staging complete, awaiting owner acceptance** (2026-12-17): E0–E9 merged to `staging` (#531–#544, closeout E9b); dev build 0.1.0 (5) runtime 7ab2a82b, latest staging OTA 98b9cff7 (18aa74b5). Owner acceptance pass in the GainPeak runbook §3. Production not approved (gates E-G1–E-G7, runbook §6 and §10) |
 
 ## Binding decisions
 

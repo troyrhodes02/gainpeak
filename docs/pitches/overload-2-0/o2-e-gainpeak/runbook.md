@@ -11,7 +11,7 @@ What you do outside the codebase for phase E. Runs do everything else on `stagin
 | E2–E6, E8 | Balanced screens, UX-02/03, copy, pagination, You, tours, kg | Staging OTAs on the new runtime |
 | E7 | Landing photo bands | Web only |
 | E8a | Migration `9y_weight_units` on **overload-dev only**, after an independent migration review | None |
-| E9 | Real screenshots and the OG image from staging, closeout | Web only |
+| E9 | Real screenshots and the OG image from staging (#544, staging OTA 98b9cff7 with the week-strip ring), then E9b: regression, entitlement verification (§9), the pagination inventory and this closeout | The OTA is already on staging (reopen the app twice) |
 
 Your root files (`gainpeak-symbol-master.svg`, the three `photo-*-master.jpg`, `photo-licences.md`, `overload-round3-handoff/`) stay untracked and untouched. The committed copies in `docs/` are the permanent record (RD-E-5).
 
@@ -27,31 +27,94 @@ The app icon, splash, display name ("GainPeak Dev") and the photo permission tex
 
 Nothing here touches TestFlight, the `production` channel or App Store Connect.
 
-## 3. Focused acceptance pass (placeholder, completed at closeout)
+## 3. Owner acceptance pass (GainPeak 2.0 on staging)
 
-E9 replaces this section with the exact checklist, limited to what phase E changed. It will cover at least:
+Only what phase E changed. Everything the earlier Overload 2.0 acceptance round passed is covered by the regression run (§9 records it) and is not repeated here. Tick each box; anything that fails is a staging fix, not a Production question.
 
-- [ ] **Brand:** name, icon (light, dark, tinted), splash, Today mark, sign-in, web favicon, tab icon, Add to Home Screen icon, manifest, progress cards, OG image.
-- [ ] **Balanced Today** against `docs/design/round3/shots/r3a-today-*` (light and dark), with the Spotlight, invitation, rest-day and in-progress states still present.
-- [ ] **Balanced Workout** against `r3a-workout-*` and `r3a-workoutKb-*`: numerals centred, no jump on focus, weight and reps symmetrical, long values fit; no "Next" on upcoming sets; Up next, All exercises, Add exercise, swipe, Log set and Finish unchanged.
-- [ ] **Other screens** look Balanced and work as accepted, including desktop.
-- [ ] **Pagination:** History workouts with month and year filters, Exercise History rep records and sessions, Plan library, friends, shared; back from a detail restores the page.
-- [ ] **You:** three blocks + View all blocks, four workouts + View workout history, "Goals" on one line.
-- [ ] **Tours:** started from Help, each returns to Help on finish, skip and dismiss.
-- [ ] **Landing:** three photo bands, readable in light and dark, at phone and desktop widths.
-- [ ] **Effort photo lettering (RD-E-89):** on the effort band, confirm the faint generated pseudo-lettering on the lifter's belt and the nearest plate is acceptable as it is. It is not retouched without your approval; if you want it removed, supply a corrected master under the same name.
-- [ ] **Weight units:** switch to kg and back; a kg set reads back exactly; history, records, goals and cards follow; nothing logged changes. The iPhone steps are in §8.
-- [ ] **Entitlements:** "Pro — Complimentary" on your account; genuine Free on the non-staging preview; nothing starts a checkout.
-- [ ] Reduce Motion, Reduce Transparency, larger text, light, dark and system.
+**Where and as whom**
+
+| Use | Where | Account |
+|---|---|---|
+| Your normal check | Web: `https://overload-training-git-staging-wtrhodes02-gmailcoms-projects.vercel.app`. iPhone: **GainPeak Dev** | Your own staging account (comp: "Pro — complimentary") |
+| A long history, pages and kg | Same | `o2-e-demo@example.com` (`gainpeak_demo_sam`; 32 workouts, used for the landing captures). Password: `~/.overload-dev/accounts/o2-e-demo@example.com.txt` |
+| Genuine Free and the trial (web) | The `o2-e9-closeout` branch preview, which has no included-Pro period: `https://overload-training-git-o2-e-0e96b2-wtrhodes02-gmailcoms-projects.vercel.app` (open it while signed in to Vercel) | `e9b-free@example.com` (Free, set to **kg**, today's Upper A started with no sets) and `e9b-trial@example.com` (a 9-day trial from 2026-12-17). Passwords in `~/.overload-dev/accounts/` |
+
+On staging every account without Pro of its own reads "Pro — included for everyone" (the OVE-266 period is switched on for the `staging` branch only); that is expected and is not changed by this program.
+
+**Before you start (iPhone)**
+
+- [ ] **GainPeak Dev 0.1.0 (5)** (EAS build `9f45f73f`, runtime `7ab2a82b`) is installed, per §2. If it isn't, install it first: older builds can't take phase E.
+- [ ] Open the app twice so it takes the latest staging OTA, **98b9cff7** (staging `18aa74b5`). You → Settings → Diagnostics shows runtime `7ab2a82b…` and the staging API origin.
+
+**Brand (both)**
+
+- [ ] Home Screen: the name **GainPeak Dev**, the charcoal icon with the blue Twin Peak, and its dark and tinted variants. The splash in light and dark.
+- [ ] Web: favicon, tab icon, Add to Home Screen icon, sign-in and the sidebar lockup. Paste the staging URL into a chat that previews links: the social image is the GainPeak lockup beside a Today screenshot.
+- [ ] A progress card made on each client carries the GainPeak mark and wordmark.
+- [ ] Nowhere you look says "Overload", except "GainPeak (formerly Overload)" in the legal pages, the support address and the older What's New entries (RD-E-50, RD-E-128).
+
+**Today and the workout (Balanced boards, `docs/design/round3/shots/`)**
+
+- [ ] Today against `r3a-today-*` in light and dark: greeting, block card (the today pill is solid blue, no glow), workout card, Spotlight, goals. The rest-day, invitation and in-progress states are still there.
+- [ ] The week strip: tap a day that isn't today. It gets a clear ring on both clients (the E9 polish, RD-E-122); today itself stays a plain filled pill.
+- [ ] The workout against `r3a-workout-*` and `r3a-workoutKb-*` **on the iPhone with the keyboard up** (not seen on any device by a run): the weight and reps numerals are centred and the same size, nothing jumps when a box gets focus, a long value (e.g. 1,234.5) steps the size down and fits.
+- [ ] Upcoming sets never say "Next". Up next, All exercises, Add exercise, swipe between exercises, Log set and Finish work as you accepted them.
+- [ ] Larger text (Settings → Accessibility → Larger Text) and Reduce Motion on the workout.
+
+**The rest of the app (both)**
+
+- [ ] History, Plan and the builder, Goals, You, Friends, Settings, Help, an exercise's page, a workout summary and Plan & access look Balanced and behave as before, including the web at desktop width. On iPhone, the screens with taps no run could make: a calendar day, a point on the trend chart, the builder's sheets and pickers.
+- [ ] Reduce Transparency (the tab bar turns solid) and Increase Contrast on iPhone; light, dark and system on both.
+- [ ] Contrast shades (OQ-E-3): the filled blue buttons, the light-mode link and record blue, and the light-mode green text read well to you.
+
+**Pages and You (as `gainpeak_demo_sam`)**
+
+- [ ] History → Workouts → All workouts: numbered pages of 10; Year and Month filters (a filter goes back to page 1; an empty month says which filter is on). Open a workout from page 2, go back: you are on page 2 with the same filters (web Back and the iPhone back swipe).
+- [ ] The week view moves one week at a time (Earlier week, Later week, Back to this week).
+- [ ] An exercise's page: sessions in pages of 10; another gym's scope starts on page 1.
+- [ ] Plan library, Goals → History, Friends (and its search), Shared with me / by me, Shared links, Blocked accounts: pagers appear only past one page.
+- [ ] iPhone pager: a light haptic on a page change, VoiceOver says the new page, and at the largest text sizes the numbers collapse to "2 of 7".
+- [ ] You: three blocks then **View all blocks** (opens the Plan library), four workouts then **View workout history** (opens All workouts), and the stat reads "Goals" on one line.
+
+**Tours (iPhone mostly; the web was tested in a browser by E6)**
+
+- [ ] From Help, start Plan your week: Help stays underneath, and Done brings you back to Help. No "Take a quick tour" intro for a tour you picked by name.
+- [ ] From an article, start Share with a friend: it leaves Help for You, and Skip tour brings you back to the article.
+- [ ] Settings → Take a tour → any tour → Skip: you are back on Help with Settings under it.
+- [ ] With VoiceOver on, the two-finger scrub ends a tour and returns to Help; with Reduce Motion on, the screens it reopens appear without sliding.
+
+**Landing (web)**
+
+- [ ] The three photo bands at phone and desktop widths, in light and dark: the text over them is readable, and the crops keep the subject.
+- [ ] **Effort photo lettering (RD-E-89):** the faint generated pseudo-lettering on the lifter's belt and the nearest plate is acceptable as it is. It is not retouched without your approval; for a clean version, supply a corrected master under the same name.
+- [ ] If the bands look soft on a large display, that is OQ-E-1 (§4).
+
+**Weight units**
+
+- [ ] On the web: Settings → Units → Kilograms; a set typed in kg reads back exactly; History, records, goals and a progress card follow; switch back and nothing logged has changed.
+- [ ] On iPhone: every check in **§8** (Settings → Units, the workout in kg, the untouched pre-fill RD-E-112, corrections and goals, the reading surfaces, guidance).
+
+**Entitlements (results of the runs in §9)**
+
+- [ ] Your account reads **"Pro — complimentary"** on web Plan & Billing and on iPhone Plan & access (the shipped label, lower-case c: RD-E-130).
+- [ ] On the branch preview as `e9b-free@example.com`: Plan & Billing says Free; Today shows one quiet Pro note and no call; an exercise page shows "Part of Pro" where the calls and e1RM would be. Do **not** press Monthly or Annual: they start a test-mode Stripe Checkout.
+- [ ] On iPhone, Plan & access has no price, purchase button or link. (A genuine Free account can't be shown on the phone: GainPeak Dev talks only to staging, where the period makes it Pro. See §9.)
+
+**What's New and Help**
+
+- [ ] Settings → What's New lists "Find any workout, and tidier long lists", "Kilograms are here" and "GainPeak 2.0: a new name and a new look". None opens a dialog.
 
 ## 4. Owner decisions (none blocks staging)
 
-| # | Decision | Default until you decide |
-|---|---|---|
-| OQ-E-1 | **Photo resolution.** The masters are 1672 × 941, not the 3840 × 2160 the brief asked for. If the bands look soft on a large display, supply higher-resolution originals under the same names in `docs/rebrand/gainpeak/source/` and a run reruns `npm run brand:photos` (`scripts/brand/derive-photos.mjs`). | Ship at source resolution, never upscaled (RD-E-30) |
-| OQ-E-2 | **Legal identity.** The privacy policy and terms will name the service "GainPeak (formerly Overload)" at first mention, with their dates unchanged. Before Production, decide the legal name, the effective date and the support address. | Dates and support address unchanged (RD-E-50) |
-| OQ-E-3 | **Contrast shades.** Text-bearing blue `#2563EB` (buttons, today) and, after E0's check (design.md §4.5), light-mode link blue `#1D4ED8` and light-mode green text `#166534`. All are shades of the approved blue and green families, chosen so text passes 4.5:1. Confirm them in the acceptance pass. | Use them |
-| OQ-E-4 | **External branding** (§5). | Deferred |
+| # | Decision | Default until you decide | Status at closeout |
+|---|---|---|---|
+| OQ-E-1 | **Photo resolution.** The masters are 1672 × 941, not the 3840 × 2160 the brief asked for. If the bands look soft on a large display, supply higher-resolution originals under the same names in `docs/rebrand/gainpeak/source/` and a run reruns `npm run brand:photos` (`scripts/brand/derive-photos.mjs`). | Ship at source resolution, never upscaled (RD-E-30) | Open; shipped at 1672 × 941 |
+| OQ-E-2 | **Legal identity.** The privacy policy and terms will name the service "GainPeak (formerly Overload)" at first mention, with their dates unchanged. Before Production, decide the legal name, the effective date and the support address. | Dates and support address unchanged (RD-E-50) | Open; **Production gate E-G3** |
+| OQ-E-3 | **Contrast shades.** Text-bearing blue `#2563EB` (buttons, today) and, after E0's check (design.md §4.5), light-mode link blue `#1D4ED8` and light-mode green text `#166534`. All are shades of the approved blue and green families, chosen so text passes 4.5:1. Confirm them in the acceptance pass. | Use them | Open; check in §3 |
+| OQ-E-4 | **External branding** (§5). | Deferred | Deferred; **Production gate E-G4** |
+| OQ-E-5 | **Rep records cap.** Rep records stay capped at 6, so their pager never shows. | Cap 6 | Resolved by default; raise it only if you want more |
+| OQ-E-6 | **Archive index.** A composite index on `logged_sessions (user_id, performed_on DESC, id DESC)` only if accounts grow far larger. | No index | Resolved by default (624 workouts read any page in six bounded queries) |
+| OQ-E-7 | **Three pickers read whole lists** (the friend picker, Between you, the send picker's own blocks). | Kept unpaged | Resolved by default; see the pagination inventory |
 
 ## 5. Deferred external branding (not done by any run)
 
@@ -230,3 +293,55 @@ E8c-2 ships the iPhone's weight units by a staging OTA on the E1 development bui
 - [ ] What's New (Settings → What's New, both clients) lists **Kilograms are here**. It is not a dialog, like the other GainPeak 2.0 entries.
 - [ ] Help: search "kg" or "switch to kilograms" finds **Use kilograms or pounds**; its Open Units link opens the Units screen on iPhone and the Units tiles on the web. "Why the + and − steps change by equipment" and the Progress and deload-week articles give both units.
 
+
+## 9. Regression and entitlement verification (E9b, 2026-12-17)
+
+Run by E9b on `staging` at `18aa74b5` (E0–E9 part 1 merged), before any closeout change. Nothing here touched Production, a Vercel environment variable, the free-Pro period switch, Stripe or a billing row, and no checkout was started.
+
+### 9.1 Automated regression
+
+| Command | Result |
+|---|---|
+| `npm run lint` | Pass: 0 errors, 2 warnings (an unused `_last` in `apps/web/src/lib/logging/history-week.ts`; an unused `eslint-disable` in `packages/shared/src/social/validate.ts`) |
+| `npm run typecheck` | Pass (mobile, web, shared) |
+| `npm test` (root) | Pass: mobile 105 suites / 1,855 tests; web 293 suites / 5,676 tests; workspace boundaries 23 / 23 |
+| `npm run test:integration` (full, embedded Postgres) | Pass: 157 suites / 2,695 tests (618 s) |
+| `npm run brand:derive -- --check` | Pass: 13 derived assets match the master (ink 818 × 456 at 112, 282) |
+| `npm run brand:photos -- --check` | Pass: 6 band images (3 wide 1672 × 941, 3 tall 627 × 941) |
+| `npx expo-updates fingerprint:generate --platform ios` (`apps/mobile`) | `7ab2a82b4e5b3336fe41d52c090d0fccb3a4c016`, the runtime of GainPeak Dev 0.1.0 (5): no new build needed |
+| Main e2e suite (`apps/web/e2e`, minus `accounts/` and `visual/`), pointed at the `o2-e9-closeout` branch preview instead of a local build | 38 passed, 1 failed: "signup is closed unless the signup switch is on", which assumes the local e2e server's closed signup; the preview runs with signup open, as staging does. Environmental, not a regression |
+| Visual suite (`apps/web/e2e/visual`: design-system gallery, public help, keyboard, public pages) against the branch preview, with the committed baselines | 136 tests: 73 passed, 63 skipped by design (width- and scheme-specific), 0 failed |
+
+Not runnable here: the accounts e2e suite (`playwright.accounts.config.ts`) needs the local Supabase stack, and Docker isn't installed; the local-build configurations of the main and visual suites (`next build` is not run on this machine, so both ran against the preview instead). No iPhone simulator or device check was run (§3 lists them for you).
+
+### 9.2 Entitlements
+
+Two deployments of the same code: **staging** (the free-Pro period, OVE-266, is set for the `staging` branch only; `vercel env ls` shows the variable's scope, its value was not read) and the **`o2-e9-closeout` branch preview** (no period: genuine Free, as Production with the period off). Three disposable overload-dev accounts, made with `npm run dev:test-account`: `e9b-free@example.com` (profile `free`), `e9b-comp@example.com` (profile `standard`, comp Pro) and `e9b-trial@example.com` (profile `standard`, then `--access trial --trial-days 9`). "Web" is a signed-in browser reading Plan & Billing, Today, History and an exercise page; "API" is `/api/mobile/v1` read with the account's own token, each endpoint once without and once with `X-Overload-Weight-Units: 1`.
+
+| Case | Result | How verified |
+|---|---|---|
+| Genuine Free, web | Plan & Billing: **Free**. Today: one quiet Pro note ("Progress, hold, and deload calls, with the weight to try, are part of Pro. Explore Pro") and the Spotlight's locked line; no call, no weight to try. Exercise page: "Calls are part of Pro.", "Part of Pro" in place of e1RM; the sets, best set and reps trend are shown | Live, branch preview. Tests: `billing-gating.int`, `gate.test`, `progression-gate-guards.test`, `spotlight-web.test`, `history-layered-ui.test` |
+| Genuine Free, API without the header | `/me/plan` → `free`, "Free". `/today`, `/history/exercises`, `/exercises/{id}/history` (legacy and `?sessionsPage=1`): `locked: progression_insights`; `recommendation`, `call`, `sparkline`, the Spotlight `value`/`change`, the e1RM and weight trends and `bestE1rm` are null or absent; `calls` is absent. Free data (sets, best set, reps trend) is present | Live, branch preview. Tests: `isolation/mobile-api.int`, `billing-gating.int` |
+| Genuine Free, API with the header, in kg | The same withholding. The account was switched to kg (`PUT /me/weight-unit`) and today's workout started: `GET /workouts/{id}` keeps every call null with `locked`; its only per-unit fields are Free values (`suggestedWeight` is last time's 180 lb / 81.65 kg, the twin of `suggestedWeightLbs`, not the Pro "Try 185 lb") | Live, branch preview. Tests: `weight-units-reads.int` "gating: a Free account never receives a Pro number in either unit", `history-workout-archive.int` "a Free account's paged read still withholds every Pro value" |
+| New E5 and E8 endpoints, Free | `/history/workouts`, `/goals/history`, `/mesocycles?page=`, `/friends`, `/blocks`, `/shares`, `/invitations`, `/me/profile-recent`, `/me/profile-summary`: 200, Free data only (no Pro field, no `locked`), with and without the header. `PUT /me/weight-unit`: 200 (units are Free) | Live, branch preview and staging. Tests: `pagination-collections.int`, `history-workout-archive.int`, `weight-units-reads.int` |
+| Complimentary Pro | Web Plan & Billing: **"Pro — complimentary"**, "You have complimentary Pro. There's nothing to pay or cancel.", no subscribe buttons. API `/me/plan`: `comp`, "Pro — complimentary", on staging **and** the preview (the period never replaces comp). Pro calls served | Live, both deployments. Tests: `free-pro-period.test` ("an expiring comp: comp while it lasts, included after it ends …"), `entitlement-copy.test`, `entitlements.test` |
+| Staging's included Pro (OVE-266) | A Free and a trial account read `included`, **"Pro — included for everyone"**, and receive Pro calls (the kg Free account: "Try 84 kg today (+2.5 kg)"). Plan & Billing shows no Monthly or Annual button: checkout is off while the period is on | Live, staging, read only. Tests: `free-pro-period.test`, `free-pro-period.int`, `marketing-pages.test` "free-Pro period" |
+| Trial | Preview: **"Pro — trial · 9 days left"**, Pro calls. Staging: the period shows `included` instead, and the trial underneath is kept (it returns when the period ends) | Live, both. Tests: `trial-on-signup.int`, `trial-upgrade.int`, `trial-notice.test`, `entitlements.test` |
+| Paid subscription (mirror) | Active and trialing are Pro; cancel-at-period-end is Pro until the period end, then Free even if the webhook is late; past due is Pro only within grace; canceled, unpaid and incomplete are Free. Webhooks are verified and idempotent (a replay changes nothing); the page-load sync re-reads only the account's own subscription | **Tests only**, no Stripe call: `entitlements.test`, `billing-webhook.int`, `stripe-webhook-route.test`, `billing-duplicate-subscription.int`, `billing-screen.int`, `account-deletion-billing.int`, `admin-billing.int` |
+| Web checkout off staging | On the preview, a Free or trial account's Plan & Billing offers "Monthly — $4.99/mo" and "Annual — $39.99/yr" (test-mode Stripe). **Not pressed** | Live, read only. Tests: `billing-checkout.test`, `free-pro-period.test` "startCheckout refuses … while on" |
+| iPhone: no purchase flow | `/me/plan` carries no price, checkout or subscribe words for any account. The app has no Stripe, checkout or billing link (its only outward links are the privacy policy, web signup, help links and the support email). Every Pro note on the phone has no link | Code read (`apps/mobile/src`). Tests: `account-settings.test` "no purchase path" (normal and free-Pro period), `iphone-words.test`, `spotlight.test`, `today-calls.test`, `insights.test`, `summary.test`, `fail-closed.test`, `invitation.test` |
+| iPhone: genuine Free on a device | **Unverified.** GainPeak Dev's API origin is fixed at build time to staging, where the period makes every Free account Pro, so a genuine Free account can't be shown on the phone without a different build or the owner's Metro session. The API answers it would receive are the "Genuine Free, API" rows above, and the native Free rendering is covered by the jest tests in the previous row | — |
+
+The three `e9b-*` accounts stay on overload-dev for §3. `e9b-free` is now set to kg and has today's (2026-12-17) Upper A started with no sets.
+
+## 10. Production promotion notes (for later; nothing here is authorized)
+
+No run in this program touches Production. When you approve GainPeak 2.0 (gate E-G1, together with Overload 2.0's own gates in the D runbook §3), the promotion follows `docs/pipeline/production-promotion-prompt.md`, with these specifics:
+
+1. **Web and API before native.** Release the web app and the mobile API first, then the iPhone build. Every API change in phase E is additive: paging parameters fall back to the legacy shape without them (E-G6), and units appear only with `X-Overload-Weight-Units: 1`, which no installed TestFlight build sends. Run the backward-compatibility check against every build in the wild before merging.
+2. **Migrations in name order, `9x` → `9y` → `9z`,** each applied by you from its runbook with a backup taken immediately before (D runbook G10, E-G2). For `9y`, use §7: run §7.1 before, give Prisma the 5-second lock timeout through `DIRECT_URL` (`options=-c%20lock_timeout%3D5s`), apply in a quiet window, run §7.1 and §7.2 after, and if it stops partway, roll forward with §7.5 and `prisma migrate resolve --applied 9y_weight_units`. Never drop the kilogram columns on a rollback (§7.4).
+3. **The native build.** A new TestFlight build is required for the GainPeak icon, splash, name and permission text (E-G5); the `production` channel, EAS Production and App Store Connect are your steps.
+4. **External branding stays deferred** (OQ-E-4, §5): the domain, support address, Supabase Auth email templates and sender name, Stripe product and descriptor, App Store Connect listing and the Expo project name keep "Overload" until you decide them (E-G4). The legal wording needs OQ-E-2 decided first (E-G3).
+5. **Re-date the provisional What's New entries** ("Find any workout, and tidier long lists", "Kilograms are here", "GainPeak 2.0: a new name and a new look", and the other Overload 2.0 entries marked PROVISIONAL), with their ids, to the day they reach Production.
+6. **Demo handles:** confirm `gainpeak_demo_*` are not held on Production (E-G7).
+7. The included-Pro period, Stripe mode and `STRIPE_BILLING_ENABLED` on Production are separate owner decisions (OVE-266 runbook, payments go-live checklist); nothing in GainPeak 2.0 changes them.
