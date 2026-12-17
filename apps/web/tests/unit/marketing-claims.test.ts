@@ -8,6 +8,7 @@
 import { CLAIM_LEDGER } from "@/lib/marketing/claims";
 import {
   BANNED_PHRASES,
+  EFFORT_BAND,
   FINAL_CTA,
   HERO,
   LANDING_SECTIONS,
@@ -16,6 +17,7 @@ import {
 const USED = [
   ...HERO.claims,
   ...Object.values(LANDING_SECTIONS).flatMap((s) => s.claims),
+  ...EFFORT_BAND.claims,
   ...FINAL_CTA.claims,
 ];
 

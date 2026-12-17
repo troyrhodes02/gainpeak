@@ -228,6 +228,18 @@ export const LANDING_SECTIONS: Record<LandingSectionId, LandingSection> = {
   },
 };
 
+/**
+ * The effort band between "The call" and "Every set" (GainPeak 2.0 E7;
+ * design.md §9): a heading and one line over a photograph, no label. It
+ * restates the hero's claim (C1) and makes no new one.
+ */
+export const EFFORT_BAND = {
+  id: "effort",
+  title: "The work is yours.",
+  body: "Log every set. GainPeak reads it, lift by lift.",
+  claims: ["C1"],
+} as const;
+
 /** The section order on the page (design §5.12), between the hero and the closing call to action. */
 export const LANDING_SECTION_ORDER: readonly LandingSectionId[] = [
   "today",

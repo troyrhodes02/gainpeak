@@ -90,6 +90,7 @@ describe("landing (Overload 2.0 D, design §5; spec §8.3, §8.4, §11.1)", () =
     expect(ids).toEqual([
       "today",
       "call",
+      "effort",
       "log",
       "gyms",
       "friends",
@@ -103,7 +104,100 @@ describe("landing (Overload 2.0 D, design §5; spec §8.3, §8.4, §11.1)", () =
       expect(html).toContain(`aria-labelledby="${id}"`);
     }
     const { LANDING_SECTION_ORDER } = await import("@/lib/marketing/copy");
-    expect(ids.slice(0, -1)).toEqual([...LANDING_SECTION_ORDER]);
+    // The effort band (E7) is a band, not a feature section.
+    expect(ids.filter((id) => id !== "effort").slice(0, -1)).toEqual([
+      ...LANDING_SECTION_ORDER,
+    ]);
+  });
+
+  describe("photo bands (GainPeak 2.0 E7; RD-E-30, RD-E-31)", () => {
+    /** Each band's section, from its opening tag to its close. */
+    const bands = (html: string) =>
+      [
+        ...html.matchAll(
+          /<section[^>]*data-band="([a-z]+)"[\s\S]*?<\/section>/g,
+        ),
+      ].map((m) => ({ slot: m[1], html: m[0] }));
+
+    it("draws effort after The call, boundary behind What GainPeak won't do, and closing behind the call to action", async () => {
+      const html = await page("welcome", off());
+      const found = bands(html);
+      expect(found.map((b) => b.slot)).toEqual([
+        "effort",
+        "boundary",
+        "closing",
+      ]);
+      const labelled = Object.fromEntries(
+        found.map((b) => [
+          b.slot,
+          /aria-labelledby="([^"]+)"/.exec(b.html)![1],
+        ]),
+      );
+      expect(labelled).toEqual({
+        effort: "effort",
+        boundary: "boundary",
+        closing: "get-started",
+      });
+      expect(html.indexOf('id="call"')).toBeLessThan(
+        html.indexOf('data-band="effort"'),
+      );
+      expect(html.indexOf('data-band="effort"')).toBeLessThan(
+        html.indexOf('id="log"'),
+      );
+      const t = text(found[1].html);
+      expect(t).toContain("What GainPeak won't do.");
+      // The closing call to action stays the server-resolved ModeCta, masked
+      // (its resolved words stream in after the shell; the test below pins them).
+      expect(found[2].html).toContain("data-visual-mask");
+      expect(text(found[2].html)).toContain("Log the work. Get the call.");
+    });
+
+    it("the effort band says only its heading and line, which carry the hero's claim", async () => {
+      const { EFFORT_BAND, HERO } = await import("@/lib/marketing/copy");
+      expect(EFFORT_BAND.title).toBe("The work is yours.");
+      expect(EFFORT_BAND.body).toBe(
+        "Log every set. GainPeak reads it, lift by lift.",
+      );
+      expect([...EFFORT_BAND.claims]).toEqual(["C1"]);
+      expect(HERO.claims).toContain("C1");
+      const html = await page("welcome", off());
+      const effort = bands(html).find((b) => b.slot === "effort")!;
+      expect(text(effort.html).trim()).toBe(
+        `${EFFORT_BAND.title} ${EFFORT_BAND.body}`,
+      );
+    });
+
+    it("every band image is decorative, lazy, sized, and served wide from 768 px and tall below", async () => {
+      const { PHOTO_BANDS } = await import("@/lib/marketing/photo-bands");
+      const html = await page("welcome", off());
+      for (const band of bands(html)) {
+        const files = PHOTO_BANDS[band.slot as keyof typeof PHOTO_BANDS];
+        // One picture inside one aria-hidden layer; nothing for a screen reader.
+        expect(band.html.match(/<picture>/g)).toHaveLength(1);
+        expect(band.html).toMatch(/<div aria-hidden="true"[^>]*>\s*<picture>/);
+        const img = /<img [^>]*>/.exec(band.html)![0];
+        expect(img).toContain('alt=""');
+        expect(img).toContain('loading="lazy"');
+        expect(img).toContain(`src="${files.tall.src}"`);
+        expect(img).toContain(`width="${files.tall.width}"`);
+        expect(img).toContain(`height="${files.tall.height}"`);
+        const source = /<source [^>]*>/.exec(band.html)![0];
+        expect(source).toContain('media="(min-width: 768px)"');
+        expect(source).toContain(`srcSet="${files.wide.src}"`);
+        expect(source).toContain(`width="${files.wide.width}"`);
+        // Dark in both themes, no backdrop blur.
+        expect(band.html).toMatch(/<section[^>]*class="dark /);
+        expect(band.html).not.toMatch(/backdrop/);
+      }
+    });
+
+    it("no visible word names the photography", async () => {
+      for (const ctx of [off(), off({ signupMode: "public" })]) {
+        const t = text(await page("welcome", ctx));
+        expect(t).not.toMatch(/\bphoto(graph)?s?\b/i);
+        expect(t).not.toMatch(/\bimage\b/i);
+      }
+    });
   });
 
   it("links six typed Help articles that resolve on the web, and the Help home", async () => {
@@ -300,8 +394,18 @@ describe("landing (Overload 2.0 D, design §5; spec §8.3, §8.4, §11.1)", () =
       );
     }
     expect(html).not.toMatch(/mock/i);
-    // No photography, no drawn panels, no invented chart (RD-D-10).
+    // No retired photography, no drawn panels, no invented chart (RD-D-10).
+    // E7's bands use only their own derived files (RD-E-30).
     expect(html).not.toContain("/images/landing/");
+    const photos = [
+      ...html.matchAll(/(?:src|srcSet)="([^"]*\/landing\/[^"]*)"/g),
+    ].map((m) => m[1]);
+    expect(photos.length).toBe(6);
+    for (const p of photos) {
+      expect(p).toMatch(
+        /^\/landing\/band-(boundary|effort|closing)-(wide|tall)\.webp$/,
+      );
+    }
     expect(html).not.toContain("recharts");
   });
 

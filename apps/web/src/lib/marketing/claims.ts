@@ -37,7 +37,7 @@ export type ClaimRow = {
 };
 
 export const CLAIM_LEDGER: readonly ClaimRow[] = [
-  // Hero: Overload reads each set against your plan and makes the call.
+  // Hero (and the effort band, E7): Overload reads each set against your plan and makes the call.
   { id: "C1", dependency: "shipped", fallback: null },
   // Hero: the captures show the Layered Today.
   {

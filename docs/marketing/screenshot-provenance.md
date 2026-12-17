@@ -13,6 +13,8 @@
 | Files | `apps/web/public/marketing/screens/o2/*.webp` (18 files, WebP quality 90 through `sharp`, no metadata), listed with this provenance in `apps/web/src/lib/marketing/screenshots.ts`. Unit tests check each file's format, size, budget and chunks. |
 | Social image | `apps/web/src/app/opengraph-image.png`, composed by `apps/web/scripts/marketing-shots/og.ts` from the dark tokens, an element capture of the shipped `OverloadLockup` and the dark desktop Today capture. |
 
+**Not captures:** the landing's three photo bands (GainPeak 2.0 E7, `apps/web/public/landing/band-*.webp`) are AI-generated photographs, decorative and labelled nowhere as the product. Their provenance, derivation and placements are recorded in `docs/rebrand/gainpeak/source/photo-licences.md`.
+
 ## The shots
 
 | Shot | Forms | Route and state |

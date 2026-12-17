@@ -444,6 +444,22 @@
   }
 }
 
+/*
+  GainPeak 2.0 E7 (RD-E-31): the landing photo band's extra scrim. Off by
+  default; under Increase Contrast or Reduce Transparency a further half of
+  the band's canvas covers the photo, so its text only gains contrast.
+*/
+@utility photo-band-boost {
+  display: none;
+  background-color: color-mix(in srgb, var(--canvas) 50%, transparent);
+  @media (prefers-contrast: more) {
+    display: block;
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    display: block;
+  }
+}
+
 @layer base {
   * {
     @apply border-border;
