@@ -264,7 +264,7 @@ describe("WeekBrowser (GainPeak 2.0 E5a RD-E-73: one week at a time)", () => {
     expect(next.getAttribute("aria-disabled")).toBe("true");
     expect(next.hasAttribute("href")).toBe(false);
     expect(next.hasAttribute("tabindex")).toBe(false);
-    expect(next.className).toContain("text-input-edge");
+    expect(next.className).toContain("text-edge-strong");
     expect(
       pager().querySelector('[aria-label="Back to this week"]'),
     ).toBeNull();
@@ -375,12 +375,12 @@ describe("WeekBrowser (GainPeak 2.0 E5a RD-E-73: one week at a time)", () => {
     },
   );
 
-  it("disabled chevrons use the inputEdge token (RD-F-14); enabled ones textSecondary", () => {
+  it("disabled chevrons use edgeStrong, the other pagers' token (RD-F-25); enabled ones textSecondary", () => {
     act(() =>
       root.render(<WeekBrowser week={week()} todayIso={TODAY} {...links} />),
     );
-    expect(chevron("Next week").className).toContain("text-input-edge");
-    expect(chevron("Next week").className).not.toContain("text-edge-strong");
+    expect(chevron("Next week").className).toContain("text-edge-strong");
+    expect(chevron("Next week").className).not.toContain("text-input-edge");
     expect(chevron("Previous week").className).toContain("text-text-secondary");
   });
 

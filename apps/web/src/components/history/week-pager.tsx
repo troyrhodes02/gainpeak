@@ -23,9 +23,9 @@ const focus =
  *
  * - Previous week and Next week are 44 × 44 icon-only chevrons (the map's
  *   `pagePrevious` / `pageNext`) in `textSecondary`, named for screen
- *   readers. At a bound the chevron stays in place, disabled in `inputEdge`
- *   (the 3:1 control-outline token: plainly there, plainly dimmer; never
- *   opacity) with `aria-disabled`, not focusable (RD-F-4, RD-F-14).
+ *   readers. At a bound the chevron stays in place, disabled in `edgeStrong`
+ *   like every other pager's (never opacity), with `aria-disabled`, not
+ *   focusable (RD-F-4; RD-F-25 supersedes RD-F-14).
  * - The label sits between the chevrons inside the `Weeks` landmark
  *   (RD-F-12), as the week section's heading (`headingId`) and a polite
  *   live region. Its spoken form is the whole phrase ("Week 3 of 6, This
@@ -147,7 +147,7 @@ function Chevron({ dir, href }: { dir: "prev" | "next"; href: string | null }) {
         aria-disabled="true"
         aria-label={name}
         data-week-pager={dir}
-        className={cn(shape, "cursor-default text-input-edge")}
+        className={cn(shape, "cursor-default text-edge-strong")}
       >
         {icon}
       </span>

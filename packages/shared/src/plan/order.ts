@@ -28,6 +28,20 @@ export function moveInOrder(
 }
 
 /**
+ * What a screen reader hears after a planned exercise moves: "Back Squat,
+ * position 2 of 3". The iPhone says it as the move is applied (A4b); the
+ * web says it once the move is confirmed (Overload 2.0 phase F4, RD-F-21).
+ * `position` counts from 1.
+ */
+export function reorderPositionLabel(
+  exerciseName: string,
+  position: number,
+  total: number,
+): string {
+  return `${exerciseName}, position ${position} of ${total}`;
+}
+
+/**
  * Whether `a` and `b` hold exactly the same ids, each as many times, in any
  * order: `b` is a permutation of `a`.
  */

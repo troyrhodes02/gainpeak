@@ -24,8 +24,8 @@ import { useTheme } from "../ui/ThemeProvider";
  * - Previous week and Next week are 44 × 44 icon-only chevrons (the map's
  *   `pagePrevious` / `pageNext`) in `textSecondary`; at a bound (or while
  *   the next week loads) the chevron stays in place, disabled in
- *   `inputEdge` (the 3:1 control-outline token: plainly there, plainly
- *   dimmer), never faded (RD-F-4, RD-F-14).
+ *   `edgeStrong` like `ui/Pager`'s, never faded (RD-F-4; RD-F-25
+ *   supersedes RD-F-14).
  * - The label is one VoiceOver header saying everything ("Week 3 of 6, This
  *   week, Dec 7 – 13, Strength Block"), and VoiceOver says it again once a
  *   new week is shown, since focus stays on the chevron (RD-F-5). After This
@@ -218,7 +218,7 @@ function Chevron({
           (dir === "prev" ? icons.pagePrevious.sf : icons.pageNext.sf) as never
         }
         size={20}
-        color={disabled ? colors.inputEdge : colors.textSecondary}
+        color={disabled ? colors.edgeStrong : colors.textSecondary}
       />
     </Pressable>
   );

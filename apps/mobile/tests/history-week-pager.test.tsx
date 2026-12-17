@@ -149,16 +149,16 @@ describe.each(["light", "dark"] as const)("WeekPager in %s", (scheme) => {
     expect(state("Back to this week")).toMatchObject({ disabled: false });
   });
 
-  it("chevron icons: enabled in textSecondary, disabled in inputEdge (RD-F-14)", async () => {
+  it("chevron icons: enabled in textSecondary, disabled in edgeStrong like ui/Pager (RD-F-25)", async () => {
     await show(2, false, scheme);
     const icon = (name: string) =>
       within(screen.getByRole("button", { name })).getByTestId("symbol").props
         .tint;
     expect(icon("Previous week")).toBe(colors[scheme].textSecondary);
-    expect(icon("Next week")).toBe(colors[scheme].inputEdge);
-    // Clearly different from each other, and not the near-invisible edge.
-    expect(colors[scheme].inputEdge).not.toBe(colors[scheme].textSecondary);
-    expect(icon("Next week")).not.toBe(colors[scheme].edgeStrong);
+    expect(icon("Next week")).toBe(colors[scheme].edgeStrong);
+    // The same treatment as the other pagers, not RD-F-14's inputEdge.
+    expect(icon("Next week")).not.toBe(colors[scheme].inputEdge);
+    expect(colors[scheme].edgeStrong).not.toBe(colors[scheme].textSecondary);
   });
 });
 

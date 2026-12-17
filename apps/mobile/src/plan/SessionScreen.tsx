@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Pressable, ScrollView, View } from "react-native";
+import {
+  AccessibilityInfo,
+  LayoutAnimation,
+  Pressable,
+  ScrollView,
+  View,
+} from "react-native";
 import { PullRefresh } from "../ui/PullRefresh";
 import { Stack, router } from "expo-router";
 import type {
@@ -7,7 +13,8 @@ import type {
   PlanSessionDto,
 } from "@overload/shared/contracts/plan";
 import { icons } from "@overload/shared/design/icons";
-import { moveInOrder } from "@overload/shared/plan/order";
+import { motion } from "@overload/shared/design/motion";
+import { moveInOrder, reorderPositionLabel } from "@overload/shared/plan/order";
 import { formatPrescription } from "@overload/shared/plan/rep-target";
 import { usePlanSession } from "../api/resources";
 import { useReorderPlannedExercises } from "../api/plan-builder";
@@ -24,6 +31,7 @@ import { Chip, Surface } from "../ui/Surface";
 import { Symbol } from "../ui/Symbol";
 import { Text } from "../ui/Text";
 import { useTheme } from "../ui/ThemeProvider";
+import { useReduceMotion } from "../ui/useReduceMotion";
 import { Button } from "../ui/Button";
 import { shareWorkoutHref } from "../sharing/share-model";
 import { headerActions } from "../ui/stackOptions";
@@ -163,6 +171,23 @@ export function SessionScreen({
   );
 }
 
+/**
+ * The reorder settle (Overload 2.0 phase F4, RD-F-17..RD-F-19): the rows
+ * that change place in the next layout slide there over `motion.standard`
+ * (200 ms) instead of jumping — an update-only LayoutAnimation, React Native
+ * core, so no new dependency, no drag and no physics (D52). Nothing is
+ * created or deleted by a reorder, so only `update` is configured. Under
+ * Reduce Motion the rows simply change place. It never waits: the order is
+ * applied and the save sent in the same tick.
+ */
+export function settleNextLayout(reduceMotion: boolean): void {
+  if (reduceMotion) return;
+  LayoutAnimation.configureNext({
+    duration: motion.standard.durationMs,
+    update: { type: LayoutAnimation.Types.easeInEaseOut },
+  });
+}
+
 function SessionBody({
   session: s,
   mesocycleId,
@@ -178,6 +203,7 @@ function SessionBody({
 }) {
   const { colors, spacing } = useTheme();
   const reorder = useReorderPlannedExercises();
+  const reduceMotion = useReduceMotion();
   const [reordering, setReordering] = useState(false);
   // The order the lifter sees while reordering: applied at once, sent whole.
   const [local, setLocal] = useState<string[] | null>(null);
@@ -204,13 +230,14 @@ function SessionBody({
     const next = moveInOrder(previous, id, direction);
     if (next === previous) return;
     setNotice(null);
+    settleNextLayout(reduceMotion);
     setLocal(next);
     void haptic.selection();
     const moved = byId.get(id);
     const position = next.indexOf(id) + 1;
     if (moved) {
       AccessibilityInfo.announceForAccessibility(
-        `${moved.exerciseName}, position ${position} of ${next.length}`,
+        reorderPositionLabel(moved.exerciseName, position, next.length),
       );
     }
     reorder
@@ -221,6 +248,8 @@ function SessionBody({
       })
       .catch((error: unknown) => {
         void haptic.warning();
+        // The rows settle back the same way they moved (RD-F-19).
+        settleNextLayout(reduceMotion);
         if (error instanceof ApiError && error.code === "conflict") {
           // The list changed elsewhere: the hook re-reads it; show the latest.
           setLocal(null);
