@@ -577,7 +577,7 @@ function SessionRow({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     borderTopWidth: first ? 0 : 1,
-    borderTopColor: colors.border,
+    borderTopColor: colors.edge,
   };
   if (!href) {
     return (

@@ -356,14 +356,22 @@ function DayCell({
           borderRadius: 17,
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: selected ? colors.primary : "transparent",
-          borderWidth: today && !selected ? 1 : 0,
-          borderColor: colors.border,
+          // Balanced (GainPeak design.md §3.8, §7 rule 4), as Today's week
+          // strip: today is a flat `primary` fill with white text (no glow,
+          // OD-15); another selected day the `accentSoft` fill with a 1 pt
+          // `accentEdge` ring.
+          backgroundColor: today
+            ? colors.primary
+            : selected
+              ? colors.accentSoft
+              : "transparent",
+          borderWidth: 1,
+          borderColor: selected && !today ? colors.accentEdge : "transparent",
         }}
       >
         <Text
           weight={selected || today ? "semibold" : "regular"}
-          tone={selected ? "inverse" : "default"}
+          tone={today ? "inverse" : "default"}
           maxFontSizeMultiplier={NUMERAL_MAX_SCALE}
         >
           {String(Number(iso.slice(8)))}
@@ -449,7 +457,7 @@ function DayPanel({
                   paddingHorizontal: spacing.md,
                   paddingVertical: spacing.sm,
                   borderTopWidth: i === 0 ? 0 : 1,
-                  borderTopColor: colors.border,
+                  borderTopColor: colors.edge,
                 }}
               >
                 <View

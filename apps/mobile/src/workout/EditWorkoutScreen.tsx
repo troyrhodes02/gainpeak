@@ -144,7 +144,7 @@ function Editor({
   onReload: () => Promise<LoggedWorkoutDetailDto | null>;
   close: () => void;
 }) {
-  const { colors, spacing } = useTheme();
+  const { colors, radius, spacing } = useTheme();
   const [draft, setDraft] = useState(() => initialDraft(detail));
   const [picker, setPicker] = useState<Picker>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -350,14 +350,20 @@ function Editor({
         keyboardDismissMode="interactive"
         automaticallyAdjustKeyboardInsets
         style={{ backgroundColor: colors.background }}
-        contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}
+        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
       >
-        <Surface
+        {/* The editing note is the Balanced inner panel (GainPeak
+            design.md §7 rule 1): raised, a 1 pt edge, radius 16. */}
+        <View
           style={{
             flexDirection: "row",
             alignItems: "flex-start",
             gap: spacing.xs,
-            backgroundColor: colors.muted,
+            padding: spacing.lg,
+            borderRadius: radius.panel,
+            borderWidth: 1,
+            borderColor: colors.edge,
+            backgroundColor: colors.surfaceRaised,
           }}
         >
           <View
@@ -385,7 +391,7 @@ function Editor({
           <View style={{ margin: -spacing.sm }}>
             <HelpButton context="history.editWorkout" place="page" />
           </View>
-        </Surface>
+        </View>
 
         {failure ? (
           <View style={{ gap: spacing.sm }}>
@@ -729,7 +735,7 @@ function PickerSheet({
             paddingHorizontal: spacing.lg,
             paddingVertical: spacing.sm,
             borderBottomWidth: 1,
-            borderBottomColor: colors.border,
+            borderBottomColor: colors.edge,
           }}
         >
           <Button label={EDIT_COPY.cancel} variant="text" onPress={dismiss} />

@@ -13,8 +13,8 @@ import { useTheme } from "./ThemeProvider";
  * the Pro note, which explains; a lock withholds.
  *
  * - plain (the trend): no fill;
- * - `boxed` (the Spotlight): the shipped raised box, `surfaceRaised` with a
- *   1 pt `edge` border at radius `lg`, as `p3x-spotlight-*` and
+ * - `boxed` (the Spotlight): the Balanced inner panel, `surfaceRaised` with
+ *   a 1 pt `edge` border at radius `panel` (16), as `p3x-spotlight-*` and
  *   `p3e-freeToday-*` draw the lock inside it.
  *
  * The icon is hidden from VoiceOver (`Symbol`): the words carry the meaning.
@@ -40,7 +40,7 @@ export function LockLine({
           ? {
               paddingHorizontal: spacing.md,
               paddingVertical: spacing.sm,
-              borderRadius: radius.lg,
+              borderRadius: radius.panel,
               borderWidth: 1,
               borderColor: colors.edge,
               backgroundColor: colors.surfaceRaised,

@@ -141,7 +141,7 @@ function PickAndSend({
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         style={{ backgroundColor: colors.background }}
-        contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}
+        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
       >
         <TextField
           label={SOCIAL_COPY.findPeople}
@@ -283,7 +283,7 @@ function useSendFlow(
         {header(title)}
         <ScrollView
           style={{ backgroundColor: colors.background }}
-          contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}
+          contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
         >
           <Surface>
             <View style={{ padding: spacing.md, gap: spacing.xs }}>

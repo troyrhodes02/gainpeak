@@ -2,6 +2,7 @@ import { ActivityIndicator, View } from "react-native";
 import type { SymbolViewProps } from "expo-symbols";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "./Button";
+import { Surface } from "./Surface";
 import { Symbol } from "./Symbol";
 import { Text } from "./Text";
 import { useTheme } from "./ThemeProvider";
@@ -34,20 +35,12 @@ export function StateView({
   variant?: "card" | "plain";
   children?: React.ReactNode;
 }) {
-  const { colors, radius, spacing } = useTheme();
+  const { colors, spacing } = useTheme();
+  // Balanced (GainPeak design.md §7 rule 1): the card variant is the one
+  // card surface (radius 24, `cardRing`, one neutral shadow, 16 padding).
+  const Frame = variant === "card" ? Surface : View;
   return (
-    <View
-      style={[
-        { gap: spacing.md, alignItems: "stretch" },
-        variant === "card" && {
-          backgroundColor: colors.card,
-          borderRadius: radius.xl,
-          borderWidth: 1,
-          borderColor: colors.border,
-          padding: spacing.lg,
-        },
-      ]}
-    >
+    <Frame style={{ gap: spacing.md, alignItems: "stretch" }}>
       <View
         style={{
           flexDirection: variant === "card" ? "row" : "column",
@@ -97,7 +90,7 @@ export function StateView({
           variant="text"
         />
       ) : null}
-    </View>
+    </Frame>
   );
 }
 

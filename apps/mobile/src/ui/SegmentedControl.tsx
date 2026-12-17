@@ -17,6 +17,10 @@ import { useTheme } from "./ThemeProvider";
  * touch area is its Pressable, 44 points tall: the track's 2-point padding
  * is the Pressable's own, around the 40-point face that is drawn, so the
  * control looks as before and every point of it answers a tap.
+ *
+ * Balanced (GainPeak design.md §7 rule 4): the track is the raised surface,
+ * and the selected segment is the `accentSoft` fill with its label in
+ * `accentText`, with no ring and no glow.
  */
 /** The track's inset around the drawn segments. */
 const TRACK_PADDING = 2;
@@ -106,8 +110,8 @@ export function SegmentedControl<T extends string>({
                 gap: spacing.xs,
                 borderRadius: radius.md,
                 paddingHorizontal: spacing.sm,
-                // Raised off the track in both appearances (dark mode's card
-                // is darker than the track, so the selection read as a hole).
+                // The Balanced selection: `accentSoft`, no ring (design.md
+                // §7 rule 4).
                 backgroundColor: on ? colors.segmentSelected : "transparent",
               }}
             >
@@ -115,13 +119,13 @@ export function SegmentedControl<T extends string>({
                 <Symbol
                   name={icons.locked.sf as never}
                   size={12}
-                  color={on ? colors.foreground : colors.textSecondary}
+                  color={on && !busy ? colors.accentText : colors.textSecondary}
                 />
               ) : null}
               <Text
                 size="sm"
                 weight="medium"
-                tone={on && !busy ? "default" : "muted"}
+                tone={on && !busy ? "primary" : "muted"}
               >
                 {o.label}
               </Text>

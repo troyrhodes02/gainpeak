@@ -46,14 +46,10 @@ export function PlanAccessScreen() {
     const s = planSections(plan, { unknown });
     return (
       <>
-        {/* The label sits inside the card, as on `p3e-access-*`. */}
+        {/* The label sits inside the card, as on `p3e-access-*`: the
+            Balanced 12.5 sentence-case label (GainPeak design.md §7 rule 2). */}
         <Surface style={{ gap: spacing.sm }}>
-          <Text
-            variant="label"
-            tone="muted"
-            style={{ textTransform: "uppercase" }}
-            accessibilityRole="header"
-          >
+          <Text variant="label" tone="muted" accessibilityRole="header">
             Your plan
           </Text>
           {unknown ? (

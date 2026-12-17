@@ -153,7 +153,7 @@ export function ShareWorkoutScreen({
         {header}
         <ScrollView
           style={{ backgroundColor: colors.background }}
-          contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}
+          contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
         >
           {failure ? (
             <StateView
@@ -181,7 +181,7 @@ export function ShareWorkoutScreen({
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: colors.background }}
-        contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}
+        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
       >
         <View style={{ gap: spacing.xs, alignItems: "flex-start" }}>
           <Chip label={SHARE_KIND_LABEL[share.kind]} />
@@ -203,21 +203,21 @@ export function ShareWorkoutScreen({
           <Banner tone="info" message={SHARE_COPY.stopped} />
         ) : (
           <>
-            {/* A4 design §11: the code in a monospaced raised panel. */}
+            {/* A4 design §11: the code in a monospaced raised panel, the
+                Balanced inner panel (GainPeak design.md §7 rules 1, 2):
+                raised, a 1 pt edge, radius 16, a sentence-case label. */}
             <View
               style={{
                 gap: spacing.xs,
                 paddingHorizontal: spacing.md + 2,
                 paddingVertical: spacing.md,
-                borderRadius: radius.control,
+                borderRadius: radius.panel,
+                borderWidth: 1,
+                borderColor: colors.edge,
                 backgroundColor: colors.surfaceRaised,
               }}
             >
-              <Text
-                variant="label"
-                tone="muted"
-                style={{ textTransform: "uppercase" }}
-              >
+              <Text variant="label" tone="muted">
                 {SHARE_COPY.codeLabel}
               </Text>
               <Text

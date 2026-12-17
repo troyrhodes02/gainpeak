@@ -42,10 +42,12 @@ export function Banner({
         gap: spacing.sm,
         alignItems: "flex-start",
         padding: spacing.md,
-        borderRadius: radius.lg,
+        // The Balanced inner panel (GainPeak design.md §7 rule 1): raised,
+        // a 1 pt edge, radius 16; an error keeps its destructive edge.
+        borderRadius: radius.panel,
         borderWidth: 1,
-        borderColor: error ? colors.destructive : colors.border,
-        backgroundColor: error ? colors.card : colors.muted,
+        borderColor: error ? colors.destructive : colors.edge,
+        backgroundColor: colors.surfaceRaised,
       }}
     >
       <Symbol

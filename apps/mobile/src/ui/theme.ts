@@ -123,7 +123,8 @@ export function mix(from: string, to: string, t: number): string {
  * contrast chore, 2026-11-28; Overload 2.0 A1). The shared tokens stay the
  * visual authority: since Layered, the AA text versions of the accent and of
  * destructive are tokens themselves (`accentText`, `destructiveText`), so
- * only the pressed fills and the selected segment are blended here.
+ * only the pressed fills are blended here; the selected segment names the
+ * Balanced selection token.
  */
 export type DerivedColors = {
   /** The accent as text: text buttons, links, header actions, the tab tint. */
@@ -134,7 +135,7 @@ export type DerivedColors = {
   primaryPressed: string;
   /** A secondary button while pressed. */
   secondaryPressed: string;
-  /** The selected segment's fill, raised off the segmented control's track. */
+  /** The selected segment's fill: the Balanced selection (`accentSoft`). */
   segmentSelected: string;
 };
 
@@ -157,8 +158,10 @@ function derive(scheme: Scheme, c: ColorTokens): DerivedColors {
           // tests/button-contrast.test.tsx.
           mix(c.primary, c.canvas, 0.05),
     secondaryPressed: c.surfaceInset,
-    // Layered (design.md §5.1): white on the light track, strong in dark.
-    segmentSelected: scheme === "light" ? c.surface : c.surfaceStrong,
+    // Balanced (GainPeak design.md §7 rule 4): the selected segment is the
+    // `accentSoft` fill with its label in `accentText`, no ring, in both
+    // appearances (Layered raised it to white / surfaceStrong).
+    segmentSelected: c.accentSoft,
   };
 }
 

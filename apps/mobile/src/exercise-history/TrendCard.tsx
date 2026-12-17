@@ -64,7 +64,9 @@ export function TrendCard({
           marginVertical: -spacing.sm,
         }}
       >
-        <SectionLabel variant="label">Trend</SectionLabel>
+        {/* On the screen above its card, like About, Sessions and Records:
+            the Balanced sectionTitle (GainPeak design.md §7 rule 2). */}
+        <SectionLabel>Trend</SectionLabel>
         {/* A5 CX3: how the estimate behind the trend is made; a bodyweight
             lift's trend is reps, with no estimate (RD-A5-104). */}
         {model.segments.some((s) => s.key === "e1rm") ? (

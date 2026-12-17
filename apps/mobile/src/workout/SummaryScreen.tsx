@@ -100,7 +100,7 @@ export function SummaryScreen({
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: colors.background }}
-        contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}
+        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
       >
         {(() => {
           // The Layered header (A3 workout design §9.8, p3t-summary-*): the
@@ -256,7 +256,7 @@ function ExerciseRow({
         padding: spacing.lg,
         gap: spacing.sm,
         borderTopWidth: first ? 0 : 1,
-        borderTopColor: colors.border,
+        borderTopColor: colors.edge,
       }}
     >
       <View style={{ gap: spacing.xs }}>

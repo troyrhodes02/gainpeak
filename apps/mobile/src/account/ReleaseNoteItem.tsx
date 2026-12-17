@@ -35,7 +35,7 @@ export function ReleaseNoteList({ entries }: { entries: ReleaseNoteView[] }) {
           key={e.id}
           style={
             i > 0
-              ? { borderTopWidth: 1, borderTopColor: colors.border }
+              ? { borderTopWidth: 1, borderTopColor: colors.edge }
               : undefined
           }
         >

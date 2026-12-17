@@ -114,7 +114,7 @@ export function BlockScreen({
         ref={scroll}
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: colors.background }}
-        contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}
+        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
         refreshControl={<PullRefresh onRefresh={() => query.refetch()} />}
       >
         {!d ? (
@@ -361,7 +361,7 @@ function DetailsRow({ onPress }: { onPress: () => void }) {
         marginHorizontal: -spacing.lg,
         paddingHorizontal: spacing.lg,
         borderTopWidth: 1,
-        borderTopColor: colors.border,
+        borderTopColor: colors.edge,
         backgroundColor: pressed ? colors.secondaryPressed : "transparent",
       })}
     >

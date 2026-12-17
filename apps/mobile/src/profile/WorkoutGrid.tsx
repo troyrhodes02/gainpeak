@@ -91,8 +91,9 @@ export function WorkoutTile({
                     width: 6,
                     height: 6,
                     borderRadius: 3,
+                    // Progress dots in `brand` (GainPeak design.md §3.8).
                     backgroundColor:
-                      i < tile.filled ? colors.primary : colors.surfaceInset,
+                      i < tile.filled ? colors.brand : colors.surfaceInset,
                   }}
                 />
               ))}

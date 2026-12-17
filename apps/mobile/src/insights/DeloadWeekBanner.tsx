@@ -34,8 +34,12 @@ export function DeloadWeekBanner({
     <View
       testID="deload-week-banner"
       style={{
-        backgroundColor: colors.muted,
-        borderRadius: radius.lg,
+        // The Balanced inner panel (GainPeak design.md §7 rule 1): raised,
+        // a 1 pt edge, radius 16, no highlight.
+        backgroundColor: colors.surfaceRaised,
+        borderRadius: radius.panel,
+        borderWidth: 1,
+        borderColor: colors.edge,
         paddingLeft: spacing.md,
         paddingRight: help ? spacing.xs : spacing.md,
         paddingVertical: help ? 0 : spacing.sm,

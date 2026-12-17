@@ -192,7 +192,7 @@ function MyProfileForm({
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
         style={{ backgroundColor: colors.background }}
-        contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}
+        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
       >
         <View style={{ gap: spacing.xs }}>
           <Text size="lg" weight="semibold">

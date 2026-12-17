@@ -14,10 +14,11 @@ import {
 
 /**
  * Highlights · Blocks · Workouts (Overload 2.0 B design §4 "Tabs", §6.1
- * item 4, §10; RD-B-25; `p3s-me-*`): underline tabs with their map icons,
- * each a third of the width and 46 points tall. The selected tab is `text`
- * with a 2-point `accent` underline; the others `textSecondary`; a hairline
- * `edge` under the strip.
+ * item 4, §10; RD-B-25; `p3s-me-*`): tabs with their map icons, each a
+ * third of the width in a 46-point strip. Balanced (GainPeak E3, design.md
+ * §7 rule 4): the selected tab is an `accentSoft` pill with its icon and
+ * label in `accentText`, no underline and no ring; the others
+ * `textSecondary`; a hairline `edge` under the strip.
  *
  * Roles (A6 RD-A6-117): on iOS a tab is a button with `selected` inside a
  * `tabbar`, because React Native 0.88 gives `tab` and `tablist` no iOS trait;
@@ -37,7 +38,7 @@ export function ProfileTabs({
   value: ProfileTab;
   onChange: (tab: ProfileTab) => void;
 }) {
-  const { colors, spacing } = useTheme();
+  const { colors, radius, spacing } = useTheme();
   const large = useLargeText();
   return (
     <View
@@ -68,40 +69,48 @@ export function ProfileTabs({
             style={{
               flex: 1,
               minHeight: 46,
-              paddingHorizontal: spacing.xs,
-              alignItems: "center",
+              paddingVertical: 1,
+              alignItems: "stretch",
               justifyContent: "center",
-              // The underline sits on the strip's hairline.
-              marginBottom: -1,
-              borderBottomWidth: 2,
-              borderBottomColor: on ? colors.primary : "transparent",
             }}
           >
             <View
-              testID="profile-tab-content"
               style={{
-                flexDirection: large ? "column" : "row",
+                flexGrow: 1,
+                minHeight: 44,
+                borderRadius: radius.full,
+                paddingHorizontal: spacing.xs,
                 alignItems: "center",
-                gap: large ? spacing.xxs : spacing.sm,
-                paddingVertical: large ? spacing.sm : 0,
-                maxWidth: "100%",
+                justifyContent: "center",
+                backgroundColor: on ? colors.accentSoft : "transparent",
               }}
             >
-              <Symbol
-                name={PROFILE_TAB_ICON[tab] as never}
-                size={17}
-                color={on ? colors.foreground : colors.textSecondary}
-              />
-              <Text
-                variant="bodyStrong"
-                align="center"
+              <View
+                testID="profile-tab-content"
                 style={{
-                  color: on ? colors.foreground : colors.textSecondary,
-                  flexShrink: 1,
+                  flexDirection: large ? "column" : "row",
+                  alignItems: "center",
+                  gap: large ? spacing.xxs : spacing.sm,
+                  paddingVertical: large ? spacing.sm : 0,
+                  maxWidth: "100%",
                 }}
               >
-                {label}
-              </Text>
+                <Symbol
+                  name={PROFILE_TAB_ICON[tab] as never}
+                  size={17}
+                  color={on ? colors.primaryText : colors.textSecondary}
+                />
+                <Text
+                  variant="bodyStrong"
+                  align="center"
+                  style={{
+                    color: on ? colors.primaryText : colors.textSecondary,
+                    flexShrink: 1,
+                  }}
+                >
+                  {label}
+                </Text>
+              </View>
             </View>
           </Pressable>
         );

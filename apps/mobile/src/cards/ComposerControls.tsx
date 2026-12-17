@@ -193,12 +193,9 @@ export function PositionGrid({
           width: cell * 3 + 8,
         }}
       >
-        <Text
-          variant="label"
-          tone="muted"
-          style={{ textTransform: "uppercase" }}
-          accessibilityRole="header"
-        >
+        {/* Balanced (GainPeak design.md §7 rule 2): the 12.5 sentence-case
+            label, never uppercase. */}
+        <Text variant="label" tone="muted" accessibilityRole="header">
           {CARD_COPY.position.label}
         </Text>
         <Text
@@ -243,8 +240,9 @@ export function PositionGrid({
                 width: cell,
                 height: cell,
                 borderRadius: 10,
-                borderWidth: selected ? 0 : 1,
-                borderColor: colors.edge,
+                borderWidth: 1,
+                borderColor:
+                  selected && !disabled ? colors.accentEdge : colors.edge,
                 padding: 7,
                 justifyContent:
                   row === "top"
@@ -258,12 +256,13 @@ export function PositionGrid({
                     : col === "center"
                       ? "center"
                       : "flex-end",
-                // Layered (A4 design §10): the raised cell, the accent fill
-                // when chosen; disabled turns inset, never a fade.
+                // The raised cell; chosen is the Balanced selection
+                // (GainPeak design.md §7 rule 4): `accentSoft` with a 1 pt
+                // `accentEdge` ring. Disabled turns inset, never a fade.
                 backgroundColor: selected
                   ? disabled
                     ? colors.surfaceInset
-                    : colors.primary
+                    : colors.accentSoft
                   : pressed || disabled
                     ? colors.surfaceInset
                     : colors.surfaceRaised,
@@ -276,7 +275,7 @@ export function PositionGrid({
                   borderRadius: 2,
                   backgroundColor:
                     selected && !disabled
-                      ? colors.primaryForeground
+                      ? colors.accentText
                       : colors.textSecondary,
                 }}
               />
@@ -388,12 +387,7 @@ export function ChipRow({
   const { spacing } = useTheme();
   return (
     <View style={{ gap: spacing.xs }}>
-      <Text
-        variant="label"
-        tone="muted"
-        style={{ textTransform: "uppercase" }}
-        accessibilityRole="header"
-      >
+      <Text variant="label" tone="muted" accessibilityRole="header">
         {label}
       </Text>
       <View
@@ -426,7 +420,8 @@ export function ExportProgress({ fraction }: { fraction: number }) {
           style={{
             width: `${percent}%`,
             height: 6,
-            backgroundColor: colors.primary,
+            // A progress fill in `brand` (GainPeak design.md §4.4).
+            backgroundColor: colors.brand,
           }}
         />
       </View>

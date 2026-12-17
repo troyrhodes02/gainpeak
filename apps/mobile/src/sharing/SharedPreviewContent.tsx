@@ -131,12 +131,10 @@ export function SharedPreviewContent({
   return (
     <>
       <View style={{ gap: spacing.xs, alignItems: "flex-start" }}>
-        {/* A4 design §11 (RD-A4-24): restyled only; exactly the snapshot. */}
-        <Text
-          variant="label"
-          tone="muted"
-          style={{ textTransform: "uppercase" }}
-        >
+        {/* A4 design §11 (RD-A4-24): restyled only; exactly the snapshot.
+            Balanced (GainPeak design.md §7 rule 2): the eyebrow is the
+            12.5 sentence-case label, never uppercase. */}
+        <Text variant="label" tone="muted">
           {SHARE_COPY.previewEyebrow}
         </Text>
         <Text variant="title2" accessibilityRole="header">

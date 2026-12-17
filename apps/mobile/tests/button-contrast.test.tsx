@@ -94,11 +94,13 @@ describe("derived control colors", () => {
       expect(c.primaryText).toBe(tokens[scheme].accentText);
       expect(c.destructiveText).toBe(tokens[scheme].destructiveText);
     }
+    // Balanced (GainPeak design.md §7 rule 4): the selected segment is the
+    // accentSoft selection in both appearances (Layered raised it instead).
     expect(buildTheme("light").colors.segmentSelected).toBe(
-      tokens.light.surface,
+      tokens.light.accentSoft,
     );
     expect(buildTheme("dark").colors.segmentSelected).toBe(
-      tokens.dark.surfaceStrong,
+      tokens.dark.accentSoft,
     );
   });
 
@@ -232,12 +234,13 @@ describe.each(SCHEMES)("button contrast (%s)", (scheme) => {
     expect(ratio(c.foreground, c.secondaryPressed)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("the selected segment is raised off its track and its label reads", () => {
-    // Dark mode used to paint the selection with card, DARKER than the track.
-    expect(luminance(c.segmentSelected)).toBeGreaterThan(
-      luminance(c.secondary),
-    );
-    expect(ratio(c.foreground, c.segmentSelected)).toBeGreaterThanOrEqual(4.5);
+  it("the selected segment stands off its track and its label reads", () => {
+    // Balanced (GainPeak design.md §7 rule 4): the accentSoft selection,
+    // composited over the raised track, differs from the track, and its
+    // accentText label reads at AA on it.
+    const selected = over(c.segmentSelected, c.secondary);
+    expect(selected).not.toBe(c.secondary);
+    expect(ratio(c.primaryText, selected)).toBeGreaterThanOrEqual(4.5);
     expect(ratio(c.mutedForeground, c.secondary)).toBeGreaterThanOrEqual(4.5);
   });
 

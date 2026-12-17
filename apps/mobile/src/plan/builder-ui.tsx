@@ -325,7 +325,7 @@ function KeypadBar({
         paddingVertical: spacing.xs,
         backgroundColor: colors.card,
         borderTopWidth: 1,
-        borderTopColor: colors.border,
+        borderTopColor: colors.edge,
       }}
     >
       <Button
@@ -346,7 +346,11 @@ function KeypadBar({
   );
 }
 
-/** A section's uppercase label with an optional count on the right. */
+/**
+ * A section's header with an optional count on the right: the Balanced
+ * `sectionTitle` (17 / 500, sentence case), as a GroupedList header is
+ * (GainPeak design.md §7 rule 2); the count in secondary text.
+ */
 export function SectionCount({
   title,
   count,
@@ -363,14 +367,13 @@ export function SectionCount({
       style={{
         flexDirection: "row",
         justifyContent: "space-between",
+        alignItems: "baseline",
         paddingHorizontal: spacing.xs,
       }}
     >
-      <Text variant="label" tone="muted">
-        {title}
-      </Text>
+      <Text variant="sectionTitle">{title}</Text>
       {count !== undefined ? (
-        <Text variant="label" tone="muted">
+        <Text variant="callout" tone="muted">
           {String(count)}
         </Text>
       ) : null}
@@ -486,7 +489,7 @@ export function ChoiceRow({
           alignItems: "center",
           gap: spacing.sm,
           paddingHorizontal: spacing.md,
-          borderRadius: radius.lg,
+          borderRadius: radius.control,
           borderWidth: error ? 2 : 1,
           borderColor: error ? colors.destructive : colors.input,
           backgroundColor:

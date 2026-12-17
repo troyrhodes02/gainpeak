@@ -199,10 +199,14 @@ export function ListRow({
     accessibilityLabel ?? [title, subtitle, value].filter(Boolean).join(", ");
   const below = valuePlacement === "below";
   const tiled = !!iconTile;
+  // Balanced density (GainPeak design.md §3.3, §7 rule 8): a row with a
+  // subtitle takes the two-line anatomy (title `bodyStrong`, subtitle
+  // `caption`) and is at least 52 points tall; a tiled row stays 56.
+  const twoLine = tiled || !!subtitle;
   const row = (
     <View
       style={{
-        minHeight: tiled ? 56 : controlHeight.touchMin,
+        minHeight: tiled ? 56 : subtitle ? 52 : controlHeight.touchMin,
         paddingHorizontal: spacing.lg,
         paddingVertical: tiled ? spacing.sm + 2 : spacing.md,
         flexDirection: "row",
@@ -237,7 +241,7 @@ export function ListRow({
       ) : null}
       <View testID="list-row-title" style={{ flex: 1, gap: spacing.xxs }}>
         <Text
-          variant={tiled ? "bodyStrong" : undefined}
+          variant={twoLine ? "bodyStrong" : undefined}
           tone={
             tone === "destructive"
               ? "destructive"
@@ -252,7 +256,7 @@ export function ListRow({
         {subtitle ? (
           <Text
             size="sm"
-            variant={tiled ? "caption" : undefined}
+            variant="caption"
             tone="muted"
             style={
               subtitleTone === "attention" ? { color: colors.attention } : null
