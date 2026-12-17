@@ -1,5 +1,6 @@
 import "server-only";
 import type { Account } from "@/lib/data/account";
+import { decimalOrNull, weightField } from "@/lib/units/view";
 import { countFriends } from "@/lib/data/social-access";
 import { listLoggedExercises } from "@/lib/progression/logged-exercise-list";
 import {
@@ -52,6 +53,7 @@ export async function getProfileSummary(
       select: {
         id: true,
         targetWeightLbs: true,
+        targetWeightKg: true,
         targetReps: true,
         archivedAt: true,
         exercise: { select: { name: true } },
@@ -115,6 +117,12 @@ export async function getProfileSummary(
             exerciseName: g.exercise.name,
             gymName: g.gym?.name ?? null,
             targetWeightLbs: Number(g.targetWeightLbs),
+            ...weightField(
+              account,
+              "targetWeight",
+              Number(g.targetWeightLbs),
+              decimalOrNull(g.targetWeightKg),
+            ),
             targetReps: g.targetReps,
             dateIso: isoDateInZone(g.archivedAt, account.timeZone),
           },

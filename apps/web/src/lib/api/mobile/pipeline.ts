@@ -7,6 +7,8 @@ import {
   type MobileAuthDeps,
 } from "@/lib/data/mobile-auth";
 import { apiErrorResponse, ApiFailure, toApiFailure } from "./errors";
+import { WEIGHT_UNITS_HEADER } from "@overload/shared/contracts/units";
+import { weightViewForHeader } from "@overload/shared/units/view";
 import { checkMobileRateLimit } from "./rate-limit";
 import {
   APP_VERSION_HEADER,
@@ -73,9 +75,20 @@ export function mobileRoute<P = Record<string, never>>(
       if (limited) return apiErrorResponse(limited);
 
       const params = (await route?.params) ?? ({} as P);
+      // Weight Units (A4c §11.2; RD-U9, GainPeak RD-E-97): the request's
+      // display unit and unit fields. Only an app that sends
+      // `X-Overload-Weight-Units: 1` reads its preference and the new
+      // fields; any other request reads the legacy pound response.
+      const account = {
+        ...auth.account,
+        weightView: weightViewForHeader(
+          request.headers.get(WEIGHT_UNITS_HEADER),
+          auth.account.weightUnit,
+        ),
+      };
       return handler(
         {
-          account: auth.account,
+          account,
           email: auth.email,
           request,
           appVersion: version,

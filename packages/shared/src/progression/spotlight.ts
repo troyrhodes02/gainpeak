@@ -18,6 +18,10 @@ import {
 } from "./history";
 import { SPOTLIGHT_COPY } from "./spotlight-display";
 import type { ProgressionTag } from "./types";
+import type { WeightDto } from "../contracts/units";
+import { lbsToKg } from "../units/convert";
+import { loadValueIn } from "../units/dto";
+import type { WeightUnit } from "../units/weight-unit";
 
 /** The sparkline's window: the last eight trend points (design.md §10.3). */
 export const SPOTLIGHT_POINTS = 8;
@@ -180,9 +184,26 @@ function spokenAction(action: string): string {
   return action
     .replace(/\s*\([^)]*\)/g, "")
     .replace(/(\d)\s?lb\b/g, "$1 pounds")
+    .replace(/(\d)\s?kg\b/g, "$1 kilograms")
     .trim()
     .replace(/[.]$/, "");
 }
+
+/**
+ * Weight Units (A4c §11.3): a stored weight in the sentence's unit, from the
+ * DTO's `weight` when it carries one (the typed value in its own unit).
+ */
+function weightIn(
+  set: { weightLbs: number; weight?: WeightDto | null },
+  unit: WeightUnit,
+): number {
+  if (set.weight) return set.weight[unit];
+  return unit === "kg" ? lbsToKg(set.weightLbs) : set.weightLbs;
+}
+
+/** "pounds" or "kilograms": the sentence speaks the unit in words. */
+const unitWords = (unit: WeightUnit) =>
+  unit === "kg" ? "kilograms" : "pounds";
 
 const TAG_WORDS: Record<ProgressionTag, string> = {
   progress: "Progress",
@@ -193,13 +214,20 @@ const TAG_WORDS: Record<ProgressionTag, string> = {
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const upperFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-function changeWords(dto: Omit<SpotlightDto, "accessibilityLabel">): string {
+function changeWords(
+  dto: Omit<SpotlightDto, "accessibilityLabel">,
+  unit: WeightUnit,
+): string {
   const c = dto.change;
   if (!c) return "";
   const since = `since ${spokenDate(c.sinceDateIso, c.sinceLabel)}`;
+  // Neutral is decided on the pound amount in either unit (the same call).
   const neutral = dto.bodyweight ? c.amount === 0 : Math.abs(c.amount) <= 1;
   if (neutral) return `no change ${since}`;
-  return `${c.amount > 0 ? "up" : "down"} ${num(Math.abs(c.amount))} ${since}`;
+  const amount = dto.bodyweight
+    ? c.amount
+    : loadValueIn(c.amount, c.amountByUnit, unit, (n) => n);
+  return `${c.amount > 0 ? "up" : "down"} ${num(Math.abs(amount))} ${since}`;
 }
 
 function callSentence(dto: Omit<SpotlightDto, "accessibilityLabel">): string {
@@ -217,6 +245,7 @@ function callSentence(dto: Omit<SpotlightDto, "accessibilityLabel">): string {
  */
 export function spotlightSentence(
   dto: Omit<SpotlightDto, "accessibilityLabel">,
+  unit: WeightUnit = "lb",
 ): string {
   const head = `Progress spotlight: ${dto.exerciseName}`;
   const tail = " Opens exercise history.";
@@ -230,14 +259,14 @@ export function spotlightSentence(
     const set =
       best.weightLbs === null
         ? `${best.reps} reps`
-        : `${num(best.weightLbs)} pounds for ${best.reps}`;
+        : `${num(weightIn({ ...best, weightLbs: best.weightLbs }, unit))} ${unitWords(unit)} for ${best.reps}`;
     const prev = dto.previousBest;
     const prevWords = prev
       ? prev.weightLbs === null
         ? `, previous best ${prev.reps} reps`
-        : `, previous best ${num(prev.weightLbs)} for ${prev.reps}`
+        : `, previous best ${num(weightIn({ ...prev, weightLbs: prev.weightLbs }, unit))} for ${prev.reps}`
       : "";
-    const change = changeWords(dto);
+    const change = changeWords(dto, unit);
     const changeLine = change
       ? ` ${dto.bodyweight ? "Most reps" : "Estimated 1RM"} ${change}.`
       : "";
@@ -249,14 +278,14 @@ export function spotlightSentence(
     const set =
       best.weightLbs === null
         ? `most reps ${best.reps}`
-        : `best set ${num(best.weightLbs)} pounds for ${best.reps}`;
+        : `best set ${num(weightIn({ ...best, weightLbs: best.weightLbs }, unit))} ${unitWords(unit)} for ${best.reps}`;
     return `${head}, ${set}, ${bestDate}.${tail}`;
   }
 
   const value =
     dto.value.unit === "reps"
       ? `most reps ${num(dto.value.amount)}`
-      : `estimated 1RM ${num(dto.value.amount)} pounds`;
-  const change = changeWords(dto);
+      : `estimated 1RM ${num(loadValueIn(dto.value.amount, dto.value.amountByUnit, unit))} ${unitWords(unit)}`;
+  const change = changeWords(dto, unit);
   return `${head}, ${value}${change ? `, ${change}` : ""}.${callSentence(dto)}${tail}`;
 }

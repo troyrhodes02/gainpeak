@@ -9,6 +9,7 @@
 import type { ExerciseHistoryDto } from "../progression/history-types";
 import type { ExerciseGoalsDto } from "./goals";
 import type { Capability } from "../billing/plans";
+import type { WeightDto } from "./units";
 
 export type {
   ExerciseHistoryDto,
@@ -48,13 +49,21 @@ export type LoggedExerciseListItemDto = {
   /** The latest workout date with a logged set of it (any status). */
   lastIso: string;
   /** The records' best set; for a machine, at `machine.gymId`. Null: none yet. */
-  bestSet: { weightLbs: number | null; reps: number; dateIso: string } | null;
+  bestSet: {
+    weightLbs: number | null;
+    /** Weight Units (A4c §11.3): the weight in both units and its entered unit. Unit-aware reads only. */
+    weight?: WeightDto | null;
+    reps: number;
+    dateIso: string;
+  } | null;
   /** Machines and cables only: the gym it was last trained at. */
   machine: {
     gymId: string | null;
     gymName: string | null;
     /** The stored GymExerciseBaseline value there; null when none. */
     workingWeightLbs: number | null;
+    /** Weight Units (A4c §11.3): the baseline in both units (canonical pounds). Unit-aware reads only. */
+    workingWeight?: WeightDto | null;
   } | null;
   /** Its latest finished performance set a new best set (spec §4). */
   newBest: boolean;

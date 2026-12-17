@@ -12,6 +12,7 @@ import type {
 } from "../enums";
 import type { EquipmentValue, MuscleGroupValue } from "../exercises/taxonomy";
 import type { CardioOccurrenceDto } from "./cardio";
+import type { WeightDto } from "./units";
 
 export type DashboardExercisePreview = {
   name: string;
@@ -103,6 +104,11 @@ export type ExerciseCardDto = {
    */
   suggestedWeightLbs: number | null;
   /**
+   * Weight Units (A4c §11.3): the offered weight in both units and the unit
+   * it was typed in (it is a stored set's weight). Unit-aware reads only.
+   */
+  suggestedWeight?: WeightDto | null;
+  /**
    * Always false since Prescription-Aware Intelligence (RD-9): the gym
    * baseline is no longer a weight source. Kept so older readers parse.
    */
@@ -160,6 +166,8 @@ export type ExerciseCardDto = {
     /** The LoggedSet's id when saved (in-card correction); null otherwise. */
     loggedSetId: string | null;
     weightLbs: number | null;
+    /** Weight Units (A4c §11.3): the weight in both units and its entered unit. Unit-aware reads only. */
+    weight?: WeightDto | null;
     reps: number | null;
     /** Recorded reps in reserve; null when not recorded or not saved (never 0). */
     rir: number | null;
@@ -179,7 +187,13 @@ export type PreviousPerformanceDto = {
   /** True for a gym-variable exercise: only this gym's history counts. */
   gymScoped: boolean;
   /** Set-number order, extras included. Null weight = a bodyweight set. */
-  sets: { setNumber: number; weightLbs: number | null; reps: number }[];
+  sets: {
+    setNumber: number;
+    weightLbs: number | null;
+    /** Weight Units (A4c §11.3): the weight in both units and its entered unit. Unit-aware reads only. */
+    weight?: WeightDto | null;
+    reps: number;
+  }[];
   /** The workout it was logged in ("Push"); null when it had no session. */
   sessionName: string | null;
   /** That occurrence's planned rep range (its copied plan context). */
@@ -307,6 +321,8 @@ export type LoggedWorkoutDetailDto = {
       setNumber: number;
       /** Null for a bodyweight (reps-only) set — shown as reps, never "0 lbs". */
       weightLbs: number | null;
+      /** Weight Units (A4c §11.3): the weight in both units and its entered unit. Unit-aware reads only. */
+      weight?: WeightDto | null;
       reps: number;
       /** Recorded reps in reserve; null = not recorded (never shown as 0). */
       rir: number | null;
@@ -321,8 +337,16 @@ export type NewBestSetDto = {
   loggedSetId: string;
   /** Null for a bodyweight lift's set (most reps). */
   weightLbs: number | null;
+  /** Weight Units (A4c §11.3): the weight in both units and its entered unit. Unit-aware reads only. */
+  weight?: WeightDto | null;
   reps: number;
-  previousBest: { weightLbs: number | null; reps: number; dateIso: string };
+  previousBest: {
+    weightLbs: number | null;
+    /** Weight Units (A4c §11.3): the weight in both units and its entered unit. Unit-aware reads only. */
+    weight?: WeightDto | null;
+    reps: number;
+    dateIso: string;
+  };
 };
 
 export type MissedDayResolutionDto = {

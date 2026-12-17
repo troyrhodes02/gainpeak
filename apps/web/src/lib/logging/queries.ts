@@ -2,6 +2,11 @@ import "server-only";
 import { isUuid } from "@/lib/actions/result";
 import { formatRepTarget } from "@overload/shared/plan/rep-target";
 import { accountToday, type Account } from "@/lib/data/account";
+import {
+  decimalOrNull,
+  nullableWeightField,
+  weightViewOf,
+} from "@/lib/units/view";
 import type { LoggedSessionStatus } from "@prisma/client";
 import {
   addDays,
@@ -15,7 +20,11 @@ import { requiresExternalWeight } from "@overload/shared/exercises/loading-mode"
 import { isScheduledDeloadWeek } from "@overload/shared/progression/deload";
 import { cardWeightContext, type CardHistoryRow } from "./card-context";
 import { exerciseHistoryHref } from "@/lib/progression/history-href";
-import { newBestSetsFor } from "@/lib/progression/logged-exercise-list";
+import {
+  newBestSetsFor,
+  toNewBestSetDto,
+  type NewBestSetFact,
+} from "@/lib/progression/logged-exercise-list";
 import {
   isMuscleGroup,
   muscleGroupLabel,
@@ -54,7 +63,6 @@ import type {
   WeekDayDto,
   WeekScheduleDto,
   LoggedWorkoutDetailDto,
-  NewBestSetDto,
 } from "@overload/shared/contracts/logging";
 export type {
   DashboardExercisePreview,
@@ -539,7 +547,12 @@ async function loadCardHistory(
       targetRepMax: true,
       sets: {
         orderBy: { setNumber: "asc" },
-        select: { setNumber: true, weightLbs: true, reps: true },
+        select: {
+          setNumber: true,
+          weightLbs: true,
+          weightKg: true,
+          reps: true,
+        },
       },
       loggedSession: {
         select: {
@@ -569,6 +582,7 @@ async function loadCardHistory(
         setNumber: x.setNumber,
         // A pure bodyweight (NULL) set is never read back as 0.
         weightLbs: x.weightLbs === null ? null : Number(x.weightLbs),
+        weightKg: decimalOrNull(x.weightKg),
         reps: x.reps,
       })),
     };
@@ -643,6 +657,12 @@ export async function getWorkout(
         setNumber: s.setNumber,
         loggedSetId: s.id,
         weightLbs: s.weightLbs === null ? null : Number(s.weightLbs),
+        ...nullableWeightField(
+          account,
+          "weight",
+          decimalOrNull(s.weightLbs),
+          decimalOrNull(s.weightKg),
+        ),
         reps: s.reps,
         rir: s.rir,
         saved: true,
@@ -652,6 +672,7 @@ export async function getWorkout(
         setNumber: n,
         loggedSetId: null,
         weightLbs: null,
+        ...nullableWeightField(account, "weight", null),
         reps: null,
         rir: null,
         saved: false,
@@ -684,19 +705,23 @@ export async function getWorkout(
         ? // This recurring workout's comparable history only (Prescription-
           // Aware Intelligence §7.2): never another workout's weight, never
           // the gym baseline.
-          cardWeightContext(await historyOf(le.exerciseId), {
-            id: le.id,
-            dateIso: scheduledForIso,
-            createdAtIso: le.createdAt.toISOString(),
-            exerciseId: le.exerciseId,
-            gymId: le.gymId,
-            lineageId: ls.session?.lineageId ?? null,
-            repMin: plan.repMin,
-            repMax: plan.repMax,
-            scheduledDeload: scheduledDeloadWeek,
-            gymVariable: variable,
-            externalLoad,
-          })
+          cardWeightContext(
+            await historyOf(le.exerciseId),
+            {
+              id: le.id,
+              dateIso: scheduledForIso,
+              createdAtIso: le.createdAt.toISOString(),
+              exerciseId: le.exerciseId,
+              gymId: le.gymId,
+              lineageId: ls.session?.lineageId ?? null,
+              repMin: plan.repMin,
+              repMax: plan.repMax,
+              scheduledDeload: scheduledDeloadWeek,
+              gymVariable: variable,
+              externalLoad,
+            },
+            { byUnit: weightViewOf(account).byUnit },
+          )
         : // No recurring workout and no target (RD-26): last time as
           // reference only, never an offered weight.
           await openEndedCardContext(account, {
@@ -731,6 +756,12 @@ export async function getWorkout(
         preparedSets: plan ? null : le.preparedSets,
         skipped: le.skippedAt !== null,
         suggestedWeightLbs: context.suggestedWeightLbs,
+        ...nullableWeightField(
+          account,
+          "suggestedWeight",
+          context.suggestedWeightLbs,
+          context.suggestedWeightKg,
+        ),
         workingWeightFromBaseline: false,
         previousPerformance: context.previousPerformance,
         referencePerformance: context.referencePerformance,
@@ -787,10 +818,11 @@ async function openEndedCardContext(
     | "previousPerformance"
     | "referencePerformance"
     | "weightContext"
-  >
+  > & { suggestedWeightKg: number | null }
 > {
   const none = {
     suggestedWeightLbs: null,
+    suggestedWeightKg: null,
     previousPerformance: null,
     referencePerformance: null,
     weightContext: "none" as const,
@@ -811,7 +843,12 @@ async function openEndedCardContext(
       targetRepMax: true,
       sets: {
         orderBy: { setNumber: "asc" },
-        select: { setNumber: true, weightLbs: true, reps: true },
+        select: {
+          setNumber: true,
+          weightLbs: true,
+          weightKg: true,
+          reps: true,
+        },
       },
       loggedSession: {
         select: {
@@ -847,6 +884,7 @@ async function openEndedCardContext(
   const plan = planSnapshot(latest.r);
   return {
     suggestedWeightLbs: null,
+    suggestedWeightKg: null,
     previousPerformance: null,
     referencePerformance: {
       dateIso: latest.dateIso,
@@ -855,6 +893,12 @@ async function openEndedCardContext(
         setNumber: x.setNumber,
         // A pure bodyweight (NULL) set is never read back as 0.
         weightLbs: x.weightLbs === null ? null : Number(x.weightLbs),
+        ...nullableWeightField(
+          account,
+          "weight",
+          decimalOrNull(x.weightLbs),
+          decimalOrNull(x.weightKg),
+        ),
         reps: x.reps,
       })),
       sessionName: loggedWorkoutName(latest.r.loggedSession),
@@ -1170,12 +1214,23 @@ export async function getLoggedWorkoutDetail(
         // Additive (OVE-320): where Edit workout's picker starts.
         primaryMuscle: le.exercise.primaryMuscle,
         ...(newBest?.has(le.id)
-          ? { newBestSet: newBest.get(le.id) as NewBestSetDto }
+          ? {
+              newBestSet: toNewBestSetDto(
+                account,
+                newBest.get(le.id) as NewBestSetFact,
+              ),
+            }
           : {}),
         sets: le.sets.map((s) => ({
           loggedSetId: s.id,
           setNumber: s.setNumber,
           weightLbs: s.weightLbs === null ? null : Number(s.weightLbs),
+          ...nullableWeightField(
+            account,
+            "weight",
+            decimalOrNull(s.weightLbs),
+            decimalOrNull(s.weightKg),
+          ),
           reps: s.reps,
           rir: s.rir,
           extra: le.plannedSets !== null && s.setNumber > le.plannedSets,

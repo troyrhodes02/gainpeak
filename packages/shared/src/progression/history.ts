@@ -61,6 +61,8 @@ export type HistoryRow = {
 /** A working set that may hold a record, with when it was lifted. */
 export type RecordSet = {
   weightLbs: number | null;
+  /** Weight Units (A4c): the typed kilograms, or null; display only. */
+  weightKg?: number | null;
   reps: number;
   dateIso: string;
   loggedExerciseId: string;
@@ -94,6 +96,12 @@ export type TrendPoint = {
   loggedExerciseId: string;
   dateIso: string;
   value: number;
+  /**
+   * Weight Units (A4c §11.3): `value` before its display rounding (the exact
+   * session e1RM, the heaviest load, the reps), so a kilogram value is
+   * rounded once from the exact canonical number, never from a rounded one.
+   */
+  exact: number;
   scheduledDeload: boolean;
   workingSets: WorkingSet[];
 };
@@ -175,6 +183,7 @@ export function recordPopulation(rows: HistoryRow[]): RecordSet[] {
       .sort(bySetNumber)
       .map((s) => ({
         weightLbs: s.weightLbs,
+        weightKg: s.weightKg,
         reps: s.reps,
         dateIso: r.perf.dateIso,
         loggedExerciseId: r.perf.loggedExerciseId,
@@ -331,19 +340,24 @@ export function callsBySession(
   return calls;
 }
 
-/** One point per finished performance with a qualifying set, chronological. */
+/**
+ * One point per finished performance with a qualifying set, chronological.
+ * `measure` gives the exact value; `round` (if any) the displayed one.
+ */
 function points(
   rows: HistoryRow[],
-  value: (sets: WorkingSet[]) => number | null,
+  measure: (sets: WorkingSet[]) => number | null,
+  round?: (n: number) => number,
 ): TrendPoint[] {
   const out: TrendPoint[] = [];
   for (const r of chronological(rows.filter((x) => x.finished))) {
-    const v = value(r.perf.workingSets);
+    const v = measure(r.perf.workingSets);
     if (v === null) continue;
     out.push({
       loggedExerciseId: r.perf.loggedExerciseId,
       dateIso: r.perf.dateIso,
-      value: v,
+      value: round ? round(v) : v,
+      exact: v,
       scheduledDeload: r.perf.scheduledDeload,
       workingSets: r.perf.workingSets.slice().sort(bySetNumber),
     });
@@ -353,10 +367,14 @@ function points(
 
 /** e1RM view: the session e1RM (best working set's estimate), rounded — as the existing chart. */
 export function e1rmPoints(rows: HistoryRow[]): TrendPoint[] {
-  return points(rows, (sets) => {
-    const loaded = loadedSets(sets);
-    return loaded.length > 0 ? Math.round(sessionE1rm(loaded)) : null;
-  });
+  return points(
+    rows,
+    (sets) => {
+      const loaded = loadedSets(sets);
+      return loaded.length > 0 ? sessionE1rm(loaded) : null;
+    },
+    Math.round,
+  );
 }
 
 /** Weight view (R14): the heaviest working-set load — a load that was on the bar. */
@@ -407,26 +425,33 @@ export function bestSetRepsPoints(rows: HistoryRow[]): TrendPoint[] {
  * concrete one by design.
  */
 export function projectedE1rmPoints(rows: HistoryRow[]): TrendPoint[] {
-  return points(rows, (sets) => {
-    const projectable = loadedSets(sets).filter(
-      (s) => s.rir !== null && s.rir < RIR_MAX,
-    );
-    if (projectable.length === 0) return null;
-    return Math.round(
-      Math.max(
+  return points(
+    rows,
+    (sets) => {
+      const projectable = loadedSets(sets).filter(
+        (s) => s.rir !== null && s.rir < RIR_MAX,
+      );
+      if (projectable.length === 0) return null;
+      return Math.max(
         ...projectable.map((s) =>
           // reps-to-failure-ok (R16/OVE-80): sanctioned only for this overlay.
           estimateOneRepMax(s.weightLbs, s.reps + (s.rir as number)),
         ),
-      ),
-    );
-  });
+      );
+    },
+    Math.round,
+  );
 }
 
 /** The latest point outside a scheduled-deload week (R29), or null. */
 export function latestValue(pts: TrendPoint[]): number | null {
+  return latestPoint(pts)?.value ?? null;
+}
+
+/** The point `latestValue` reads (its exact value feeds the kilogram figure). */
+export function latestPoint(pts: TrendPoint[]): TrendPoint | null {
   for (let i = pts.length - 1; i >= 0; i--) {
-    if (!pts[i].scheduledDeload) return pts[i].value;
+    if (!pts[i].scheduledDeload) return pts[i];
   }
   return null;
 }

@@ -9,6 +9,8 @@
  */
 import { formatWeightLbs } from "../logging/weight";
 import { estimateOneRepMax } from "../progression/e1rm";
+import { formatWeightWithUnit } from "../units/format";
+import type { WeightUnit } from "../units/weight-unit";
 
 /**
  * Float tolerance for the reached comparison and percent flooring. The same
@@ -21,7 +23,8 @@ export const GOAL_REACHED_EPSILON = 1e-9;
 export type GoalPerformance = {
   dateIso: string;
   e1rm: number;
-  bestSet: { weightLbs: number; reps: number };
+  /** `weightKg` (Weight Units): the typed kilograms, display only. */
+  bestSet: { weightLbs: number; weightKg?: number | null; reps: number };
 };
 
 export type GoalProgress = {
@@ -31,6 +34,8 @@ export type GoalProgress = {
   best: {
     e1rm: number;
     weightLbs: number;
+    /** Weight Units: the best set's typed kilograms, or null; display only. */
+    weightKg?: number | null;
     reps: number;
     dateIso: string;
   } | null;
@@ -101,6 +106,7 @@ export function computeGoalProgress(
     best: {
       e1rm: best.e1rm,
       weightLbs: best.bestSet.weightLbs,
+      weightKg: best.bestSet.weightKg,
       reps: best.bestSet.reps,
       dateIso: best.dateIso,
     },
@@ -110,18 +116,22 @@ export function computeGoalProgress(
   };
 }
 
-/** "315 lb × 1" — the lifter's own target, as typed. */
+/**
+ * "315 lb × 1" — the lifter's own target, as typed. Weight Units (A4c
+ * §11.3): `weight` is in `unit` (pounds by default), "100 kg × 5".
+ */
 export function formatGoalTarget(
-  targetWeightLbs: number,
+  weight: number,
   targetReps: number,
+  unit: WeightUnit = "lb",
 ): string {
-  return `${formatWeightLbs(targetWeightLbs)} lb × ${targetReps}`;
+  return `${formatWeightWithUnit(weight, unit)} × ${targetReps}`;
 }
 
-/** "315 × 1" — compact form for summary rows. */
+/** "315 × 1" — compact form for summary rows; `weight` in the display unit. */
 export function formatGoalTargetCompact(
-  targetWeightLbs: number,
+  weight: number,
   targetReps: number,
 ): string {
-  return `${formatWeightLbs(targetWeightLbs)} × ${targetReps}`;
+  return `${formatWeightLbs(weight)} × ${targetReps}`;
 }

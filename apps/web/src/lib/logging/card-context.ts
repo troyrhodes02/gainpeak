@@ -9,6 +9,7 @@ import {
   prescriptionOf,
   type SegmentCandidate,
 } from "@overload/shared/progression/recurring";
+import { weightDtoOrNull } from "@overload/shared/units/dto";
 
 /**
  * The exercise card's weight and context (Prescription-Aware Intelligence
@@ -39,7 +40,13 @@ export type CardHistoryRow = {
   repMin: number;
   repMax: number;
   scheduledDeload: boolean;
-  sets: { setNumber: number; weightLbs: number | null; reps: number }[];
+  /** `weightKg` (Weight Units, A4c): the typed kilograms, display only. */
+  sets: {
+    setNumber: number;
+    weightLbs: number | null;
+    weightKg?: number | null;
+    reps: number;
+  }[];
 };
 
 export type CardCurrent = {
@@ -58,6 +65,12 @@ export type CardCurrent = {
 
 export type CardWeightContext = {
   suggestedWeightLbs: number | null;
+  /**
+   * Weight Units (A4c §11.3): the offered set's typed kilograms (null when
+   * it was typed in pounds, or nothing is offered). Display only; the box's
+   * weight is still that set's canonical `suggestedWeightLbs`.
+   */
+  suggestedWeightKg: number | null;
   previousPerformance: PreviousPerformanceDto | null;
   referencePerformance: ReferencePerformanceDto | null;
   weightContext: WeightContext;
@@ -79,13 +92,20 @@ function toCandidate(r: CardHistoryRow, exerciseId: string): Candidate {
   };
 }
 
-/** The heaviest loaded PLANNED working set (an extra set is never the anchor). */
-function topPlannedLoad(r: CardHistoryRow): number | null {
-  let top: number | null = null;
+/**
+ * The heaviest loaded PLANNED working set (an extra set is never the anchor),
+ * chosen on canonical pounds; `kg` is its typed kilograms, if any.
+ */
+function topPlannedLoad(
+  r: CardHistoryRow,
+): { lbs: number; kg: number | null } | null {
+  let top: { lbs: number; kg: number | null } | null = null;
   for (const s of r.sets) {
     if (s.setNumber < 1 || s.setNumber > r.plannedSets) continue;
     if (s.weightLbs === null) continue;
-    if (top === null || s.weightLbs > top) top = s.weightLbs;
+    if (top === null || s.weightLbs > top.lbs) {
+      top = { lbs: s.weightLbs, kg: s.weightKg ?? null };
+    }
   }
   return top;
 }
@@ -93,6 +113,7 @@ function topPlannedLoad(r: CardHistoryRow): number | null {
 function toPerformance(
   r: CardHistoryRow,
   gymScoped: boolean,
+  byUnit: boolean,
 ): PreviousPerformanceDto {
   return {
     dateIso: r.dateIso,
@@ -103,6 +124,10 @@ function toPerformance(
       .map((s) => ({
         setNumber: s.setNumber,
         weightLbs: s.weightLbs,
+        // Weight Units (A4c §11.3): unit-aware reads only.
+        ...(byUnit
+          ? { weight: weightDtoOrNull(s.weightLbs, s.weightKg ?? null) }
+          : {}),
         reps: s.reps,
       })),
     sessionName: r.sessionName,
@@ -113,9 +138,11 @@ function toPerformance(
 export function cardWeightContext(
   history: readonly CardHistoryRow[],
   current: CardCurrent,
+  { byUnit = false }: { byUnit?: boolean } = {},
 ): CardWeightContext {
   const none: CardWeightContext = {
     suggestedWeightLbs: null,
+    suggestedWeightKg: null,
     previousPerformance: null,
     referencePerformance: null,
     weightContext: "none",
@@ -156,11 +183,13 @@ export function cardWeightContext(
     .sort((a, b) => chronologically(b, a)); // newest first
 
   let suggestedWeightLbs: number | null = null;
+  let suggestedWeightKg: number | null = null;
   if (current.externalLoad) {
     for (const c of trusted) {
       const top = topPlannedLoad(c.row);
-      if (top !== null && top > 0) {
-        suggestedWeightLbs = top;
+      if (top !== null && top.lbs > 0) {
+        suggestedWeightLbs = top.lbs;
+        suggestedWeightKg = top.kg;
         break;
       }
     }
@@ -168,7 +197,7 @@ export function cardWeightContext(
 
   const prev = trusted.find((c) => c.row.sets.length > 0) ?? null;
   const previousPerformance = prev
-    ? toPerformance(prev.row, current.gymVariable)
+    ? toPerformance(prev.row, current.gymVariable, byUnit)
     : null;
 
   let referencePerformance: ReferencePerformanceDto | null = null;
@@ -178,12 +207,13 @@ export function cardWeightContext(
       .filter((c) => !trustedIds.has(c.id) && c.row.sets.length > 0)
       .sort((a, b) => chronologically(b, a))[0];
     referencePerformance = ref
-      ? toPerformance(ref.row, current.gymVariable)
+      ? toPerformance(ref.row, current.gymVariable, byUnit)
       : null;
   }
 
   return {
     suggestedWeightLbs,
+    suggestedWeightKg,
     previousPerformance,
     referencePerformance,
     // "trusted" whenever this workout's comparable last time exists — with

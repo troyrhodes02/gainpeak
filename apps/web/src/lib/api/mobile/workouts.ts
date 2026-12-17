@@ -126,7 +126,7 @@ export async function logSetFromRequest(
     reps: body.reps as number,
     rir: body.rir as number | null | undefined,
   });
-  return toLoggedSetDto(set);
+  return toLoggedSetDto(account, set);
 }
 
 /** E4 `POST /workouts/{loggedSessionId}/complete`. */

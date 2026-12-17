@@ -1,5 +1,6 @@
 import "server-only";
 import type { Account } from "@/lib/data/account";
+import { decimalOrNull, weightField } from "@/lib/units/view";
 import { DomainError, isUuid } from "@/lib/actions/result";
 import { CARD_COPY } from "@overload/shared/cards/copy";
 import { goalPerformances } from "@/lib/goals/queries";
@@ -91,10 +92,23 @@ export async function getGoalCardSource(
       goalId: goal.id,
       exerciseName: goal.exercise.name,
       targetWeightLbs: target.targetWeightLbs,
+      // Weight Units (A4c §11.3): the target as typed, in both units.
+      ...weightField(
+        account,
+        "targetWeight",
+        target.targetWeightLbs,
+        decimalOrNull(goal.targetWeightKg),
+      ),
       targetReps: target.targetReps,
       achieved: reaching
         ? {
             weightLbs: reaching.bestSet.weightLbs,
+            ...weightField(
+              account,
+              "weight",
+              reaching.bestSet.weightLbs,
+              reaching.bestSet.weightKg,
+            ),
             reps: reaching.bestSet.reps,
           }
         : null,
@@ -133,6 +147,8 @@ export async function getWorkoutCardSets(
             loggedSetId: s.loggedSetId,
             setNumber: s.setNumber,
             weightLbs: s.weightLbs,
+            // History's own `weight` (present exactly on unit-aware reads).
+            ...(s.weight !== undefined ? { weight: s.weight } : {}),
             reps: s.reps,
           })),
         })),
@@ -168,6 +184,7 @@ export async function getSetCardSource(
         loggedSessionId: workout.source.loggedSessionId,
         exerciseName: e.exerciseName,
         weightLbs: s.weightLbs,
+        ...(s.weight !== undefined ? { weight: s.weight } : {}),
         reps: s.reps,
         performedOnIso: workout.source.dateIso,
         identity: workout.source.identity,

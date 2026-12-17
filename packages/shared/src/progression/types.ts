@@ -3,6 +3,7 @@
  * client islands (the exercise card, chart, gym selector) and the shared
  * ProgressTag can import them without pulling in the server-only read layer.
  */
+import type { LoadByUnitDto } from "../contracts/units";
 
 /** A visible tag. Hold / insufficient / scheduled-deload suppression render nothing. */
 export type ProgressionTag = "progress" | "deload" | "stalled";
@@ -81,8 +82,15 @@ export type RecommendationDto = {
 
 /** Display-only suggested load. `+5` for a Progress call, `90%` for scheduled deload. */
 export type SuggestedLoadDto = {
+  /** The pound result (legacy; the shipped arithmetic for pound-typed history). */
   lbs: number;
   kind: "progress_increment" | "scheduled_deload";
+  /**
+   * Weight Units (A4c spec §11.3, §11.4): the suggestion worked out in each
+   * unit (`lb` equals `lbs`). Present on unit-aware reads only; gated with
+   * the suggestion, so a withheld one is null with it.
+   */
+  byUnit?: LoadByUnitDto;
 } | null;
 
 /** One e1RM chart point — one per completed performance (R49). Client-safe. */
@@ -90,6 +98,8 @@ export type E1rmPointDto = {
   dateIso: string;
   dateLabel: string;
   e1rm: number;
+  /** Weight Units (A4c §11.3): `e1rm` in each unit, each rounded once. Unit-aware reads only. */
+  e1rmByUnit?: LoadByUnitDto;
   /** Scheduled-deload performance: marked on the chart, excluded from calls (R39). */
   scheduledDeload: boolean;
   gymName: string | null;

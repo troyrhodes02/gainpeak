@@ -25,6 +25,8 @@ export type LoggedExerciseFacts = {
   sets: {
     setNumber: number;
     weightLbs: Prisma.Decimal | null;
+    /** Weight Units (A4c): the typed kilograms; absent where not selected. */
+    weightKg?: Prisma.Decimal | null;
     reps: number;
     rir: number | null;
   }[];
@@ -55,6 +57,11 @@ export function strengthFactsOf(le: LoggedExerciseFacts): {
     le.sets.map((s) => ({
       setNumber: s.setNumber,
       weightLbs: s.weightLbs === null ? null : Number(s.weightLbs),
+      // Display and suggestion wording only (A4c §11.4); never compared.
+      weightKg:
+        s.weightKg === null || s.weightKg === undefined
+          ? null
+          : Number(s.weightKg),
       reps: s.reps,
       rir: s.rir,
     })),

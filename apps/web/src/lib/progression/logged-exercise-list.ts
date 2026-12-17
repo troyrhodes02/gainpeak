@@ -20,6 +20,8 @@ import type {
   LoggedExerciseListItemDto,
 } from "@overload/shared/contracts/exercise-history";
 import type { NewBestSetDto } from "@overload/shared/contracts/logging";
+import { weightDtoOrNull } from "@overload/shared/units/dto";
+import { nullableWeightField, weightViewOf } from "@/lib/units/view";
 import { exerciseHistoryHref } from "./history-href";
 import { getExerciseListCalls } from "./list-calls";
 import { strengthFactsOf, type LoggedExerciseFacts } from "./strength-rows";
@@ -70,6 +72,7 @@ const factSelect = {
       id: true,
       setNumber: true,
       weightLbs: true,
+      weightKg: true,
       reps: true,
       rir: true,
     },
@@ -220,14 +223,17 @@ export async function listLoggedExercises(
       });
     }
 
+    const baseline =
+      gymVariable && last.gymId !== null
+        ? (baselineOf.get(`${last.gymId}|${exercise.id}`) ?? null)
+        : null;
     const machine = gymVariable
       ? {
           gymId: last.gymId,
           gymName: last.gymId === null ? null : (lastRow.gym?.name ?? null),
-          workingWeightLbs:
-            last.gymId === null
-              ? null
-              : (baselineOf.get(`${last.gymId}|${exercise.id}`) ?? null),
+          workingWeightLbs: baseline,
+          // A baseline is canonical pounds only (no typed kilograms).
+          ...nullableWeightField(account, "workingWeight", baseline),
         }
       : null;
 
@@ -238,7 +244,17 @@ export async function listLoggedExercises(
       kind: gymVariable ? "machine" : externalLoad ? "loaded" : "bodyweight",
       lastIso: last.dateIso,
       bestSet: best
-        ? { weightLbs: best.weightLbs, reps: best.reps, dateIso: best.dateIso }
+        ? {
+            weightLbs: best.weightLbs,
+            ...nullableWeightField(
+              account,
+              "weight",
+              best.weightLbs,
+              best.weightKg ?? null,
+            ),
+            reps: best.reps,
+            dateIso: best.dateIso,
+          }
         : null,
       machine,
       newBest,
@@ -264,8 +280,50 @@ export async function listLoggedExercises(
   return { exercises, ...gated };
 }
 
-/** One exercise's new best set in one workout, with the best it beat. */
-export type NewBestSetFact = NewBestSetDto;
+/**
+ * One exercise's new best set in one workout, with the best it beat. The
+ * facts carry each set's typed kilograms (Weight Units, A4c) for the owner's
+ * own DTO; `toNewBestSetDto` turns a fact into the wire shape.
+ */
+export type NewBestSetFact = Omit<NewBestSetDto, "weight" | "previousBest"> & {
+  weightKg?: number | null;
+  previousBest: Omit<NewBestSetDto["previousBest"], "weight"> & {
+    weightKg?: number | null;
+  };
+};
+
+/**
+ * A new-best fact as the owner's own read sends it: the legacy fields, plus
+ * `weight` beside each `weightLbs` on a unit-aware read (A4c §11.3). The
+ * typed kilograms never travel on their own.
+ */
+export function toNewBestSetDto(
+  account: Account,
+  fact: NewBestSetFact,
+): NewBestSetDto {
+  const byUnit = weightViewOf(account).byUnit;
+  return {
+    loggedSetId: fact.loggedSetId,
+    weightLbs: fact.weightLbs,
+    ...(byUnit
+      ? { weight: weightDtoOrNull(fact.weightLbs, fact.weightKg ?? null) }
+      : {}),
+    reps: fact.reps,
+    previousBest: {
+      weightLbs: fact.previousBest.weightLbs,
+      ...(byUnit
+        ? {
+            weight: weightDtoOrNull(
+              fact.previousBest.weightLbs,
+              fact.previousBest.weightKg ?? null,
+            ),
+          }
+        : {}),
+      reps: fact.previousBest.reps,
+      dateIso: fact.previousBest.dateIso,
+    },
+  };
+}
 
 /**
  * Overload 2.0 C (spec §8.2; RD-C-53): the reads `newBestSetsWith` makes,
@@ -316,7 +374,10 @@ export async function newBestSetsFor(
 export async function newBestSetsWith(
   db: NewBestReadDb,
   loggedSessionIds: readonly string[],
-  opts: { finishedBefore?: Date; performedBefore?: Date } = {},
+  opts: {
+    finishedBefore?: Date;
+    performedBefore?: Date;
+  } = {},
 ): Promise<Map<string, Map<string, NewBestSetFact>>> {
   const out = new Map<string, Map<string, NewBestSetFact>>();
   if (loggedSessionIds.length === 0) return out;
@@ -411,9 +472,11 @@ export async function newBestSetsWith(
     bySession.set(le.id, {
       loggedSetId: set.id,
       weightLbs: best.weightLbs,
+      weightKg: best.weightKg ?? null,
       reps: best.reps,
       previousBest: {
         weightLbs: result.previousBest.weightLbs,
+        weightKg: result.previousBest.weightKg ?? null,
         reps: result.previousBest.reps,
         dateIso: result.previousBest.dateIso,
       },
