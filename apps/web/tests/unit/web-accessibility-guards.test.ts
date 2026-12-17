@@ -112,6 +112,28 @@ const OUTLINE_NONE_ALLOWED: Record<string, { count: number; reason: string }> =
       reason:
         "the All workouts heading: focused by script after a page or filter change (tabIndex −1)",
     },
+    // GainPeak 2.0 E5b (RD-E-76): each paged list's heading takes focus by
+    // script after a page change, as All workouts does.
+    "app/(app)/plan/page.tsx": {
+      count: 1,
+      reason:
+        "the Plan Library heading: focused by script after a page change (tabIndex −1)",
+    },
+    "app/(app)/plan/clone/page.tsx": {
+      count: 1,
+      reason:
+        "the Clone a mesocycle heading: focused by script after a page change (tabIndex −1)",
+    },
+    "app/(app)/goals/history/page.tsx": {
+      count: 1,
+      reason:
+        "the Goal history heading: focused by script after a page change (tabIndex −1)",
+    },
+    "components/sharing/shared-workouts-section.tsx": {
+      count: 1,
+      reason:
+        "the Shared links heading: focused by script after a page change (tabIndex −1)",
+    },
     "components/help/tour-cards.tsx": {
       count: 1,
       reason:

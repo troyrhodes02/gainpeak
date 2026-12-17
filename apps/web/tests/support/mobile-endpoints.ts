@@ -258,6 +258,8 @@ export const MOBILE_ENDPOINTS: readonly MobileEndpoint[] = [
     auth: "account",
   },
   { method: "POST", route: "api/mobile/v1/blocks", auth: "account" },
+  // GainPeak 2.0 E5b: your own blocks, paged.
+  { method: "GET", route: "api/mobile/v1/blocks", auth: "account" },
   {
     method: "DELETE",
     route: "api/mobile/v1/blocks/[username]",
@@ -268,6 +270,12 @@ export const MOBILE_ENDPOINTS: readonly MobileEndpoint[] = [
   {
     method: "GET",
     route: "api/mobile/v1/me/profile-summary",
+    auth: "account",
+  },
+  // GainPeak 2.0 E5b: You's compact Blocks and Workouts.
+  {
+    method: "GET",
+    route: "api/mobile/v1/me/profile-recent",
     auth: "account",
   },
   // Overload 2.0 C: Granular Social Privacy (spec §9.1 E1–E4).

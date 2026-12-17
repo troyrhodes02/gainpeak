@@ -6,6 +6,9 @@ import {
   blockPerson,
   countPendingRequestsFrom,
   endFriendship,
+  friendsSearchPattern,
+  listBlockedPage as listBlockedRows,
+  listRelationshipPages,
   listRelationships,
   requestFriendship,
   resolvePerson,
@@ -13,9 +16,16 @@ import {
   type PersonView,
 } from "@/lib/data/social-access";
 import type {
+  BlockedPageDto,
+  FriendsPageDto,
+  FriendsPageQuery,
   FriendsResponseDto,
   PersonResponseDto,
 } from "@overload/shared/contracts/social";
+import {
+  SOCIAL_PAGE_SIZE,
+  clampPageSize,
+} from "@overload/shared/pagination/pager";
 import { SOCIAL_COPY } from "@overload/shared/social/copy";
 import { FRIEND_REQUESTS_PENDING_MAX } from "@overload/shared/social/limits";
 import type { AccountTx } from "@/lib/data/account-db";
@@ -70,6 +80,50 @@ export async function listFriends(
 }
 
 /** Request, or accept their request if they already asked (RD-26). */
+/**
+ * The Friends screen, paged (GainPeak 2.0 E5b; RD-E-79): requests, sent and
+ * friends, 20 a page each, narrowed by the search term on the server (so a
+ * search covers every friend, not only the page shown), and the blocked
+ * count for its row.
+ */
+export async function listFriendsPage(
+  account: Account,
+  query: FriendsPageQuery = {},
+): Promise<FriendsPageDto> {
+  const pageSize = clampPageSize(query.pageSize, SOCIAL_PAGE_SIZE);
+  const { lists, blockedCount } = await listRelationshipPages(account, {
+    pattern: friendsSearchPattern(query.q),
+    pages: {
+      friends: { page: query.friendsPage ?? null, pageSize },
+      incoming: { page: query.requestsPage ?? null, pageSize },
+      outgoing: { page: query.sentPage ?? null, pageSize },
+    },
+  });
+  const paged = (l: (typeof lists)["friends"]) => ({
+    ...l.meta,
+    items: l.items.map(personDto),
+  });
+  return {
+    friends: paged(lists.friends),
+    incoming: paged(lists.incoming),
+    outgoing: paged(lists.outgoing),
+    blockedCount,
+    q: (query.q ?? "").trim(),
+  };
+}
+
+/** Blocked accounts, paged (RD-E-79): newest block first, 20 a page. */
+export async function listBlockedPage(
+  account: Account,
+  query: { page?: number | null; pageSize?: number | null } = {},
+): Promise<BlockedPageDto> {
+  const { meta, items } = await listBlockedRows(account, {
+    page: query.page ?? null,
+    pageSize: clampPageSize(query.pageSize, SOCIAL_PAGE_SIZE),
+  });
+  return { ...meta, items: items.map(personDto) };
+}
+
 export async function sendFriendRequest(
   account: Account,
   rawUsername: unknown,

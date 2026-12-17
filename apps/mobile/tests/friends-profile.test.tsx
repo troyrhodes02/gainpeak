@@ -44,11 +44,7 @@ import { PersonScreen } from "../src/social/PersonScreen";
 import { SendInOverloadScreen } from "../src/social/SendInOverloadScreen";
 import { SendPickerScreen } from "../src/social/SendPickerScreen";
 import { sendSourcesOf } from "../src/social/send-sources";
-import {
-  matchesFriend,
-  sendConfirmHref,
-  sendToHref,
-} from "../src/social/social-model";
+import { sendConfirmHref, sendToHref } from "../src/social/social-model";
 import { meDto, Providers } from "./harness";
 import {
   ACTIVE,
@@ -58,6 +54,7 @@ import {
   LIBRARY,
   MY_SOCIAL,
   NOVEMBER,
+  paged,
 } from "./fixtures/profile";
 import { renderedText } from "./support/rendered-text";
 
@@ -70,6 +67,7 @@ const mockRouter = {
   navigate: jest.fn(),
   dismissTo: jest.fn(),
   dismiss: jest.fn(),
+  setParams: jest.fn(),
 };
 let mockParams: Record<string, string> = {};
 const mockFocus: (() => void)[] = [];
@@ -132,7 +130,15 @@ type Answer = unknown;
 function serve(routes: Record<string, Answer>) {
   mockApi.request.mockImplementation(async (p: string, opts: Call = {}) => {
     const key = `${opts.method ?? "GET"} ${p}`;
-    const r = routes[key];
+    // `GET /friends?*` answers every query of that path (the server's search).
+    const wild = `${opts.method ?? "GET"} ${p.split("?")[0]}?*`;
+    const r =
+      routes[key] ??
+      (p.includes("?") && routes[wild] !== undefined
+        ? routes[wild] instanceof Error
+          ? routes[wild]
+          : (o: Call) => (routes[wild] as (o: Call, p: string) => unknown)(o, p)
+        : undefined);
     if (r === undefined)
       throw new ApiError("not_found", "We couldn't find that person.", 404);
     if (r instanceof Error) throw r;
@@ -220,6 +226,31 @@ const FRIENDS = {
   outgoing: [NINA],
   blocked: [GONE],
 };
+
+/**
+ * The server's paged Friends answer (GainPeak 2.0 E5b, RD-E-79) for a
+ * request path: each list one page of 20, narrowed by `q` on the username
+ * or display name (ignoring case and a leading "@"), as `listFriendsPage`.
+ */
+function friendsServer(lists: typeof FRIENDS, asked: string[] = []) {
+  return (_o: Call, path: string) => {
+    asked.push(path);
+    const sp = new URL(`https://x${path}`).searchParams;
+    const q = sp.get("q") ?? "";
+    const needle = q.replace(/^@/, "").toLowerCase();
+    const match = (p: { username: string; displayName: string | null }) =>
+      needle === "" ||
+      p.username.includes(needle) ||
+      (p.displayName ?? "").toLowerCase().includes(needle);
+    return {
+      friends: paged(lists.friends.filter(match)),
+      incoming: paged(lists.incoming.filter(match)),
+      outgoing: paged(lists.outgoing.filter(match)),
+      blockedCount: lists.blocked.length,
+      q,
+    };
+  };
+}
 
 function profile(over: Partial<ProfileDto> = {}): ProfileDto {
   return {
@@ -326,9 +357,11 @@ async function renderPerson(
 // ---------------------------------------------------------------------------
 
 describe("F1 Friends (design §6.6)", () => {
+  const asked: string[] = [];
   async function renderFriends(lists = FRIENDS) {
+    asked.length = 0;
     serve({
-      "GET /friends": lists,
+      "GET /friends?*": friendsServer(lists, asked),
       "GET /me/social": MY_SOCIAL,
       "POST /friends/tess_squats/accept": { person: { ...TESS } },
       "POST /friends/ben_rows/decline": { person: { ...BEN } },
@@ -360,20 +393,74 @@ describe("F1 Friends (design §6.6)", () => {
     wordsClean();
   });
 
-  it("filters on the device as you type, and says when nothing matches", async () => {
+  it("searches on the server once typing rests, and says when nothing matches (E5b, RD-E-79)", async () => {
     await renderFriends();
-    const before = mockApi.request.mock.calls.length;
+    expect(asked).toEqual(["/friends?friendsPage=1&requestsPage=1&sentPage=1"]);
+    await fireEvent.changeText(screen.getByLabelText("Search friends"), "@PR");
     await fireEvent.changeText(screen.getByLabelText("Search friends"), "@PRI");
+    // Nothing is filtered on the device, and the server is asked once.
+    expect(screen.getByText("Jordan Lee")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText("Jordan Lee")).toBeNull());
+    expect(asked.slice(1)).toEqual([
+      "/friends?friendsPage=1&requestsPage=1&sentPage=1&q=%40PRI",
+    ]);
     expect(screen.getByText("Priya")).toBeTruthy();
-    expect(screen.queryByText("Jordan Lee")).toBeNull();
     expect(screen.queryByText("Tess Ng")).toBeNull();
-    // Counts stay the totals.
-    expect(screen.getByText(/Friends · 2/i)).toBeTruthy();
+    // A list's count is the server's total for the search.
+    expect(screen.getByText(/Friends · 1/i)).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText("Search friends"), "zz");
-    expect(screen.getByText('No friends match "zz".')).toBeTruthy();
-    expect(mockApi.request.mock.calls.length).toBe(before);
-    expect(matchesFriend(TESS, "ng")).toBe(true);
-    expect(matchesFriend(BEN, "rows")).toBe(true);
+    expect(await screen.findByText('No friends match "zz".')).toBeTruthy();
+    // The field and Blocked accounts stay while a search finds nobody.
+    expect(screen.getByLabelText("Search friends")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Blocked accounts, 1" }),
+    ).toBeTruthy();
+  });
+
+  it("a long list pages: its pager reads the next page, and the page is in the route (E5b)", async () => {
+    const many = Array.from({ length: 21 }, (_, i) => ({
+      username: `friend_${String(i + 1).padStart(2, "0")}`,
+      displayName: null,
+      relationship: "friends" as const,
+    }));
+    const pageOf = (n: number) =>
+      paged(n === 1 ? many.slice(0, 20) : many.slice(20), {
+        page: n,
+        total: 21,
+        totalPages: 2,
+      });
+    serve({
+      "GET /friends?friendsPage=1&requestsPage=1&sentPage=1": {
+        friends: pageOf(1),
+        incoming: paged([]),
+        outgoing: paged([]),
+        blockedCount: 0,
+        q: "",
+      },
+      "GET /friends?friendsPage=2&requestsPage=1&sentPage=1": {
+        friends: pageOf(2),
+        incoming: paged([]),
+        outgoing: paged([]),
+        blockedCount: 0,
+        q: "",
+      },
+      "GET /me/social": MY_SOCIAL,
+    });
+    await render(
+      <Providers>
+        <FriendsScreen />
+      </Providers>,
+    );
+    expect(await screen.findByText(/Friends · 21/i)).toBeTruthy();
+    expect(screen.queryByTestId("requests-pager")).toBeNull();
+    await fireEvent.press(screen.getByTestId("friends-pager-next"));
+    expect(
+      await screen.findByRole("button", { name: /^@friend_21/ }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^@friend_01/ })).toBeNull();
+    expect(mockRouter.setParams).toHaveBeenLastCalledWith({
+      friendsPage: "2",
+    });
   });
 
   it("Accept, × and Cancel are the shipped writes, by username", async () => {
@@ -432,7 +519,7 @@ describe("F1 Friends (design §6.6)", () => {
   });
 
   it("a failed read is its own line with Retry, never an empty list", async () => {
-    serve({ "GET /friends": new ApiError("network", "offline") });
+    serve({ "GET /friends?*": new ApiError("network", "offline") });
     await render(
       <Providers>
         <FriendsScreen />
@@ -445,8 +532,9 @@ describe("F1 Friends (design §6.6)", () => {
 
 describe("Blocked accounts (RD-B-120)", () => {
   it("lists your blocks, each with Unblock (the shipped write)", async () => {
+    // GainPeak 2.0 E5b (RD-E-79): `GET /blocks?page=`, 20 a page.
     serve({
-      "GET /friends": FRIENDS,
+      "GET /blocks?page=1": paged([GONE]),
       "DELETE /blocks/gone_guy": { person: { ...GONE, relationship: "none" } },
     });
     await render(

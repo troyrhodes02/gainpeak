@@ -1,11 +1,17 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { Stack, router } from "expo-router";
-import type { PersonDto } from "@overload/shared/contracts/social";
+import type {
+  FriendsPageDto,
+  PersonDto,
+} from "@overload/shared/contracts/social";
 import { icons } from "@overload/shared/design/icons";
 import { PROFILE_COPY, personName } from "@overload/shared/profile/copy";
-import { SOCIAL_COPY } from "@overload/shared/social/copy";
-import { useFriends, useMySocial } from "../api/social";
+import { FRIENDS_PAGES, SOCIAL_COPY } from "@overload/shared/social/copy";
+import { useFriendsPage, useMySocial } from "../api/social";
+import { Pager } from "../ui/Pager";
+import { usePageParam } from "../ui/usePageParam";
+import { usePageScroll } from "../ui/usePageScroll";
 import { CallsFailedLine } from "../insights/CallsFailedLine";
 import { ProfileNote } from "../profile/Notes";
 import { ProfileRow } from "../profile/ProfileRow";
@@ -28,25 +34,55 @@ import {
   SearchBox,
 } from "./PersonRow";
 import { usePersonActions } from "./RelationshipControl";
-import { matchesFriend, personHref, SOCIAL_HREF } from "./social-model";
+import { personHref, SOCIAL_HREF } from "./social-model";
+
+/** How long typing rests before the search asks the server (ms). */
+export const FRIENDS_SEARCH_DEBOUNCE_MS = 300;
 
 /**
  * F1 Friends (Overload 2.0 B, spec §11; design §6.6, §6.9, §8; RD-B-31;
  * `p3s-friends-*`, `p3s-states-*` frame 5): the account's own requests,
- * sent requests and friends from the shipped `GET /friends`, filtered on
- * the device as you type (no request). REQUESTS have Accept and ×
- * (Decline), SENT has Cancel, FRIENDS open the profile; Blocked accounts
- * closes the list. Every write is the shipped relationship write. With
- * nobody at all, the empty state, and a note when you are hidden from
- * search (your own setting). The header's add button opens Find people.
+ * sent requests and friends. REQUESTS have Accept and × (Decline), SENT has
+ * Cancel, FRIENDS open the profile; Blocked accounts closes the list. Every
+ * write is the shipped relationship write. With nobody at all, the empty
+ * state, and a note when you are hidden from search (your own setting).
+ * The header's add button opens Find people.
+ *
+ * GainPeak 2.0 E5b (RD-E-70, RD-E-79): `GET /friends?requestsPage=
+ * &sentPage=&friendsPage=&q=`: each list one page of 20 with its own pager
+ * under it (route params `requestsPage`, `sentPage`, `friendsPage`), and the
+ * search runs on the server over every friend once typing rests 300 ms
+ * (each list back to page 1). The last answer stays shown while the next
+ * loads.
  */
 export function FriendsScreen() {
   const { colors, spacing } = useTheme();
-  const query = useFriends();
+  const [requestsPage, setRequestsPage] = usePageParam("requestsPage");
+  const [sentPage, setSentPage] = usePageParam("sentPage");
+  const [friendsPage, setFriendsPage] = usePageParam("friendsPage");
+  const [typed, setTyped] = useState("");
+  const [q, setQ] = useState("");
+  useEffect(() => {
+    if (typed.trim() === q) return;
+    const t = setTimeout(() => {
+      setQ(typed.trim());
+      setRequestsPage(1);
+      setSentPage(1);
+      setFriendsPage(1);
+    }, FRIENDS_SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(t);
+    // The setters write route params; only the typed text restarts the wait.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [typed, q]);
+  const query = useFriendsPage({ q, requestsPage, sentPage, friendsPage });
   const social = useMySocial();
   const [failure, setFailure] = useState<string | null>(null);
   const d = query.data;
   const hidden = social.data ? !social.data.discoverable : false;
+  const { scrollRef, onListLayout } = usePageScroll(
+    `${d?.incoming.page ?? requestsPage}|${d?.outgoing.page ?? sentPage}|${d?.friends.page ?? friendsPage}`,
+    d !== undefined && !query.isPlaceholderData,
+  );
 
   return (
     <>
@@ -67,6 +103,7 @@ export function FriendsScreen() {
         }}
       />
       <ScrollView
+        ref={scrollRef}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
@@ -79,51 +116,61 @@ export function FriendsScreen() {
         }
       >
         {failure ? <Banner message={failure} /> : null}
-        {d ? (
-          <FriendsList
-            friends={d.friends}
-            incoming={d.incoming}
-            outgoing={d.outgoing}
-            blockedCount={d.blocked.length}
-            hidden={hidden}
-            onFailure={setFailure}
-          />
-        ) : readFailed(query) ? (
-          <CallsFailedLine
-            testID="friends-failed"
-            message={PROFILE_COPY.friendsFailed}
-            retrying={query.isFetching}
-            onRetry={() => void query.refetch()}
-          />
-        ) : (
-          <SkeletonCard rows={4} />
-        )}
+        <View onLayout={onListLayout}>
+          {d ? (
+            <FriendsList
+              data={d}
+              typed={typed}
+              onType={setTyped}
+              searching={query.isFetching && query.isPlaceholderData}
+              hidden={hidden}
+              onFailure={setFailure}
+              pages={{
+                incoming: setRequestsPage,
+                outgoing: setSentPage,
+                friends: setFriendsPage,
+              }}
+            />
+          ) : readFailed(query) ? (
+            <CallsFailedLine
+              testID="friends-failed"
+              message={PROFILE_COPY.friendsFailed}
+              retrying={query.isFetching}
+              onRetry={() => void query.refetch()}
+            />
+          ) : (
+            <SkeletonCard rows={4} />
+          )}
+        </View>
       </ScrollView>
     </>
   );
 }
 
 function FriendsList({
-  friends,
-  incoming,
-  outgoing,
-  blockedCount,
+  data,
+  typed,
+  onType,
+  searching,
   hidden,
   onFailure,
+  pages,
 }: {
-  friends: PersonDto[];
-  incoming: PersonDto[];
-  outgoing: PersonDto[];
-  blockedCount: number;
+  data: FriendsPageDto;
+  typed: string;
+  onType: (q: string) => void;
+  searching: boolean;
   hidden: boolean;
   onFailure: (m: string | null) => void;
+  pages: Record<"incoming" | "outgoing" | "friends", (page: number) => void>;
 }) {
   const { spacing } = useTheme();
-  const [q, setQ] = useState("");
-  const total = incoming.length + outgoing.length + friends.length;
+  const { incoming, outgoing, friends, blockedCount } = data;
+  const total = incoming.total + outgoing.total + friends.total;
+  const searched = data.q !== "";
 
   const blockedRow =
-    blockedCount > 0 || total > 0 ? (
+    blockedCount > 0 || total > 0 || searched ? (
       <GroupedList>
         <ProfileRow
           testID="blocked-accounts"
@@ -140,17 +187,12 @@ function FriendsList({
       </GroupedList>
     ) : null;
 
-  const shownIncoming = incoming.filter((p) => matchesFriend(p, q));
-  const shownOutgoing = outgoing.filter((p) => matchesFriend(p, q));
-  const shownFriends = friends.filter((p) => matchesFriend(p, q));
-  const none =
-    total > 0 &&
-    shownIncoming.length + shownOutgoing.length + shownFriends.length === 0;
-  const noMatch = none ? PROFILE_COPY.noFriendsMatch(q.trim()) : null;
+  const noMatch =
+    searched && total === 0 ? PROFILE_COPY.noFriendsMatch(data.q) : null;
   // A line that appears as you type is spoken once it settles (A6).
   useAnnounce(noMatch, { settleMs: 600 });
 
-  if (total === 0) {
+  if (total === 0 && !searched && typed.trim() === "") {
     return (
       <View testID="friends-list" style={{ gap: spacing.lg }}>
         <FriendsEmpty hidden={hidden} />
@@ -160,12 +202,16 @@ function FriendsList({
   }
 
   return (
-    <View testID="friends-list" style={{ gap: spacing.lg }}>
+    <View
+      testID="friends-list"
+      accessibilityState={{ busy: searching }}
+      style={{ gap: spacing.lg }}
+    >
       <SearchBox
         label={PROFILE_COPY.searchFriends}
         placeholder={PROFILE_COPY.searchFriends}
-        value={q}
-        onChangeText={setQ}
+        value={typed}
+        onChangeText={onType}
       />
       {noMatch ? (
         <Text
@@ -177,59 +223,83 @@ function FriendsList({
           {noMatch}
         </Text>
       ) : null}
-      {shownIncoming.length > 0 ? (
-        <GroupedList
-          header={PROFILE_COPY.withCount(
-            PROFILE_COPY.requests,
-            incoming.length,
-          )}
-        >
-          {shownIncoming.map((p) => (
-            <PersonRow
-              key={p.username}
-              testID={`request-${p.username}`}
-              person={p}
-              subtitle={`@${p.username}`}
-              dividerInset={PERSON_ROW_INSET}
-              onPress={() => router.push(personHref(p.username))}
-              trailing={<RequestActions person={p} onFailure={onFailure} />}
-            />
-          ))}
-        </GroupedList>
+      {incoming.items.length > 0 ? (
+        <View style={{ gap: spacing.sm }}>
+          <GroupedList
+            header={PROFILE_COPY.withCount(
+              PROFILE_COPY.requests,
+              incoming.total,
+            )}
+          >
+            {incoming.items.map((p) => (
+              <PersonRow
+                key={p.username}
+                testID={`request-${p.username}`}
+                person={p}
+                subtitle={`@${p.username}`}
+                dividerInset={PERSON_ROW_INSET}
+                onPress={() => router.push(personHref(p.username))}
+                trailing={<RequestActions person={p} onFailure={onFailure} />}
+              />
+            ))}
+          </GroupedList>
+          <Pager
+            meta={incoming}
+            onChange={pages.incoming}
+            label={FRIENDS_PAGES.requests}
+            testID="requests-pager"
+          />
+        </View>
       ) : null}
-      {shownOutgoing.length > 0 ? (
-        <GroupedList header={PROFILE_COPY.sentSection}>
-          {shownOutgoing.map((p) => (
-            <PersonRow
-              key={p.username}
-              testID={`sent-${p.username}`}
-              person={p}
-              subtitle={PROFILE_COPY.sentSubtitle(p.username)}
-              dividerInset={PERSON_ROW_INSET}
-              onPress={() => router.push(personHref(p.username))}
-              trailing={<CancelRequest person={p} onFailure={onFailure} />}
-            />
-          ))}
-        </GroupedList>
+      {outgoing.items.length > 0 ? (
+        <View style={{ gap: spacing.sm }}>
+          <GroupedList header={PROFILE_COPY.sentSection}>
+            {outgoing.items.map((p) => (
+              <PersonRow
+                key={p.username}
+                testID={`sent-${p.username}`}
+                person={p}
+                subtitle={PROFILE_COPY.sentSubtitle(p.username)}
+                dividerInset={PERSON_ROW_INSET}
+                onPress={() => router.push(personHref(p.username))}
+                trailing={<CancelRequest person={p} onFailure={onFailure} />}
+              />
+            ))}
+          </GroupedList>
+          <Pager
+            meta={outgoing}
+            onChange={pages.outgoing}
+            label={FRIENDS_PAGES.sent}
+            testID="sent-pager"
+          />
+        </View>
       ) : null}
-      {shownFriends.length > 0 ? (
-        <GroupedList
-          header={PROFILE_COPY.withCount(
-            PROFILE_COPY.friendsSection,
-            friends.length,
-          )}
-        >
-          {shownFriends.map((p) => (
-            <PersonRow
-              key={p.username}
-              testID={`friend-${p.username}`}
-              person={p}
-              subtitle={`@${p.username}`}
-              dividerInset={PERSON_ROW_INSET}
-              onPress={() => router.push(personHref(p.username))}
-            />
-          ))}
-        </GroupedList>
+      {friends.items.length > 0 ? (
+        <View style={{ gap: spacing.sm }}>
+          <GroupedList
+            header={PROFILE_COPY.withCount(
+              PROFILE_COPY.friendsSection,
+              friends.total,
+            )}
+          >
+            {friends.items.map((p) => (
+              <PersonRow
+                key={p.username}
+                testID={`friend-${p.username}`}
+                person={p}
+                subtitle={`@${p.username}`}
+                dividerInset={PERSON_ROW_INSET}
+                onPress={() => router.push(personHref(p.username))}
+              />
+            ))}
+          </GroupedList>
+          <Pager
+            meta={friends}
+            onChange={pages.friends}
+            label={FRIENDS_PAGES.friends}
+            testID="friends-pager"
+          />
+        </View>
       ) : null}
       {blockedRow}
     </View>

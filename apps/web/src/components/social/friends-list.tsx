@@ -1,9 +1,17 @@
 "use client";
 
-import { useState } from "react";
-import { usePathname } from "next/navigation";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+} from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { Ban } from "lucide-react";
 import type { PersonDto } from "@overload/shared/contracts/social";
+import type { Paged } from "@overload/shared/pagination/pager";
+import { pagedHref } from "@/lib/paging/url";
 import { PROFILE_COPY, personName } from "@overload/shared/profile/copy";
 import { GroupedList, IconTile, Row } from "@/components/layered/grouped-list";
 import { RequestActions } from "@/components/profile/request-actions";
@@ -14,22 +22,18 @@ import { SearchField } from "./search-field";
 
 export const BLOCKED_HREF = "/people/blocked";
 
-/** The lists the server read for the acting account (`listFriends`). */
+/**
+ * The lists the server read for the acting account (GainPeak 2.0 E5b:
+ * `listFriendsPage`, one page of each, already narrowed by the search).
+ */
 export type FriendsLists = {
-  friends: PersonDto[];
-  incoming: PersonDto[];
-  outgoing: PersonDto[];
+  friends: Paged<PersonDto>;
+  incoming: Paged<PersonDto>;
+  outgoing: Paged<PersonDto>;
 };
 
-/** Whether a person matches the local search (display name or username). */
-export function matchesFriend(p: PersonDto, rawQuery: string): boolean {
-  const q = rawQuery.trim().replace(/^@/, "").toLowerCase();
-  if (!q) return true;
-  return (
-    p.username.toLowerCase().includes(q) ||
-    (p.displayName ?? "").toLowerCase().includes(q)
-  );
-}
+/** How long typing rests before the search asks the server (ms). */
+export const FRIENDS_SEARCH_DEBOUNCE_MS = 300;
 
 /** The person a pathname shows: `/people/{username}` or under it. */
 export function selectedUsername(pathname: string | null): string | null {
@@ -47,26 +51,61 @@ export function selectedUsername(pathname: string | null): string | null {
 /**
  * F1 Friends (Overload 2.0 B, design §6.6; `p3s-friends-*`,
  * `p3w-dFriends-*`; RD-B-31): the account's own requests, sent requests and
- * friends, read on the server and handed to this island, which filters them
- * in memory as you type (no request). REQUESTS have Accept and × (Decline),
- * SENT has Cancel, FRIENDS open the profile; Blocked accounts closes the
- * list. Every write is the shipped relationship action. From 1024 px the
- * person the pane shows is outlined. With nobody at all, the empty state of
- * design §6.9.
+ * friends. REQUESTS have Accept and × (Decline), SENT has Cancel, FRIENDS
+ * open the profile; Blocked accounts closes the list. Every write is the
+ * shipped relationship action. From 1024 px the person the pane shows is
+ * outlined. With nobody at all, the empty state of design §6.9.
+ *
+ * GainPeak 2.0 E5b (RD-E-70, RD-E-79): each list is one page of 20 with its
+ * own pager under it (`pagers`, server-rendered), and the search runs on the
+ * server over every friend, not only the page shown: typing rests 300 ms,
+ * then replaces `?q=` (back to page 1 of each list) and the server answers.
+ * A person's row carries the lists' state (`listQuery`), so opening someone
+ * from page 2 keeps page 2 beside them.
  */
 export function FriendsList({
   lists,
   blockedCount,
   hidden,
+  q = "",
+  listQuery = "",
+  pagers = {},
 }: {
   lists: FriendsLists;
   blockedCount: number;
   /** The lifter is hidden from search (their own setting). */
   hidden: boolean;
+  /** The search the lists answer for ("" for none). */
+  q?: string;
+  /** The lists' search params (`friendsPage=2&q=jo`), kept on every row. */
+  listQuery?: string;
+  pagers?: Partial<Record<keyof FriendsLists, ReactNode>>;
 }) {
-  const [q, setQ] = useState("");
+  const [value, setValue] = useState(q);
+  const [searching, startSearch] = useTransition();
+  const router = useRouter();
   const pathname = usePathname();
   const shown = selectedUsername(pathname);
+  // The server's answer is the truth: a new `q` (Back, a link) resets the box.
+  const answered = useRef(q);
+  useEffect(() => {
+    if (answered.current !== q) {
+      answered.current = q;
+      setValue(q);
+    }
+  }, [q]);
+  useEffect(() => {
+    const next = value.trim();
+    if (next === q.trim()) return;
+    const timer = setTimeout(() => {
+      startSearch(() => {
+        router.replace(pagedHref(pathname ?? "/people", { q: next }), {
+          scroll: false,
+        });
+      });
+    }, FRIENDS_SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [value, q, pathname, router]);
   // The profile itself is the page; the send picker is a page within it.
   const selected = (username: string): boolean | "within" =>
     shown !== username
@@ -75,11 +114,13 @@ export function FriendsList({
           pathname === `/people/${username}`
         ? true
         : "within";
+  const personHref = (username: string) =>
+    `/people/${username}${listQuery ? `?${listQuery}` : ""}`;
   const total =
-    lists.incoming.length + lists.outgoing.length + lists.friends.length;
+    lists.incoming.total + lists.outgoing.total + lists.friends.total;
 
   const blockedRow =
-    blockedCount > 0 || total > 0 ? (
+    blockedCount > 0 || total > 0 || q !== "" ? (
       <GroupedList>
         <Row
           href={BLOCKED_HREF}
@@ -95,7 +136,7 @@ export function FriendsList({
       </GroupedList>
     ) : null;
 
-  if (total === 0) {
+  if (total === 0 && q === "") {
     return (
       <div data-testid="friends-list" className="grid gap-4">
         <FriendsEmpty hidden={hidden} />
@@ -104,35 +145,35 @@ export function FriendsList({
     );
   }
 
-  const incoming = lists.incoming.filter((p) => matchesFriend(p, q));
-  const outgoing = lists.outgoing.filter((p) => matchesFriend(p, q));
-  const friends = lists.friends.filter((p) => matchesFriend(p, q));
-  const none = incoming.length + outgoing.length + friends.length === 0;
+  const { incoming, outgoing, friends } = lists;
 
   return (
-    <div data-testid="friends-list" className="grid gap-4">
+    <div
+      data-testid="friends-list"
+      aria-busy={searching || undefined}
+      className="grid gap-4"
+    >
       <SearchField
         label={PROFILE_COPY.searchFriends}
         placeholder={PROFILE_COPY.searchFriends}
-        value={q}
-        onChange={setQ}
+        value={value}
+        onChange={setValue}
       />
-      {none ? (
+      {total === 0 ? (
         <p role="status" className="px-1 text-sm leading-5 text-text-secondary">
           {PROFILE_COPY.noFriendsMatch(q.trim())}
         </p>
       ) : null}
-      {incoming.length > 0 ? (
+      {incoming.items.length > 0 ? (
         <PeopleList
-          title={PROFILE_COPY.withCount(
-            PROFILE_COPY.requests,
-            lists.incoming.length,
-          )}
+          title={PROFILE_COPY.withCount(PROFILE_COPY.requests, incoming.total)}
+          pager={pagers.incoming}
         >
-          {incoming.map((p) => (
+          {incoming.items.map((p) => (
             <PersonRow
               key={p.username}
               person={p}
+              href={personHref(p.username)}
               subtitle={`@${p.username}`}
               selected={selected(p.username)}
               trailing={
@@ -142,12 +183,13 @@ export function FriendsList({
           ))}
         </PeopleList>
       ) : null}
-      {outgoing.length > 0 ? (
-        <PeopleList title={PROFILE_COPY.sentSection}>
-          {outgoing.map((p) => (
+      {outgoing.items.length > 0 ? (
+        <PeopleList title={PROFILE_COPY.sentSection} pager={pagers.outgoing}>
+          {outgoing.items.map((p) => (
             <PersonRow
               key={p.username}
               person={p}
+              href={personHref(p.username)}
               subtitle={PROFILE_COPY.sentSubtitle(p.username)}
               selected={selected(p.username)}
               trailing={
@@ -162,17 +204,19 @@ export function FriendsList({
           ))}
         </PeopleList>
       ) : null}
-      {friends.length > 0 ? (
+      {friends.items.length > 0 ? (
         <PeopleList
           title={PROFILE_COPY.withCount(
             PROFILE_COPY.friendsSection,
-            lists.friends.length,
+            friends.total,
           )}
+          pager={pagers.friends}
         >
-          {friends.map((p) => (
+          {friends.items.map((p) => (
             <PersonRow
               key={p.username}
               person={p}
+              href={personHref(p.username)}
               subtitle={`@${p.username}`}
               selected={selected(p.username)}
             />

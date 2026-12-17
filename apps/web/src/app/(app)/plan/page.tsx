@@ -7,13 +7,19 @@ import { StickyActions } from "@/components/plan/plan-bits";
 import { formatPlanRange } from "@overload/shared/plan/calendar";
 import {
   hasCloneSource,
-  listMesocyclesForHome,
+  listPlanLibraryPage,
   type MesocycleSummaryDto,
 } from "@/lib/plan/queries";
+import { Pagination } from "@/components/layered/pagination";
+import { PageFocus } from "@/components/layered/page-focus";
+import { pagedHref, readPage } from "@/lib/paging/url";
 import { requireAccount } from "@/lib/data/account";
 import { ImportEntry } from "@/components/plan/import-entry";
 import { TrainingResources } from "@/components/plan/training-resources";
-import { PLAN_LIBRARY_COPY } from "@overload/shared/plan/library";
+import {
+  PLAN_LIBRARY_ANCHOR,
+  PLAN_LIBRARY_COPY,
+} from "@overload/shared/plan/library";
 import { PLAN_ROOT_COPY } from "@overload/shared/plan/plan-root";
 import { formatPlanDate } from "@overload/shared/plan/calendar";
 import { getPlanOverview } from "@/lib/views/plan";
@@ -65,6 +71,11 @@ function MesocycleRow({ m, meta }: { m: MesocycleSummaryDto; meta: string }) {
 const TITLE =
   "text-[30px] leading-[34px] font-medium tracking-[-0.025em] text-foreground";
 
+/** The Plan Library at a page (`/plan?page=2#plan-library`). */
+function libraryHref(page: number): string {
+  return pagedHref("/plan", { page }, PLAN_LIBRARY_ANCHOR);
+}
+
 /**
  * Plan (Overload 2.0 A4 design.md §7 P1; `p3p-plan-*`): the active block
  * card, This week, the sessions with their planned set counts, Change this
@@ -72,10 +83,18 @@ const TITLE =
  * resources, and the Plan Library with Open a shared workout. The OVE-341
  * order, in two columns from 1024 px.
  */
-export default async function PlanHomePage() {
+export default async function PlanHomePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const account = await requireAccount();
+  const sp = await searchParams;
+  // GainPeak 2.0 E5b (RD-E-77): the library's drafts then archived blocks
+  // are one numbered list, 10 a page (`?page=`); the active block is the
+  // plan's card above it and never paged.
   const [home, canClone] = await Promise.all([
-    listMesocyclesForHome(account),
+    listPlanLibraryPage(account, { page: readPage(sp) }),
     hasCloneSource(account),
   ]);
   // The week and sessions (OVE-341) only with an active block, and only when
@@ -89,8 +108,8 @@ export default async function PlanHomePage() {
   // Change this week (A4): the shipped week read Today uses, for the same block.
   const thisWeek = block ? await getThisWeek(account) : null;
   const week = thisWeek?.mesocycleId === block?.summary.id ? thisWeek : null;
-  const { active, drafts, previous } = home;
-  const nothing = !active && drafts.length === 0 && previous.length === 0;
+  const { active, drafts, previous, meta } = home;
+  const nothing = !active && home.draftCount === 0 && home.archivedCount === 0;
 
   if (nothing) {
     return (
@@ -153,9 +172,14 @@ export default async function PlanHomePage() {
               and cloned blocks, and import); A4: Open a shared workout. */}
           <div className="grid gap-3">
             <div className="grid gap-1">
-              <h2 className="text-[17px] leading-[22px] font-medium tracking-[-0.01em] text-foreground">
+              <h2
+                id={PLAN_LIBRARY_ANCHOR}
+                tabIndex={-1}
+                className="scroll-mt-4 text-[17px] leading-[22px] font-medium tracking-[-0.01em] text-foreground focus:outline-none"
+              >
                 {PLAN_LIBRARY_COPY.title}
               </h2>
+              <PageFocus targetId={PLAN_LIBRARY_ANCHOR} page={meta.page} />
               <p className="text-[13px] text-text-secondary">
                 {PLAN_LIBRARY_COPY.intro}
               </p>
@@ -198,6 +222,14 @@ export default async function PlanHomePage() {
                 </GroupedList>
               </div>
             )}
+
+            {/* E5b: one pager for drafts then archived, under the lists. */}
+            <Pagination
+              meta={meta}
+              hrefFor={libraryHref}
+              label={PLAN_LIBRARY_COPY.pagesLabel}
+              className="mt-0"
+            />
 
             <OpenSharedRow />
           </div>

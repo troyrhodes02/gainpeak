@@ -34,11 +34,13 @@ jest.mock("../src/config/env", () => ({
   APP_VERSION: "0.1.0",
   webOrigin: () => "https://staging.test",
 }));
+const mockSetParams = jest.fn();
 const mockRouter = {
   push: jest.fn(),
   replace: jest.fn(),
   back: jest.fn(),
   dismissTo: jest.fn(),
+  setParams: (p: unknown) => mockSetParams(p),
 };
 jest.mock("expo-router", () => ({
   Stack: { Screen: () => null },
@@ -183,7 +185,15 @@ async function pressAlert(text: string) {
 
 describe("L1 Plan Library", () => {
   it("groups Active, Drafts, and Archived; a row opens its block; nothing is written", async () => {
-    serve({ "GET /mesocycles": LIBRARY });
+    // GainPeak 2.0 E5b (RD-E-77): the paged read, `?page=`.
+    serve({
+      "GET /mesocycles?page=1": {
+        ...LIBRARY,
+        libraryPage: { page: 1, pageSize: 10, total: 3, totalPages: 1 },
+        draftCount: 2,
+        archivedCount: 1,
+      },
+    });
     await render(
       <Providers>
         <PlanLibraryScreen />
@@ -212,11 +222,14 @@ describe("L1 Plan Library", () => {
 
   it("an empty library says how to get a block", async () => {
     serve({
-      "GET /mesocycles": {
+      "GET /mesocycles?page=1": {
         today: TODAY,
         active: null,
         drafts: [],
         archived: [],
+        libraryPage: { page: 1, pageSize: 10, total: 0, totalPages: 1 },
+        draftCount: 0,
+        archivedCount: 0,
       },
     });
     await render(
@@ -225,6 +238,55 @@ describe("L1 Plan Library", () => {
       </Providers>,
     );
     expect(await screen.findByText("No blocks yet")).toBeTruthy();
+  });
+
+  it("drafts then archived page 10 at a time; the active block stays on every page (E5b)", async () => {
+    const drafts = Array.from({ length: 10 }, (_, i) =>
+      summary({ id: `d${i}`, name: `Draft ${i + 1}`, status: "draft" }),
+    );
+    const archived = [
+      summary({ id: "x9", name: "Old Block", status: "archived" }),
+    ];
+    const meta = (page: number) => ({
+      page,
+      pageSize: 10,
+      total: 11,
+      totalPages: 2,
+    });
+    serve({
+      "GET /mesocycles?page=1": {
+        today: TODAY,
+        active: LIBRARY.active,
+        drafts,
+        archived: [],
+        libraryPage: meta(1),
+        draftCount: 10,
+        archivedCount: 1,
+      },
+      "GET /mesocycles?page=2": {
+        today: TODAY,
+        active: LIBRARY.active,
+        drafts: [],
+        archived,
+        libraryPage: meta(2),
+        draftCount: 10,
+        archivedCount: 1,
+      },
+    });
+    await render(
+      <Providers>
+        <PlanLibraryScreen />
+      </Providers>,
+    );
+    expect(await screen.findByTestId("library-pager")).toBeTruthy();
+    expect(screen.getByText("Draft 10")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("library-pager-next"));
+    expect(await screen.findByText("Old Block")).toBeTruthy();
+    expect(screen.queryByText("Draft 10")).toBeNull();
+    // The active block is still there; the page is in the route.
+    expect(screen.getByText("Strength Block 2")).toBeTruthy();
+    expect(mockSetParams).toHaveBeenLastCalledWith({ page: "2" });
+    expect(writes()).toEqual([]);
   });
 });
 

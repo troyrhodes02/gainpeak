@@ -789,6 +789,9 @@ async function ownerSweep(s: Sweep) {
 const NO_CANARY_FOR_OWNER: Record<string, string> = {
   "GET api/mobile/[[...path]]": "the unknown-path 404: no account data",
   "GET api/mobile/v1/app-config": "public versions and kill switches",
+  // GainPeak 2.0 E5b: the accounts A blocked, paged.
+  "GET api/mobile/v1/blocks":
+    "people A blocked (usernames and names), no training",
   "GET api/mobile/v1/friends": "people (usernames and names), no training",
   "GET api/mobile/v1/me/deletion-inventory":
     "row COUNTS of what deletion removes: no name, weight or id",

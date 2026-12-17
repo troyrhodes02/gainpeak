@@ -184,8 +184,12 @@ export type CountKey = (typeof COUNT_KEYS)[number];
  * The three counts (design §6.1, §10): each one button read as "86
  * workouts", the number in `title2` (tabular) over its `caption` label,
  * evenly across the space beside the avatar. Counts are links: Workouts
- * opens the Workouts tab, Friends opens Friends, Goals reached opens Goals
- * history.
+ * opens the Workouts tab, Friends opens Friends, Goals opens Goals history.
+ *
+ * GainPeak 2.0 E5b (PROFILE-03; RD-E-82): the third label is **Goals** (the
+ * count is still goals reached, and VoiceOver still says "goals reached"),
+ * and each label keeps to one line; at accessibility text sizes it may wrap
+ * rather than shrink.
  */
 export function ProfileCounts({
   counts,
@@ -195,6 +199,7 @@ export function ProfileCounts({
   onPress: (key: CountKey) => void;
 }) {
   const { spacing } = useTheme();
+  const large = useLargeText();
   return (
     <View
       testID="profile-counts"
@@ -218,7 +223,12 @@ export function ProfileCounts({
           <Text variant="title2" align="center">
             {counts[key]}
           </Text>
-          <Text variant="caption" tone="muted" align="center">
+          <Text
+            variant="caption"
+            tone="muted"
+            align="center"
+            numberOfLines={large ? undefined : 1}
+          >
             {PROFILE_COPY.counts[key]}
           </Text>
         </Pressable>

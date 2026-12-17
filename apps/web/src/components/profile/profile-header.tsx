@@ -158,8 +158,10 @@ export function ProfileCounts({
             </span>
             <span
               className={cn(
+                // GainPeak 2.0 E5b (PROFILE-03): one line; zoom scales the
+                // whole row, so "Goals" never breaks inside a word.
                 stacked
-                  ? "text-[13.5px] leading-[18px] text-text-secondary"
+                  ? "text-[13.5px] leading-[18px] whitespace-nowrap text-text-secondary"
                   : "lowercase",
               )}
             >

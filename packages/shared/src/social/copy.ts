@@ -12,6 +12,14 @@ export type RelationshipValue =
 export type InvitationStatusValue =
   "pending" | "accepted" | "declined" | "withdrawn" | "unavailable";
 
+/** The Friends screens' pager names (GainPeak 2.0 E5b; RD-E-79). */
+export const FRIENDS_PAGES = {
+  requests: "Requests pages",
+  sent: "Sent pages",
+  friends: "Friends pages",
+  blocked: "Blocked accounts pages",
+} as const;
+
 export const SOCIAL_COPY = {
   people: "People",
   myProfile: "My profile",

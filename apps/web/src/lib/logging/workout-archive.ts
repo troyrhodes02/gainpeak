@@ -72,6 +72,67 @@ function rangeWhere(
   };
 }
 
+/** What one archive row reads (relations batched by Prisma, no per-row query). */
+const ROW_SELECT = {
+  id: true,
+  kind: true,
+  status: true,
+  performedOn: true,
+  session: { select: { name: true } },
+  gym: { select: { name: true } },
+  loggedExercises: {
+    orderBy: { position: "asc" },
+    select: {
+      plannedSets: true,
+      gym: { select: { name: true } },
+      sets: { select: { setNumber: true } },
+    },
+  },
+} satisfies Prisma.LoggedSessionSelect;
+
+function toRow(
+  ls: Prisma.LoggedSessionGetPayload<{ select: typeof ROW_SELECT }>,
+): WorkoutArchiveRowDto {
+  return {
+    loggedSessionId: ls.id,
+    kind: ls.kind,
+    sessionName: loggedWorkoutName(ls),
+    gymName:
+      ls.gym?.name ??
+      ls.loggedExercises.find((le) => le.gym)?.gym?.name ??
+      null,
+    dateIso: toIsoDate(ls.performedOn),
+    state: ls.status === "complete" ? "complete" : "in_progress",
+    workingSetCount: ls.loggedExercises.reduce(
+      (n, le) => n + workingSetCount(le.sets, le.plannedSets),
+      0,
+    ),
+    exerciseCount: ls.loggedExercises.filter((le) => le.sets.length > 0).length,
+  };
+}
+
+/** How many workouts You's Workouts section shows (RD-E-72). */
+export const RECENT_WORKOUTS_MAX = 4;
+
+/**
+ * You → Workouts (GainPeak 2.0 E5b, PROFILE-02; RD-E-72, RD-E-78): the most
+ * recent FINISHED workouts (planned and Wing-It, every block; never one in
+ * progress), newest first by the day trained and then id, as archive rows.
+ * Bounded: one `take` read. History owns the full archive.
+ */
+export async function listRecentFinishedWorkouts(
+  account: Account,
+  limit: number = RECENT_WORKOUTS_MAX,
+): Promise<WorkoutArchiveRowDto[]> {
+  const rows = await account.db.loggedSession.findMany({
+    where: { status: "complete" },
+    orderBy: [{ performedOn: "desc" }, { id: "desc" }],
+    take: limit,
+    select: ROW_SELECT,
+  });
+  return rows.map(toRow);
+}
+
 export type WorkoutArchiveQuery = {
   page?: number | null;
   pageSize?: number | null;
@@ -154,40 +215,10 @@ export async function listWorkoutArchive(
           orderBy: [{ performedOn: "desc" }, { id: "desc" }],
           skip: pageOffset(meta),
           take: meta.pageSize,
-          select: {
-            id: true,
-            kind: true,
-            status: true,
-            performedOn: true,
-            session: { select: { name: true } },
-            gym: { select: { name: true } },
-            loggedExercises: {
-              orderBy: { position: "asc" },
-              select: {
-                plannedSets: true,
-                gym: { select: { name: true } },
-                sets: { select: { setNumber: true } },
-              },
-            },
-          },
+          select: ROW_SELECT,
         });
 
-  const items: WorkoutArchiveRowDto[] = rows.map((ls) => ({
-    loggedSessionId: ls.id,
-    kind: ls.kind,
-    sessionName: loggedWorkoutName(ls),
-    gymName:
-      ls.gym?.name ??
-      ls.loggedExercises.find((le) => le.gym)?.gym?.name ??
-      null,
-    dateIso: toIsoDate(ls.performedOn),
-    state: ls.status === "complete" ? "complete" : "in_progress",
-    workingSetCount: ls.loggedExercises.reduce(
-      (n, le) => n + workingSetCount(le.sets, le.plannedSets),
-      0,
-    ),
-    exerciseCount: ls.loggedExercises.filter((le) => le.sets.length > 0).length,
-  }));
+  const items = rows.map(toRow);
 
   return {
     ...meta,

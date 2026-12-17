@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import type {
   ActivateBlockResponseDto,
   ArchiveBlockResponseDto,
@@ -30,6 +35,22 @@ export function usePlanLibrary() {
     queryKey: LIBRARY_KEYS.list,
     queryFn: ({ signal }) =>
       api.request<PlanLibraryDto>("/mesocycles", { signal }),
+  });
+}
+
+/**
+ * GainPeak 2.0 E5b (RD-E-77): one page of the Plan Library (`?page=`): the
+ * active block, then this page of drafts then archived (10 a page), with
+ * `libraryPage` saying which. Under the list key, so every write's refresh
+ * reaches it; the last page stays shown while the next loads.
+ */
+export function usePlanLibraryPage(page: number) {
+  const api = useApi();
+  return useQuery<PlanLibraryDto, ApiError>({
+    queryKey: [...LIBRARY_KEYS.list, { page }],
+    queryFn: ({ signal }) =>
+      api.request<PlanLibraryDto>(`/mesocycles?page=${page}`, { signal }),
+    placeholderData: keepPreviousData,
   });
 }
 

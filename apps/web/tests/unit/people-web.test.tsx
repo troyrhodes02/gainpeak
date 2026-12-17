@@ -29,11 +29,12 @@ import { SOCIAL_COPY } from "@overload/shared/social/copy";
 let mockPathname = "/people";
 const mockPush = jest.fn();
 const mockRefresh = jest.fn();
+const mockReplace = jest.fn();
 jest.mock("next/navigation", () => ({
   useRouter: () => ({
     push: mockPush,
     refresh: mockRefresh,
-    replace: jest.fn(),
+    replace: mockReplace,
   }),
   usePathname: () => mockPathname,
   notFound: () => {
@@ -84,6 +85,8 @@ const mockAccount = {
 const mockGetProfile = jest.fn();
 const mockGetMySocial = jest.fn();
 const mockFriends = jest.fn();
+const mockFriendsPage = jest.fn();
+const mockBlockedPage = jest.fn();
 const mockInvitations = jest.fn();
 const mockSources = jest.fn();
 const mockFriendShowcase = jest.fn();
@@ -98,6 +101,9 @@ jest.mock("@/lib/social/profiles", () => ({
 }));
 jest.mock("@/lib/social/friends", () => ({
   listFriends: (...a: unknown[]) => mockFriends(...a),
+  // GainPeak 2.0 E5b (RD-E-79): the paged reads.
+  listFriendsPage: (...a: unknown[]) => mockFriendsPage(...a),
+  listBlockedPage: (...a: unknown[]) => mockBlockedPage(...a),
 }));
 jest.mock("@/lib/social/invitations", () => ({
   listInvitations: (...a: unknown[]) => mockInvitations(...a),
@@ -108,6 +114,8 @@ jest.mock("@/lib/profile/send-sources", () => ({
 
 import { DomainError } from "@/lib/actions/result";
 import PeopleLayout from "@/app/(app)/people/layout";
+import FriendsListSlot from "@/app/(app)/people/@list/[[...rest]]/page";
+import FriendsListDefault from "@/app/(app)/people/@list/default";
 import PeoplePage from "@/app/(app)/people/page";
 import BlockedPage from "@/app/(app)/people/blocked/page";
 import FindPeoplePage from "@/app/(app)/people/find/page";
@@ -115,10 +123,24 @@ import PersonPage from "@/app/(app)/people/[username]/page";
 import PersonNotFoundPage from "@/app/(app)/people/[username]/not-found";
 import SendToPersonPage from "@/app/(app)/people/[username]/send/page";
 import {
+  FRIENDS_SEARCH_DEBOUNCE_MS,
   FriendsList,
-  matchesFriend,
   selectedUsername,
 } from "@/components/social/friends-list";
+import type { Paged } from "@overload/shared/pagination/pager";
+import { FRIENDS_PAGES } from "@overload/shared/social/copy";
+
+/** One page holding `items` (GainPeak 2.0 E5b's Paged shape). */
+function paged<T>(items: T[], over: Partial<Paged<T>> = {}): Paged<T> {
+  return {
+    items,
+    page: 1,
+    pageSize: 20,
+    total: items.length,
+    totalPages: Math.max(1, Math.ceil(items.length / 20)),
+    ...over,
+  };
+}
 import { PeopleShell } from "@/components/social/people-shell";
 
 // jsdom has no ResizeObserver; Radix menus measure with it.
@@ -346,9 +368,9 @@ async function renderPerson(username = "jordan_lee") {
 
 describe("FriendsList (design §6.6; p3s-friends-*, p3w-dFriends-*; RD-B-31)", () => {
   const lists = {
-    incoming: LISTS.incoming,
-    outgoing: LISTS.outgoing,
-    friends: LISTS.friends,
+    incoming: paged(LISTS.incoming),
+    outgoing: paged(LISTS.outgoing),
+    friends: paged(LISTS.friends),
   };
 
   it("REQUESTS, SENT and FRIENDS with counts, then Blocked accounts", () => {
@@ -374,46 +396,90 @@ describe("FriendsList (design §6.6; p3s-friends-*, p3w-dFriends-*; RD-B-31)", (
     ).toBe(PROFILE_COPY.searchFriends);
   });
 
-  it("filters on the device by name and username, with no request", () => {
-    render(<FriendsList lists={lists} blockedCount={0} hidden={false} />);
-    const input = $("input[type=search]") as HTMLInputElement;
-    const type = (v: string) =>
+  it("search runs on the server: typing rests 300 ms, then ?q= replaces the lists (E5b, RD-E-79)", () => {
+    jest.useFakeTimers();
+    try {
+      mockPathname = "/people";
+      render(
+        <FriendsList
+          lists={lists}
+          blockedCount={0}
+          hidden={false}
+          listQuery="friendsPage=2"
+        />,
+      );
+      const input = $("input[type=search]") as HTMLInputElement;
+      const type = (v: string) =>
+        act(() => {
+          const set = Object.getOwnPropertyDescriptor(
+            HTMLInputElement.prototype,
+            "value",
+          )!.set!;
+          set.call(input, v);
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+      type("pr");
+      type("pri");
+      // Nothing is filtered on the device, and nothing asked yet.
+      expect(text()).toContain("Jordan Lee");
+      expect(mockReplace).not.toHaveBeenCalled();
       act(() => {
-        const set = Object.getOwnPropertyDescriptor(
-          HTMLInputElement.prototype,
-          "value",
-        )!.set!;
-        set.call(input, v);
-        input.dispatchEvent(new Event("input", { bubbles: true }));
+        jest.advanceTimersByTime(FRIENDS_SEARCH_DEBOUNCE_MS);
       });
-    type("pri");
-    expect(text()).toContain("Priya");
-    expect(text()).not.toContain("Jordan Lee");
-    expect(text()).not.toContain("Tess Ng");
-    type("@TESS");
-    expect(text()).toContain("Tess Ng");
-    expect(text()).not.toContain("Priya");
-    type("zzz");
+      // One request, back to page 1 of every list (no page params).
+      expect(mockReplace).toHaveBeenCalledTimes(1);
+      expect(mockReplace).toHaveBeenCalledWith("/people?q=pri", {
+        scroll: false,
+      });
+      expect(mockSearch).not.toHaveBeenCalled();
+      expect(mockRelationship).not.toHaveBeenCalled();
+      // A person's row keeps the lists' state.
+      expect(linkTo("/people/jordan_lee?friendsPage=2")).toHaveLength(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("the server's answer for a search with no match: the no-match line", () => {
+    const none = {
+      incoming: paged([]),
+      outgoing: paged([]),
+      friends: paged([]),
+    };
+    render(
+      <FriendsList lists={none} blockedCount={0} hidden={false} q="zzz" />,
+    );
+    expect(($("input[type=search]") as HTMLInputElement).value).toBe("zzz");
     expect($('[role="status"]')!.textContent).toBe(
       PROFILE_COPY.noFriendsMatch("zzz"),
     );
-    expect(mockSearch).not.toHaveBeenCalled();
-    expect(mockRelationship).not.toHaveBeenCalled();
-    // Clear (Escape) brings everyone back.
-    act(() => {
-      input.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
-      );
-    });
-    expect(text()).toContain("Jordan Lee");
+    // Not the empty state: the lifter has friends, just none that match.
+    expect(testId("friends-empty")).toBeNull();
   });
 
-  it("matchesFriend and selectedUsername", () => {
-    const jordan = LISTS.friends[0];
-    expect(matchesFriend(jordan, "")).toBe(true);
-    expect(matchesFriend(jordan, " Lee ")).toBe(true);
-    expect(matchesFriend(jordan, "@jordan_")).toBe(true);
-    expect(matchesFriend(jordan, "tess")).toBe(false);
+  it("counts are the lists' totals, and each list's pager renders under it", () => {
+    render(
+      <FriendsList
+        lists={{
+          incoming: paged(LISTS.incoming, { total: 23, totalPages: 2 }),
+          outgoing: paged(LISTS.outgoing),
+          friends: paged(LISTS.friends, { total: 41, totalPages: 3 }),
+        }}
+        blockedCount={0}
+        hidden={false}
+        pagers={{
+          incoming: <nav data-testid="requests-pager" />,
+          friends: <nav data-testid="friends-pager" />,
+        }}
+      />,
+    );
+    expect(text()).toContain("Requests · 23");
+    expect(text()).toContain("Friends · 41");
+    expect(testId("requests-pager")).not.toBeNull();
+    expect(testId("friends-pager")).not.toBeNull();
+  });
+
+  it("selectedUsername", () => {
     expect(selectedUsername("/people")).toBeNull();
     expect(selectedUsername("/people/find")).toBeNull();
     expect(selectedUsername("/people/blocked")).toBeNull();
@@ -472,7 +538,11 @@ describe("FriendsList (design §6.6; p3s-friends-*, p3w-dFriends-*; RD-B-31)", (
   });
 
   it("nobody yet: the empty state, Find people, and the hidden note when hidden", () => {
-    const none = { incoming: [], outgoing: [], friends: [] };
+    const none = {
+      incoming: paged([]),
+      outgoing: paged([]),
+      friends: paged([]),
+    };
     render(<FriendsList lists={none} blockedCount={0} hidden />);
     expect(testId("friends-empty")).not.toBeNull();
     expect(text()).toContain(PROFILE_COPY.noFriendsTitle);
@@ -529,10 +599,33 @@ describe("PeopleShell and the layout (design §6.6, §9; RD-B-22, RD-B-38)", () 
     expect(testId("person-pane")!.className).toMatch(/(^| )block/);
   });
 
-  it("the layout reads the account's own lists and setting, each failing on its own", async () => {
-    mockFriends.mockResolvedValue(LISTS);
+  it("the layout frames the @list slot beside the page and reads nothing itself (E5b)", async () => {
+    mockPathname = "/people";
+    render(await PeopleLayout({ children: <p>PANE</p>, list: <p>LIST</p> }));
+    expect(text()).toContain("LIST");
+    expect(text()).toContain("PANE");
+    expect(mockFriendsPage).not.toHaveBeenCalled();
+    expect(mockFriends).not.toHaveBeenCalled();
+    // A path the slot has no page for renders nothing, never an error.
+    expect(FriendsListDefault()).toBeNull();
+  });
+
+  it("the @list slot reads the account's own lists and setting, each failing on its own", async () => {
+    mockPathname = "/people";
+    mockFriendsPage.mockResolvedValue({
+      incoming: paged(LISTS.incoming),
+      outgoing: paged(LISTS.outgoing),
+      friends: paged(LISTS.friends),
+      blockedCount: 1,
+      q: "",
+    });
     mockGetMySocial.mockResolvedValue(ME);
-    const tree = await PeopleLayout({ children: <p>PANE</p> });
+    const slot = (sp: Record<string, string>, rest?: string[]) =>
+      FriendsListSlot({
+        params: Promise.resolve({ rest }),
+        searchParams: Promise.resolve(sp),
+      });
+    const tree = await slot({});
     // Only the lists and whether you are hidden reach the island; no sharing
     // choice, yours or anyone's (RD-B-42).
     for (const key of ["canSend", "incomingShares", "discoverable"]) {
@@ -543,17 +636,66 @@ describe("PeopleShell and the layout (design §6.6, §9; RD-B-22, RD-B-38)", () 
     }
     render(tree);
     expectNoPreferenceHint();
-    expect(mockFriends).toHaveBeenCalledWith(mockAccount);
+    expect(mockFriendsPage).toHaveBeenCalledWith(mockAccount, {
+      q: "",
+      requestsPage: null,
+      sentPage: null,
+      friendsPage: null,
+    });
     expect(mockGetMySocial).toHaveBeenCalledWith(mockAccount);
     expect(testId("friends-list")).not.toBeNull();
-    expect(text()).toContain("PANE");
 
-    mockFriends.mockRejectedValue(new Error("db"));
-    render(await PeopleLayout({ children: <p>PANE</p> }));
+    mockFriendsPage.mockRejectedValue(new Error("db"));
+    render(await slot({}));
     expect(testId("friends-failed")!.textContent).toContain(
       PROFILE_COPY.friendsFailed,
     );
-    expect(text()).toContain("PANE");
+  });
+
+  it("the @list slot passes the URL's pages and search, and pages keep the path and the others (E5b)", async () => {
+    mockPathname = "/people/jordan_lee";
+    mockFriendsPage.mockResolvedValue({
+      incoming: paged(LISTS.incoming),
+      outgoing: paged(LISTS.outgoing),
+      friends: paged(LISTS.friends, {
+        page: 2,
+        total: 45,
+        totalPages: 3,
+      }),
+      blockedCount: 0,
+      q: "jo",
+    });
+    mockGetMySocial.mockResolvedValue(ME);
+    render(
+      await FriendsListSlot({
+        params: Promise.resolve({ rest: ["jordan_lee"] }),
+        searchParams: Promise.resolve({
+          friendsPage: "2",
+          q: "jo",
+          sentPage: "x",
+        }),
+      }),
+    );
+    expect(mockFriendsPage).toHaveBeenCalledWith(mockAccount, {
+      q: "jo",
+      requestsPage: null,
+      sentPage: null,
+      friendsPage: 2,
+    });
+    const nav = $(`nav[aria-label="${FRIENDS_PAGES.friends}"]`)!;
+    expect(nav).not.toBeNull();
+    const hrefs = [...nav.querySelectorAll("a")].map((a) =>
+      a.getAttribute("href"),
+    );
+    // Page 1 drops its param; every page keeps the search and the path.
+    expect(hrefs).toContain("/people/jordan_lee?q=jo");
+    expect(hrefs).toContain("/people/jordan_lee?q=jo&friendsPage=3");
+    // A one-page list has no pager.
+    expect($(`nav[aria-label="${FRIENDS_PAGES.requests}"]`)).toBeNull();
+    // Rows carry the lists' state (the row, and the pager's current page).
+    const keep = linkTo("/people/jordan_lee?q=jo&friendsPage=2");
+    expect(keep).toHaveLength(2);
+    expect(keep.filter((a) => nav.contains(a))).toHaveLength(1);
   });
 
   it("/people itself: nobody opens unless chosen (RD-B-38)", async () => {
@@ -1407,15 +1549,18 @@ describe("Find people (design §6.7; p3s-states-* frame 6; RD-B-31, RD-B-59)", (
   });
 });
 
-describe("Blocked accounts (27B W1, restyled)", () => {
+describe("Blocked accounts (27B W1, restyled; E5b pages)", () => {
+  const page = (sp: Record<string, string> = {}) =>
+    BlockedPage({ searchParams: Promise.resolve(sp) });
+
   it("the account's own blocks, each with Unblock", async () => {
-    mockFriends.mockResolvedValue(LISTS);
+    mockBlockedPage.mockResolvedValue(paged(LISTS.blocked));
     mockRelationship.mockResolvedValue({
       ok: true,
       data: { person: p("ben_blocked", null, "none") },
     });
-    render(await BlockedPage());
-    expect(mockFriends).toHaveBeenCalledWith(mockAccount);
+    render(await page());
+    expect(mockBlockedPage).toHaveBeenCalledWith(mockAccount, { page: null });
     expect($("h1")!.textContent).toBe(PROFILE_COPY.blockedAccounts);
     expect(text()).toContain("@ben_blocked");
     await click(buttonNamed(SOCIAL_COPY.unblock));
@@ -1425,9 +1570,23 @@ describe("Blocked accounts (27B W1, restyled)", () => {
     });
   });
 
+  it("pages: ?page= reaches the read, and the pager links to the others", async () => {
+    mockBlockedPage.mockResolvedValue(
+      paged(LISTS.blocked, { page: 2, total: 45, totalPages: 3 }),
+    );
+    render(await page({ page: "2" }));
+    expect(mockBlockedPage).toHaveBeenCalledWith(mockAccount, { page: 2 });
+    const nav = $(`nav[aria-label="${FRIENDS_PAGES.blocked}"]`)!;
+    const hrefs = [...nav.querySelectorAll("a")].map((a) =>
+      a.getAttribute("href"),
+    );
+    expect(hrefs).toContain("/people/blocked");
+    expect(hrefs).toContain("/people/blocked?page=3");
+  });
+
   it("no blocks: the shipped line", async () => {
-    mockFriends.mockResolvedValue({ ...LISTS, blocked: [] });
-    render(await BlockedPage());
+    mockBlockedPage.mockResolvedValue(paged([]));
+    render(await page());
     expect(text()).toContain(SOCIAL_COPY.noBlocked);
   });
 });

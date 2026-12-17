@@ -4,7 +4,7 @@ import type {
   AchievementDto,
   ProfileCountsDto,
 } from "@overload/shared/contracts/profile";
-import type { ProfileWorkout } from "@overload/shared/profile/blocks";
+import type { WorkoutArchiveRowDto } from "@overload/shared/contracts/history";
 import { SectionLabel } from "@/components/layered/section-label";
 import { AchievementsSection } from "@/components/profile/achievements";
 import { BlocksList } from "@/components/profile/blocks-list";
@@ -16,7 +16,7 @@ import {
   type OwnProfile,
 } from "@/components/profile/profile-header";
 import { ProfileTabsLocal } from "@/components/profile/profile-tabs";
-import { WorkoutTile, WorkoutsPanel } from "@/components/profile/workout-grid";
+import { RecentWorkouts } from "@/components/profile/workout-grid";
 
 /**
  * Overload 2.0 B (design §13, spec §17): your profile's parts in the A1
@@ -161,42 +161,47 @@ const BLOCKS: MesocycleSummaryDto[] = [
 ];
 const BLOCK_WORKOUTS = { "gallery-block-1": 22, "gallery-block-2": 12 };
 
-const WORKOUTS: ProfileWorkout[] = [
+// GainPeak 2.0 E5b (PROFILE-02): the four most recent finished workouts.
+const WORKOUTS: WorkoutArchiveRowDto[] = [
   {
     loggedSessionId: "gallery-w1",
-    dateIso: "2026-12-04",
+    kind: "planned",
     sessionName: "Lower A",
-    working: 9,
-    planned: 12,
+    gymName: "Northside Strength",
+    dateIso: "2026-12-04",
+    state: "complete",
+    workingSetCount: 9,
+    exerciseCount: 4,
   },
-  // An A3b addition: above the plan (RD-B-47).
   {
     loggedSessionId: "gallery-w2",
-    dateIso: "2026-12-03",
+    kind: "planned",
     sessionName: "Upper A",
-    working: 14,
-    planned: 12,
+    gymName: "Northside Strength",
+    dateIso: "2026-12-03",
+    state: "complete",
+    workingSetCount: 14,
+    exerciseCount: 4,
   },
   {
     loggedSessionId: "gallery-w3",
-    dateIso: "2026-12-01",
+    kind: "planned",
     sessionName: "Lower B",
-    working: 9,
-    planned: 12,
+    gymName: "Home gym",
+    dateIso: "2026-12-01",
+    state: "complete",
+    workingSetCount: 9,
+    exerciseCount: 4,
   },
   {
     loggedSessionId: "gallery-w4",
-    dateIso: "2026-11-30",
-    sessionName: "Upper B",
-    working: 12,
-    planned: 12,
-  },
-  {
-    loggedSessionId: "gallery-w5",
-    dateIso: "2026-11-21",
+    kind: "wing_it",
     sessionName: "Wing-It",
-    working: 7,
-    planned: null,
+    gymName: null,
+    dateIso: "2026-11-30",
+    state: "complete",
+    workingSetCount: 7,
+    exerciseCount: 4,
   },
 ];
 
@@ -279,30 +284,12 @@ export function ProfileGallery() {
                   blocks={BLOCKS}
                   todayIso={TODAY}
                   blockWorkouts={BLOCK_WORKOUTS}
+                  viewAll
                 />
               ),
-              workouts: (
-                <WorkoutsPanel
-                  months={[
-                    { month: "2026-12", workouts: WORKOUTS.slice(0, 3) },
-                  ]}
-                  prevMonth="2026-11"
-                  neverFinished={false}
-                  todayIso={TODAY}
-                  showHref={() => "/design-system"}
-                />
-              ),
+              workouts: <RecentWorkouts workouts={WORKOUTS} todayIso={TODAY} />,
             }}
           />
-          <div className="grid grid-cols-2 gap-2 min-[340px]:grid-cols-3">
-            {WORKOUTS.slice(1).map((w) => (
-              <WorkoutTile
-                key={w.loggedSessionId}
-                workout={w}
-                todayIso={TODAY}
-              />
-            ))}
-          </div>
         </div>
       </div>
     </section>

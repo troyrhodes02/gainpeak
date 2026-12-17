@@ -11,7 +11,7 @@ import {
   achievementTitle,
 } from "@overload/shared/profile/achievements";
 import { betweenYou } from "@overload/shared/profile/between-you";
-import { blockMetaLine, workoutTile } from "@overload/shared/profile/blocks";
+import { blockMetaLine } from "@overload/shared/profile/blocks";
 import { PROFILE_COPY, personName } from "@overload/shared/profile/copy";
 import { highlightTileWords } from "@overload/shared/profile/highlights";
 import {
@@ -36,7 +36,9 @@ describe("PROFILE_COPY is design §6's words", () => {
     expect(PROFILE_COPY.counts).toEqual({
       workouts: "Workouts",
       friends: "Friends",
-      goalsReached: "Goals reached",
+      // GainPeak 2.0 E5b (PROFILE-03, RD-E-82): the label is "Goals"; the
+      // count and what VoiceOver says are still goals reached.
+      goalsReached: "Goals",
     });
     expect(PROFILE_COPY.countLabel("workouts", 86)).toBe("86 workouts");
     expect(PROFILE_COPY.countLabel("friends", 1)).toBe("1 friend");
@@ -85,16 +87,9 @@ describe("PROFILE_COPY is design §6's words", () => {
 
   it("tab content and states", () => {
     expect(PROFILE_COPY.showAll(9)).toBe("Show all (9)");
-    expect(PROFILE_COPY.monthLine("December", 4)).toBe("December · 4 workouts");
-    expect(PROFILE_COPY.monthLine("December", 1)).toBe("December · 1 workout");
-    expect(PROFILE_COPY.showMonth("November")).toBe("Show November");
-    expect(PROFILE_COPY.monthEmpty("December")).toBe(
-      "No workouts finished in December yet.",
-    );
-    // A past month has no "yet" (B PR 5 review, RD-B-118).
-    expect(PROFILE_COPY.monthEmptyPast("October")).toBe(
-      "No workouts finished in October.",
-    );
+    // GainPeak 2.0 E5b (RD-E-78): the compact sections' last rows.
+    expect(PROFILE_COPY.viewAllBlocks).toBe("View all blocks");
+    expect(PROFILE_COPY.viewWorkoutHistory).toBe("View workout history");
     expect(PROFILE_COPY.highlightsEmpty).toBe(
       "Your best set on each lift shows here after your first workout.",
     );
@@ -293,11 +288,6 @@ describe("iPhone words (A6 §7.3, spec §11.3)", () => {
           4,
         ),
       ),
-      ...[
-        workoutTile(14, 12),
-        workoutTile(9, 12),
-        workoutTile(7, null),
-      ].flatMap((t) => [t.label, t.a11y]),
       ...Object.values(
         highlightTileWords(
           {

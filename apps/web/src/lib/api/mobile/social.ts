@@ -6,7 +6,9 @@ import {
   acceptFriendRequest,
   declineFriendRequest,
   endRelationship,
+  listBlockedPage,
   listFriends,
+  listFriendsPage,
   sendFriendRequest,
 } from "@/lib/social/friends";
 import {
@@ -15,6 +17,7 @@ import {
   getInvitationPreview,
   getSocialCounts,
   listInvitations,
+  listInvitationsPage,
   sendInvitation,
   withdrawInvitation,
 } from "@/lib/social/invitations";
@@ -25,9 +28,12 @@ import {
   updateMySocial,
 } from "@/lib/social/profiles";
 import type {
+  BlockedPageDto,
+  FriendsPageDto,
   FriendsResponseDto,
   InvitationPreviewDto,
   InvitationResponseDto,
+  InvitationsPageDto,
   InvitationsResponseDto,
   MySocialDto,
   PeopleSearchResponseDto,
@@ -38,6 +44,7 @@ import type {
 } from "@overload/shared/contracts/social";
 import { readJsonObject } from "./body";
 import { withIdempotency } from "./idempotency";
+import { pageParam, pageSizeParam, searchParam, wantsPage } from "./paging";
 import { requireIdempotencyKey } from "./resources";
 
 /**
@@ -74,8 +81,38 @@ export const readProfile = (
   username: string,
 ): Promise<ProfileDto> => getProfile(account, username);
 
-export const readFriends = (account: Account): Promise<FriendsResponseDto> =>
-  listFriends(account);
+/** The Friends list's paged parameters (GainPeak 2.0 E5b; RD-E-79). */
+const FRIENDS_PAGE_PARAMS = ["friendsPage", "requestsPage", "sentPage", "q"];
+
+/**
+ * `GET /friends`: with any of `friendsPage`, `requestsPage`, `sentPage` or
+ * `q` (and `pageSize`), each list one page of 20 narrowed by `q` (RD-E-79);
+ * without them, the legacy answer with every list, unchanged.
+ */
+export async function readFriends(
+  account: Account,
+  params: URLSearchParams = new URLSearchParams(),
+): Promise<FriendsResponseDto | FriendsPageDto> {
+  if (!wantsPage(params, FRIENDS_PAGE_PARAMS)) return listFriends(account);
+  return listFriendsPage(account, {
+    friendsPage: pageParam(params, "friendsPage"),
+    requestsPage: pageParam(params, "requestsPage"),
+    sentPage: pageParam(params, "sentPage"),
+    pageSize: pageSizeParam(params),
+    q: searchParam(params),
+  });
+}
+
+/** `GET /blocks?page=&pageSize=` (RD-E-79): your blocks, 20 a page. */
+export async function readBlocked(
+  account: Account,
+  params: URLSearchParams,
+): Promise<BlockedPageDto> {
+  return listBlockedPage(account, {
+    page: pageParam(params, "page"),
+    pageSize: pageSizeParam(params),
+  });
+}
 
 export async function requestFromBody(
   account: Account,
@@ -116,9 +153,24 @@ export async function sendFromRequest(
   );
 }
 
-export const readInvitations = (
+/**
+ * `GET /invitations`: with `incomingPage` or `outgoingPage` (and `pageSize`),
+ * each direction one page of 20 and the pending count (RD-E-81); without
+ * them, the legacy answer (at most 50 each way), unchanged.
+ */
+export async function readInvitations(
   account: Account,
-): Promise<InvitationsResponseDto> => listInvitations(account);
+  params: URLSearchParams = new URLSearchParams(),
+): Promise<InvitationsResponseDto | InvitationsPageDto> {
+  if (!wantsPage(params, ["incomingPage", "outgoingPage"])) {
+    return listInvitations(account);
+  }
+  return listInvitationsPage(account, {
+    incomingPage: pageParam(params, "incomingPage"),
+    outgoingPage: pageParam(params, "outgoingPage"),
+    pageSize: pageSizeParam(params),
+  });
+}
 
 export const readInvitation = (
   account: Account,

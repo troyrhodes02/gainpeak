@@ -4,6 +4,7 @@
  */
 import type { EquipmentValue, MuscleGroupValue } from "../exercises/taxonomy";
 import type { MesocycleStatusValue, WorkoutShareKindValue } from "../enums";
+import type { Paged } from "../pagination/pager";
 
 /** One of the sender's own live share links. */
 export type ShareDto = {
@@ -23,6 +24,11 @@ export type ShareDto = {
 /** `POST /shares` (E1) and each row of `GET /shares` (E2). */
 export type ShareResponseDto = { share: ShareDto };
 export type SharesResponseDto = { shares: ShareDto[] };
+/**
+ * `GET /shares?page=&pageSize=` (GainPeak 2.0 E5b; RD-E-77): one page of the
+ * live links, 20 a page. Without `page` the legacy `SharesResponseDto`.
+ */
+export type SharesPageDto = Paged<ShareDto>;
 /** `DELETE /shares/{id}` (E3). */
 export type RevokeShareResponseDto = { share: { id: string; revoked: true } };
 

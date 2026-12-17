@@ -17,6 +17,7 @@ export const GOALS_COPY = {
   title: "Goals",
   newGoal: "New goal",
   history: "Goal history",
+  historyPagesLabel: "Goal history pages",
   emptyTitle: "No goals yet.",
   emptyBody: "Set a weight × reps target for a lift to track it here.",
   historyEmptyTitle: "No goal history yet.",

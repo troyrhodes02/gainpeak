@@ -19,6 +19,14 @@ const PROFILE_REVIEWED = "2026-12-14";
  */
 const SHOWCASE_REVIEWED = "2026-12-15";
 
+/**
+ * GainPeak 2.0 E5b (RD-E-77 to RD-E-82): the articles re-checked against
+ * numbered pages on Friends, Blocked accounts and Shared, the compact You
+ * (three blocks, four workouts, each with its "View all" row) and the
+ * "Goals" count.
+ */
+const PAGES_REVIEWED = "2026-12-16";
+
 export const SHARING_ARTICLES: readonly HelpArticle[] = [
   {
     id: "add-friends",
@@ -40,6 +48,9 @@ export const SHARING_ARTICLES: readonly HelpArticle[] = [
         "When they accept, you're friends. Requests to you wait in **Friends** under **Requests** for you to accept or decline, and on **You** the row reads **Friend requests**.",
       ]),
       p(
+        "**Friends** shows **Requests**, **Sent** and your friends, 20 to a page each, with page numbers under a list that runs longer. **Search friends** looks through all of them, not only the page you're on.",
+      ),
+      p(
         "You can find only people who chose to be findable by username, and the same goes for you: until you turn it on in Profile & privacy, you're hidden from search.",
       ),
       p(
@@ -55,7 +66,7 @@ export const SHARING_ARTICLES: readonly HelpArticle[] = [
       "share-a-workout",
     ],
     audience: "all",
-    lastReviewed: SHOWCASE_REVIEWED,
+    lastReviewed: PAGES_REVIEWED,
   },
   {
     id: "what-friends-can-see",
@@ -186,14 +197,16 @@ export const SHARING_ARTICLES: readonly HelpArticle[] = [
         "**You** opens on your profile. Everything on it comes from what you logged. Only you see **Highlights**, **Blocks** and **Workouts**; **What friends see** shows anything you turn on for friends.",
       ),
       p(
-        "**Counts:** your finished workouts, your friends and the goals you've reached. Each one opens its list.",
+        "**Counts:** your finished **Workouts**, your **Friends** and your **Goals**, the goals you've reached. Each one opens its list.",
       ),
       p(
         "**Highlights:** best sets from your lifts, new bests first, then your achievements: your first workout, workout milestones, each goal you reached and each block you finished.",
       ),
-      p("**Blocks:** your active block, your drafts and your earlier blocks."),
       p(
-        "**Workouts:** your finished workouts month by month, each with its sets against the plan. **Calendar** opens History at that month.",
+        "**Blocks:** your active block first, then your most recently changed blocks, three in all. **View all blocks** opens Plan Library with every block.",
+      ),
+      p(
+        "**Workouts:** your four most recent finished workouts, each with its gym and sets. **View workout history** opens History, where **All workouts** lists every one.",
       ),
       p(
         "**What friends see:** exactly what your friends see of your training, if anything. **Change** opens Shown to friends in Profile & privacy.",
@@ -211,7 +224,7 @@ export const SHARING_ARTICLES: readonly HelpArticle[] = [
       "goal-reached",
     ],
     audience: "all",
-    lastReviewed: SHOWCASE_REVIEWED,
+    lastReviewed: PAGES_REVIEWED,
   },
   {
     id: "share-a-workout",
@@ -272,7 +285,7 @@ export const SHARING_ARTICLES: readonly HelpArticle[] = [
     synonyms: ["shared with me", "code", "link", "inbox", "received"],
     body: [
       p(
-        "Workouts and blocks sent to you by username arrive in **You → Shared with me**. For a link or code, use **Open a shared workout** in Plan.",
+        "Workouts and blocks sent to you by username arrive in **You → Shared with me**, newest waiting first, 20 to a page. For a link or code, use **Open a shared workout** in Plan.",
       ),
       steps([
         "Open the share and look it over.",
@@ -288,7 +301,7 @@ export const SHARING_ARTICLES: readonly HelpArticle[] = [
     deepLinks: [{ destination: "openShared" }, { destination: "shared" }],
     related: ["share-a-workout", "plan-library", "profile-privacy"],
     audience: "all",
-    lastReviewed: REVIEWED,
+    lastReviewed: PAGES_REVIEWED,
   },
   {
     id: "make-a-progress-card",
@@ -379,12 +392,12 @@ export const SHARING_ARTICLES: readonly HelpArticle[] = [
         "Both are on the person's profile: for a friend, the **Friends** menu under their name holds **Remove friend** and **Block**; for anyone else, **Block** is in the **Requested** menu or the **···** menu.",
       ),
       p(
-        "**Blocked accounts**, at the end of **Friends**, lists the people you've blocked, and **Unblock** undoes it.",
+        "**Blocked accounts**, at the end of **Friends**, lists the people you've blocked, newest first and 20 to a page, and **Unblock** undoes it.",
       ),
     ],
     deepLinks: [{ destination: "friends" }],
     related: ["add-friends", "profile-privacy", "what-friends-can-see"],
     audience: "all",
-    lastReviewed: PROFILE_REVIEWED,
+    lastReviewed: PAGES_REVIEWED,
   },
 ];

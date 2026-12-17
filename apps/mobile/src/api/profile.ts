@@ -1,7 +1,9 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import type { HistoryMonthDto } from "@overload/shared/contracts/history";
 import {
+  PROFILE_RECENT_PATH,
   PROFILE_SUMMARY_PATH,
+  type ProfileRecentDto,
   type ProfileSummaryDto,
 } from "@overload/shared/contracts/profile";
 import { useApi } from "./ApiProvider";
@@ -27,6 +29,8 @@ export const PROFILE_KEYS = {
   month: (month: string | null) =>
     ["profile-month", month ?? "current"] as const,
   months: ["profile-month"] as const,
+  /** You's compact Blocks and Workouts (GainPeak 2.0 E5b). */
+  recent: ["profile-summary", "recent"] as const,
 };
 
 /** E1 `GET /me/profile-summary`; `staleTime: 0`, re-read when You is shown. */
@@ -58,5 +62,23 @@ export function useProfileMonths(months: readonly (string | null)[]) {
       queryFn: ({ signal }: { signal: AbortSignal }) =>
         api.request<HistoryMonthDto>(historyMonthPath(month), { signal }),
     })),
+  });
+}
+
+/**
+ * GainPeak 2.0 E5b — `GET /me/profile-recent` (PROFILE-01/02; RD-E-72,
+ * RD-E-78): You's compact Blocks (the active block then the most recently
+ * changed, at most 3, and your block count) and Workouts (your 4 most recent
+ * finished). Under the summary's key (["profile-summary", "recent"]), so
+ * every write that marks the summary stale (`markDerivedStale`, the goal,
+ * block and social writes) marks these too; re-read when You is shown.
+ */
+export function useProfileRecent() {
+  const api = useApi();
+  return useQuery<ProfileRecentDto, ApiError>({
+    queryKey: PROFILE_KEYS.recent,
+    staleTime: 0,
+    queryFn: ({ signal }) =>
+      api.request<ProfileRecentDto>(PROFILE_RECENT_PATH, { signal }),
   });
 }

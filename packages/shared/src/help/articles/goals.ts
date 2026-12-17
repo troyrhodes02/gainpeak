@@ -85,7 +85,7 @@ export const GOALS_ARTICLES: readonly HelpArticle[] = [
         "When a set brings a goal to its full target, the goal is reached. Goals shows a **Goal reached** card with **Set a new goal** for the same lift, and the goal moves to **Goal history**.",
       ),
       p(
-        "Goals are never deleted by progress. **Goal history** keeps every reached goal, and any you archived yourself.",
+        "Goals are never deleted by progress. **Goal history** keeps every reached goal, and any you archived yourself, newest first and ten to a page. **Goals** on your profile counts the goals you've reached and opens it.",
       ),
       p(
         "On a reached goal's page, **Share achievement** makes a progress card of it.",
@@ -94,7 +94,7 @@ export const GOALS_ARTICLES: readonly HelpArticle[] = [
     deepLinks: [{ destination: "goals" }],
     related: ["set-a-goal", "goal-progress", "make-a-progress-card"],
     audience: "all",
-    lastReviewed: REVIEWED,
+    lastReviewed: "2026-12-16", // GainPeak 2.0 E5b (RD-E-77, RD-E-82).
   },
   {
     id: "find-a-lifts-records-and-trend",

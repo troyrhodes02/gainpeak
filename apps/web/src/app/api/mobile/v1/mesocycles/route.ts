@@ -6,9 +6,11 @@ import { createBlockFromRequest } from "@/lib/api/mobile/plan-builder";
 /**
  * GET /api/mobile/v1/mesocycles (Pitch 27C spec §4): the Plan Library — the
  * account's active block, drafts, and archived blocks. Read-only and Free.
+ * GainPeak 2.0 E5b (RD-E-77): `?page=&pageSize=` pages drafts then archived
+ * (10 a page); without `page`, the legacy answer.
  */
-export const GET = mobileRoute(async ({ account }) =>
-  apiJson(await readPlanLibrary(account)),
+export const GET = mobileRoute(async ({ account, request }) =>
+  apiJson(await readPlanLibrary(account, new URL(request.url).searchParams)),
 );
 
 /**

@@ -100,12 +100,15 @@ export function PeopleList({
   label,
   children,
   className,
+  pager = null,
 }: {
   title?: string;
   /** Names the list when it has no visible title. */
   label?: string;
   children: ReactNode;
   className?: string;
+  /** GainPeak 2.0 E5b: the list's pager, under the card (RD-E-79). */
+  pager?: ReactNode;
 }) {
   return (
     <section className={cn("grid gap-2", className)}>
@@ -120,6 +123,7 @@ export function PeopleList({
       >
         {children}
       </ul>
+      {pager}
     </section>
   );
 }

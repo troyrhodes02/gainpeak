@@ -219,7 +219,11 @@ import {
 import { DELETE as friendDelete } from "@/app/api/mobile/v1/friends/[username]/route";
 import { POST as friendAccept } from "@/app/api/mobile/v1/friends/[username]/accept/route";
 import { POST as friendDecline } from "@/app/api/mobile/v1/friends/[username]/decline/route";
-import { POST as blocksPost } from "@/app/api/mobile/v1/blocks/route";
+import {
+  GET as blocksGet,
+  POST as blocksPost,
+} from "@/app/api/mobile/v1/blocks/route";
+import { GET as profileRecentRoute } from "@/app/api/mobile/v1/me/profile-recent/route";
 import { DELETE as blockDelete } from "@/app/api/mobile/v1/blocks/[username]/route";
 import { GET as countsRoute } from "@/app/api/mobile/v1/social/counts/route";
 import { GET as profileSummaryRoute } from "@/app/api/mobile/v1/me/profile-summary/route";
@@ -2150,6 +2154,46 @@ const GOAL_CASES: Record<string, () => void> = {
 
   "GET api/mobile/v1/goals/history": () => {
     accountEndpointMatrix("GET /goals/history", goalHistoryRoute as Handler);
+    describe("GET /goals/history?page=: isolation (GainPeak 2.0 E5b)", () => {
+      it("B's pages never count or list A's goals; A's page is its own; bad paging is a 400", async () => {
+        const { a, b, plan } = await twoAccounts(lib);
+        await reachedGoal(a);
+        for (const query of ["page=1", "page=3", "page=1&pageSize=50"]) {
+          const rb = await call(goalHistoryRoute as Handler, {
+            token: tokenFor(b.userId),
+            query,
+          });
+          expect(rb.status).toBe(200);
+          expect(rb.body).toMatchObject({
+            items: [],
+            page: 1,
+            total: 0,
+            totalPages: 1,
+          });
+          for (const marker of aMarkers(a, plan))
+            expect(rb.text).not.toContain(marker);
+        }
+        const ra = await call(goalHistoryRoute as Handler, {
+          token: tokenFor(a.userId),
+          query: "page=9",
+        });
+        expect(ra.body).toMatchObject({
+          page: 1,
+          pageSize: 10,
+          total: 1,
+          totalPages: 1,
+        });
+        expect(
+          ra.body.items.map((g: { outcome: string }) => g.outcome),
+        ).toEqual(["completed"]);
+        const bad = await call(goalHistoryRoute as Handler, {
+          token: tokenFor(a.userId),
+          query: "page=abc",
+        });
+        expect(bad.status).toBe(400);
+        expect(Object.keys(bad.body.error.details)).toEqual(["page"]);
+      });
+    });
     describe("GET /goals/history: isolation", () => {
       it("B's history never lists A's goals", async () => {
         const { a, b } = await twoAccounts(lib);
@@ -3715,6 +3759,36 @@ const CASES: Record<string, () => void> = {
 
   "GET api/mobile/v1/shares": () => {
     accountEndpointMatrix("GET /shares", sharesListRoute as Handler);
+    describe("GET /shares?page=: isolation (GainPeak 2.0 E5b)", () => {
+      it("B's page lists and counts none of A's links", async () => {
+        const { a, b, plan } = await twoAccounts(lib);
+        const aShare = await shareWorkout(a, {
+          kind: "template",
+          sessionId: plan.session.id,
+        });
+        const r = await call(sharesListRoute as Handler, {
+          token: tokenFor(b.userId),
+          query: "page=1",
+        });
+        expect(r.body).toEqual({
+          items: [],
+          page: 1,
+          pageSize: 20,
+          total: 0,
+          totalPages: 1,
+        });
+        expect(r.text).not.toContain(aShare.code);
+        const own = await call(sharesListRoute as Handler, {
+          token: tokenFor(a.userId),
+          query: "page=2&pageSize=1",
+        });
+        expect(own.body.page).toBe(1);
+        expect(own.body.total).toBe(1);
+        expect(own.body.items.map((x: { id: string }) => x.id)).toEqual([
+          aShare.id,
+        ]);
+      });
+    });
     describe("GET /shares: isolation", () => {
       it("B lists none of A's links", async () => {
         const { a, b, plan } = await twoAccounts(lib);
@@ -5123,6 +5197,78 @@ const CASES: Record<string, () => void> = {
 
   "GET api/mobile/v1/friends": () => {
     accountEndpointMatrix("GET /friends", friendsGet as Handler);
+    describe("GET /friends?friendsPage=: isolation (GainPeak 2.0 E5b)", () => {
+      const empty = {
+        items: [],
+        page: 1,
+        pageSize: 20,
+        total: 0,
+        totalPages: 1,
+      };
+      it("a stranger's and a blocked account's pages count and list nothing of A's", async () => {
+        const { a, b, c, d, names, plan } = await socialWorld();
+        for (const who of [c, d]) {
+          for (const query of [
+            "friendsPage=1",
+            `requestsPage=2&q=${names.a}`,
+            `sentPage=1&q=${names.b}`,
+          ]) {
+            const res = await call(friendsGet as Handler, {
+              token: tokenFor(who.userId),
+              query,
+            });
+            expect(res.status).toBe(200);
+            expect(res.body.friends).toEqual(empty);
+            expect(res.body.incoming).toEqual(empty);
+            expect(res.body.outgoing).toEqual(empty);
+            expect(res.body.blockedCount).toBe(0);
+            await noIds(res, a.userId, b.userId, plan.session.id);
+          }
+        }
+      });
+
+      it("each side sees its own direction; search narrows on the server; bad paging is a 400", async () => {
+        const { a, b, names } = await socialWorld();
+        const asB = await call(friendsGet as Handler, {
+          token: tokenFor(b.userId),
+          query: "requestsPage=1",
+        });
+        expect(
+          asB.body.incoming.items.map((p: { username: string }) => p.username),
+        ).toEqual([names.a]);
+        expect(asB.body.incoming.total).toBe(1);
+        expect(asB.body.outgoing.total).toBe(0);
+        expect(asB.body.blockedCount).toBe(0);
+        const asA = await call(friendsGet as Handler, {
+          token: tokenFor(a.userId),
+          query: `sentPage=1&q=${names.b.toUpperCase()}`,
+        });
+        expect(
+          asA.body.outgoing.items.map((p: { username: string }) => p.username),
+        ).toEqual([names.b]);
+        expect(asA.body.blockedCount).toBe(1);
+        expect(asA.body.q).toBe(names.b.toUpperCase());
+        // A search is a substring of the username or display name, and a
+        // LIKE wildcard matches only itself.
+        const none = await call(friendsGet as Handler, {
+          token: tokenFor(a.userId),
+          query: "q=%25",
+        });
+        expect(none.body.outgoing.total).toBe(0);
+        const bad = await call(friendsGet as Handler, {
+          token: tokenFor(a.userId),
+          query: "friendsPage=0",
+        });
+        expect(bad.status).toBe(400);
+        expect(Object.keys(bad.body.error.details)).toEqual(["friendsPage"]);
+        const long = await call(friendsGet as Handler, {
+          token: tokenFor(a.userId),
+          query: `q=${"x".repeat(65)}`,
+        });
+        expect(long.status).toBe(400);
+        expect(Object.keys(long.body.error.details)).toEqual(["q"]);
+      });
+    });
     describe("GET /friends: isolation", () => {
       it("a stranger sees none of A's and B's relationship", async () => {
         const { c } = await socialWorld();
@@ -5235,6 +5381,49 @@ const CASES: Record<string, () => void> = {
             where: { OR: [{ userLow: a.userId }, { userHigh: a.userId }] },
           }),
         ).toBe(1);
+      });
+    });
+  },
+
+  "GET api/mobile/v1/blocks": () => {
+    accountEndpointMatrix("GET /blocks", blocksGet as Handler);
+    describe("GET /blocks: isolation (GainPeak 2.0 E5b)", () => {
+      it("lists only the acting account's own blocks; the blocked account learns nothing", async () => {
+        const { a, b, c, d, names } = await socialWorld();
+        const own = await call(blocksGet as Handler, {
+          token: tokenFor(a.userId),
+        });
+        expect(own.status).toBe(200);
+        expect(own.body).toEqual({
+          items: [
+            { username: names.d, displayName: null, relationship: "blocked" },
+          ],
+          page: 1,
+          pageSize: 20,
+          total: 1,
+          totalPages: 1,
+        });
+        await noIds(own, d.userId);
+        for (const who of [b, c, d]) {
+          const res = await call(blocksGet as Handler, {
+            token: tokenFor(who.userId),
+            query: "page=2",
+          });
+          expect(res.body).toEqual({
+            items: [],
+            page: 1,
+            pageSize: 20,
+            total: 0,
+            totalPages: 1,
+          });
+          expect(res.text).not.toContain(names.a);
+        }
+        const bad = await call(blocksGet as Handler, {
+          token: tokenFor(a.userId),
+          query: "pageSize=51",
+        });
+        expect(bad.status).toBe(400);
+        expect(Object.keys(bad.body.error.details)).toEqual(["pageSize"]);
       });
     });
   },
@@ -5378,8 +5567,85 @@ const CASES: Record<string, () => void> = {
     });
   },
 
+  "GET api/mobile/v1/me/profile-recent": () => {
+    accountEndpointMatrix(
+      "GET /me/profile-recent",
+      profileRecentRoute as Handler,
+    );
+    describe("GET /me/profile-recent: isolation (GainPeak 2.0 E5b)", () => {
+      it("answers the bearer's own blocks and finished workouts only", async () => {
+        const { a, b, plan } = await twoAccounts(lib);
+        const own = await call(profileRecentRoute as Handler, {
+          token: tokenFor(a.userId),
+        });
+        expect(own.status).toBe(200);
+        expect(own.body.blocks.map((m: { id: string }) => m.id)).toEqual([
+          plan.meso.id,
+        ]);
+        expect(own.body.totalBlocks).toBe(1);
+        expect(own.body.workouts.length).toBeGreaterThan(0);
+        expect(own.body.workouts.length).toBeLessThanOrEqual(4);
+        for (const w of own.body.workouts) expect(w.state).toBe("complete");
+        const other = await call(profileRecentRoute as Handler, {
+          token: tokenFor(b.userId),
+          query: `userId=${a.userId}`,
+        });
+        expect(other.status).toBe(200);
+        expect(other.body.blocks).toEqual([]);
+        expect(other.body.totalBlocks).toBe(0);
+        expect(other.body.workouts).toEqual([]);
+        const aWorkouts = (
+          await getTestPrisma().loggedSession.findMany({
+            where: { userId: a.userId },
+            select: { id: true },
+          })
+        ).map((r) => r.id);
+        await noIds(other, ...aMarkers(a, plan), ...aWorkouts);
+      });
+    });
+  },
+
   "GET api/mobile/v1/invitations": () => {
     accountEndpointMatrix("GET /invitations", invitationsGet as Handler);
+    describe("GET /invitations?incomingPage=: isolation (GainPeak 2.0 E5b)", () => {
+      it("a stranger's pages are empty; each side pages its own direction with no ids", async () => {
+        const { a, b, c, plan } = await socialWorld();
+        const asC = await call(invitationsGet as Handler, {
+          token: tokenFor(c.userId),
+          query: "incomingPage=1&outgoingPage=1",
+        });
+        const none = {
+          items: [],
+          page: 1,
+          pageSize: 20,
+          total: 0,
+          totalPages: 1,
+        };
+        expect(asC.body).toEqual({
+          incoming: none,
+          outgoing: none,
+          pendingIncoming: 0,
+        });
+        const asB = await call(invitationsGet as Handler, {
+          token: tokenFor(b.userId),
+          query: "incomingPage=5",
+        });
+        expect(asB.body.incoming.total).toBe(1);
+        expect(asB.body.incoming.page).toBe(1);
+        expect(asB.body.incoming.items).toHaveLength(1);
+        expect(asB.body.outgoing.total).toBe(0);
+        expect(asB.body.pendingIncoming).toBe(1);
+        await noIds(asB, a.userId, b.userId, plan.session.id);
+        const asA = await call(invitationsGet as Handler, {
+          token: tokenFor(a.userId),
+          query: "outgoingPage=1",
+        });
+        expect(asA.body.outgoing.total).toBe(1);
+        expect(asA.body.incoming.total).toBe(0);
+        expect(asA.body.pendingIncoming).toBe(0);
+        await noIds(asA, a.userId, b.userId);
+      });
+    });
     describe("GET /invitations: isolation", () => {
       it("a stranger lists nothing; the recipient's list carries no ids", async () => {
         const { a, b, c, plan } = await socialWorld();
@@ -5604,6 +5870,40 @@ const CASES: Record<string, () => void> = {
   // route, and nothing of A's changes, whatever B sends.
   "GET api/mobile/v1/mesocycles": () => {
     accountEndpointMatrix("GET /mesocycles", libraryRoute as Handler);
+    describe("GET /mesocycles?page=: isolation (GainPeak 2.0 E5b)", () => {
+      it("B's page counts and lists none of A's blocks; A's page is its own", async () => {
+        const { a, b, plan } = await twoAccounts(lib);
+        const draft = await duplicateMesocycle(a, {
+          sourceMesocycleId: plan.meso.id,
+        });
+        const res = await call(libraryRoute as Handler, {
+          token: tokenFor(b.userId),
+          query: "page=2",
+        });
+        expect(res.status).toBe(200);
+        expect(res.body.active).toBeNull();
+        expect(res.body.drafts).toEqual([]);
+        expect(res.body.archived).toEqual([]);
+        expect(res.body.libraryPage).toEqual({
+          page: 1,
+          pageSize: 10,
+          total: 0,
+          totalPages: 1,
+        });
+        expect([res.body.draftCount, res.body.archivedCount]).toEqual([0, 0]);
+        expect(res.text).not.toContain(plan.meso.id);
+        expect(res.text).not.toContain(draft.id);
+        const own = await call(libraryRoute as Handler, {
+          token: tokenFor(a.userId),
+          query: "page=1",
+        });
+        expect(own.body.active.id).toBe(plan.meso.id);
+        expect(own.body.drafts.map((m: { id: string }) => m.id)).toEqual([
+          draft.id,
+        ]);
+        expect(own.body.libraryPage.total).toBe(1);
+      });
+    });
     describe("GET /mesocycles: isolation", () => {
       it("lists only the acting account's blocks", async () => {
         const { a, b, plan } = await twoAccounts(lib);

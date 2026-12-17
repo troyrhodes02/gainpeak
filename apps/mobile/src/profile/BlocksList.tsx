@@ -8,6 +8,7 @@ import { GroupedList } from "../ui/GroupedList";
 import { Text } from "../ui/Text";
 import { useTheme } from "../ui/ThemeProvider";
 import { NeutralTag, ProfileRow } from "./ProfileRow";
+import { ViewAllRow } from "./ViewAllRow";
 
 /** A block's status tag (design §6.4). */
 function blockTag(block: MesocycleSummaryDto): string {
@@ -29,6 +30,11 @@ function blockTag(block: MesocycleSummaryDto): string {
  * workouts per block; null when the summary failed, so an archived line
  * leaves its count out rather than show a zero. Empty: "No blocks yet." with
  * Build a block.
+ *
+ * GainPeak 2.0 E5b (PROFILE-01; design.md §10.4; RD-E-72, RD-E-78): at most
+ * three blocks (the active one, then the most recently changed, from `GET
+ * /me/profile-recent`), then a quiet **View all blocks ›** row (`onViewAll`)
+ * to the Plan Library, which pages them all.
  */
 export function BlocksList({
   blocks,
@@ -36,12 +42,14 @@ export function BlocksList({
   blockWorkouts,
   onOpen,
   onBuild,
+  onViewAll,
 }: {
   blocks: readonly MesocycleSummaryDto[];
   todayIso: string;
   blockWorkouts: Record<string, number> | null;
   onOpen: (block: MesocycleSummaryDto) => void;
   onBuild: () => void;
+  onViewAll?: () => void;
 }) {
   const { spacing } = useTheme();
   if (blocks.length === 0) {
@@ -84,6 +92,15 @@ export function BlocksList({
           />
         );
       })}
+      {onViewAll ? (
+        <ViewAllRow
+          testID="view-all-blocks"
+          label={PROFILE_COPY.viewAllBlocks}
+          hint="Opens the Plan Library"
+          onPress={onViewAll}
+          divider={false}
+        />
+      ) : null}
     </GroupedList>
   );
 }
