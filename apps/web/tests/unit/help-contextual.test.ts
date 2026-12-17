@@ -73,6 +73,7 @@ describe("contexts (design §12 CX3)", () => {
   it("the plan contexts are iPhone-only and the calls depend on the call", () => {
     expect(HELP_CONTEXTS["plan.lockLine"].platforms).toEqual(["ios"]);
     expect(HELP_CONTEXTS["plan.toFinish"].platforms).toEqual(["ios"]);
+    expect(HELP_CONTEXTS["settings.units"].platforms).toEqual(["ios"]);
     expect(HELP_CONTEXTS["workout.call"].byCall).toBe(true);
     expect(HELP_CONTEXTS["exercise.call"].byCall).toBe(true);
   });

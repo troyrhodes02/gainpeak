@@ -1877,7 +1877,7 @@ describe("the iPhone state matrix (A6 PR 4, spec §15)", () => {
       expect(screen.queryByText(NEXT_TIME)).toBeNull();
       expect(screen.queryByText("Progress")).toBeNull();
       // The saved sets stay.
-      expect(screen.getByText("1  185 lbs × 8")).toBeTruthy();
+      expect(screen.getByText("1  185 lb × 8")).toBeTruthy();
       guard();
 
       // Dismissible, under the shared `day-complete` key (RD-A6-88): the
@@ -1922,7 +1922,7 @@ describe("the iPhone state matrix (A6 PR 4, spec §15)", () => {
       const open = held<LoggedWorkoutDetailViewDto>();
       serve({ [CORE_PATH]: view(null), [FULL_PATH]: open.route });
       await showSummary(meIn("free"));
-      expect(screen.getByText("1  185 lbs × 8")).toBeTruthy();
+      expect(screen.getByText("1  185 lb × 8")).toBeTruthy();
       expect(screen.queryByText(NEXT_TIME)).toBeNull();
       expect(screen.queryByTestId("pro-note")).toBeNull();
       expect(screen.queryByText(PLAN_CHECK_COPY.summary)).toBeNull();
@@ -1933,7 +1933,7 @@ describe("the iPhone state matrix (A6 PR 4, spec §15)", () => {
       serve({ [CORE_PATH]: view(null), [FULL_PATH]: OFFLINE });
       await showSummary(meIn("free"));
       expect(await screen.findByText(PLAN_CHECK_COPY.summary)).toBeTruthy();
-      expect(screen.getByText("1  185 lbs × 8")).toBeTruthy();
+      expect(screen.getByText("1  185 lb × 8")).toBeTruthy();
       expect(screen.queryByText(NEXT_TIME)).toBeNull();
       expect(screen.queryByTestId("pro-note")).toBeNull();
       expect(screen.queryByText(PRO_NOTE.dayComplete.message)).toBeNull();

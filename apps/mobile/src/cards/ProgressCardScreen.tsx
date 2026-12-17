@@ -63,6 +63,8 @@ import { StateView } from "../ui/StateView";
 import { Text } from "../ui/Text";
 import { useModalClose } from "../ui/use-modal-close";
 import { useTheme } from "../ui/ThemeProvider";
+import { useWeightUnit } from "../units/weight-unit";
+import { setWeightIn } from "@overload/shared/units/dto";
 import { headerActions } from "../ui/stackOptions";
 import { changeFailureMessage } from "../workout/messages";
 import {
@@ -348,6 +350,8 @@ function SetPicker({
   onPick: (loggedSetId: string) => void;
   onClose: () => void;
 }) {
+  // Weight Units (A4c design Screen 8): the card prints in the account's unit.
+  const unit = useWeightUnit();
   const { colors, spacing } = useTheme();
   const q = useWorkoutCardSets(loggedSessionId);
   const title = CARD_COPY.pickerTitle;
@@ -396,7 +400,7 @@ function SetPicker({
                 <ListRow
                   key={s.loggedSetId}
                   title={`Set ${s.setNumber}`}
-                  value={formatCardSet(s.weightLbs, s.reps)}
+                  value={formatCardSet(setWeightIn(s, unit), s.reps, unit)}
                   accessory="chevron"
                   accessibilityHint="Makes a card of this set"
                   onPress={() => onPick(s.loggedSetId)}
@@ -514,6 +518,8 @@ function Composer({
   onClose: () => void;
   kit: CardMediaKit;
 }) {
+  // Weight Units (A4c design Screen 8): the card prints in the account's unit.
+  const unit = useWeightUnit();
   const { colors, spacing } = useTheme();
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
@@ -569,8 +575,8 @@ function Composer({
   const sharing = useRef(false);
 
   const lines = useMemo(
-    () => cardLines(source, selection),
-    [source, selection],
+    () => cardLines(source, selection, unit),
+    [source, selection, unit],
   );
   const summary = useMemo(() => cardSummary(lines), [lines]);
   const pageWidth = window.width - spacing.lg * 2;
@@ -716,7 +722,7 @@ function Composer({
         });
       return false;
     }
-    if (!sameCardContent(source, fresh)) {
+    if (!sameCardContent(source, fresh, unit)) {
       // The saved values moved: redraw, say so, and export nothing yet.
       setSource(fresh);
       setChanged(true);

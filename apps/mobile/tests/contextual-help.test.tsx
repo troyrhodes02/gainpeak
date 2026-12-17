@@ -505,6 +505,7 @@ describe("every CX3 context on iPhone opens its article (AC 8)", () => {
         "plan.lockLine",
         "plan.toFinish",
         "settings.privacy",
+        "settings.units",
         "today.missedDay",
         "workout.correct",
         "workout.deloadWeek",

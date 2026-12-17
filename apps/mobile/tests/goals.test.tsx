@@ -504,7 +504,7 @@ describe("G5 Set goal", () => {
 
   async function fill(weight: string, reps: string) {
     await fireEvent.changeText(
-      await screen.findByLabelText("Target weight (lb)"),
+      await screen.findByLabelText("Target weight in pounds"),
       weight,
     );
     await fireEvent.changeText(screen.getByLabelText("Target reps"), reps);
@@ -554,7 +554,7 @@ describe("G5 Set goal", () => {
       body: {
         exerciseId: "ex-leg",
         gymId: "gym-downtown",
-        targetWeightLbs: 400,
+        targetWeight: { value: 400, unit: "lb" },
         targetReps: 10,
       },
       headers: { "Idempotency-Key": expect.stringMatching(/^ovl-/) },
@@ -677,7 +677,7 @@ describe("G5 Set goal", () => {
         "Barbell Bench Press already has an active goal.",
       ),
     ).toBeTruthy();
-    expect(screen.queryByLabelText("Target weight (lb)")).toBeNull();
+    expect(screen.queryByLabelText("Target weight in pounds")).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "View goal" }));
     expect(mockRouter.push).toHaveBeenCalledWith("/goals/goal-bench");
   });

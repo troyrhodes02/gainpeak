@@ -226,7 +226,13 @@ describe("no user-visible Overload outside the allow-list (RD-E-50)", () => {
     const rename = RELEASE_NOTES.find((e) => e.id.endsWith("-gainpeak-2-0"));
     expect(rename).toBeDefined();
     expect(rename!.title).toContain("GainPeak 2.0");
-    expect(RELEASE_NOTES[0]).toBe(rename);
+    // The rename is newer than every entry that keeps the old name; later
+    // entries (E8c-2's kilograms) sit above it and say GainPeak (checked
+    // above: only the dated history names Overload).
+    const at = RELEASE_NOTES.indexOf(rename!);
+    for (const id of HISTORICAL_RELEASE_NOTES) {
+      expect(RELEASE_NOTES.findIndex((e) => e.id === id)).toBeGreaterThan(at);
+    }
   });
 
   it("the shared content a lifter reads says GainPeak, and 2.0 only where a version is meant (RD-E-1)", () => {

@@ -12,6 +12,7 @@ import { haptic } from "../ui/haptics";
 import { Text } from "../ui/Text";
 import { tint } from "../ui/theme";
 import { useTheme } from "../ui/ThemeProvider";
+import { useWeightUnit } from "../units/weight-unit";
 import {
   axisLabels,
   chartGeometry,
@@ -21,6 +22,7 @@ import {
   pointSpoken,
   touchedPoint,
   Y_AXIS_WIDTH,
+  type SeriesUnit,
 } from "./chart-model";
 
 const LABEL_ROW = 20;
@@ -51,10 +53,13 @@ export function TrendChart({
   title,
 }: {
   points: readonly TrendPointDto[];
-  unit: "lb" | "reps";
+  /** The series' unit: the account's weight unit, or "reps" (Weight Units). */
+  unit: SeriesUnit;
   title: string;
 }) {
   const { colors, radius, spacing } = useTheme();
+  // The loads in each point's sets, as VoiceOver says them (Weight Units).
+  const loadUnit = useWeightUnit();
   const large = useLargeText();
   const [width, setWidth] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
@@ -74,7 +79,9 @@ export function TrendChart({
     setSelected(index);
     // iOS ignores the readout's live region: say the new choice in words
     // (A6 RD-A6-119), replacing the last one rather than queueing behind it.
-    announce(pointSpoken(geometry.points[index], unit), { queue: false });
+    announce(pointSpoken(geometry.points[index], unit, loadUnit), {
+      queue: false,
+    });
   }
 
   return (
@@ -264,7 +271,7 @@ export function TrendChart({
         <Text
           size="sm"
           accessibilityLiveRegion="polite"
-          accessibilityLabel={pointSpoken(current, unit)}
+          accessibilityLabel={pointSpoken(current, unit, loadUnit)}
         >
           {pointReadout(current, unit)}
         </Text>

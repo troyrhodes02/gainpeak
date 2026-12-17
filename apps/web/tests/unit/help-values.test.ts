@@ -25,9 +25,11 @@ import {
 import { DEFAULT_DELOAD_EVERY_WEEKS } from "@overload/shared/plan/validation";
 import {
   DELOAD_CONSECUTIVE_SESSIONS,
+  LOAD_STEP_KG,
   LOAD_STEP_LBS,
   MIN_QUALIFYING_SESSIONS,
   PROGRESS_CONSECUTIVE_SESSIONS,
+  PROGRESS_INCREMENT_KG,
   PROGRESS_INCREMENT_LBS,
   RIR_AT_LIMIT,
   RIR_TO_SPARE_MIN,
@@ -46,8 +48,8 @@ import {
  * engine, the stepper or the plan rules use, and no article types one.
  */
 
-const list = (e: Parameters<typeof weightSteps>[0]) => {
-  const parts = weightSteps(e).options.map(formatStep);
+const list = (e: Parameters<typeof weightSteps>[0], unit?: "lb" | "kg") => {
+  const parts = weightSteps(e, unit).options.map(formatStep);
   return `${parts.slice(0, -1).join(", ")} or ${parts[parts.length - 1]}`;
 };
 
@@ -56,8 +58,9 @@ describe("placeholders equal their sources", () => {
     expect([...HELP_VALUE_NAMES].sort()).toEqual(
       Object.keys(HELP_VALUES).sort(),
     );
-    // 22 from A5, and Overload 2.0 C's two New best sets values (RD-C-112).
-    expect(HELP_VALUE_NAMES).toHaveLength(24);
+    // 22 from A5, Overload 2.0 C's two New best sets values (RD-C-112), and
+    // Weight Units' nine kilogram twins (A4c S6; GainPeak E8c-2).
+    expect(HELP_VALUE_NAMES).toHaveLength(33);
   });
 
   it.each<[string, string]>([
@@ -85,6 +88,18 @@ describe("placeholders equal their sources", () => {
     ["e1rmFormula", E1RM_FORMULA_WORDS],
     ["showcaseBestsDays", String(SHOWCASE_BESTS_WINDOW_DAYS)],
     ["showcaseBestsMax", String(SHOWCASE_BESTS_MAX)],
+    ["progressIncrementKg", String(PROGRESS_INCREMENT_KG)],
+    ["loadStepKg", String(LOAD_STEP_KG)],
+    ["barStepKg", formatStep(weightSteps("barbell", "kg").suggested)],
+    ["barStepOptionsKg", list("barbell", "kg")],
+    ["dumbbellStepKg", formatStep(weightSteps("dumbbell", "kg").suggested)],
+    ["machineStepKg", formatStep(weightSteps("machine", "kg").suggested)],
+    ["machineStepOptionsKg", list("machine", "kg")],
+    [
+      "plateLoadedStepKg",
+      formatStep(weightSteps("plate_loaded", "kg").suggested),
+    ],
+    ["smallLoadStepOptionsKg", list("band", "kg")],
   ])("%s", (name, expected) => {
     expect(HELP_VALUES[name as keyof typeof HELP_VALUES]).toBe(expected);
   });
@@ -99,8 +114,12 @@ describe("placeholders equal their sources", () => {
       ...HELP_VALUE_SOURCES,
       progressSessions: 3,
       progressIncrementLbs: 7.5,
+      progressIncrementKg: 3.75,
       scheduledDeloadFactor: 0.85,
-      weightSteps: () => ({ options: [1, 2], suggested: 2 }),
+      weightSteps: (_e, unit) =>
+        unit === "kg"
+          ? { options: [0.5, 1], suggested: 1 }
+          : { options: [1, 2], suggested: 2 },
       formatStep: (s) => `${s}!`,
     });
     expect(values.progressSessionsInARow).toBe("three sessions in a row");
@@ -108,6 +127,9 @@ describe("placeholders equal their sources", () => {
     expect(values.deloadWeekPercent).toBe("85");
     expect(values.barStepLb).toBe("2!");
     expect(values.machineStepOptionsLb).toBe("1! or 2!");
+    expect(values.progressIncrementKg).toBe("3.75");
+    expect(values.barStepKg).toBe("1!");
+    expect(values.machineStepOptionsKg).toBe("0.5! or 1!");
     const a = HELP_ARTICLES.find((x) => x.id === "step-sizes")!;
     const texts = a.body.flatMap((b) =>
       b.type === "callout" ? [b.text] : b.type === "p" ? [b.text] : [],
@@ -115,8 +137,11 @@ describe("placeholders equal their sources", () => {
     const real = texts.map((t) => plainHelpText(t)).join(" ");
     const swapped = texts.map((t) => plainHelpText(t, values)).join(" ");
     expect(real).toContain(`+${PROGRESS_INCREMENT_LBS} lb`);
+    expect(real).toContain(`+${PROGRESS_INCREMENT_KG} kg`);
     expect(swapped).toContain("+7.5 lb");
+    expect(swapped).toContain("+3.75 kg");
     expect(swapped).toContain("1! or 2! lb");
+    expect(swapped).toContain("0.5! or 1! kg");
   });
 
   it("Choose what friends see takes New best sets' window and cap from the showcase rules (Overload 2.0 C)", () => {
@@ -214,6 +239,10 @@ describe("the literal-number guard (spec §8.2, RD-A5-46)", () => {
     "2 workouts in a row",
     "a 5-lb jump",
     "swap two days",
+    // Weight Units (A4c S6): kilograms are typed weights too.
+    "+2.5 kg next time",
+    "100 kilograms",
+    "a 5-kg jump",
   ])("refuses %j", (text) => {
     expect(literalNumberProblems(text).length).toBeGreaterThan(0);
   });
@@ -232,6 +261,7 @@ describe("the literal-number guard (spec §8.2, RD-A5-46)", () => {
     "after {{minSessions}} complete sessions",
     "like 3 × 8–10, or a single target",
     "+{{progressIncrementLb}} lb",
+    "+{{progressIncrementKg}} kg in kilograms",
     "about {{deloadWeekPercent}}% of your weight",
     "Every Nth week of your block lightens every lift.",
   ])("allows %j", (text) => {

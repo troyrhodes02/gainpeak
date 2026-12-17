@@ -201,7 +201,10 @@ describe("saving a set", () => {
     await fireEvent.changeText(screen.getByLabelText("Set 1 reps"), "5");
     await fireEvent.press(logButton(1));
     expect(await screen.findAllByText("Saving…")).toBeTruthy();
-    expect(put).toHaveBeenCalledWith({ weightLbs: 255, reps: 5 });
+    expect(put).toHaveBeenCalledWith({
+      weight: { value: 255, unit: "lb" },
+      reps: 5,
+    });
     // Not logged before the server answers, and nothing is announced yet.
     expect(
       screen.queryByLabelText("Set 1, 255 pounds, 5 reps, logged"),
@@ -522,9 +525,9 @@ describe("the summary (S1, 21e RD-14 → 21g RD-10)", () => {
     ).toBeTruthy();
     expect(screen.getByLabelText("3 of 3 sets logged")).toBeTruthy();
     // The saved sets, as History lists them (21g: one line per set).
-    expect(await screen.findByText("1  255 lbs × 5")).toBeTruthy();
-    expect(screen.getByText("2  255 lbs × 5")).toBeTruthy();
-    expect(screen.getByText("3  255 lbs × 4")).toBeTruthy();
+    expect(await screen.findByText("1  255 lb × 5")).toBeTruthy();
+    expect(screen.getByText("2  255 lb × 5")).toBeTruthy();
+    expect(screen.getByText("3  255 lb × 4")).toBeTruthy();
     expect(screen.getByText("Lateral Raise")).toBeTruthy();
     expect(screen.getByText("Not done")).toBeTruthy();
     expect(screen.queryByText(/next time/)).toBeNull();

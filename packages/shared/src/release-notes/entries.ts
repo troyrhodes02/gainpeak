@@ -35,10 +35,32 @@ import type { ReleaseNoteEntry } from "./types";
  */
 export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
   {
+    // Weight Units (A4c design §12, S6; GainPeak E8c-2, overload-onboarding),
+    // web and iPhone: Settings → Units, and every weight typed, stepped and
+    // read in the chosen unit; logged sets keep the unit they were typed in.
+    // Copy is A4c design §12's, with "on the web or iPhone" added now that
+    // both clients have the row. Not significant, as every GainPeak 2.0 entry
+    // (RD-A5-25, RD-C-33, the E4 entry above): the one-time "GainPeak 2.0 is
+    // here" invitation is the 2.0 announcement and a significant entry would
+    // hold it back; nothing changes for a lifter until they choose kilograms.
+    // No tour step (A4c RD-U16: a one-time setting, not the core loop); the
+    // "Use kilograms or pounds" help article explains it. It reaches iPhone
+    // through GET /release-notes, so it passes the iPhone purchase-word
+    // guard. PROVISIONAL date: written 2026-12-17 at staging delivery;
+    // re-date it (and its id) to the day it reaches Production with
+    // GainPeak 2.0.
+    id: "2026-12-17-weight-units",
+    date: "2026-12-17",
+    title: "Kilograms are here",
+    body: "Choose pounds or kilograms in Settings → Units, on the web or iPhone. Every weight you type, step and read follows it, and your logged sets stay exactly as you entered them.",
+    significant: false,
+    audience: "internal",
+  },
+  {
     // GainPeak 2.0 (O2-E E4, overload-onboarding), web and iPhone: the new
     // name, the new icon and the Balanced look (RD-E-1, RD-E-50). Only what
-    // has shipped: weight units, list pages and the tour changes get their
-    // own entries at E9. Not significant, as RD-B-35 and RD-C-33: the one-time
+    // has shipped: weight units have their own entry above (E8c-2), and list
+    // pages and the tour changes get theirs at E9. Not significant, as RD-B-35 and RD-C-33: the one-time
     // "GainPeak 2.0 is here" invitation is the 2.0 announcement, so no dialog
     // competes with it. No tour step (a rename and a restyle; every step's
     // target is unchanged). It reaches iPhone through GET /release-notes, so

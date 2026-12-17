@@ -43,6 +43,7 @@ import { Text } from "../ui/Text";
 import { type TextInputHandle } from "../ui/TextField";
 import { fontFamily, inputTextSize } from "../ui/theme";
 import { useTheme } from "../ui/ThemeProvider";
+import { useWeightUnit } from "../units/weight-unit";
 import { useAccountToday } from "./account-today";
 import { HistoryFrame } from "./HistoryFrame";
 import { listReadUnconfirmed, withoutCalls } from "./logged-exercises-model";
@@ -105,6 +106,8 @@ function ExercisesBody({
 }) {
   const { colors, radius, spacing } = useTheme();
   const today = useAccountToday();
+  // Weight Units: best sets and working weights in the account's unit.
+  const unit = useWeightUnit();
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<LoggedExerciseSort>("recent");
   const input = useRef<TextInputHandle>(null);
@@ -307,7 +310,7 @@ function ExercisesBody({
               <LiftRow
                 key={item.exerciseId}
                 item={item}
-                meta={loggedExerciseMeta(item, today)}
+                meta={loggedExerciseMeta(item, today, unit)}
                 call={data.calls?.[item.exerciseId]}
                 first={i === 0}
               />

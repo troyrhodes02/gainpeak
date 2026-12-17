@@ -35,6 +35,7 @@ import { Chip, Surface } from "../ui/Surface";
 import { Symbol } from "../ui/Symbol";
 import { Text } from "../ui/Text";
 import { useTheme } from "../ui/ThemeProvider";
+import { useWeightUnit } from "../units/weight-unit";
 
 /**
  * Overload 2.0 A3 — the Progress Spotlight on the iPhone (design.md §10;
@@ -221,8 +222,11 @@ export function SpotlightCard({ spotlight }: { spotlight: SpotlightDto }) {
   const { colors, spacing } = useTheme();
   const { fontScale } = useWindowDimensions();
   const stacked = fontScale >= SPOTLIGHT_STACK_SCALE;
-  const figure = spotlightFigure(s);
-  const pill = spotlightPill(s);
+  // Weight Units (A4c design Screen 7): the figures in the account's unit;
+  // which lift is chosen is decided on canonical pounds, the same in either.
+  const unit = useWeightUnit();
+  const figure = spotlightFigure(s, unit);
+  const pill = spotlightPill(s, unit);
   const call = spotlightCallLine(s);
   return (
     <Pressable

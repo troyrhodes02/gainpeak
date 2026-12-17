@@ -25,6 +25,7 @@ import { summaryHeader } from "@overload/shared/logging/workout-nav";
 import { Text } from "../ui/Text";
 import { useTheme } from "../ui/ThemeProvider";
 import { setValueLabel } from "./labels";
+import { useWeightUnit } from "../units/weight-unit";
 import { loggedWorkoutHref } from "./routes";
 import {
   SUMMARY_CALLS_ERROR,
@@ -248,6 +249,7 @@ function ExerciseRow({
   callsLoading: boolean;
 }) {
   const { colors, spacing } = useTheme();
+  const unit = useWeightUnit();
   const e = row.exercise;
   const short = shortOfPlan(e);
   return (
@@ -294,7 +296,7 @@ function ExerciseRow({
         <View style={{ gap: spacing.xxs }}>
           {e.sets.map((s) => (
             <Text key={s.loggedSetId} size="sm">
-              {setLine(s, setValueLabel(s))}
+              {setLine(s, setValueLabel(s, unit))}
             </Text>
           ))}
         </View>

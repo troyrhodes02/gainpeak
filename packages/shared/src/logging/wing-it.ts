@@ -7,6 +7,8 @@
  */
 import { LOGGED_REPS_MAX } from "./reps";
 import { formatPreviousPerformance } from "./set-entry";
+import type { WeightDto } from "../contracts/units";
+import type { WeightUnit } from "../units/weight-unit";
 
 /** The one name for it, everywhere a workout name is shown. */
 export const WING_IT_NAME = "Wing-It workout";
@@ -139,17 +141,24 @@ export function formatOpenEndedContext(args: {
   reference: {
     dateIso: string;
     gymScoped: boolean;
-    sets: readonly { weightLbs: number | null; reps: number }[];
+    sets: readonly {
+      weightLbs: number | null;
+      weight?: WeightDto | null;
+      reps: number;
+    }[];
     sessionName: string | null;
   } | null;
   isGymVariable: boolean;
   gymName: string | null;
   referenceIso: string;
+  /** Weight Units: the unit the sets print in (pounds by default). */
+  unit?: WeightUnit;
 }): string {
   return formatPreviousPerformance({
     previous: args.reference,
     isGymVariable: args.isGymVariable,
     gymName: args.gymName,
     referenceIso: args.referenceIso,
+    unit: args.unit,
   });
 }

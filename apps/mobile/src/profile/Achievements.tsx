@@ -11,6 +11,7 @@ import { PROFILE_COPY } from "@overload/shared/profile/copy";
 import { GroupedList } from "../ui/GroupedList";
 import { SectionLabel } from "../ui/SectionLabel";
 import { useTheme } from "../ui/ThemeProvider";
+import { useWeightUnit } from "../units/weight-unit";
 import {
   ACHIEVEMENTS_SHOWN,
   achievementHref,
@@ -37,6 +38,8 @@ export function Achievements({
   onOpen: (href: string) => void;
 }) {
   const { spacing } = useTheme();
+  // Weight Units: records in the account's unit.
+  const unit = useWeightUnit();
   const [all, setAll] = useState(false);
   if (achievements.length === 0) return null;
   const more = achievements.length > ACHIEVEMENTS_SHOWN && !all;
@@ -63,9 +66,9 @@ export function Achievements({
               key={achievementKey(a)}
               testID="achievement-row"
               iconTile={icons.achievement.sf}
-              title={achievementTitle(a)}
+              title={achievementTitle(a, unit)}
               subtitle={achievementDateLine(a, todayIso)}
-              accessibilityLabel={achievementLabel(a, todayIso)}
+              accessibilityLabel={achievementLabel(a, todayIso, unit)}
               onPress={href ? () => onOpen(href) : undefined}
             />
           );

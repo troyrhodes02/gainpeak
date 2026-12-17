@@ -76,6 +76,15 @@ describe("API client", () => {
     expect(deps.tokens.accessToken).not.toHaveBeenCalled();
   });
 
+  it("every request asks for unit-aware answers (Weight Units, RD-E-97)", async () => {
+    const { client, calls } = setup([json(200, {}), json(200, {})]);
+    await client.request("/me");
+    await client.request("/app-config", { auth: false });
+    for (const call of calls) {
+      expect(headers(call)["X-Overload-Weight-Units"]).toBe("1");
+    }
+  });
+
   it("a local API origin never gets the bypass key", async () => {
     const { client, calls } = setup(
       [json(200, {}, "http://localhost:3200/api/mobile/v1/me")],

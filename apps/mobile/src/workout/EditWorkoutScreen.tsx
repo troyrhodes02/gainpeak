@@ -21,8 +21,15 @@ import {
   type DraftExercise,
   type DraftValues,
 } from "@overload/shared/logging/workout-draft";
+import {
+  formatStoredWeightWithUnit,
+  unitLabel,
+  unitSpokenName,
+} from "@overload/shared/units/format";
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import { ApiError } from "../api/errors";
 import { useIntentKey } from "../api/idempotency";
+import { useWeightUnit } from "../units/weight-unit";
 import {
   useAddExerciseCandidates,
   useCorrectionCandidates,
@@ -145,17 +152,23 @@ function Editor({
   close: () => void;
 }) {
   const { colors, radius, spacing } = useTheme();
-  const [draft, setDraft] = useState(() => initialDraft(detail));
+  // Weight Units (A4c design Screen 5): weights are shown and typed in the
+  // account's unit as the editor opened, kept for its life, so a draft is
+  // never read in a unit it wasn't typed in. Every weight is sent with its
+  // unit, and one left as shown goes back exactly as it was entered.
+  const liveUnit = useWeightUnit();
+  const [unit] = useState<WeightUnit>(liveUnit);
+  const [draft, setDraft] = useState(() => initialDraft(detail, unit));
   const [picker, setPicker] = useState<Picker>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
   const save = useSaveWorkoutEdits();
   const sending = useRef(false);
-  const edits = useMemo(() => buildEdits(draft), [draft]);
+  const edits = useMemo(() => buildEdits(draft, unit), [draft, unit]);
   // One save intent, one key: resending the same draft carries the same key.
   const key = useIntentKey(edits);
   const errors = useMemo(
-    () => draft.map((ex) => ex.sets.map((_, i) => rowErrors(ex, i))),
-    [draft],
+    () => draft.map((ex) => ex.sets.map((_, i) => rowErrors(ex, i, unit))),
+    [draft, unit],
   );
   const invalid = errors.some((rows) => rows.some((e) => e !== null));
   const dirty = edits.length > 0;
@@ -296,7 +309,7 @@ function Editor({
   async function reload() {
     const latest = await onReload();
     setFailure(null);
-    setDraft(initialDraft(latest ?? detail));
+    setDraft(initialDraft(latest ?? detail, unit));
   }
 
   const shown = new Set(draft.map((ex) => ex.exerciseId));
@@ -422,6 +435,7 @@ function Editor({
             <ExerciseSection
               key={ex.key}
               ex={ex}
+              unit={unit}
               errors={errors[exIndex] ?? []}
               onChange={() =>
                 ex.loggedExerciseId &&
@@ -463,6 +477,7 @@ function Editor({
 
 function ExerciseSection({
   ex,
+  unit,
   errors,
   onChange,
   onValue,
@@ -470,6 +485,7 @@ function ExerciseSection({
   onRemoveSet,
 }: {
   ex: DraftExercise;
+  unit: WeightUnit;
   errors: (ReturnType<typeof rowErrors> | undefined)[];
   onChange: () => void;
   onValue: (setKey: string, patch: Partial<DraftValues>) => void;
@@ -535,6 +551,15 @@ function ExerciseSection({
         {ex.sets.map((s, i) => {
           const err = errors[i] ?? null;
           const edited = isEdited(s);
+          // Saved in the other unit and still as shown: say how it was
+          // entered (A4c design Screen 4; GainPeak RD-E-104).
+          const loggedAs =
+            s.stored &&
+            s.stored.unit !== unit &&
+            s.original &&
+            s.weight === s.original.weight
+              ? `Logged as ${formatStoredWeightWithUnit(s.stored[s.stored.unit], s.stored.unit)}`
+              : null;
           return (
             <View key={s.key} style={{ gap: spacing.sm }}>
               <View
@@ -553,8 +578,8 @@ function ExerciseSection({
                     onChangeText={(t) => onValue(s.key, { weight: t })}
                     keyboardType="decimal-pad"
                     selectTextOnFocus
-                    accessibilityLabel={`Set ${s.setNumber} weight in pounds`}
-                    accessibilityHint={err?.weight}
+                    accessibilityLabel={`Set ${s.setNumber} weight in ${unitSpokenName(unit)}`}
+                    accessibilityHint={err?.weight ?? loggedAs ?? undefined}
                     style={{
                       ...field,
                       borderColor: err?.weight
@@ -565,7 +590,7 @@ function ExerciseSection({
                 ) : null}
                 {ex.requiresExternalWeight ? (
                   <Text size="sm" tone="muted">
-                    lb
+                    {unitLabel(unit)}
                   </Text>
                 ) : null}
                 <TextInput
@@ -594,6 +619,11 @@ function ExerciseSection({
                   />
                 ) : null}
               </View>
+              {loggedAs && !err?.weight ? (
+                <Text size="sm" tone="muted" style={{ fontSize: 13 }}>
+                  {loggedAs}
+                </Text>
+              ) : null}
               {err?.weight || err?.reps ? (
                 <Text size="xs" style={{ color: colors.destructive }}>
                   {err.weight ?? err.reps}

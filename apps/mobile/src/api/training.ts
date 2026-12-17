@@ -644,6 +644,8 @@ function upsertSet(
     setNumber: set.setNumber,
     loggedSetId: set.id,
     weightLbs: set.weightLbs,
+    // Weight Units: the server's weight in both units, when it sent one.
+    ...(set.weight !== undefined ? { weight: set.weight } : {}),
     reps: set.reps,
     rir: set.rir,
     saved: true,
@@ -1166,6 +1168,9 @@ export function mergeCorrectedSet(
                   ? {
                       ...s,
                       weightLbs: set.weightLbs,
+                      // Weight Units: the corrected weight in both units
+                      // (never the row's old one).
+                      weight: set.weight,
                       reps: set.reps,
                       rir: set.rir,
                     }

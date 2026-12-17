@@ -181,10 +181,10 @@ describe("the saved facts (all plans)", () => {
     expect(
       screen.getByText("Northside Strength", { exact: false }),
     ).toBeTruthy();
-    expect(screen.getByText("1  185 lbs × 8 · 2 RIR")).toBeTruthy();
-    expect(screen.getByText("2  185 lbs × 8")).toBeTruthy();
-    expect(screen.getByText("3  185 lbs × 8 · 0 RIR")).toBeTruthy();
-    expect(screen.getByText("4  185 lbs × 6 · extra")).toBeTruthy();
+    expect(screen.getByText("1  185 lb × 8 · 2 RIR")).toBeTruthy();
+    expect(screen.getByText("2  185 lb × 8")).toBeTruthy();
+    expect(screen.getByText("3  185 lb × 8 · 0 RIR")).toBeTruthy();
+    expect(screen.getByText("4  185 lb × 6 · extra")).toBeTruthy();
     expect(
       screen.getByText(
         "Seated Cable Row · swapped from Wide-Grip Lat Pulldown",
@@ -213,7 +213,7 @@ describe("the saved facts (all plans)", () => {
     expect(
       await screen.findByText("Couldn't load next-time calls."),
     ).toBeTruthy();
-    expect(screen.getByText("1  185 lbs × 8 · 2 RIR")).toBeTruthy();
+    expect(screen.getByText("1  185 lb × 8 · 2 RIR")).toBeTruthy();
     fail = false;
     await fireEvent.press(screen.getByText("Retry"));
     expect(
@@ -283,7 +283,7 @@ describe("the calls", () => {
     // screen passes the iPhone purchase guard (§7.3).
     expect(screen.queryByText(EXPLORE_PRO, { exact: false })).toBeNull();
     assertIphoneWords(renderedText());
-    expect(screen.getByText("1  185 lbs × 8 · 2 RIR")).toBeTruthy();
+    expect(screen.getByText("1  185 lb × 8 · 2 RIR")).toBeTruthy();
   });
 
   it("a deload week: the recovery line instead of calls", async () => {

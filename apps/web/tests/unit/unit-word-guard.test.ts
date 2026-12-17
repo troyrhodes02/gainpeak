@@ -9,7 +9,7 @@ import {
  * Weight Units' unit-word guard (A4c spec §14.10; GainPeak E8c-1, RD-E-106).
  * Once a lifter can read weights in kilograms, a unit word written into a
  * screen ("lb", "pounds", "kg") is wrong for half of them. Every unit a
- * lifter reads in the web app or the shared code comes from the shared
+ * lifter reads in the web app, the iPhone app or the shared code comes from the shared
  * formatters (`packages/shared/src/units/format.ts`: `unitLabel`,
  * `formatWeightWithUnit`, `unitSpoken`, `unitSpokenName`, …), so this reads
  * every readable string with the TypeScript parser and fails on a unit word
@@ -20,16 +20,18 @@ import {
  * is exactly the unit's value ("lb", "kg": a `WeightUnit` in code, never
  * prose). Exactly: " lb" with a space is prose, and so is a bare "lb" put
  * straight into JSX (`{"lb"}`) or concatenated (`x + "lb"`). The iPhone
- * (`apps/mobile/src`) joins in its own slice (A4c S5).
+ * (`apps/mobile/src`) joined in its own slice (A4c S5, GainPeak E8c-2).
  *
  * The allow-list, and why each entry is allowed:
  *   - `packages/shared/src/units/`: the formatters own the words.
  *   - `packages/shared/src/logging/weight.ts`: the validation messages name
  *     each unit's limit ("Enter a weight of 4,535.92 kg or less.", spec §12).
- *   - `packages/shared/src/help/articles/` and `help/values.ts`: the help
- *     articles keep their pound wording until the iPhone slice's guidance
- *     ticket rewrites them (A4c S6), and `values.ts` holds search patterns,
- *     never shown.
+ *   - `packages/shared/src/help/articles/logging.ts` and `progress.ts`:
+ *     the articles that explain units name both of them in words ("pounds
+ *     or kilograms", A4c S6, E8c-2), and `help/values.ts` holds each unit's
+ *     constants and search patterns.
+ *   - `packages/shared/src/release-notes/entries.ts`: the What's New entry
+ *     that announces kilograms names the units (E8c-2).
  *   - `packages/shared/src/progression/spotlight.ts`: the Spotlight's
  *     server sentence speaks its unit in words (E8b, one place).
  *   - `apps/web/src/lib/import/`: plan import reads the units a lifter
@@ -41,13 +43,15 @@ import {
  */
 
 const MONOREPO = path.resolve(__dirname, "../../../..");
-const ROOTS = ["apps/web/src", "packages/shared/src"];
+const ROOTS = ["apps/web/src", "apps/mobile/src", "packages/shared/src"];
 
 const ALLOWED_PREFIXES = [
   "packages/shared/src/units/",
   "packages/shared/src/logging/weight.ts",
-  "packages/shared/src/help/articles/",
+  "packages/shared/src/help/articles/logging.ts",
+  "packages/shared/src/help/articles/progress.ts",
   "packages/shared/src/help/values.ts",
+  "packages/shared/src/release-notes/entries.ts",
   "packages/shared/src/progression/spotlight.ts",
   "apps/web/src/lib/import/",
   "apps/web/src/lib/marketing/",
@@ -124,8 +128,8 @@ describe("the unit-word guard finds a written unit (probe)", () => {
   });
 });
 
-describe("no written unit word in the web or shared code (A4c §14.10)", () => {
-  it("reads the web and shared files it should", () => {
+describe("no written unit word in the web, iPhone or shared code (A4c §14.10)", () => {
+  it("reads the web, iPhone and shared files it should", () => {
     const names = FILES.map(rel);
     for (const f of [
       "apps/web/src/components/logging/exercise-card.tsx",
@@ -133,6 +137,11 @@ describe("no written unit word in the web or shared code (A4c §14.10)", () => {
       "apps/web/src/components/history/workout-editor.tsx",
       "apps/web/src/components/goals/goal-target-form.tsx",
       "apps/web/src/components/exercises/history/exercise-records.tsx",
+      "apps/mobile/src/workout/ExerciseCard.tsx",
+      "apps/mobile/src/workout/EditSetScreen.tsx",
+      "apps/mobile/src/goals/NewGoalScreen.tsx",
+      "apps/mobile/src/exercise-history/history-model.ts",
+      "apps/mobile/src/account/UnitsScreen.tsx",
       "packages/shared/src/logging/set-entry.ts",
       "packages/shared/src/cards/content.ts",
       "packages/shared/src/goals/goal-card.ts",

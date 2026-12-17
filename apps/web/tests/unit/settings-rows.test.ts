@@ -58,6 +58,7 @@ describe("SETTINGS_ROWS", () => {
       "timeZone",
       "plan",
       "appearance",
+      "units",
       "whatsNew",
       "tour",
       "help",

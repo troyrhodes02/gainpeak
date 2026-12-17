@@ -4,7 +4,7 @@ import { Weight } from "lucide-react";
 import { IconTile } from "@/components/layered/grouped-list";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { unitLabel, unitName } from "@overload/shared/units/format";
+import { unitChoiceLabel, UNITS_COPY } from "@overload/shared/settings/units";
 import {
   WEIGHT_UNITS,
   type WeightUnit,
@@ -12,15 +12,10 @@ import {
 import { cn } from "@/lib/utils";
 
 /** The tiles' words: "Pounds (lb)", "Kilograms (kg)" (A4c design Screen 1). */
-const tileLabel = (u: WeightUnit) => `${unitName(u)} (${unitLabel(u)})`;
+const tileLabel = unitChoiceLabel;
 
-export const UNITS_COPY = {
-  title: "Units",
-  helper:
-    "Weights show and are typed in this unit. Your logged sets don't change.",
-  failed: "Couldn't save your units. Try again.",
-  spoken: (u: WeightUnit) => `Units: ${unitName(u)}.`,
-} as const;
+// Shared with the iPhone's Units screen (GainPeak E8c-2).
+export { UNITS_COPY };
 
 /**
  * Settings → Units' row as a view (A4c design Screen 1; GainPeak preview §5

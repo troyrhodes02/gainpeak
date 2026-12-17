@@ -483,6 +483,7 @@ export function ExerciseCard({
           isGymVariable: exercise.isGymVariable,
           gymName: exercise.gymName,
           referenceIso,
+          unit,
         }),
         reference: null,
       }

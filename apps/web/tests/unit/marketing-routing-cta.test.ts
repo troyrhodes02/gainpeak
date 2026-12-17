@@ -336,16 +336,19 @@ describe("robots.txt (RD-15)", () => {
     expect(urls).toContain(
       "https://www.overloadtraining.app/help/subscribe-on-iphone",
     );
-    // 62 A5 articles plus Overload 2.0 B's `your-profile` (RD-B-135) and
-    // C's `show-to-friends` (RD-C-31).
+    // 62 A5 articles plus Overload 2.0 B's `your-profile` (RD-B-135),
+    // C's `show-to-friends` (RD-C-31) and GainPeak E8c-2's units article.
     expect(urls).toContain(
       "https://www.overloadtraining.app/help/your-profile",
     );
     expect(urls).toContain(
       "https://www.overloadtraining.app/help/show-to-friends",
     );
+    expect(urls).toContain(
+      "https://www.overloadtraining.app/help/use-kilograms-or-pounds",
+    );
     expect(urls).toHaveLength(
-      INDEXABLE_PUBLIC_PATHS.length + HELP_TOPICS.length + 64,
+      INDEXABLE_PUBLIC_PATHS.length + HELP_TOPICS.length + 65,
     );
     expect(new Set(urls).size).toBe(urls.length);
     expect(urls.some((u) => /\/support|\/you\//.test(u))).toBe(false);

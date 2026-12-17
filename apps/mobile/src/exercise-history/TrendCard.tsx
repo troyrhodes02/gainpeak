@@ -10,6 +10,7 @@ import { SegmentedControl } from "../ui/SegmentedControl";
 import { Surface } from "../ui/Surface";
 import { Text } from "../ui/Text";
 import { useTheme } from "../ui/ThemeProvider";
+import { useWeightUnit } from "../units/weight-unit";
 import {
   TREND_LOCKED_COPY,
   trendFootnote,
@@ -44,7 +45,9 @@ export function TrendCard({
   chart: (series: Extract<TrendView, { kind: "series" }>) => React.ReactNode;
 }) {
   const { spacing } = useTheme();
-  const model = trendSegments(history, { planUnknown });
+  // Weight Units: the e1RM and Weight series in the account's unit.
+  const unit = useWeightUnit();
+  const model = trendSegments(history, { planUnknown, unit });
   const [chosen, setChosen] = useState<TrendSegment["key"] | null>(null);
   const [showValues, setShowValues] = useState(false);
   if (!model) return null;

@@ -37,7 +37,7 @@ export const PROGRESS_ARTICLES: readonly HelpArticle[] = [
         "Each call is about one lift and comes only from the sets you logged against your plan's rep range. It suggests; it never changes your plan or your weights.",
       ),
       callout(
-        "Every planned set reaches the top of your rep range in {{progressSessionsInARow}}. GainPeak suggests +{{progressIncrementLb}} lb, or more reps or a harder version for a bodyweight lift.",
+        "Every planned set reaches the top of your rep range in {{progressSessionsInARow}}. GainPeak suggests +{{progressIncrementLb}} lb (+{{progressIncrementKg}} kg in kilograms), or more reps or a harder version for a bodyweight lift.",
         { tone: "progress", lead: "Progress." },
       ),
       callout(
@@ -63,7 +63,7 @@ export const PROGRESS_ARTICLES: readonly HelpArticle[] = [
       "rir-and-calls",
     ],
     audience: "pro",
-    lastReviewed: REVIEWED,
+    lastReviewed: "2026-12-17", // GainPeak 2.0 E8c-2: kilograms (A4c S6).
   },
   {
     id: "why-deload",
@@ -175,13 +175,13 @@ export const PROGRESS_ARTICLES: readonly HelpArticle[] = [
         "You choose the cadence when you build the block. By default it's week {{defaultDeloadEvery}}, then every {{defaultDeloadEvery}} weeks after that.",
       ),
       p(
-        "During the week, the per-lift calls pause and resume when it ends. With Pro, the workout suggests about {{deloadWeekPercent}}% of your usual working weight, rounded down to the nearest {{loadStepLb}} lb.",
+        "During the week, the per-lift calls pause and resume when it ends. With Pro, the workout suggests about {{deloadWeekPercent}}% of your usual working weight, rounded down to the nearest {{loadStepLb}} lb, or {{loadStepKg}} kg in kilograms.",
       ),
     ],
     deepLinks: [{ destination: "plan" }],
     related: ["why-deload", "how-calls-work", "edit-your-active-block"],
     audience: "all",
-    lastReviewed: REVIEWED,
+    lastReviewed: "2026-12-17", // GainPeak 2.0 E8c-2: kilograms (A4c S6).
   },
   {
     id: "not-enough-history",

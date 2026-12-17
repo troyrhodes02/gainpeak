@@ -23,18 +23,29 @@ import {
 } from "../profile/showcase";
 import {
   DELOAD_CONSECUTIVE_SESSIONS,
+  LOAD_STEP_KG,
   LOAD_STEP_LBS,
   MIN_QUALIFYING_SESSIONS,
   PROGRESS_CONSECUTIVE_SESSIONS,
+  PROGRESS_INCREMENT_KG,
   PROGRESS_INCREMENT_LBS,
   RIR_AT_LIMIT,
   RIR_TO_SPARE_MIN,
   SCHEDULED_DELOAD_FACTOR,
   STALL_WINDOW_SESSIONS,
 } from "../progression/config";
+import type { WeightUnit } from "../units/weight-unit";
 import type { HelpText } from "./types";
 
 /** Every placeholder an article may name. */
+/**
+ * The units article's id (Weight Units, A4c S6; GainPeak E8c-2), named here
+ * because its slug says "kilograms" and "pounds" (the unit-word guard allows
+ * this file): the article and the Units screen's contextual "?" both use it,
+ * and contextual.ts may not import the articles (RD-A5-52).
+ */
+export const UNITS_ARTICLE_ID = "use-kilograms-or-pounds";
+
 export const HELP_VALUE_NAMES = [
   "minSessions",
   "progressSessions",
@@ -60,6 +71,17 @@ export const HELP_VALUE_NAMES = [
   "e1rmFormula",
   "showcaseBestsDays",
   "showcaseBestsMax",
+  // Weight Units (A4c S6; GainPeak E8c-2): each pound figure's kilogram twin,
+  // so an article is true whichever unit the reader chose.
+  "progressIncrementKg",
+  "loadStepKg",
+  "barStepKg",
+  "barStepOptionsKg",
+  "dumbbellStepKg",
+  "machineStepKg",
+  "machineStepOptionsKg",
+  "plateLoadedStepKg",
+  "smallLoadStepOptionsKg",
 ] as const;
 
 export type HelpValueName = (typeof HELP_VALUE_NAMES)[number];
@@ -79,7 +101,10 @@ export type HelpValueSources = {
   rirToSpare: number;
   defaultDeloadEvery: number;
   trialDays: number;
-  weightSteps: (equipment: EquipmentValue) => WeightSteps;
+  /** Weight Units: the kilogram Progress step and deload rounding step. */
+  progressIncrementKg: number;
+  loadStepKg: number;
+  weightSteps: (equipment: EquipmentValue, unit?: WeightUnit) => WeightSteps;
   formatStep: (step: number) => string;
   repsStepLabel: string;
   /** Overload 2.0 C: New best sets' window and its most lift names. */
@@ -99,6 +124,8 @@ export const HELP_VALUE_SOURCES: HelpValueSources = {
   rirToSpare: RIR_TO_SPARE_MIN,
   defaultDeloadEvery: DEFAULT_DELOAD_EVERY_WEEKS,
   trialDays: TRIAL_DURATION_DAYS,
+  progressIncrementKg: PROGRESS_INCREMENT_KG,
+  loadStepKg: LOAD_STEP_KG,
   weightSteps,
   formatStep,
   repsStepLabel: REPS_STEP_LABEL,
@@ -154,10 +181,10 @@ export function joinOptions(
 export function buildHelpValues(
   sources: HelpValueSources = HELP_VALUE_SOURCES,
 ): HelpValues {
-  const step = (e: EquipmentValue) =>
-    sources.formatStep(sources.weightSteps(e).suggested);
-  const options = (e: EquipmentValue) =>
-    joinOptions(sources.weightSteps(e).options, sources.formatStep);
+  const step = (e: EquipmentValue, unit: WeightUnit = "lb") =>
+    sources.formatStep(sources.weightSteps(e, unit).suggested);
+  const options = (e: EquipmentValue, unit: WeightUnit = "lb") =>
+    joinOptions(sources.weightSteps(e, unit).options, sources.formatStep);
   return {
     minSessions: String(sources.minSessions),
     progressSessions: String(sources.progressSessions),
@@ -183,6 +210,15 @@ export function buildHelpValues(
     e1rmFormula: E1RM_FORMULA_WORDS,
     showcaseBestsDays: String(sources.showcaseBestsDays),
     showcaseBestsMax: String(sources.showcaseBestsMax),
+    progressIncrementKg: String(sources.progressIncrementKg),
+    loadStepKg: String(sources.loadStepKg),
+    barStepKg: step("barbell", "kg"),
+    barStepOptionsKg: options("barbell", "kg"),
+    dumbbellStepKg: step("dumbbell", "kg"),
+    machineStepKg: step("machine", "kg"),
+    machineStepOptionsKg: options("machine", "kg"),
+    plateLoadedStepKg: step("plate_loaded", "kg"),
+    smallLoadStepOptionsKg: options("band", "kg"),
   };
 }
 
@@ -278,7 +314,7 @@ const NUMBER_WORD =
 const ORDINAL_WORD =
   "second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth";
 const RULE_NOUN =
-  "sessions?|weeks?|days?|workouts?|sets?|reps?|times?|lbs?|pounds?|percent|in a row|running";
+  "sessions?|weeks?|days?|workouts?|sets?|reps?|times?|lbs?|pounds?|kgs?|kilograms?|percent|in a row|running";
 
 /**
  * The literal-number guard (spec §8.2, RD-A5-46, RD-A5-67): what article
@@ -292,11 +328,14 @@ const LITERAL_NUMBER_RULES: readonly { name: string; re: RegExp }[] = [
   },
   { name: "a typed week number", re: /\bweek\s+\d/i },
   { name: "a typed RIR", re: /\bRIR\s+(of\s+)?\d/i },
-  { name: "a typed length", re: /\b\d+-(days?|lbs?|weeks?)\b/i },
-  { name: "a typed increment", re: /\+\s?\d+(\.\d+)?\s?lb\b/i },
+  { name: "a typed length", re: /\b\d+-(days?|lbs?|kgs?|weeks?)\b/i },
+  { name: "a typed increment", re: /\+\s?\d+(\.\d+)?\s?(lb|kg)\b/i },
   { name: "a typed percentage", re: /\b\d+\s?(%|percent\b)/i },
   { name: "a typed cadence", re: /\bevery\s+\d+(st|nd|rd|th)\b/i },
-  { name: "a typed weight", re: /\b\d+(\.\d+)?\s?(lb|lbs|pounds?|kg)\b/i },
+  {
+    name: "a typed weight",
+    re: /\b\d+(\.\d+)?\s?(lb|lbs|pounds?|kg|kgs|kilograms?)\b/i,
+  },
   { name: "a decimal number", re: /\b\d+\.\d+\b/ },
   { name: "a count word", re: /\b(twice|thrice)\b/i },
   {

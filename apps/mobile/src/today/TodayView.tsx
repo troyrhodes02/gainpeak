@@ -36,6 +36,7 @@ import { Symbol } from "../ui/Symbol";
 import { TabScreen } from "../ui/TabScreen";
 import { Text } from "../ui/Text";
 import { useTheme } from "../ui/ThemeProvider";
+import { useWeightUnit } from "../units/weight-unit";
 import { loggedWorkoutHref, summaryHref } from "../workout/routes";
 import { HelpButton } from "../help/HelpButton";
 import { DeloadWeekBanner } from "../insights/DeloadWeekBanner";
@@ -575,6 +576,8 @@ export function WorkoutCard({
   children?: React.ReactNode;
 }) {
   const { colors, spacing } = useTheme();
+  // Weight Units: the suggested loads in the account's unit.
+  const unit = useWeightUnit();
   const ring = setRing(day);
   const gym = workoutGymName(day);
   // Overload 2.0 A5: the tour's Calls step points at the first call shown.
@@ -636,7 +639,9 @@ export function WorkoutCard({
             const call = calls?.[i] ?? null;
             const open = call && call.locked === null ? call : null;
             const chip = open ? chipFor(open.tag) : null;
-            const load = open ? suggestedLoadLabel(open.suggestion) : null;
+            const load = open
+              ? suggestedLoadLabel(open.suggestion, unit)
+              : null;
             const action =
               open?.tag && open.recommendation
                 ? open.recommendation.action

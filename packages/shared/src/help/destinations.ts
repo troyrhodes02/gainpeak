@@ -123,6 +123,15 @@ export const HELP_DESTINATIONS: Readonly<
     web: "/settings",
     ios: "/more/settings",
   },
+  // Weight Units (A4c S6; GainPeak E8c-2): the web's Units tiles sit in
+  // Settings' App group (its heading's anchor, RD-E-105); the iPhone pushes
+  // its own Units screen, as it does Appearance.
+  units: {
+    kind: "route",
+    label: "Open Units",
+    web: "/settings#units-heading",
+    ios: "/more/units",
+  },
   accountDetails: {
     kind: "route",
     label: "Open Account details",
