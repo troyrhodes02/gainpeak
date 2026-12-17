@@ -255,6 +255,8 @@ describe.each(["light", "dark"] as const)("History in %s", (scheme) => {
     );
     // Phase F UX-06: the week pager's label, one VoiceOver header.
     expect(await screen.findByText("Week 2 of 5")).toBeTruthy();
+    // (React Native's test Dimensions report fontScale 2, so this screen
+    // renders at a large text size: the detail is one wrapping line.)
     expect(screen.getByText("Nov 9 – 15 · Block 3")).toBeTruthy();
     expect(
       screen.getByRole("header", {

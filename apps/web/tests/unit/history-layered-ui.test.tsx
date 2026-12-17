@@ -177,8 +177,8 @@ describe("WeekBrowser (GainPeak 2.0 E5a RD-E-73: one week at a time)", () => {
       root.render(<WeekBrowser week={week()} todayIso={TODAY} {...links} />),
     );
     const text = host.textContent ?? "";
-    expect(text).toContain("Week 3 of 6");
-    expect(text).toContain("Dec 7 – 13 · Strength Block");
+    expect(title()).toBe("Week 3 of 6");
+    expect(detail()).toEqual(["Dec 7 – 13", "·", "Strength Block"]);
     expect(text).toContain("Upper A");
     expect(text).toContain("Northside · 12 sets");
     expect(text).toContain("New best");
@@ -209,6 +209,11 @@ describe("WeekBrowser (GainPeak 2.0 E5a RD-E-73: one week at a time)", () => {
   });
 
   const pager = () => host.querySelector('nav[aria-label="Weeks"]')!;
+  /** The visible title (the spoken phrase is a separate sr-only span). */
+  const title = () => host.querySelector("h2 > [aria-hidden]")!.textContent;
+  /** The detail line's parts: the range, the separator, the block context. */
+  const detail = () =>
+    [...host.querySelector("h2 + p")!.children].map((c) => c.textContent);
   const chevron = (name: string) =>
     pager().querySelector(`[aria-label="${name}"]`)!;
 
@@ -259,7 +264,7 @@ describe("WeekBrowser (GainPeak 2.0 E5a RD-E-73: one week at a time)", () => {
     expect(next.getAttribute("aria-disabled")).toBe("true");
     expect(next.hasAttribute("href")).toBe(false);
     expect(next.hasAttribute("tabindex")).toBe(false);
-    expect(next.className).toContain("text-edge-strong");
+    expect(next.className).toContain("text-input-edge");
     expect(
       pager().querySelector('[aria-label="Back to this week"]'),
     ).toBeNull();
@@ -284,7 +289,7 @@ describe("WeekBrowser (GainPeak 2.0 E5a RD-E-73: one week at a time)", () => {
     ).toBe("This week");
   });
 
-  it("the label is the week section's heading, in a polite live region", () => {
+  it("the label is the week section's heading, outside the Weeks landmark, in a polite live region that says the whole phrase", () => {
     act(() =>
       root.render(<WeekBrowser week={week()} todayIso={TODAY} {...links} />),
     );
@@ -293,10 +298,42 @@ describe("WeekBrowser (GainPeak 2.0 E5a RD-E-73: one week at a time)", () => {
       `#${section.getAttribute("aria-labelledby")}`,
     )!;
     expect(heading.tagName).toBe("H2");
-    expect(heading.textContent).toBe("Week 3 of 6");
+    expect(heading.getAttribute("tabindex")).toBe("-1");
+    // RD-F-12: only the controls are inside the landmark.
+    expect(pager().contains(heading)).toBe(false);
+    expect(
+      [...pager().querySelectorAll("a, [role=link]")].map((a) =>
+        a.getAttribute("aria-label"),
+      ),
+    ).toEqual(["Previous week", "Next week"]);
+    // RD-F-2: the heading's name (and the section's) is the spoken phrase;
+    // the visible title and detail are hidden so nothing is read twice.
+    const spoken = heading.querySelector(".sr-only")!;
+    expect(spoken.textContent).toBe(
+      "Week 3 of 6, This week, Dec 7 – 13, Strength Block",
+    );
+    expect(
+      heading.querySelector("[aria-hidden]")!.getAttribute("aria-hidden"),
+    ).toBe("true");
     const region = heading.closest('[aria-live="polite"]')!;
     expect(region.getAttribute("aria-atomic")).toBe("true");
-    expect(region.textContent).toBe("Week 3 of 6Dec 7 – 13 · Strength Block");
+    const line = region.querySelector("p")!;
+    expect(line.getAttribute("aria-hidden")).toBe("true");
+    expect(line.getAttribute("title")).toBe("Dec 7 – 13 · Strength Block");
+    // RD-F-13: one line; the range never shortens, the block context does.
+    expect(line.className).toContain("whitespace-nowrap");
+    const [range, , block] = [...line.children];
+    expect(range.className).toContain("shrink-0");
+    expect(block.className).toContain("truncate");
+  });
+
+  it("disabled chevrons use the inputEdge token (RD-F-14); enabled ones textSecondary", () => {
+    act(() =>
+      root.render(<WeekBrowser week={week()} todayIso={TODAY} {...links} />),
+    );
+    expect(chevron("Next week").className).toContain("text-input-edge");
+    expect(chevron("Next week").className).not.toContain("text-edge-strong");
+    expect(chevron("Previous week").className).toContain("text-text-secondary");
   });
 
   it("a week outside the active block (a block boundary): Last week over the range and the block it holds", () => {
@@ -311,8 +348,8 @@ describe("WeekBrowser (GainPeak 2.0 E5a RD-E-73: one week at a time)", () => {
         />,
       ),
     );
-    expect(host.querySelector("h2")!.textContent).toBe("Last week");
-    expect(host.textContent).toContain("Nov 30 – Dec 6 · Base Block");
+    expect(title()).toBe("Last week");
+    expect(detail()).toEqual(["Nov 30 – Dec 6", "·", "Base Block"]);
   });
 
   it("no block that week and nothing logged: the range over Between blocks", () => {
@@ -331,9 +368,113 @@ describe("WeekBrowser (GainPeak 2.0 E5a RD-E-73: one week at a time)", () => {
         />,
       ),
     );
-    expect(host.querySelector("h2")!.textContent).toBe("Nov 16 – 22");
-    expect(host.textContent).toContain("Between blocks");
+    expect(title()).toBe("Nov 16 – 22");
+    expect(detail()).toEqual(["Between blocks"]);
     expect(host.textContent).toContain("Nothing logged this week.");
+  });
+
+  describe("focus across weeks (RD-F-15)", () => {
+    const at = (
+      weekStart: string,
+      hrefs: {
+        earlierHref: string | null;
+        laterHref: string | null;
+        thisWeekHref: string | null;
+      },
+    ) =>
+      act(() =>
+        root.render(
+          <WeekBrowser
+            week={
+              weekStart === "2026-12-07"
+                ? week()
+                : lastWeek({
+                    weekStart,
+                    weekEnd: "2026-12-06",
+                    view: {
+                      kind: "logged",
+                      blocks: [],
+                      days: [],
+                    },
+                  })
+            }
+            todayIso={TODAY}
+            {...hrefs}
+          />,
+        ),
+      );
+    const click = (el: Element) =>
+      act(() => {
+        (el as HTMLElement).focus();
+        el.dispatchEvent(
+          new MouseEvent("click", { bubbles: true, cancelable: true }),
+        );
+      });
+
+    it("a chevron that stays a link keeps its node and focus when the week changes", () => {
+      at("2026-11-30", {
+        earlierHref: "/history?week=2026-11-23",
+        laterHref: "/history",
+        thisWeekHref: "/history",
+      });
+      const prev = chevron("Previous week");
+      const nav = pager();
+      click(prev);
+      expect(document.activeElement).toBe(prev);
+      at("2026-11-23", {
+        earlierHref: "/history?week=2026-11-16",
+        laterHref: "/history?week=2026-11-30",
+        thisWeekHref: "/history",
+      });
+      expect(pager()).toBe(nav);
+      expect(chevron("Previous week")).toBe(prev);
+      expect(document.activeElement).toBe(prev);
+    });
+
+    it("This week goes away: focus moves to the week's heading, not the page", () => {
+      at("2026-11-30", {
+        earlierHref: "/history?week=2026-11-23",
+        laterHref: "/history",
+        thisWeekHref: "/history",
+      });
+      click(pager().querySelector('a[aria-label="Back to this week"]')!);
+      at("2026-12-07", {
+        earlierHref: "/history?week=2026-11-30",
+        laterHref: null,
+        thisWeekHref: null,
+      });
+      expect(document.activeElement).toBe(host.querySelector("h2"));
+    });
+
+    it("a chevron that reaches its bound: focus moves to the heading", () => {
+      at("2026-11-30", {
+        earlierHref: "/history?week=2026-11-23",
+        laterHref: "/history",
+        thisWeekHref: "/history",
+      });
+      click(chevron("Next week"));
+      at("2026-12-07", {
+        earlierHref: "/history?week=2026-11-30",
+        laterHref: null,
+        thisWeekHref: null,
+      });
+      expect(chevron("Next week").getAttribute("aria-disabled")).toBe("true");
+      expect(document.activeElement).toBe(host.querySelector("h2"));
+    });
+
+    it("a week that changes for another reason never takes focus", () => {
+      at("2026-11-30", {
+        earlierHref: "/history?week=2026-11-23",
+        laterHref: "/history",
+        thisWeekHref: "/history",
+      });
+      at("2026-12-07", {
+        earlierHref: "/history?week=2026-11-30",
+        laterHref: null,
+        thisWeekHref: null,
+      });
+      expect(document.activeElement).toBe(document.body);
+    });
   });
 
   it("desktop selection: the shown workout's row is marked", () => {

@@ -11,17 +11,20 @@
 //    an older block week with This week; the earliest week; last week
 //    outside the active block (a boundary); between blocks; a long block
 //    name (the ellipsis shortens the block, never the dates).
-// 3. Narrow: 320 px (iPhone SE) and the iPhone at an accessibility text
-//    size (1.5×): the detail may take three lines; chevrons stay 44 × 44.
+// 3. Narrow: 320 px (iPhone SE): the detail stays on ONE line, the block
+//    name shortened and the dates whole (RD-F-13); and the iPhone at an
+//    accessibility text size (1.5×): title and detail may take three lines;
+//    chevrons stay 44 × 44.
 // 4. Before / after: the shipped three-word row, for the owner's comparison.
 //
 // The landing concepts (Phase A) are NOT drawn here: they are a separate
 // slice (concepts.md) behind the owner's selection gate.
 //
-// Decisions carried: OD-15 no glow; RD-E-70 chevron treatment (textSecondary,
-// disabled in edgeStrong, never opacity, 44 targets); RD-E-73 one week at a
-// time, unchanged paging; RD-F-2 label forms; RD-F-3 This week; RD-F-7 no
-// new motion. Icons: Lucide chevron-left / chevron-right stand in for SF
+// Decisions carried: OD-15 no glow; RD-E-70 chevron shape (textSecondary,
+// never opacity, 44 targets) with RD-F-14's disabled colour (inputEdge);
+// RD-E-73 one week at a time, unchanged paging; RD-F-2 label forms; RD-F-3
+// This week; RD-F-7 no new motion; RD-F-12 the label outside the Weeks
+// landmark; RD-F-13 one-line detail. Icons: Lucide chevron-left / chevron-right stand in for SF
 // chevron.left / chevron.right (icon map pagePrevious / pageNext).
 //
 // Excluded from type-checking, linting, formatting checks and the production
@@ -40,6 +43,7 @@ const T = {
     surfaceRaised: "#f7f7f8",
     edge: "#10111414",
     edgeStrong: "#1011141f",
+    inputEdge: "#808999",
     text: "#101114",
     textSecondary: "#566074",
     accentText: "#1d4ed8",
@@ -55,6 +59,7 @@ const T = {
     surfaceRaised: "#202228",
     edge: "#ffffff14",
     edgeStrong: "#ffffff21",
+    inputEdge: "#707989",
     text: "#f5f5f5",
     textSecondary: "#9aa3b2",
     accentText: "#60a5fa",
@@ -166,8 +171,9 @@ function Chevron({
         alignItems: "center",
         justifyContent: "center",
         background: "transparent",
-        // Disabled: the edgeStrong token, never opacity (RD-E-70).
-        color: disabled ? t.edgeStrong : t.textSecondary,
+        // Disabled: the inputEdge token (3:1, plainly dimmer than the
+        // enabled textSecondary), never opacity (RD-F-14).
+        color: disabled ? t.inputEdge : t.textSecondary,
         cursor: disabled ? "default" : "pointer",
       }}
     >
@@ -199,6 +205,10 @@ function WeekPager({
   scale?: number;
 }) {
   const s = (px: number) => px * scale;
+  // The detail's parts (the app's label helper returns them separately).
+  const cut = week.detail.indexOf(" · ");
+  const range = cut >= 0 ? week.detail.slice(0, cut) : null;
+  const context = cut >= 0 ? week.detail.slice(cut + 3) : week.detail;
   return (
     <nav aria-label="Weeks" style={{ display: "grid" }}>
       <div
@@ -224,24 +234,48 @@ function WeekPager({
           >
             {week.title}
           </h2>
-          <p
-            title={week.detail}
-            style={{
-              ...ty.caption,
-              fontSize: s(13.5),
-              lineHeight: `${s(18)}px`,
-              margin: "2px 0 0",
-              color: t.textSecondary,
-              display: "-webkit-box",
-              WebkitBoxOrient: "vertical",
-              WebkitLineClamp: scale >= 1.35 ? 3 : 2,
-              overflow: "hidden",
-              textWrap: "balance",
-              ...NUM,
-            }}
-          >
-            {week.detail}
-          </p>
+          {scale >= 1.35 ? (
+            // Large text: the detail may wrap to three lines.
+            <p
+              style={{
+                ...ty.caption,
+                fontSize: s(13.5),
+                lineHeight: `${s(18)}px`,
+                margin: "2px 0 0",
+                color: t.textSecondary,
+                display: "-webkit-box",
+                WebkitBoxOrient: "vertical",
+                WebkitLineClamp: 3,
+                overflow: "hidden",
+                ...NUM,
+              }}
+            >
+              {week.detail}
+            </p>
+          ) : (
+            // Default: ONE line; the range never shortens, the block
+            // context ends in an ellipsis (RD-F-13).
+            <p
+              aria-hidden
+              title={week.detail}
+              style={{
+                ...ty.caption,
+                margin: "2px 0 0",
+                color: t.textSecondary,
+                display: "flex",
+                justifyContent: "center",
+                whiteSpace: "nowrap",
+                minWidth: 0,
+                ...NUM,
+              }}
+            >
+              {range ? <span style={{ flexShrink: 0 }}>{range}</span> : null}
+              {range ? <span style={{ flexShrink: 0, padding: "0 0.3em" }}>·</span> : null}
+              <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
+                {context}
+              </span>
+            </p>
+          )}
         </div>
         <Chevron t={t} dir="next" disabled={!canNext} onClick={onNext} />
       </div>

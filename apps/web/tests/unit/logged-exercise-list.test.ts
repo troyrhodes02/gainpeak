@@ -299,6 +299,8 @@ describe("History week words", () => {
       ).toEqual({
         title: "Week 3 of 6",
         detail: "Dec 7 – 13 · Strength Block 2",
+        range: "Dec 7 – 13",
+        context: "Strength Block 2",
         spoken: "Week 3 of 6, This week, Dec 7 – 13, Strength Block 2",
       });
       // Last week is spoken; an older week of the block is its range alone.
@@ -326,6 +328,8 @@ describe("History week words", () => {
       ).toEqual({
         title: "Week 1 of 6",
         detail: "Nov 23 – 29 · Strength Block 2",
+        range: "Nov 23 – 29",
+        context: "Strength Block 2",
         spoken: "Week 1 of 6, Nov 23 – 29, Strength Block 2",
       });
     });
@@ -354,6 +358,8 @@ describe("History week words", () => {
       ).toEqual({
         title: "This week",
         detail: "Dec 7 – 13 · Between blocks",
+        range: "Dec 7 – 13",
+        context: "Between blocks",
         spoken: "This week, Dec 7 – 13, Between blocks",
       });
       // A block boundary: last week holds an earlier block's work.
@@ -370,6 +376,8 @@ describe("History week words", () => {
       ).toEqual({
         title: "Last week",
         detail: "Nov 30 – Dec 6 · Hypertrophy Base",
+        range: "Nov 30 – Dec 6",
+        context: "Hypertrophy Base",
         spoken: "Last week, Nov 30 – Dec 6, Hypertrophy Base",
       });
       // An older week, across two blocks, in another year.
@@ -386,6 +394,9 @@ describe("History week words", () => {
       ).toEqual({
         title: "Dec 29, 2025 – Jan 4",
         detail: "Peaking Block, Hypertrophy Base",
+        // The title already is the range: the detail is the context alone.
+        range: null,
+        context: "Peaking Block, Hypertrophy Base",
         spoken: "Dec 29, 2025 – Jan 4, Peaking Block, Hypertrophy Base",
       });
     });

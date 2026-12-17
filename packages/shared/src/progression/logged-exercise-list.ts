@@ -269,6 +269,14 @@ export type HistoryWeekPagerLabel = {
   title: string;
   /** "Dec 7 – 13 · Strength Block", "Nov 30 – Dec 6 · Between blocks", "Hypertrophy Base". */
   detail: string;
+  /**
+   * The detail's two parts, so a client can keep it on one line with only
+   * the block context shortened (RD-F-13): the date range (null when the
+   * title already is the range) and the block context (the block name, the
+   * blocks' names, or Between blocks).
+   */
+  range: string | null;
+  context: string;
   /** Everything, as one phrase, for screen readers (title first). */
   spoken: string;
 };
@@ -278,7 +286,7 @@ export type HistoryWeekPagerLabel = {
  * "Week N of M" over its date range and block name; any other week is This
  * week, Last week or its date range, over the blocks whose work it holds (or
  * Between blocks). The detail line leads with the range so a long block name
- * is what an ellipsis shortens. The relative words (This week, Last week)
+ * is what an ellipsis shortens (the clients keep it on one line, RD-F-13). The relative words (This week, Last week)
  * are always spoken, even when the title is "Week N of M".
  */
 export function historyWeekPagerLabel(
@@ -304,6 +312,8 @@ export function historyWeekPagerLabel(
     return {
       title,
       detail: join([range, week.view.blockName], " · "),
+      range,
+      context: week.view.blockName,
       spoken: join([title, relative, range, week.view.blockName], ", "),
     };
   }
@@ -315,6 +325,8 @@ export function historyWeekPagerLabel(
   return {
     title,
     detail: join([relative ? range : null, context], " · "),
+    range: relative ? range : null,
+    context,
     spoken: join([title, relative ? range : null, context], ", "),
   };
 }
