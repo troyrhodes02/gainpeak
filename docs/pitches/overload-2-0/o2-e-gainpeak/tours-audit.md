@@ -88,9 +88,26 @@ Launch points: Help home's Guided tours (web at every width, both copies; iPhone
 | C1 | What moved shares two steps with other tours (Today, Training resources). Its purpose is different (where things went in 2.0) and it is not listed in Help. | **Keep** all five tours; ids unchanged. |
 | C2 | The iPhone intro duplicated the tour card (M3). | **Removed** for manual starts (RD-E-84). |
 
-## Timings
+## Timings (web)
 
-Measured with Playwright against staging (before) and the E6 PR preview (after), one disposable overload-dev account, desktop 1280 × 800 and phone 390 × 844, from Help home (`/you/help`). See the PR for the numbers.
+Measured 2026-12-16 with Playwright (Chrome) against staging at `fb907df3` (before) and the E6 PR preview (after), one disposable overload-dev account (`standard` profile, Pro), warm routes, desktop 1280 × 800 and phone 390 × 844. Each tour was started from Help home (What moved from its article) and walked with Next pressed as soon as each card was ready; the median of two runs is shown. "Start" is the tour card's click to the first card being shown with its target; "later steps" is Next to the next card; "Done → Help" is Done to the Help screen being back with its tour card visible. Timestamps are taken in the page (`performance.now()`, checked every frame).
+
+| Tour | Viewport | Start | Later steps, each | Whole tour | Done → Help |
+|---|---|---|---|---|---|
+| Your first workout | desktop | 1082 → 1108 ms | 1–5 → 1–4 ms | 1093 → 1119 ms | 754 → 501 ms |
+| Fix a logged workout | desktop | 58 → 43 ms | 1–784 → 1–681 ms | 743 → 719 ms | 314 → 400 ms |
+| Plan your week | desktop | 59 → 53 ms | 1–632 → 2–681 ms | 690 → 665 ms | 392 → 346 ms |
+| Share with a friend | desktop | 524 → 468 ms | 2–4 → 1–4 ms | 535 → 478 ms | 307 → 372 ms |
+| What moved | desktop | 963 → 930 ms | 2–635 → 1–635 ms | 1724 → 1624 ms | 877 → 720 ms |
+| Your first workout | phone | 955 → 921 ms | 1–4 → 1–3 ms | 965 → 930 ms | 338 → 476 ms |
+| Fix a logged workout | phone | 703 → 1329 ms | 1–3 → 1–3 ms | 708 → 1334 ms | 390 → 420 ms |
+| Plan your week | phone | 705 → 673 ms | 2–3 → 1–3 ms | 714 → 681 ms | 358 → 399 ms |
+| Share with a friend | phone | 425 → 472 ms | 1–3 → 1–2 ms | 433 → 478 ms | 399 → 808 ms |
+| What moved | phone | 908 → 968 ms | 3–726 → 1–664 ms | 2608 → 2708 ms | 559 → 647 ms |
+
+Skip tour at step 2 of Plan your week ended on `/plan` on staging and on `/you/help` on the preview, at both widths.
+
+What the numbers say: a step on the same page is shown in 1–5 ms on both builds, so the web tours were not slow between cards. The time that remains is the server rendering the next page (Today, History, Plan, You: about 0.4–1.1 s on overload-dev from this Mac), which is the same before and after; the differences in the table are within run-to-run noise (one phone run of Fix a logged workout took 1.9 s to start). On the desktop, a step that points at the sidebar is shown while its page loads (about 50 ms), and the next step waits for the page. Fetching each page's data ahead of time (a full prefetch) was considered and not adopted: every listed tour stays on one page after its first step, so it would help only What moved, and it would keep pages' data cached up to five minutes after the tour. The web's speed work in E6 is therefore the removed loading frame, target lookup on page change and the prefetch of each page's shell; the change a lifter will notice is the return to Help.
 
 ## Not verified here
 

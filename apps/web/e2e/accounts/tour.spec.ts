@@ -389,7 +389,7 @@ test("another new account still gets its first tour; Skip closes it in place and
   await expect(tourCard(p)).toHaveCount(0);
 });
 
-test("a skipped account can replay from Help; Escape ends a replay like Skip", async ({
+test("a skipped account can replay from Help; Escape ends a replay like Skip, back on Help (RD-E-80)", async ({
   browser,
 }) => {
   const p = await newPage(browser, PHONE);
@@ -399,7 +399,10 @@ test("a skipped account can replay from Help; Escape ends a replay like Skip", a
   await expect(p).toHaveURL(/\/$/);
   await p.keyboard.press("Escape");
   await expect(tourCard(p)).toHaveCount(0);
-  await expect(p).toHaveURL(/\/$/);
+  await expect(p).toHaveURL(/\/you\/help\?section=tours$/);
+  await expect(
+    p.locator('[data-tour-start="first-workout"]').filter({ visible: true }),
+  ).toBeFocused();
   await p.reload();
   await p.waitForTimeout(2500);
   await expect(tourCard(p)).toHaveCount(0);
@@ -438,6 +441,8 @@ test("a due account whose first page is not Today still gets its tour, starting 
   expect(await spotlitAnchor(p)).toBe("today-heading");
   await tourCard(p).getByRole("button", { name: "Skip tour" }).click();
   await expect(tourCard(p)).toHaveCount(0);
+  // Skip goes back to where the run opened (RD-E-83).
+  await expect(p).toHaveURL(/\/plan$/);
   await p.goto("/plan");
   await p.waitForTimeout(2500);
   await expect(tourCard(p)).toHaveCount(0);
