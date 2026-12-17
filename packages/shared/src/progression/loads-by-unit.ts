@@ -56,6 +56,18 @@ export function roundToResolution(
   return ((2 * r >= step ? q + 1 : q) * step) / 100;
 }
 
+/**
+ * Round an EXACT (unrounded) value half up to `resolution` once, with no
+ * intermediate rounding to hundredths: for a conversion of an older
+ * server's pounds (lbsToKgExact), so the result is never rounded twice.
+ */
+export function roundExactToResolution(
+  exact: number,
+  resolution: number = CONVERTED_LOAD_RESOLUTION,
+): number {
+  return toHundredths(Math.round(exact / resolution) * resolution) / 100;
+}
+
 /** The Progress suggestion in `unit` (spec §11.4 step 2). */
 export function progressLoadIn(w: StoredWeight, unit: WeightUnit): number {
   const { value, converted } = workingIn(w, unit);

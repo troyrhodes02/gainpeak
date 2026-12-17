@@ -159,9 +159,17 @@ export async function resolveExistingAccountState(
   };
 }
 
-/** The Account alone (operator-style callers that enforce nothing else). */
+/**
+ * The Account alone (operator-style callers that enforce nothing else). It
+ * reads the legacy weight view (pounds, no unit field; GainPeak RD-E-97):
+ * only a request's own resolution (requireAccount on the web, the mobile
+ * pipeline with the units header) chooses a unit-aware view.
+ */
 export async function resolveAccount(userId: string): Promise<Account> {
-  return (await resolveAccountState(userId)).account;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { weightView, ...account } = (await resolveAccountState(userId))
+    .account;
+  return account;
 }
 
 /**

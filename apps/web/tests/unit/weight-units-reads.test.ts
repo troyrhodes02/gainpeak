@@ -18,6 +18,7 @@ import {
   deloadLoadIn,
   progressLoadByUnit,
   progressLoadIn,
+  roundExactToResolution,
   roundToResolution,
   workingIn,
 } from "@overload/shared/progression/loads-by-unit";
@@ -130,6 +131,27 @@ describe("suggestions in either unit (spec §11.4; RD-U6)", () => {
       value: 102.06,
       converted: true,
     });
+  });
+
+  it("a deload base under one step's worth keeps the shipped 0, in both units", () => {
+    // Shipped behaviour (scheduledDeloadLoad floors 90% to the step): a
+    // working weight below 5.56 lb / 2.78 kg deloads to 0. Documented, not
+    // changed, in E8b.
+    expect(deloadLoadByUnit({ lbs: 5, kg: null })).toEqual({ lb: 0, kg: 0 });
+    expect(deloadLoadByUnit({ lbs: kgToLbs(2.5), kg: 2.5 })).toEqual({
+      lb: 0,
+      kg: 0,
+    });
+    expect(scheduledDeloadLoad(5)).toBe(0);
+    expect(scheduledDeloadLoad(2.5, "kg")).toBe(0);
+  });
+
+  it("an exact value rounds to 0.5 once, never through hundredths", () => {
+    expect(roundExactToResolution(45.7493264382)).toBe(45.5);
+    expect(roundToResolution(45.75)).toBe(46);
+    expect(roundExactToResolution(104.326)).toBe(104.5);
+    expect(roundExactToResolution(104.74)).toBe(104.5);
+    expect(roundExactToResolution(104.75)).toBe(105);
   });
 
   it("a converted Progress number rounds half up to 0.5, without float drift", () => {
@@ -270,10 +292,19 @@ describe("server text in the display unit (spec §11.3; RD-U13)", () => {
     };
     expect(suggestedLoadLabel(s)).toBe("Try 225.5 lb (+5)");
     expect(suggestedLoadLabel(s, "kg")).toBe("Try 102.5 kg (+2.5)");
-    // An older server's pounds, converted once and rounded to 0.5.
+    // An older server's pounds: converted once from the exact pounds and
+    // rounded to 0.5, with no "+2.5" (its step was 5 lb, not 2.5 kg).
     expect(
       suggestedLoadLabel({ lbs: 230, kind: "progress_increment" }, "kg"),
-    ).toBe("Try 104.5 kg (+2.5)");
+    ).toBe("Try 104.5 kg");
+    // 100.86 lb is 45.7493… kg: rounding to hundredths first (45.75) would
+    // round up to 46; once from the exact value it is 45.5.
+    expect(
+      suggestedLoadLabel({ lbs: 100.86, kind: "progress_increment" }, "kg"),
+    ).toBe("Try 45.5 kg");
+    expect(
+      suggestedLoadLabel({ lbs: 200, kind: "scheduled_deload" }, "kg"),
+    ).toBe("Try 90.5 kg (90%)");
     expect(
       suggestedLoadLabel({ lbs: 200, kind: "scheduled_deload" }, "lb"),
     ).toBe("Try 200 lb (90%)");

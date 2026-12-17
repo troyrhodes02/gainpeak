@@ -47,6 +47,8 @@ import { GET as setCardRoute } from "@/app/api/mobile/v1/cards/sets/[loggedSetId
 import { GET as workoutCardRoute } from "@/app/api/mobile/v1/cards/workouts/[loggedSessionId]/route";
 import { GET as profileSummaryRoute } from "@/app/api/mobile/v1/me/profile-summary/route";
 import { GET as exportRoute } from "@/app/api/mobile/v1/me/export/route";
+import { PATCH as editSetRoute } from "@/app/api/mobile/v1/sets/[loggedSetId]/route";
+import { GET as goalFormRoute } from "@/app/api/mobile/v1/exercises/[exerciseId]/goal-form/route";
 import { PUT as logSetRoute } from "@/app/api/mobile/v1/logged-exercises/[loggedExerciseId]/sets/[setNumber]/route";
 import { createGoal } from "@/lib/goals/goals";
 import { createGym } from "@/lib/gyms/gyms";
@@ -84,6 +86,9 @@ const NEW_KEYS = new Set([
   "latestByUnit",
   "amountByUnit",
   "workingWeight",
+  // A raw kilogram column must never leak into a read (export rows aside).
+  "weightKg",
+  "targetWeightKg",
 ]);
 
 async function call(
@@ -274,9 +279,18 @@ async function story(account: Account) {
 
 type Story = Awaited<ReturnType<typeof story>>;
 
-/** Every weight-bearing read of the story (A4c §11.3), by name. */
+/**
+ * Every weight-bearing read of the story (A4c §11.3), by name, with the
+ * request options a non-GET needs. `PATCH /sets/{id}` re-sends the stored
+ * values (an absolute edit that changes nothing), so it can run repeatedly.
+ */
 function reads(s: Story) {
-  return [
+  const rows: [
+    string,
+    unknown,
+    Record<string, string>,
+    { method?: string; json?: unknown }?,
+  ][] = [
     ["GET /today", todayRoute, {}],
     ["GET /workouts/{id}", workoutRoute, { loggedSessionId: s.todayId }],
     [
@@ -311,21 +325,49 @@ function reads(s: Story) {
       { loggedSessionId: s.sessions[1].loggedSessionId },
     ],
     ["GET /me/profile-summary", profileSummaryRoute, {}],
-  ] as const;
+    // The duplicate branch: the bench already has an active goal.
+    [
+      "GET /exercises/{bench}/goal-form",
+      goalFormRoute,
+      { exerciseId: s.bench.id },
+    ],
+    [
+      "PATCH /sets/{bench}",
+      editSetRoute,
+      { loggedSetId: s.sessions[1].benchSetId },
+      { method: "PATCH", json: { weight: kg(100), reps: 5 } },
+    ],
+  ];
+  return rows;
 }
+
+/**
+ * A write's answer with its write time masked: re-sending the same set still
+ * stamps `updatedAt` (shipped behaviour), and the instant is not what is
+ * compared. Reads are compared exactly.
+ */
+const stable = (text: string) =>
+  text.replace(/"updatedAt":"[^"]+"/g, '"updatedAt":"<write time>"');
 
 describe("compatibility: without the units header, the legacy response (§11.2, RD-U9)", () => {
   it("for a pound account, the header only adds the unit fields", async () => {
     const account = await createTestAccount();
     const s = await story(account);
-    for (const [name, handler, params] of reads(s)) {
-      const legacy = await call(handler, account, { params });
-      const aware = await call(handler, account, { params, headers: UNITS });
+    for (const [name, handler, params, extra] of reads(s)) {
+      const legacy = await call(handler, account, { ...extra, params });
+      const aware = await call(handler, account, {
+        ...extra,
+        params,
+        headers: UNITS,
+      });
       expect([name, legacy.status]).toEqual([name, 200]);
       expect([name, aware.status]).toEqual([name, 200]);
       const added = [...newKeysIn(legacy.body)];
       expect([name, added]).toEqual([name, []]);
-      expect([name, withoutNewKeys(aware.body)]).toEqual([name, legacy.body]);
+      expect([
+        name,
+        stable(JSON.stringify(withoutNewKeys(aware.body))),
+      ]).toEqual([name, stable(legacy.text)]);
     }
   });
 
@@ -333,12 +375,15 @@ describe("compatibility: without the units header, the legacy response (§11.2, 
     const account = await createTestAccount();
     const s = await story(account);
     const before = new Map<string, string>();
-    for (const [name, handler, params] of reads(s)) {
-      before.set(name, (await call(handler, account, { params })).text);
+    for (const [name, handler, params, extra] of reads(s)) {
+      before.set(
+        name,
+        stable((await call(handler, account, { ...extra, params })).text),
+      );
     }
     await updateWeightUnit(account, "kg");
-    for (const [name, handler, params] of reads(s)) {
-      const legacy = await call(handler, account, { params });
+    for (const [name, handler, params, extra] of reads(s)) {
+      const legacy = await call(handler, account, { ...extra, params });
       expect([name, legacy.status]).toEqual([name, 200]);
       const added = [...newKeysIn(legacy.body)];
       expect([name, added]).toEqual([name, []]);
@@ -347,7 +392,7 @@ describe("compatibility: without the units header, the legacy response (§11.2, 
         false,
       ]);
       // The preference never reaches a legacy response (byte for byte).
-      expect([name, legacy.text]).toEqual([name, before.get(name)]);
+      expect([name, stable(legacy.text)]).toEqual([name, before.get(name)]);
     }
     // An unknown header value is not the signal.
     const odd = await call(workoutRoute, account, {
@@ -658,11 +703,15 @@ describe("isolation: the header reaches no other account's rows (§13)", () => {
     const s = await story(owner);
     const other = await createTestAccount();
     await updateWeightUnit(other, "kg");
-    for (const [name, handler, params] of reads(s)) {
+    for (const [name, handler, params, extra] of reads(s)) {
       // Per-account routes only (a library exercise's history is the
       // reader's own, so it is not another account's id).
       if (Object.keys(params).length === 0 || "exerciseId" in params) continue;
-      const res = await call(handler, other, { params, headers: UNITS });
+      const res = await call(handler, other, {
+        ...extra,
+        params,
+        headers: UNITS,
+      });
       expect([name, res.status]).toEqual([name, 404]);
       expect([name, res.text.includes(s.bench.name)]).toEqual([name, false]);
     }
