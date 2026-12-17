@@ -1,3 +1,4 @@
+import { icons } from "@overload/shared/design/icons";
 import { Chip } from "../ui/Surface";
 import type { InsightChip } from "../workout/insight-model";
 
@@ -8,5 +9,14 @@ import type { InsightChip } from "../workout/insight-model";
  */
 export function ProgressChip({ chip }: { chip: InsightChip | null }) {
   if (!chip) return null;
-  return <Chip label={chip.label} tone={chip.tone} />;
+  // Balanced (`r3.js` 150): the Progress tag leads with the trend line.
+  return (
+    <Chip
+      label={chip.label}
+      tone={chip.tone}
+      icon={
+        chip.label === "Progress" ? (icons.progress.sf as never) : undefined
+      }
+    />
+  );
 }

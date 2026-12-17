@@ -294,8 +294,9 @@ function TodayContent({
         }
       : null,
   };
+  // Balanced (GainPeak design.md §3.3): 12 points between Today's cards.
   return (
-    <View style={{ gap: spacing.xl }}>
+    <View style={{ gap: spacing.md }}>
       {stale ? (
         <Banner
           tone="info"
@@ -402,7 +403,7 @@ function DashboardBlock({
           <View style={{ flexDirection: "row", gap: spacing.md }}>
             <Symbol name="moon.zzz" size={24} color={colors.mutedForeground} />
             <View style={{ flex: 1, gap: spacing.xxs }}>
-              <Text size="lg" weight="semibold" accessibilityRole="header">
+              <Text size="lg" weight="medium" accessibilityRole="header">
                 Rest day
               </Text>
               <Text size="sm" tone="muted">
@@ -414,7 +415,7 @@ function DashboardBlock({
       );
     case "missed_day":
       return (
-        <View style={{ gap: spacing.xl }}>
+        <View style={{ gap: spacing.md }}>
           <MissedDayCard
             missed={dashboard.missed}
             stale={stale}
@@ -440,7 +441,7 @@ function DashboardBlock({
       );
     default:
       return (
-        <View style={{ gap: spacing.xl }}>
+        <View style={{ gap: spacing.md }}>
           {/* Planned recovery across the split (Pitch 21g RD-11): the server's
               flag for the day, every plan, until the day is done. */}
           {dashboard.scheduledDeloadWeek && dashboard.kind !== "complete" ? (
@@ -531,9 +532,10 @@ export function dayMeta(day: DashboardTodayDto): string {
 }
 
 /**
- * The day's workout (Overload 2.0 A3; design.md §5.2 WorkoutCard,
- * r3c-today-*, p3t-today-*): the gym line, the session name in `title1`, the
- * meta line and the set ring; the planned list with each lift's call (the
+ * The day's workout (Overload 2.0 A3, Balanced in GainPeak E2; design.md
+ * §5.1, r3a-today-*): the hero card with its top light, the gym line (14 /
+ * 500, accent text), the session name in `title1` (30 / 500), the meta line
+ * and the set ring; the planned list with each lift's call (the
  * engine's own words) or its gym-weight line; then the card's action and the
  * quiet schedule actions (`children`). `waitingOn` shows it held behind a
  * missed day, with no action.
@@ -580,7 +582,7 @@ export function WorkoutCard({
     (c) => c.locked === null && chipFor(c.tag) !== null,
   );
   return (
-    <Surface style={{ gap: spacing.lg }}>
+    <Surface hero style={{ gap: spacing.lg }}>
       <View
         style={{
           flexDirection: "row",
@@ -595,7 +597,8 @@ export function WorkoutCard({
             >
               <Symbol name="mappin" size={14} color={colors.accentText} />
               <Text
-                variant="body"
+                size="sm"
+                weight="medium"
                 numberOfLines={1}
                 style={{ color: colors.accentText, flexShrink: 1 }}
               >
@@ -657,10 +660,12 @@ export function WorkoutCard({
                 ]
                   .filter(Boolean)
                   .join(". ")}
+                // Balanced rows (`r3.js` 221–226): 7-point padding under a
+                // 1-point edge divider; the name 15.5 / 500, the scheme 13.5.
                 style={{
                   borderTopWidth: 1,
                   borderTopColor: colors.edge,
-                  paddingVertical: spacing.sm,
+                  paddingVertical: 7,
                   gap: 6,
                 }}
               >
@@ -682,7 +687,7 @@ export function WorkoutCard({
                   <Text
                     variant="bodyStrong"
                     tone={e.done ? "muted" : "default"}
-                    style={{ flex: 1 }}
+                    style={{ flex: 1, fontSize: 15.5 }}
                   >
                     {e.name}
                   </Text>
@@ -885,7 +890,7 @@ function MissedDayCard({
           color={colors.attention}
         />
         <View style={{ flex: 1, gap: spacing.xxs }}>
-          <Text size="lg" weight="semibold" accessibilityRole="header">
+          <Text size="lg" weight="medium" accessibilityRole="header">
             {`${missed.sessionName} was missed on ${day}`}
           </Text>
           <Text size="sm" tone="muted">
@@ -897,10 +902,14 @@ function MissedDayCard({
           <HelpButton context="today.missedDay" place="page" />
         </View>
       </View>
+      {/* A Balanced inner panel (design.md §3.4): raised, radius 16, an
+          inset 1-point edge, no highlight. */}
       <View
         style={{
-          backgroundColor: colors.secondary,
-          borderRadius: radius.lg,
+          backgroundColor: colors.surfaceRaised,
+          borderRadius: radius.panel,
+          borderWidth: 1,
+          borderColor: colors.edge,
           overflow: "hidden",
         }}
       >
@@ -911,7 +920,7 @@ function MissedDayCard({
                 style={{
                   height: 1,
                   marginLeft: spacing.md,
-                  backgroundColor: colors.border,
+                  backgroundColor: colors.edge,
                 }}
               />
             ) : null}
@@ -989,7 +998,7 @@ function CardioRow({
         paddingHorizontal: spacing.lg,
         paddingVertical: spacing.md,
         borderTopWidth: first ? 0 : 1,
-        borderTopColor: colors.border,
+        borderTopColor: colors.edge,
       }}
     >
       <Symbol
@@ -1073,7 +1082,7 @@ function CardioDay({
           }}
         >
           <Eyebrow>{`Week ${week}`}</Eyebrow>
-          <Text size="lg" weight="semibold" accessibilityRole="header">
+          <Text size="lg" weight="medium" accessibilityRole="header">
             {pending.length === 0 ? "Cardio complete" : "Cardio"}
           </Text>
           <Text size="sm" tone="muted">

@@ -20,7 +20,7 @@ import { haptic } from "../ui/haptics";
 import { Chip, Surface } from "../ui/Surface";
 import { Symbol } from "../ui/Symbol";
 import { Text } from "../ui/Text";
-import { tint } from "../ui/theme";
+import { fontFamily, tint } from "../ui/theme";
 import { useTheme } from "../ui/ThemeProvider";
 import { sheetAnimation, useReduceMotion } from "../ui/useReduceMotion";
 import { useAnnounce } from "../ui/announce";
@@ -74,16 +74,17 @@ export function WeekStrip({
   selectedIso: string;
   onSelect: (iso: string) => void;
 }) {
-  const { colors, radius, spacing } = useTheme();
+  const { colors, radius, spacing, scheme } = useTheme();
   const large = useLargeText();
   const segments = blockSegments(week);
   const deload = deloadLine(week);
-  // Overload 2.0 A3 (design.md §5.2 BlockCard, r3c-today-*): ONE card — the
-  // block's name and "Week 4 of 6", the seven day cells (still the tabs that
-  // pick the day shown below), a dashed divider, the week segments, and the
-  // Deload tag with the next deload week's date.
+  // Overload 2.0 A3, Balanced in GainPeak E2 (design.md §3.8, §5.1;
+  // r3a-today-*): ONE card — the block's name (15 / 500) and "Week 4 of 6"
+  // (14 / 500, accent text), the seven day cells (still the tabs that pick
+  // the day shown below), a solid divider, the week segments, and the Deload
+  // tag with the next deload week's date.
   return (
-    <Surface style={{ gap: spacing.md }}>
+    <Surface style={{ gap: spacing.sm + 2 }}>
       <View
         accessible
         accessibilityRole="header"
@@ -95,15 +96,10 @@ export function WeekStrip({
           gap: spacing.sm,
         }}
       >
-        <Text
-          variant="label"
-          tone="muted"
-          numberOfLines={1}
-          style={{ flexShrink: 1 }}
-        >
+        <Text variant="bodyStrong" numberOfLines={1} style={{ flexShrink: 1 }}>
           {blockTitle(week)}
         </Text>
-        <Text variant="bodyStrong" style={{ color: colors.accentText }}>
+        <Text size="sm" weight="medium" style={{ color: colors.accentText }}>
           {`Week ${week.weekNumber} of ${week.lengthWeeks}`}
         </Text>
       </View>
@@ -157,16 +153,23 @@ export function WeekStrip({
                     alignItems: "center",
                     justifyContent: "center",
                     gap: 2,
-                    borderRadius: radius.panel,
-                    borderWidth: 2,
+                    // Balanced day cell (`r3.js` 162–170): radius 15; today
+                    // a flat primary fill (no glow, OD-15); another selected
+                    // day the accent wash with a 1 pt accent edge.
+                    borderRadius: radius.panel - 1,
+                    borderWidth: 1,
                     borderColor:
                       selected && !today ? colors.accentEdge : "transparent",
-                    backgroundColor: today ? colors.primary : "transparent",
+                    backgroundColor: today
+                      ? colors.primary
+                      : selected
+                        ? colors.accentSoft
+                        : "transparent",
                     opacity: pressed ? 0.7 : 1,
                   }}
                 >
                   <Text
-                    variant="caption"
+                    variant="label"
                     maxFontSizeMultiplier={WEEK_CELL_MAX_SCALE}
                     style={{
                       fontSize: 12,
@@ -182,11 +185,12 @@ export function WeekStrip({
                     {large ? day.weekday.charAt(0) : day.weekday}
                   </Text>
                   <Text
-                    variant={today || w ? "headline" : "body"}
+                    variant={today || w ? "bodyStrong" : "body"}
                     maxFontSizeMultiplier={WEEK_CELL_MAX_SCALE}
                     style={{
-                      fontSize: 19,
-                      lineHeight: 24,
+                      fontSize: 18,
+                      lineHeight: 23,
+                      letterSpacing: 0,
                       color: today
                         ? colors.primaryForeground
                         : w
@@ -216,14 +220,18 @@ export function WeekStrip({
                         />
                       ) : null}
                       <Text
-                        variant="caption"
+                        variant="label"
                         numberOfLines={1}
                         maxFontSizeMultiplier={WEEK_CELL_MAX_SCALE}
                         style={[
                           {
                             flexShrink: 1,
-                            fontSize: 11.5,
-                            lineHeight: 15,
+                            fontSize: 12,
+                            lineHeight: 16,
+                            letterSpacing: -0.42,
+                            ...(today
+                              ? { fontFamily: fontFamily.semibold }
+                              : null),
                             color: today
                               ? colors.primaryForeground
                               : w
@@ -246,13 +254,9 @@ export function WeekStrip({
         })}
       </View>
       <View
-        style={{
-          height: 1,
-          borderWidth: 1,
-          borderStyle: "dashed",
-          borderColor: colors.edgeStrong,
-          borderRadius: 1,
-        }}
+        testID="block-card-divider"
+        // Solid in Balanced (`r3.js` 171); Layered drew it dashed.
+        style={{ height: 1, backgroundColor: colors.edge }}
       />
       <View
         style={{
@@ -274,13 +278,16 @@ export function WeekStrip({
                 flex: 1,
                 height: 6,
                 borderRadius: 3,
+                // Balanced segments (design.md §3.8): done brand at 42% dark
+                // / 34% light, current brand, future surfaceStrong, the
+                // deload week amber. No glow (OD-15).
                 backgroundColor: seg.deload
                   ? colors.deloadSegment
                   : seg.state === "past"
-                    ? tint(colors.primary, 0.55)
+                    ? tint(colors.brand, scheme === "dark" ? 0.42 : 0.34)
                     : seg.state === "current"
-                      ? colors.primary
-                      : colors.surfaceInset,
+                      ? colors.brand
+                      : colors.surfaceStrong,
               }}
             />
           ))}
@@ -294,7 +301,11 @@ export function WeekStrip({
             }}
           >
             <Chip label="Deload" tone="deload" />
-            <Text variant="caption" tone="muted">
+            <Text
+              variant="label"
+              tone="muted"
+              style={{ fontSize: 13, lineHeight: 18 }}
+            >
               {deload}
             </Text>
           </View>
@@ -527,12 +538,12 @@ export function DayPreview({
           {previewDateLine(day)}
         </Text>
         {w ? (
-          <Text size="lg" weight="semibold" accessibilityRole="header">
+          <Text size="lg" weight="medium" accessibilityRole="header">
             {w.sessionName}
             {state ? <Text size="lg" tone="muted">{` · ${state}`}</Text> : null}
           </Text>
         ) : (
-          <Text size="lg" weight="semibold" accessibilityRole="header">
+          <Text size="lg" weight="medium" accessibilityRole="header">
             Rest day
           </Text>
         )}

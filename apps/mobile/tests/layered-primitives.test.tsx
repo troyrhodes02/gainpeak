@@ -42,8 +42,12 @@ const flat = (s: unknown): Record<string, unknown> =>
       ? (s as Record<string, unknown>)
       : {};
 
-describe("Surface (the Layered card)", () => {
-  it("dark: the card radius, edge and a gradient from surfaceTop", async () => {
+describe("Surface (the Balanced card)", () => {
+  // GainPeak E2 (design.md §3.4, §4.3; RD-E-13): Balanced cards are flat.
+  // `surfaceTop` equals `surface`, so the Layered SVG gradient is gone in
+  // both themes; the card keeps its radius (24), the 1-point ring and one
+  // neutral shadow.
+  it("dark: the card radius, edge, a flat surface and no gradient", async () => {
     await renderIn(
       "dark",
       <Surface testID="card">
@@ -52,13 +56,15 @@ describe("Surface (the Layered card)", () => {
     );
     const card = screen.getByTestId("card");
     const style = flat(card.props.style);
-    // Balanced (GainPeak E1, design.md §4.3): the card radius is 24.
     expect(style.borderRadius).toBe(24);
     expect(style.backgroundColor).toBe(colors.dark.surface);
     expect(style.borderColor).toBe(colors.dark.cardRing);
     expect(style.shadowOpacity).toBeGreaterThan(0);
-    // react-native-svg serializes colors as integers; the gradient is there.
-    expect(JSON.stringify(screen.toJSON())).toContain("RNSVGLinearGradient");
+    expect(colors.dark.surfaceTop).toBe(colors.dark.surface);
+    expect(JSON.stringify(screen.toJSON())).not.toContain(
+      "RNSVGLinearGradient",
+    );
+    expect(screen.queryByTestId("card-gradient")).toBeNull();
     expect(screen.getByText("Upper B")).toBeTruthy();
   });
 
@@ -76,37 +82,43 @@ describe("Surface (the Layered card)", () => {
       "RNSVGLinearGradient",
     );
   });
-});
 
-describe("Surface edge cases (A1 review)", () => {
-  it("dark, padded: the gradient covers the whole card (device patch, OVE-339)", async () => {
+  it("hero: the top light, a 1-point line inset 28 on the top edge", async () => {
+    await renderIn(
+      "dark",
+      <Surface testID="card" hero>
+        <Text>Upper B</Text>
+      </Surface>,
+    );
+    // Decoration, hidden from VoiceOver.
+    const line = flat(
+      screen.getByTestId("top-light", { includeHiddenElements: true }).props
+        .style,
+    );
+    expect(line).toMatchObject({
+      position: "absolute",
+      top: -1,
+      left: 28,
+      right: 28,
+      height: 1,
+    });
+    expect(line.width).toBeUndefined();
+  });
+
+  it("no hero: no top light", async () => {
     await renderIn(
       "dark",
       <Surface testID="card">
-        <Text>Upper/Lower — 4 Days</Text>
+        <Text>Upper B</Text>
       </Surface>,
     );
-    // The layer is inset to the card's edges, clipped to its inner radius,
-    // and never sized in percentages (which Yoga resolved against the
-    // padded content box, leaving a 32 pt strip at the right and bottom).
-    const layer = screen.getByTestId("card-gradient");
-    const l = flat(layer.props.style);
-    expect(l).toMatchObject({
-      position: "absolute",
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      overflow: "hidden",
-      borderRadius: 23,
-    });
-    expect(l.width).toBeUndefined();
-    expect(l.height).toBeUndefined();
-    const svg = JSON.stringify(layer.children);
-    expect(svg).not.toContain("100%");
-    expect(svg).toContain("RNSVGLinearGradient");
+    expect(
+      screen.queryByTestId("top-light", { includeHiddenElements: true }),
+    ).toBeNull();
   });
+});
 
+describe("Surface edge cases (A1 review)", () => {
   it("unpadded: the outer view casts the shadow, an inner view clips the rows", async () => {
     await renderIn(
       "light",
@@ -127,7 +139,7 @@ describe("Surface edge cases (A1 review)", () => {
     expect(i.marginTop).toBeUndefined();
   });
 
-  it("a caller's own fill replaces the dark gradient", async () => {
+  it("a caller's own fill replaces the surface color", async () => {
     await renderIn(
       "dark",
       <Surface testID="card" style={{ backgroundColor: "#1f232b" }}>
@@ -181,10 +193,26 @@ describe("type roles and section labels", () => {
     });
   });
 
-  it("a section label is a header in the secondary text color", async () => {
-    await renderIn("dark", <SectionLabel>Up next</SectionLabel>);
-    const label = screen.getByRole("header", { name: "Up next" });
-    expect(flat(label.props.style).color).toBe(colors.dark.textSecondary);
+  // GainPeak E2 (design.md §3.2, §7 rule 2): on a screen a section header is
+  // the sentence-case sectionTitle (17 / 500) in the text color; inside a
+  // card it is the 12.5 / 500 label in the secondary color. Never uppercase.
+  it("a section header is the sectionTitle role in the text color", async () => {
+    await renderIn("dark", <SectionLabel>Goals</SectionLabel>);
+    const label = screen.getByRole("header", { name: "Goals" });
+    const style = flat(label.props.style);
+    expect(style.color).toBe(colors.dark.foreground);
+    expect(style.fontSize).toBe(typeScale.sectionTitle.size);
+    expect(style.fontFamily).toBe("Geist_500Medium");
+    expect(style.textTransform).toBeUndefined();
+  });
+
+  it("an in-card label is the label role in the secondary text color", async () => {
+    await renderIn("dark", <SectionLabel variant="label">Trend</SectionLabel>);
+    const label = screen.getByRole("header", { name: "Trend" });
+    const style = flat(label.props.style);
+    expect(style.color).toBe(colors.dark.textSecondary);
+    expect(style.fontSize).toBe(typeScale.label.size);
+    expect(style.textTransform).toBeUndefined();
   });
 });
 

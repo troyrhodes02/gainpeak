@@ -21,6 +21,30 @@ export function setValueLabel(s: SetValue): string {
   return `${value}${rir ? ` ${rir}` : ""}${s.extra ? " · extra" : ""}`;
 }
 
+/**
+ * The same value in the parts the workout card's set rows draw (GainPeak
+ * design.md §3.2, `r3.js` 295–297): the number at 18 / 500, its unit at
+ * 13.5 in the secondary color ("lb", A4c RD-U13), the reps after "×", and
+ * the RIR and extra words. "185 lb × 8", or "12 reps" for bodyweight.
+ */
+export function setValueParts(s: SetValue): {
+  lead: string;
+  unit: string;
+  tail: string;
+  suffix: string;
+} {
+  const rir = rirSuffix(s.rir);
+  const suffix = `${rir ? ` ${rir}` : ""}${s.extra ? " · extra" : ""}`;
+  return s.weightLbs === null
+    ? { lead: String(s.reps), unit: " reps", tail: "", suffix }
+    : {
+        lead: formatWeight(s.weightLbs),
+        unit: " lb",
+        tail: ` × ${s.reps}`,
+        suffix,
+      };
+}
+
 /** A rep count in words: "1 rep", "5 reps". */
 export function repsSpoken(reps: number): string {
   return `${reps} ${reps === 1 ? "rep" : "reps"}`;

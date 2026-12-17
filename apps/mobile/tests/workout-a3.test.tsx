@@ -235,7 +235,11 @@ describe("the pinned Log set bar (design §9.7)", () => {
     expect(barButton().props.accessibilityLabel).toBe("Log set 1");
     expect(within(bar()).getByText("Log set 1")).toBeTruthy();
     await fireEvent.changeText(repsBox(), "5");
-    expect(within(bar()).getByText("Log set 1  |  255 × 5")).toBeTruthy();
+    // GainPeak E2 (Balanced Log set, r3.js 335–337): the value follows the
+    // label past a thin separator, as its own text.
+    expect(within(bar()).getByText("Log set 1")).toBeTruthy();
+    expect(within(bar()).getByText("255 × 5")).toBeTruthy();
+    expect(within(bar()).getByTestId("button-detail-separator")).toBeTruthy();
     // VoiceOver: "Log set 1, 255 pounds for 5 reps".
     expect(barButton().props.accessibilityLabel).toBe("Log set 1");
     expect(barButton().props.accessibilityValue).toEqual({

@@ -43,7 +43,7 @@ export function StepChip({
   disabled?: boolean;
   onChange: (step: number) => void;
 }) {
-  const { colors, radius, spacing } = useTheme();
+  const { colors, radius, spacing, scheme } = useTheme();
   const large = useLargeText();
   function open() {
     const { options, steps } = stepSheetOptions(equipment, step);
@@ -78,14 +78,25 @@ export function StepChip({
         borderRadius: radius.full,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: pressed ? colors.surfaceInset : colors.surface,
+        // Balanced step chip (`r3.js` 323–324): strong in dark, white in
+        // light, with the `edgeStrong` ring; 13.5 / 600.
+        backgroundColor: pressed
+          ? colors.surfaceInset
+          : scheme === "dark"
+            ? colors.surfaceStrong
+            : colors.surface,
         borderWidth: 1,
         borderColor: colors.edgeStrong,
       })}
     >
       {/* One line at ordinary sizes; at accessibility sizes it wraps
           rather than truncating the step (A6 RD-A6-31). */}
-      <Text size="sm" weight="semibold" numberOfLines={large ? undefined : 1}>
+      <Text
+        size="sm"
+        weight="semibold"
+        numberOfLines={large ? undefined : 1}
+        style={{ fontSize: 13.5 }}
+      >
         {`${stepChipLabel(step)} ⌄`}
       </Text>
     </Pressable>

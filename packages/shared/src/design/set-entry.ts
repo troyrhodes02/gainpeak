@@ -1,0 +1,86 @@
+/**
+ * The set-entry number fields' numeral size (UX-02, RD-E-40; GainPeak
+ * design.md §6.4), shared so the web and the iPhone step down at the same
+ * lengths. Pure values: no React, no platform style.
+ *
+ * The numeral is `typeScale.display` (46 at weight 500) for a value of up to
+ * four characters ("185", "1000", "45.5"), then steps down so the whole
+ * value and its unit always fit the half-width box: 40 at five ("102.5"), 34
+ * at six ("102.25") and 30 at seven or more ("9999.99"). Measured in E2 with
+ * Geist 500, tabular figures and −0.04em tracking (the widths below), against
+ * the box's content width at 390 pt (about 115 pt) less the unit ("kg", the
+ * widest weight unit, 15 + 3 pt; "reps" 25 + 4 pt).
+ */
+
+/** The display size for each value length; the last step takes any longer value. */
+export const SET_ENTRY_NUMERAL_STEPS = [
+  { maxChars: 4, size: 46 },
+  { maxChars: 5, size: 40 },
+  { maxChars: 6, size: 34 },
+  { maxChars: Number.POSITIVE_INFINITY, size: 30 },
+] as const;
+
+/** The largest a numeral grows with Dynamic Type or zoom (design.md §6.4 item 5). */
+export const SET_ENTRY_TEXT_SCALE_CAP = 1.3;
+
+/** The number box (design.md §3.6): one height and radius, focused or not. */
+export const SET_ENTRY_BOX = {
+  height: 62,
+  radius: 14,
+  /** The focus outline, always drawn: transparent unless focused. */
+  outlineWidth: 1.5,
+} as const;
+
+/**
+ * Measured advance widths in em of Geist 500 with tabular figures at −0.04em
+ * tracking: a digit 0.46, the decimal point (and a thousands comma) 0.21.
+ */
+const DIGIT_EM = 0.46;
+const POINT_EM = 0.21;
+
+/** The characters a value shows: what the lifter typed, minus spaces. */
+function shown(value: string): string {
+  return value.replace(/\s/g, "");
+}
+
+/** The step size for a value (no text scaling): 46, 40, 34 or 30. */
+export function setEntryNumeralSize(value: string): number {
+  const length = shown(value).length;
+  for (const step of SET_ENTRY_NUMERAL_STEPS)
+    if (length <= step.maxChars) return step.size;
+  return SET_ENTRY_NUMERAL_STEPS[SET_ENTRY_NUMERAL_STEPS.length - 1].size;
+}
+
+/** A value's width in em at the display role (an estimate from the measured advances). */
+export function setEntryNumeralEm(value: string): number {
+  let em = 0;
+  for (const ch of shown(value))
+    em += ch === "." || ch === "," ? POINT_EM : DIGIT_EM;
+  return em;
+}
+
+/**
+ * The numeral size at the lifter's text size (iPhone Dynamic Type): the step
+ * grown by the text scale up to `SET_ENTRY_TEXT_SCALE_CAP`, and never wider
+ * than `availableWidth` (the box's content width less its unit) when that is
+ * known. Never below the step, so the default size is exactly the step.
+ */
+export function fittedSetEntryNumeralSize(
+  value: string,
+  opts: { fontScale?: number; availableWidth?: number } = {},
+): number {
+  const step = setEntryNumeralSize(value);
+  const scale = Math.min(
+    SET_ENTRY_TEXT_SCALE_CAP,
+    Math.max(
+      1,
+      Number.isFinite(opts.fontScale) ? (opts.fontScale as number) : 1,
+    ),
+  );
+  const grown = step * scale;
+  const em = setEntryNumeralEm(value);
+  if (!opts.availableWidth || opts.availableWidth <= 0 || em === 0)
+    return Math.round(grown);
+  const fit = Math.floor(opts.availableWidth / em);
+  return Math.max(step, Math.min(Math.round(grown), fit));
+}

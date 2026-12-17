@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { useId, useState } from "react";
+import { Pressable, useWindowDimensions, View } from "react-native";
 import { router } from "expo-router";
 import Svg, {
   Circle,
@@ -7,7 +7,6 @@ import Svg, {
   LinearGradient,
   Polygon,
   Polyline,
-  Rect,
   Stop,
 } from "react-native-svg";
 import type { SpotlightDto, TodayDto } from "@overload/shared/contracts/views";
@@ -85,12 +84,19 @@ export function sparklinePoints(values: number[], width: number) {
   }));
 }
 
+/**
+ * The Balanced trend line (GainPeak design.md §3.8): a 2.25-point `brand`
+ * line over a `brand` area fading from 22% (dark) or 10% (light) to nothing,
+ * and the latest point in `brand` with a `surface` stroke and a flat 20%
+ * halo (a filled circle, never a blur: OD-15).
+ */
 function Sparkline({
   points,
 }: {
   points: NonNullable<SpotlightDto["sparkline"]>;
 }) {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
+  const areaId = `spark-area-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const [width, setWidth] = useState(0);
   const xy =
     width > 0
@@ -112,15 +118,25 @@ function Sparkline({
     >
       {last ? (
         <Svg width={width} height={SPARK_HEIGHT}>
+          <Defs>
+            <LinearGradient id={areaId} x1="0" y1="0" x2="0" y2="1">
+              <Stop
+                offset="0"
+                stopColor={colors.brand}
+                stopOpacity={scheme === "dark" ? 0.22 : 0.1}
+              />
+              <Stop offset="1" stopColor={colors.brand} stopOpacity={0} />
+            </LinearGradient>
+          </Defs>
           <Polygon
             points={`${xy[0].x},${SPARK_HEIGHT} ${line} ${last.x},${SPARK_HEIGHT}`}
-            fill={colors.accentSoft}
+            fill={`url(#${areaId})`}
           />
           <Polyline
             points={line}
             fill="none"
-            stroke={colors.primary}
-            strokeWidth={2}
+            stroke={colors.brand}
+            strokeWidth={2.25}
             strokeLinejoin="round"
             strokeLinecap="round"
           />
@@ -132,47 +148,30 @@ function Sparkline({
                 cy={xy[i].y}
                 r={3.5}
                 fill={colors.surface}
-                stroke={colors.primary}
+                stroke={colors.brand}
                 strokeWidth={1.5}
               />
             ) : null,
           )}
-          {/* The latest point: filled, with no halo (OD-15). */}
-          <Circle cx={last.x} cy={last.y} r={4.5} fill={colors.primary} />
+          {/* The latest point (`r3.js` 404–405): a flat 20% disc behind a
+              filled point with a surface stroke; no blur (OD-15). */}
+          <Circle
+            cx={last.x}
+            cy={last.y}
+            r={10}
+            fill={colors.brand}
+            fillOpacity={0.2}
+          />
+          <Circle
+            cx={last.x}
+            cy={last.y}
+            r={4.5}
+            fill={colors.brand}
+            stroke={colors.surface}
+            strokeWidth={2}
+          />
         </Svg>
       ) : null}
-    </View>
-  );
-}
-
-/** The hero card's 1-point top light: a line, never a glow (design.md §2.3). */
-function TopLight() {
-  const { colors } = useTheme();
-  return (
-    <View
-      pointerEvents="none"
-      style={{ position: "absolute", top: 0, left: 24, right: 24, height: 1 }}
-    >
-      <Svg
-        style={StyleSheet.absoluteFill}
-        viewBox="0 0 1 1"
-        preserveAspectRatio="none"
-      >
-        <Defs>
-          <LinearGradient id="spotlight-top-light" x1="0" y1="0" x2="1" y2="0">
-            <Stop offset="0" stopColor={colors.topLight} stopOpacity={0} />
-            <Stop offset="0.5" stopColor={colors.topLight} />
-            <Stop offset="1" stopColor={colors.topLight} stopOpacity={0} />
-          </LinearGradient>
-        </Defs>
-        <Rect
-          x="0"
-          y="0"
-          width="1"
-          height="1"
-          fill="url(#spotlight-top-light)"
-        />
-      </Svg>
     </View>
   );
 }
@@ -237,7 +236,6 @@ export function SpotlightCard({ spotlight }: { spotlight: SpotlightDto }) {
           testID="spotlight-surface"
           style={[{ gap: spacing.sm }, spotlightPressedFace(pressed, colors)]}
         >
-          <TopLight />
           <View
             style={{
               flexDirection: stacked ? "column" : "row",
@@ -273,10 +271,20 @@ export function SpotlightCard({ spotlight }: { spotlight: SpotlightDto }) {
               }}
             >
               <View style={{ gap: spacing.xxs, flexShrink: 1 }}>
-                <Text variant="display" testID="spotlight-figure">
+                {/* The Balanced value line (`r3.js` 241–242): 22 / 500 with
+                    a 13 / 500 unit in the secondary color. */}
+                <Text
+                  variant="bodyStrong"
+                  testID="spotlight-figure"
+                  style={{ fontSize: 22, lineHeight: 28, letterSpacing: -0.44 }}
+                >
                   {figure.big}
                   {figure.unit ? (
-                    <Text variant="body" tone="muted">
+                    <Text
+                      variant="label"
+                      tone="muted"
+                      style={{ fontSize: 13, letterSpacing: 0 }}
+                    >
                       {` ${figure.unit}`}
                     </Text>
                   ) : null}

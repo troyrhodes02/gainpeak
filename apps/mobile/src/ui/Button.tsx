@@ -10,7 +10,7 @@ import {
 import type { SymbolViewProps } from "expo-symbols";
 import { Symbol } from "./Symbol";
 import { Text } from "./Text";
-import { mix, tint, type Theme } from "./theme";
+import { fontFamily, mix, tint, type Theme } from "./theme";
 import { useTheme } from "./ThemeProvider";
 
 export type ButtonVariant =
@@ -32,6 +32,12 @@ export type ButtonProps = Omit<PressableProps, "children" | "style"> & {
    * from VoiceOver (Overload 2.0 B: Edit profile, Find friends).
    */
   icon?: SymbolViewProps["name"];
+  /**
+   * A value after the label, past a thin separator at weight 500: Log set's
+   * "185 × 8" (Balanced `.log`, `r3.js` 335–337). Not part of the spoken
+   * label; pass it as `accessibilityValue` to have it read.
+   */
+  detail?: string;
   style?: StyleProp<ViewStyle>;
   /**
    * The button's host view, so VoiceOver focus can return to it when a
@@ -116,7 +122,8 @@ function isFilled(variant: ButtonVariant): boolean {
 
 /**
  * One button for the app: primary, secondary, and text variants, in the
- * Layered shape (Overload 2.0 design.md §5.1): a pill, the primary at 52 as a
+ * Balanced shape (GainPeak design.md §3.5): a pill, the primary at 52 (17 /
+ * 600) as a
  * solid accent fill with no glow or shadow (OD-15, OVE-347: iOS has no
  * shadow spread, so a glow reads as a halo), the secondary on a raised
  * surface with an edge.
@@ -128,6 +135,7 @@ export function Button({
   size = "lg",
   numberOfLines,
   icon,
+  detail,
   disabled,
   style,
   ref,
@@ -201,6 +209,13 @@ export function Button({
             />
           ) : null}
           <Text
+            // Balanced primary (`r3.js` 202): 17 / 600 on the 52-tall pill.
+            variant={
+              size === "lg" &&
+              (variant === "primary" || variant === "destructive")
+                ? "headline"
+                : undefined
+            }
             weight={
               variant === "primary" || variant === "destructive"
                 ? "semibold"
@@ -220,6 +235,38 @@ export function Button({
           >
             {label}
           </Text>
+          {detail && !loading ? (
+            <>
+              <View
+                testID="button-detail-separator"
+                style={{
+                  width: 1,
+                  height: 20,
+                  backgroundColor: tint(
+                    buttonAppearance(theme, variant, {
+                      pressed,
+                      disabled: !!isDisabled,
+                    }).label,
+                    0.35,
+                  ),
+                }}
+              />
+              <Text
+                variant={size === "lg" && filled ? "headline" : undefined}
+                weight="medium"
+                numberOfLines={1}
+                style={{
+                  color: buttonAppearance(theme, variant, {
+                    pressed,
+                    disabled: !!isDisabled,
+                  }).label,
+                  fontFamily: fontFamily.medium,
+                }}
+              >
+                {detail}
+              </Text>
+            </>
+          ) : null}
         </View>
       )}
     </Pressable>

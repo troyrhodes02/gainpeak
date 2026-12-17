@@ -6,9 +6,10 @@ import { longDateLabel, splitGreeting } from "@overload/shared/today/today";
 import { GAINPEAK_MARK, markSize } from "../ui/brand";
 
 /**
- * Today's first two rows (Overload 2.0 A3; design.md §6 order 1–2,
- * r3c-today-*): the compact mark and the long date, then the greeting in the
- * `greeting` role, its second clause in the secondary text color. The
+ * Today's first two rows (Overload 2.0 A3; GainPeak design.md §5,
+ * r3a-today-*): the compact mark and the long date (14 / 500, secondary) in
+ * a 28-point brand row, then 6 points below, the greeting in the `greeting`
+ * role (24 / 300), its second clause in the secondary text color. The
  * greeting is the screen's header for VoiceOver; the tour's "today-header"
  * points at it.
  */
@@ -23,7 +24,7 @@ export function TodayHeader({
   const { spacing } = useTheme();
   const [lead, rest] = splitGreeting(greeting ?? "");
   return (
-    <View style={{ gap: spacing.sm, paddingHorizontal: spacing.xs }}>
+    <View style={{ gap: 6, paddingHorizontal: spacing.xs }}>
       <View
         style={{
           flexDirection: "row",
@@ -42,7 +43,7 @@ export function TodayHeader({
           resizeMode="contain"
         />
         {today ? (
-          <Text variant="body" tone="muted">
+          <Text size="sm" weight="medium" tone="muted">
             {longDateLabel(today)}
           </Text>
         ) : null}
