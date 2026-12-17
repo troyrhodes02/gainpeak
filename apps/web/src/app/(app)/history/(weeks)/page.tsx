@@ -146,8 +146,10 @@ export default async function HistoryPage({
             earlierHref={
               week.prevWeekStart ? weekHref(week.prevWeekStart) : null
             }
+            // History looks back: no Later week past this week (the plan's
+            // coming weeks are on Plan and the calendar).
             laterHref={
-              week.nextWeekStart
+              week.nextWeekStart && !week.isThisWeek
                 ? weekHref(
                     week.nextWeekStart === week.thisWeekStart
                       ? null

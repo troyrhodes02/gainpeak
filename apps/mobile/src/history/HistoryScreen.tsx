@@ -402,14 +402,14 @@ function HistoryListScreen({ viewSwitch }: { viewSwitch: React.ReactNode }) {
               />
             ) : null}
             <View style={{ flex: 1 }} />
-            {week !== null ? (
+            {!headData.isThisWeek ? (
               <Button
                 label={WORKOUT_ARCHIVE_COPY.backToThisWeek}
                 variant="text"
                 onPress={() => setWeek(null)}
               />
             ) : null}
-            {later !== undefined && week !== null ? (
+            {later !== undefined && !headData.isThisWeek ? (
               <Button
                 label={WORKOUT_ARCHIVE_COPY.laterWeek}
                 variant="text"
