@@ -7,7 +7,7 @@ import { ReadFailedLine } from "@/components/profile/read-failed-line";
 import { FriendsList } from "@/components/social/friends-list";
 import { Pagination } from "@/components/layered/pagination";
 import { pagedHref, readPage, readText } from "@/lib/paging/url";
-import { settle } from "../../../you/reads";
+import { settle } from "../../you/reads";
 
 /** The Friends lists' URL state (GainPeak 2.0 E5b; RD-E-79). */
 type ListState = {
@@ -35,9 +35,11 @@ function listParams(state: ListState) {
  * layout's own read, because a layout never sees the URL's search params and
  * the lists now page there: `?requestsPage=`, `?sentPage=`, `?friendsPage=`
  * (20 a page each) and `?q=` (the search, run on the server over every
- * friend). The optional catch-all matches every path under `/people`, so
- * the list renders beside a profile, Find people, the send picker and
- * Blocked accounts, keeping its pages (each row links with them). The reads
+ * friend). The slot's `page.tsx` (for `/people`) and its required
+ * catch-all `[...rest]/page.tsx` (every path below it; Next.js refuses an
+ * optional catch-all beside `/people`'s own page) both render this, so the
+ * list shows beside a profile, Find people, the send picker and Blocked
+ * accounts, keeping its pages (each row links with them). The reads
  * are the account's own (`listFriendsPage`: public fields and the
  * relationship only; `getMySocial`), each failing on its own line.
  */

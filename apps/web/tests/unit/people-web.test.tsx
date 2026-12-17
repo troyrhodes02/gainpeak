@@ -114,7 +114,9 @@ jest.mock("@/lib/profile/send-sources", () => ({
 
 import { DomainError } from "@/lib/actions/result";
 import PeopleLayout from "@/app/(app)/people/layout";
-import FriendsListSlot from "@/app/(app)/people/@list/[[...rest]]/page";
+import FriendsListSlot from "@/app/(app)/people/@list/friends-list-slot";
+import FriendsListPage from "@/app/(app)/people/@list/page";
+import FriendsListRest from "@/app/(app)/people/@list/[...rest]/page";
 import FriendsListDefault from "@/app/(app)/people/@list/default";
 import PeoplePage from "@/app/(app)/people/page";
 import BlockedPage from "@/app/(app)/people/blocked/page";
@@ -608,6 +610,17 @@ describe("PeopleShell and the layout (design §6.6, §9; RD-B-22, RD-B-38)", () 
     expect(mockFriends).not.toHaveBeenCalled();
     // A path the slot has no page for renders nothing, never an error.
     expect(FriendsListDefault()).toBeNull();
+  });
+
+  it("the slot's page (for /people) and its catch-all (below it) both render the list (E5b)", async () => {
+    // Next.js refuses an optional catch-all beside /people's own page, so
+    // the slot has a page and a required catch-all over one component.
+    expect(FriendsListRest).toBe(FriendsListSlot);
+    const searchParams = Promise.resolve({ friendsPage: "2" });
+    const el = FriendsListPage({ searchParams });
+    expect(el.type).toBe(FriendsListSlot);
+    expect(el.props.searchParams).toBe(searchParams);
+    expect(await el.props.params).toEqual({});
   });
 
   it("the @list slot reads the account's own lists and setting, each failing on its own", async () => {
