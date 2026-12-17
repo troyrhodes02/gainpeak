@@ -31,8 +31,9 @@ export const PROFILE_TABS_ID = "profile-sections";
  * Highlights · Blocks · Workouts (design §4 "Tabs", §6.1, §10; `p3s-me-*`,
  * `p3w-dProfile-*`; RD-B-25 as amended by RD-B-69): the shadcn Tabs (Radix),
  * a `tablist` with roving focus (← and → move and choose, Home and End
- * jump), each tab 46 tall with its map icon, the selected one in `text`
- * over a 2 px `accent` underline, a hairline `edge` under the strip. No
+ * jump), each tab 44 tall with its map icon in a 46 strip, the selected one an
+ * `accentSoft` pill with `accentText` (Balanced, GainPeak design.md §7 rule
+ * 4: no underline), a hairline `edge` under the strip. No
  * slide: the panel changes at once, so Reduce Motion needs nothing more.
  *
  * Every panel is rendered on the server and stays mounted (hidden when not
@@ -68,7 +69,7 @@ export function ProfileTabsView({
             <TabsTrigger
               key={tab}
               value={tab}
-              className="h-full min-h-11 gap-2 rounded-none border-0 px-1 text-[15px] leading-5 font-semibold text-text-secondary transition-colors after:bg-primary group-data-[orientation=horizontal]/tabs:after:bottom-[-1px] hover:text-foreground motion-reduce:transition-none motion-reduce:after:transition-none data-[state=active]:text-foreground dark:text-text-secondary dark:hover:text-foreground dark:data-[state=active]:text-foreground [&_svg:not([class*='size-'])]:size-[18px]"
+              className="h-11 min-h-11 gap-2 rounded-full border-0 px-1 text-[15px] leading-5 font-medium text-text-secondary transition-colors after:hidden hover:text-foreground motion-reduce:transition-none group-data-[variant=line]/tabs-list:data-[state=active]:bg-accent-soft data-[state=active]:text-accent-text dark:text-text-secondary dark:hover:text-foreground dark:group-data-[variant=line]/tabs-list:data-[state=active]:bg-accent-soft dark:data-[state=active]:text-accent-text [&_svg:not([class*='size-'])]:size-[18px]"
             >
               <Icon aria-hidden strokeWidth={1.75} />
               {PROFILE_COPY.tabs[tab]}

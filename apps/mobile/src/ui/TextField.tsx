@@ -89,7 +89,7 @@ export function TextField({
         style={[
           {
             minHeight: controlHeight.lg,
-            borderRadius: radius.lg,
+            borderRadius: radius.control,
             ...fieldFrame(focused || Boolean(error)),
             borderColor,
             backgroundColor: colors.card,

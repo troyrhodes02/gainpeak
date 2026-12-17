@@ -35,8 +35,8 @@ export function CardioHistoryLine({
     <>
       <span className="shrink-0">{lead}</span>
       <span className="grid min-w-0 flex-1 gap-0.5">
-        <span className="text-base leading-[22px] font-semibold">Cardio</span>
-        <span className="text-[13px] leading-[18px] text-text-secondary tabular-nums">
+        <span className="text-[15px] leading-5 font-medium">Cardio</span>
+        <span className="text-[13.5px] leading-[18px] text-text-secondary tabular-nums">
           {shown.type} · {shown.durationMin} min
           {note ? ` · ${note}` : ""}
         </span>

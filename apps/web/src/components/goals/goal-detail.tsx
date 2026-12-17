@@ -24,7 +24,7 @@ import { ArchiveGoalButton } from "./archive-goal-button";
 import { GoalReachedCard } from "./goal-reached-card";
 
 const TARGET =
-  "text-[28px] leading-[34px] font-semibold tracking-[-0.02em] tabular-nums";
+  "text-[30px] leading-[34px] font-medium tracking-[-0.025em] tabular-nums";
 
 /** The detail ring (design.md G2): 104, its stroke in proportion. */
 const DETAIL_RING = { size: 104, stroke: 7 } as const;
@@ -87,7 +87,7 @@ function ActiveGoal({
         <BackLink href="/goals" label="Goals" />
       </div>
       <div className="grid justify-items-center gap-3 text-center">
-        <h1 className="text-[13px] leading-[18px] text-text-secondary">
+        <h1 className="text-[13.5px] leading-[18px] text-text-secondary">
           {goalDetailLine(goal)}
         </h1>
         <ArchivedTags goal={goal} />
@@ -175,7 +175,7 @@ function ArchivedGoal({
         />
       ) : null}
       <div className="grid justify-items-center gap-2 text-center">
-        <h1 className="text-[13px] leading-[18px] text-text-secondary">
+        <h1 className="text-[13.5px] leading-[18px] text-text-secondary">
           {[goal.exerciseName, goal.gymName].filter(Boolean).join(" · ")}
         </h1>
         <ArchivedTags goal={goal} />

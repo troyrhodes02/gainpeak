@@ -30,7 +30,7 @@ export function HistoryHeader({
     <div className="grid gap-4 lg:flex lg:items-center lg:justify-between">
       <div className="flex items-center justify-between gap-3">
         <h1
-          className="text-[28px] leading-[34px] font-semibold tracking-[-0.01em]"
+          className="text-[30px] leading-[34px] font-medium tracking-[-0.025em]"
           {...tourAnchor("page-history")}
         >
           {HISTORY_COPY.title}

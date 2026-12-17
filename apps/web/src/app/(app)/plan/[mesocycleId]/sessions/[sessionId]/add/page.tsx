@@ -85,7 +85,7 @@ export default async function PickerPage({ params, searchParams }: PageProps) {
     <section className="space-y-4 pb-6">
       <div className="space-y-1">
         <BackLink href={sessionHref} label={session.name} />
-        <h1 className="text-[22px] leading-7 font-semibold tracking-[-0.02em]">
+        <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
           {replace
             ? `Replace ${replace.exerciseName}`
             : `Add to ${session.name}`}

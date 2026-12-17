@@ -26,7 +26,7 @@ export default async function NewCustomExercisePage({
         <ChevronLeft aria-hidden className="size-4" />
         Exercises
       </Link>
-      <h1 className="text-[22px] leading-7 font-semibold tracking-[-0.02em]">
+      <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
         Add custom exercise
       </h1>
       <CustomExerciseForm defaultName={defaultName} />

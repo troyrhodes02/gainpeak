@@ -56,11 +56,11 @@ export function SharedWorkoutsSection({
     <section aria-labelledby="shares-heading" className="space-y-2">
       <h2
         id="shares-heading"
-        className="px-1 text-xs leading-4 font-semibold tracking-[0.06em] text-text-secondary uppercase"
+        className="px-1 text-[17px] leading-[22px] font-medium tracking-[-0.01em] text-foreground"
       >
         {SHARE_COPY.listTitle}
       </h2>
-      <p className="px-1 text-[13px] leading-[18px] text-text-secondary">
+      <p className="px-1 text-[13.5px] leading-[18px] text-text-secondary">
         {SHARE_COPY.listHelp}
       </p>
       {live.length === 0 ? (
@@ -74,12 +74,12 @@ export function SharedWorkoutsSection({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="text-base leading-[22px] font-semibold">
+                    <span className="text-[15px] leading-5 font-medium">
                       {s.title}
                     </span>
                     <Tag tone="neutral">{SHARE_KIND_LABEL[s.kind]}</Tag>
                   </div>
-                  <p className="text-[13px] leading-[18px] text-text-secondary">
+                  <p className="text-[13.5px] leading-[18px] text-text-secondary">
                     {shareExpiryLine(s.expiresAt, timeZone)}
                   </p>
                 </div>

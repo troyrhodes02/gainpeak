@@ -223,7 +223,7 @@ export function SourceIntake({
 
       <div className="mx-auto w-full max-w-2xl flex-1 space-y-5 px-4 py-6 pb-24">
         <div>
-          <h1 className="text-[22px] leading-7 font-semibold tracking-[-0.02em]">
+          <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
             How is your plan saved?
           </h1>
           <p className="mt-1 text-sm text-text-secondary">

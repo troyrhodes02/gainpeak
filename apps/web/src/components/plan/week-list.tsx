@@ -56,7 +56,7 @@ export function WeekList({
               <abbr
                 title={d.long}
                 aria-label={d.long}
-                className="w-10 shrink-0 text-xs font-medium tracking-wide text-text-secondary uppercase no-underline tabular-nums"
+                className="w-10 shrink-0 text-xs font-medium text-text-secondary no-underline tabular-nums"
               >
                 {d.short}
               </abbr>

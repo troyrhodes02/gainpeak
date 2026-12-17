@@ -76,7 +76,7 @@ export function PlanLibraryScreen() {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: colors.background }}
-        contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}
+        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
         refreshControl={<PullRefresh onRefresh={() => query.refetch()} />}
       >
         <Text size="sm" tone="muted">

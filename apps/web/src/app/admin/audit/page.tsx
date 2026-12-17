@@ -23,7 +23,9 @@ export default async function AdminAuditPage({ searchParams }: PageProps) {
   return (
     <section className="space-y-4">
       <header className="space-y-1">
-        <h1 className="text-xl font-semibold">Audit log</h1>
+        <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
+          Audit log
+        </h1>
         <p className="text-sm text-muted-foreground">
           Every admin action, newest first. Nothing here can be edited.
         </p>

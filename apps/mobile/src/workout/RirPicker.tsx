@@ -66,13 +66,15 @@ export function RirPicker({
           alignItems: "center",
           justifyContent: "center",
           borderRadius: radius.lg,
-          borderWidth: selected ? 2 : 1,
-          borderColor: selected ? colors.foreground : colors.input,
-          backgroundColor: selected ? colors.accent : colors.card,
+          // The Balanced selection (GainPeak design.md §7 rule 4):
+          // `accentSoft` with a 1 pt `accentEdge` ring.
+          borderWidth: 1,
+          borderColor: selected ? colors.accentEdge : colors.input,
+          backgroundColor: selected ? colors.accentSoft : colors.card,
           opacity: disabled ? 0.5 : pressed ? 0.7 : 1,
         })}
       >
-        <Text weight="medium" tone={selected ? "default" : "muted"}>
+        <Text weight="medium" tone={selected ? "primary" : "muted"}>
           {formatRir(r)}
         </Text>
       </Pressable>

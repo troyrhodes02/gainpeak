@@ -87,7 +87,7 @@ function WhatsNewDialogBody({ entries, throughId }: WhatsNewDialogData) {
           </DialogDescription>
         </DialogHeader>
         <div className="-mx-6 min-h-0 overflow-y-auto px-6">
-          <ol className="divide-y divide-border">
+          <ol className="divide-y divide-edge">
             {entries.map((entry) => (
               <li key={entry.id} className="py-4 first:pt-0 last:pb-0">
                 <ReleaseNote entry={entry} headingLevel={3} />

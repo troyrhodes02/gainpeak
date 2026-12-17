@@ -27,7 +27,7 @@ export const topicHref = (base: HelpBase, id: HelpTopicId) =>
 
 /** The Layered page title (`title1`). */
 export const HELP_TITLE =
-  "text-[28px] leading-[34px] font-semibold tracking-[-0.02em] text-foreground";
+  "text-[30px] leading-[34px] font-medium tracking-[-0.025em] text-foreground";
 
 /**
  * The way back on a phone (the A4 sub-page pattern). The shared icon map has
@@ -97,10 +97,10 @@ export function TopicGrid({
             >
               <IconTile icon={TOPIC_ICONS[t.id]} />
               <span className="grid gap-0.5">
-                <span className="text-base leading-[22px] font-semibold">
+                <span className="text-[15px] leading-5 font-medium">
                   {t.title}
                 </span>
-                <span className="text-[13px] leading-[18px] text-text-secondary tabular-nums">
+                <span className="text-[13.5px] leading-[18px] text-text-secondary tabular-nums">
                   {HELP_COPY.articleCount(count)}
                 </span>
               </span>
@@ -191,7 +191,7 @@ export function StillStuck({
     <section aria-labelledby="help-still-stuck" className="grid gap-2">
       <h2
         id="help-still-stuck"
-        className="px-1 text-xs leading-4 font-semibold tracking-[0.06em] text-text-secondary uppercase"
+        className="px-1 text-[17px] leading-[22px] font-medium tracking-[-0.01em] text-foreground"
       >
         {HELP_COPY.stillStuck}
       </h2>
@@ -227,7 +227,7 @@ export function StillStuck({
   );
 }
 
-/** A section label for Help's lists (uppercase `label`). */
+/** A section label for Help's lists (the sentence-case `sectionTitle`). */
 export function HelpLabel({ children }: { children: string }) {
   return (
     <div className="px-1">

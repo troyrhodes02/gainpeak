@@ -5,7 +5,7 @@ import { SETTINGS_COPY } from "@overload/shared/settings/rows";
 
 /** The Layered page title (`title1`), as on the tab roots. */
 export const SETTINGS_TITLE =
-  "text-[28px] leading-[34px] font-semibold tracking-[-0.02em] text-foreground";
+  "text-[30px] leading-[34px] font-medium tracking-[-0.025em] text-foreground";
 
 /**
  * A Settings sub-page (Overload 2.0 A4 design.md §9 S1: "sub-pages use the

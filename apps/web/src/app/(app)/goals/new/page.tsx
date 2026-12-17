@@ -49,7 +49,7 @@ export default async function NewGoalPickerPage({ searchParams }: PageProps) {
     <section className="space-y-4 pb-6">
       <div className="space-y-1">
         <BackLink href="/goals" label="Goals" />
-        <h1 className="text-[22px] leading-7 font-semibold tracking-[-0.02em]">
+        <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
           New goal
         </h1>
         <p className="text-[15px] text-text-secondary">Pick the lift.</p>

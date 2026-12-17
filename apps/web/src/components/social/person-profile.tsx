@@ -117,7 +117,7 @@ export function PersonSummary({
       <PlaceholderAvatar size={88} wideSize={96} wideFrom="lg" />
       <Heading
         data-testid="person-name"
-        className="mt-2 max-w-full truncate text-[22px] leading-7 font-semibold tracking-[-0.01em]"
+        className="mt-2 max-w-full truncate text-[23px] leading-7 font-medium tracking-[-0.022em]"
       >
         {personName(person)}
       </Heading>
@@ -155,7 +155,7 @@ export function PersonNotFound({
       <PeopleSubHeader title={PROFILE_COPY.profileTitle} />
       <div className="grid justify-items-center gap-2.5 px-4 py-24 text-center lg:py-20">
         <IconTile icon={UserX} />
-        <Heading className="text-[17px] leading-[22px] font-semibold">
+        <Heading className="text-[17px] leading-[22px] font-medium tracking-[-0.01em]">
           {SOCIAL_COPY.notFound}
         </Heading>
         <p className="text-[15px] leading-5 text-text-secondary">

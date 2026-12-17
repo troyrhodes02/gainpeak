@@ -38,7 +38,9 @@ export function SupportCard({
     return (
       <LayeredCard className="grid max-w-[520px] gap-3 p-5">
         <div className="space-y-1.5">
-          <h2 className="text-[17px] leading-[22px] font-semibold">Get help</h2>
+          <h2 className="text-[17px] leading-[22px] font-medium tracking-[-0.01em]">
+            Get help
+          </h2>
           <p className="text-[15px] leading-[21px] text-text-secondary">
             You can send feedback or a question from inside Overload.
           </p>
@@ -66,7 +68,9 @@ export function SupportCard({
   return (
     <LayeredCard className="grid max-w-[520px] gap-3 p-5">
       <div className="space-y-1.5">
-        <h2 className="text-[17px] leading-[22px] font-semibold">Get help</h2>
+        <h2 className="text-[17px] leading-[22px] font-medium tracking-[-0.01em]">
+          Get help
+        </h2>
         <p className="text-[15px] leading-[21px] text-text-secondary">
           Email the person who runs Overload and they&apos;ll get back to you.
         </p>

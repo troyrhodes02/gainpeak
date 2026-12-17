@@ -27,7 +27,9 @@ export default async function AdminBillingPage() {
 
   return (
     <section className="space-y-6">
-      <h1 className="text-xl font-semibold">Billing</h1>
+      <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
+        Billing
+      </h1>
 
       {isFreeProPeriod() ? (
         <div

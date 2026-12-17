@@ -60,7 +60,7 @@ export default async function ChooseSetPage({
       ) : (
         workout.exercises.map((e) => (
           <div key={e.loggedExerciseId} className="grid gap-1.5">
-            <h2 className="px-1 text-[17px] leading-[22px] font-semibold">
+            <h2 className="px-1 text-[17px] leading-[22px] font-medium tracking-[-0.01em]">
               {e.exerciseName}
             </h2>
             <GroupedList label={e.exerciseName}>

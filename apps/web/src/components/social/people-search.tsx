@@ -159,7 +159,7 @@ export function PeopleSearch({
         <p
           id={hintId}
           data-testid="find-hint"
-          className="px-1 text-[13px] leading-[18px] text-text-secondary"
+          className="px-1 text-[13.5px] leading-[18px] text-text-secondary"
         >
           {PROFILE_COPY.findOnlyDiscoverable} {SOCIAL_COPY.searchHint}
         </p>

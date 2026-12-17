@@ -25,7 +25,7 @@ export default async function GoalHistoryPage() {
     <section className="grid gap-4">
       <div>
         <BackLink href="/goals" label="Goals" />
-        <h1 className="text-[22px] leading-7 font-semibold tracking-[-0.02em]">
+        <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
           {GOALS_COPY.history}
         </h1>
       </div>

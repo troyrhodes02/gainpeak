@@ -127,7 +127,7 @@ export function BestMatchCard({
           {topic.title}
         </p>
       ) : null}
-      <p className="text-[22px] leading-7 font-semibold tracking-[-0.01em]">
+      <p className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
         {article.title}
       </p>
       <p className="text-[15px] leading-[23px] text-text-secondary">

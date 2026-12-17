@@ -31,7 +31,7 @@ export function OpenSharedForm() {
   return (
     <section className="grid gap-3">
       <div className="grid gap-1">
-        <h1 className="text-[22px] leading-7 font-semibold tracking-[-0.02em]">
+        <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
           {SHARE_COPY.openTitle}
         </h1>
         <p className="text-[15px] leading-[21px] text-text-secondary">

@@ -9,7 +9,7 @@ export function EarlierBlocks({ blocks }: { blocks: EarlierBlock[] }) {
     <nav aria-labelledby="earlier-blocks" className="grid gap-2">
       <h2
         id="earlier-blocks"
-        className="px-1 text-xs leading-4 font-semibold tracking-[0.06em] text-text-secondary uppercase"
+        className="px-1 text-[17px] leading-[22px] font-medium tracking-[-0.01em] text-foreground"
       >
         {HISTORY_COPY.earlierBlocks}
       </h2>

@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 
 /** A person's row subtitle: "@nina_lifts", or with a relationship hint. */
 export const PERSON_SUBTITLE =
-  "truncate text-[13px] leading-[18px] text-text-secondary";
+  "truncate text-[13.5px] leading-[18px] text-text-secondary";
 
 /**
  * A person in a list (Overload 2.0 B, design §6.6, §6.7, §13 `PersonRow`;

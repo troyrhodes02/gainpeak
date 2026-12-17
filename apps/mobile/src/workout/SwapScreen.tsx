@@ -251,17 +251,19 @@ export function SwapScreen({
               minHeight: 56,
               paddingHorizontal: spacing.lg,
               backgroundColor: pressed ? colors.muted : colors.card,
-              borderColor: colors.border,
+              // The rows form one Balanced card (GainPeak design.md §7
+              // rule 1): the `cardRing` edge, `edge` dividers, radius 24.
+              borderColor: colors.cardRing,
               borderLeftWidth: 1,
               borderRightWidth: 1,
               borderTopWidth: 1,
               borderBottomWidth: index === shown.length - 1 ? 1 : 0,
-              borderTopLeftRadius: index === 0 ? radius.xl : 0,
-              borderTopRightRadius: index === 0 ? radius.xl : 0,
+              borderTopLeftRadius: index === 0 ? radius.card : 0,
+              borderTopRightRadius: index === 0 ? radius.card : 0,
               borderBottomLeftRadius:
-                index === shown.length - 1 ? radius.xl : 0,
+                index === shown.length - 1 ? radius.card : 0,
               borderBottomRightRadius:
-                index === shown.length - 1 ? radius.xl : 0,
+                index === shown.length - 1 ? radius.card : 0,
               // The old group's list stays, dimmed, while the new one loads.
               opacity: loadingGroup ? 0.5 : 1,
             })}

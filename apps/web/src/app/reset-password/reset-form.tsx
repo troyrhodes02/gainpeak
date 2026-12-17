@@ -52,7 +52,9 @@ export function ResetPasswordForm({ email }: { email: string }) {
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-4">
       <div className="space-y-1">
-        <h1 className="text-lg font-semibold">Set a new password</h1>
+        <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
+          Set a new password
+        </h1>
         <p className="text-sm text-muted-foreground">For {email}</p>
       </div>
       <div className="space-y-2">

@@ -276,7 +276,7 @@ export function WorkoutEditor({
       </button>
 
       <div
-        className="rounded-lg border border-border bg-card p-4"
+        className="layered-card rounded-card p-4"
         aria-label={`${EDIT_COPY.editing(detail.sessionName, detail.dateLabel)}. ${EDIT_COPY.nothingUntilSave}`}
       >
         <div className="flex items-start gap-2">
@@ -327,10 +327,7 @@ export function WorkoutEditor({
           const draftsOnNotDone =
             ex.notDone && ex.sets.some((s) => !s.loggedSetId);
           return (
-            <div
-              key={ex.key}
-              className="rounded-lg border border-border bg-card p-4"
-            >
+            <div key={ex.key} className="layered-card rounded-card p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   {/* A3b (design §5): added to this workout only. */}
@@ -395,7 +392,7 @@ export function WorkoutEditor({
                             <span className="ml-2 inline-flex items-center gap-1 text-xs font-normal text-muted-foreground">
                               <span
                                 aria-hidden
-                                className="size-1.5 rounded-full bg-primary"
+                                className="size-1.5 rounded-full bg-brand"
                               />
                               {EDIT_COPY.edited}
                             </span>
@@ -654,7 +651,7 @@ function ExerciseChoiceDialog({
             </Select>
           </div>
           {inGroup.length === 0 ? (
-            <p className="rounded-lg border border-border p-4 text-sm">
+            <p className="layered-panel rounded-panel p-4 text-sm">
               {CORRECTION_COPY.noMatches}
             </p>
           ) : (
@@ -671,7 +668,7 @@ function ExerciseChoiceDialog({
                   No exercises match “{query.trim()}”.
                 </p>
               ) : (
-                <ul className="divide-y divide-border rounded-lg border border-border">
+                <ul className="layered-card divide-y divide-edge overflow-hidden rounded-card">
                   {ordered.map((c) => (
                     <li key={c.id}>
                       <button

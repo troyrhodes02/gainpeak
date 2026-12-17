@@ -159,7 +159,7 @@ export function ProfileCounts({
             <span
               className={cn(
                 stacked
-                  ? "text-[13px] leading-[18px] text-text-secondary"
+                  ? "text-[13.5px] leading-[18px] text-text-secondary"
                   : "lowercase",
               )}
             >
@@ -234,7 +234,7 @@ export function ProfileHeader({
       <div className="grid min-w-0 gap-3 md:flex-1 md:gap-2 md:pr-14 lg:pr-0">
         <div className="grid gap-0.5 md:flex md:flex-wrap md:items-baseline md:gap-x-2.5">
           <Heading
-            className="text-[22px] leading-7 font-semibold tracking-[-0.02em] break-words md:text-[28px] md:leading-[34px]"
+            className="text-[23px] leading-7 font-medium tracking-[-0.022em] break-words md:text-[30px] md:leading-[34px] md:tracking-[-0.025em]"
             {...(headingLevel === 1 ? tourAnchor("you-title") : {})}
           >
             {name}

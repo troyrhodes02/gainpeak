@@ -1,4 +1,5 @@
 import { View, type DimensionValue } from "react-native";
+import { Surface } from "./Surface";
 import { useTheme } from "./ThemeProvider";
 
 /**
@@ -32,23 +33,14 @@ export function Skeleton({
 
 /** A card-shaped loading block: a title bar and `rows` lines. */
 export function SkeletonCard({ rows = 4 }: { rows?: number }) {
-  const { colors, radius, spacing } = useTheme();
+  const { spacing } = useTheme();
+  // The Balanced card it stands in for (GainPeak design.md §7 rule 1).
   return (
-    <View
-      accessibilityLabel="Loading"
-      style={{
-        backgroundColor: colors.card,
-        borderRadius: radius.xl,
-        borderWidth: 1,
-        borderColor: colors.border,
-        padding: spacing.lg,
-        gap: spacing.md,
-      }}
-    >
+    <Surface accessibilityLabel="Loading" style={{ gap: spacing.md }}>
       <Skeleton width="45%" height={20} />
       {[...Array(rows).keys()].map((i) => (
         <Skeleton key={i} width={i % 2 ? "70%" : "85%"} />
       ))}
-    </View>
+    </Surface>
   );
 }

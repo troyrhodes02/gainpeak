@@ -164,17 +164,19 @@ export function ExerciseChoiceList<C extends ExerciseChoice>({
               minHeight: 56,
               paddingHorizontal: spacing.lg,
               backgroundColor: pressed ? colors.muted : colors.card,
-              borderColor: colors.border,
+              // The rows form one Balanced card (GainPeak design.md §7
+              // rule 1): the `cardRing` edge, `edge` dividers, radius 24.
+              borderColor: colors.cardRing,
               borderLeftWidth: 1,
               borderRightWidth: 1,
               borderTopWidth: 1,
               borderBottomWidth: index === shown.length - 1 ? 1 : 0,
-              borderTopLeftRadius: index === 0 ? radius.xl : 0,
-              borderTopRightRadius: index === 0 ? radius.xl : 0,
+              borderTopLeftRadius: index === 0 ? radius.card : 0,
+              borderTopRightRadius: index === 0 ? radius.card : 0,
               borderBottomLeftRadius:
-                index === shown.length - 1 ? radius.xl : 0,
+                index === shown.length - 1 ? radius.card : 0,
               borderBottomRightRadius:
-                index === shown.length - 1 ? radius.xl : 0,
+                index === shown.length - 1 ? radius.card : 0,
               opacity: dimmed ? 0.5 : 1,
             })}
           >
@@ -194,11 +196,16 @@ export function ExerciseChoiceList<C extends ExerciseChoice>({
                 paddingVertical: sub ? spacing.sm : 0,
               }}
             >
-              <Text style={reason ? { color: colors.textSecondary } : null}>
+              {/* A two-line row takes the Balanced anatomy (GainPeak
+                  design.md §7 rule 8): title `bodyStrong`, detail `caption`. */}
+              <Text
+                variant={sub ? "bodyStrong" : undefined}
+                style={reason ? { color: colors.textSecondary } : null}
+              >
                 {item.name}
               </Text>
               {sub ? (
-                <Text size="sm" tone="muted">
+                <Text variant="caption" tone="muted">
                   {sub}
                 </Text>
               ) : null}

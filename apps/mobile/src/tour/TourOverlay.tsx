@@ -167,7 +167,8 @@ export function TourOverlay({
                     height: spot.height,
                     borderRadius: theme.radius.lg,
                     borderWidth: 2,
-                    borderColor: theme.colors.primary,
+                    // The focus colour (`ring`, brand), never a glow (OD-15).
+                    borderColor: theme.colors.ring,
                   }}
                 />
               </>
@@ -308,10 +309,12 @@ function Card({
         }
         style={{
           maxHeight: Math.max(placement.maxHeight, 0) || undefined,
-          backgroundColor: colors.card,
-          borderColor: colors.border,
+          // The Balanced card (GainPeak design.md §3.4): `surface`, the 1 pt
+          // `cardRing`, radius 24.
+          backgroundColor: colors.surface,
+          borderColor: colors.cardRing,
           borderWidth: 1,
-          borderRadius: radius.xl,
+          borderRadius: radius.card,
           overflow: "hidden",
         }}
       >

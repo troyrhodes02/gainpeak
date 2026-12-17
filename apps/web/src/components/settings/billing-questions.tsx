@@ -40,7 +40,7 @@ export const BILLING_QUESTIONS: readonly HelpArticle[] =
 export function BillingQuestions() {
   return (
     <LayeredCard className="px-5 pt-4 pb-2" data-billing-questions="">
-      <h2 className="pb-1 text-[17px] leading-[22px] font-semibold">
+      <h2 className="pb-1 text-[17px] leading-[22px] font-medium tracking-[-0.01em]">
         {HELP_COPY.questions}
       </h2>
       <Accordion.Root type="multiple">

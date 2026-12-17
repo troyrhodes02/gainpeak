@@ -147,7 +147,7 @@ function GateCard({
       <div className="space-y-4 layered-card rounded-card p-6 text-center">
         <Icon aria-hidden className="mx-auto size-7 text-text-secondary" />
         <div className="space-y-1">
-          <h1 className="text-[22px] leading-7 font-semibold tracking-[-0.02em]">
+          <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
             {title}
           </h1>
           <p className="text-sm text-text-secondary">{body}</p>
@@ -165,7 +165,7 @@ function GateCard({
 function ImportPlanUnknown() {
   return (
     <div className="mx-auto max-w-md space-y-4 py-12">
-      <h1 className="text-[22px] leading-7 font-semibold tracking-[-0.02em]">
+      <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
         Import a plan
       </h1>
       <PlanCheckFailed />

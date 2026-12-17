@@ -286,7 +286,7 @@ export function dayChoices(
     return {
       key: String(d.day),
       dayOfWeek: d.day,
-      short: d.short.toUpperCase(),
+      short: d.short,
       title,
       occupant: name,
       state,

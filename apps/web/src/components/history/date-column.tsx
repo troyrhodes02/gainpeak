@@ -21,7 +21,7 @@ export function DateColumn({
     <span aria-hidden className="block w-10 text-center">
       {blank ? null : (
         <>
-          <span className="block text-[13px] leading-[18px] text-text-secondary">
+          <span className="block text-[13.5px] leading-[18px] text-text-secondary">
             {weekday}
           </span>
           <span

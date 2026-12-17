@@ -145,7 +145,7 @@ export function GymScreen({ gymId }: { gymId: string }) {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: colors.background }}
-        contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}
+        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
       >
         {body}
       </ScrollView>

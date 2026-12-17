@@ -114,7 +114,7 @@ export function BlockScreen({
         ref={scroll}
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: colors.background }}
-        contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}
+        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
         refreshControl={<PullRefresh onRefresh={() => query.refetch()} />}
       >
         {!d ? (
@@ -361,7 +361,7 @@ function DetailsRow({ onPress }: { onPress: () => void }) {
         marginHorizontal: -spacing.lg,
         paddingHorizontal: spacing.lg,
         borderTopWidth: 1,
-        borderTopColor: colors.border,
+        borderTopColor: colors.edge,
         backgroundColor: pressed ? colors.secondaryPressed : "transparent",
       })}
     >
@@ -398,7 +398,7 @@ function DayRow({
       {session ? (
         <SessionRow
           session={session}
-          label={d.short.toUpperCase()}
+          label={d.short}
           spokenDay={d.long}
           editable={editable}
           onOpen={onOpen}
@@ -420,7 +420,7 @@ function DayRow({
             accessibilityLabel={`${d.long}, rest day`}
             style={{ flex: 1, flexDirection: "row", gap: spacing.sm }}
           >
-            <DayLabel text={d.short.toUpperCase()} />
+            <DayLabel text={d.short} />
             <Text tone="muted">Rest</Text>
           </View>
           {editable ? (

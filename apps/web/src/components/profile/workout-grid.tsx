@@ -37,7 +37,7 @@ export function WorkoutTile({
       className="layered-card grid min-h-[118px] content-between gap-2.5 rounded-panel px-2.5 pt-2.5 pb-3 text-card-foreground hover:bg-surface-raised"
     >
       <span className="grid gap-2.5">
-        <span className="text-[13px] leading-[18px] text-text-secondary tabular-nums">
+        <span className="text-[13.5px] leading-[18px] text-text-secondary tabular-nums">
           {date.label}
         </span>
         <span className="text-[17px] leading-[22px] font-semibold tracking-[-0.01em] break-words">
@@ -56,12 +56,12 @@ export function WorkoutTile({
               data-filled={i < tile.filled || undefined}
               className={cn(
                 "size-1.5 rounded-full",
-                i < tile.filled ? "bg-primary" : "bg-surface-inset",
+                i < tile.filled ? "bg-brand" : "bg-surface-strong",
               )}
             />
           ))}
         </span>
-        <span className="text-[13px] leading-[18px] text-text-secondary tabular-nums">
+        <span className="text-[13.5px] leading-[18px] text-text-secondary tabular-nums">
           {tile.label}
         </span>
       </span>

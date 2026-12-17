@@ -308,15 +308,25 @@ function DayCell({
       onClick={onSelect}
       onKeyDown={onKeyDown}
       onFocus={onFocus}
-      className="flex min-h-12 w-full flex-col items-center justify-start gap-1 rounded-md pt-1 hover:bg-surface-raised"
+      className="flex min-h-12 w-full flex-col items-center justify-start gap-1 rounded-control pt-1 hover:bg-surface-raised"
     >
       <span
         className={cn(
           "flex size-8 items-center justify-center rounded-full text-sm tabular-nums",
-          selected
-            ? "bg-primary font-medium text-primary-foreground"
-            : today
-              ? "font-semibold ring-1 ring-border"
+          // Balanced (RD-E-28; GainPeak design.md §3.8, §7 rule 4): today
+          // is the solid primary cell with white text (no glow). A selected
+          // day is marked by a 1.5 px full-strength ring (brand, 3:1 or more
+          // on the card, as the focused field): over the accentSoft fill on
+          // another day, and 2 px outside the primary cell when today is
+          // the one selected, so selection on today stays visible.
+          today
+            ? cn(
+                "bg-primary font-medium text-primary-foreground",
+                selected &&
+                  "ring-[1.5px] ring-ring ring-offset-2 ring-offset-surface",
+              )
+            : selected
+              ? "bg-accent-soft font-medium text-foreground ring-[1.5px] ring-ring"
               : "",
         )}
       >

@@ -37,13 +37,13 @@ export function NewBestSetCard({
       className="grid justify-items-start gap-1 p-4"
     >
       <NewBestTag variant="card" />
-      <p className="mt-1.5 text-[13px] leading-[18px] text-text-secondary">
+      <p className="mt-1.5 text-[13.5px] leading-[18px] text-text-secondary">
         {exerciseName}
       </p>
-      <p className="text-[44px] leading-[48px] font-semibold tracking-[-0.02em] tabular-nums">
+      <p className="text-[44px] leading-[48px] font-medium tracking-[-0.04em] tabular-nums">
         {set}
       </p>
-      <p className="text-[13px] leading-[18px] text-text-secondary tabular-nums">
+      <p className="text-[13.5px] leading-[18px] text-text-secondary tabular-nums">
         {NEW_BEST_COPY.previous(
           formatBestSet(best.previousBest),
           formatMonthDay(best.previousBest.dateIso, referenceIso),

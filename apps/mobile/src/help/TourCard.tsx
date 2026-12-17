@@ -47,12 +47,7 @@ export function GuidedTours({
       style={{ gap: spacing.sm }}
       onLayout={onLayout}
     >
-      <Text
-        ref={headerRef}
-        variant="label"
-        tone="muted"
-        accessibilityRole="header"
-      >
+      <Text ref={headerRef} variant="sectionTitle" accessibilityRole="header">
         {HELP_COPY.guidedTours}
       </Text>
       <ScrollView

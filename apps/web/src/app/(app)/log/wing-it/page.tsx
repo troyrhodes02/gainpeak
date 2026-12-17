@@ -47,7 +47,7 @@ export default async function StartWingItPage() {
   return (
     <section className="space-y-4">
       <h1 className="font-medium">Where are you training?</h1>
-      <div className="rounded-lg border border-border bg-card p-4">
+      <div className="layered-card rounded-card p-4">
         <GymPicker
           mode="wing_it"
           gyms={gyms.map((g) => ({ id: g.id, name: g.name }))}

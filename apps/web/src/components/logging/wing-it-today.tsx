@@ -87,7 +87,7 @@ export function WingItToday({
         // Nothing starts and nothing is discarded (RD-5): the lifter resumes
         // (and can finish) the workout that holds saved sets. /log/wing-it
         // says the same if Start is chosen anyway.
-        <div className="mt-3 rounded-md border border-border p-3 text-sm text-muted-foreground">
+        <div className="layered-panel mt-3 rounded-panel p-3 text-sm text-text-secondary">
           {wingItBlockedMessage(blocked.sessionName)}{" "}
           <Link
             href={`/log/${blocked.loggedSessionId}`}

@@ -203,7 +203,7 @@ export function ExerciseHistoryPage({
           size="sm"
         />
         <div className="min-w-0 flex-1 space-y-1">
-          <h1 className="text-[28px] leading-[34px] font-semibold tracking-[-0.01em] break-words">
+          <h1 className="text-[30px] leading-[34px] font-medium tracking-[-0.025em] break-words">
             {exercise.name}
           </h1>
           <p className="text-sm text-text-secondary">

@@ -114,7 +114,9 @@ export function ArticleView({
           <H className={HELP_TITLE}>{article.title}</H>
           {share ? <ArticleShare article={article} /> : null}
         </div>
-        <p className="text-[13px] leading-[18px] text-text-secondary">{meta}</p>
+        <p className="text-[13.5px] leading-[18px] text-text-secondary">
+          {meta}
+        </p>
       </header>
 
       <ArticleBody

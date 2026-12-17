@@ -21,7 +21,7 @@ export function FriendsEmpty({ hidden }: { hidden: boolean }) {
     <div data-testid="friends-empty" className="grid gap-6">
       <div className="grid justify-items-center gap-3 px-3 pt-16 pb-4 text-center lg:pt-10">
         <IconTile icon={UserPlus} />
-        <h2 className="text-[17px] leading-[22px] font-semibold">
+        <h2 className="text-[17px] leading-[22px] font-medium tracking-[-0.01em]">
           {PROFILE_COPY.noFriendsTitle}
         </h2>
         <p className="max-w-[320px] text-[15px] leading-5 text-text-secondary">

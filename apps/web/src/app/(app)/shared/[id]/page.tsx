@@ -52,18 +52,18 @@ export default async function InvitationPage({
   return (
     <section className="mx-auto grid max-w-2xl gap-4 pb-20 md:pb-0">
       <header>
-        <p className="text-xs leading-4 font-semibold tracking-[0.06em] text-text-secondary uppercase">
+        <p className="text-[12.5px] leading-4 font-medium text-text-secondary">
           {SOCIAL_COPY.sharedWithMe}
         </p>
         {p.status === "live" ? (
           <>
             <div className="mt-1 flex items-center justify-between gap-3">
-              <h1 className="min-w-0 text-[22px] leading-7 font-semibold tracking-[-0.02em]">
+              <h1 className="min-w-0 text-[23px] leading-7 font-medium tracking-[-0.022em]">
                 {p.title}
               </h1>
               <Tag tone="neutral">{INVITATION_KIND_LABEL[p.kind]}</Tag>
             </div>
-            <p className="mt-1 text-[13px] leading-[18px] text-text-secondary">
+            <p className="mt-1 text-[13.5px] leading-[18px] text-text-secondary">
               {SOCIAL_COPY.fromLine(personLabel(inv.from))}
             </p>
             <p className="mt-2 text-[14px] leading-5 text-text-secondary">

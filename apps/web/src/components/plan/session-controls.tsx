@@ -186,7 +186,7 @@ export function DayPickerDialog({
                       onClick={() => onDay(day)}
                       className="flex min-h-11 w-full items-center gap-3 px-3 text-left text-sm hover:bg-surface-raised focus-visible:-outline-offset-2 disabled:opacity-50"
                     >
-                      <span className="w-10 text-xs font-medium tracking-wide text-text-secondary uppercase">
+                      <span className="w-10 text-xs font-medium text-text-secondary">
                         {DAYS_OF_WEEK[day.dayOfWeek - 1].short}
                       </span>
                       <span

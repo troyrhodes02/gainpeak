@@ -68,7 +68,7 @@ export function SideCards({
                     <PlaceholderAvatar size={40} />
                     <span className="grid min-w-0 gap-0.5">
                       <span className={cn(ROW_TITLE, "truncate")}>{name}</span>
-                      <span className="truncate text-[13px] leading-[18px] text-text-secondary">
+                      <span className="truncate text-[13.5px] leading-[18px] text-text-secondary">
                         @{p.username}
                       </span>
                     </span>
@@ -99,7 +99,7 @@ export function SideCards({
                 <IconTile icon={KIND_ICON[inv.kind]} />
                 <span className="grid min-w-0 flex-1 gap-0.5">
                   <span className={cn(ROW_TITLE, "truncate")}>{inv.title}</span>
-                  <span className="truncate text-[13px] leading-[18px] text-text-secondary">
+                  <span className="truncate text-[13.5px] leading-[18px] text-text-secondary">
                     {waitingSubtitle(inv)}
                   </span>
                 </span>

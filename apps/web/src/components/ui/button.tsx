@@ -34,8 +34,11 @@ const buttonVariants = cva(
           "bg-primary font-semibold text-primary-foreground hover:brightness-95 active:brightness-90 disabled:bg-surface-inset",
         destructive:
           "bg-destructive font-semibold text-destructive-foreground hover:brightness-95 active:brightness-90 disabled:bg-surface-inset",
+        // The everyday bordered button takes the Balanced secondary shape
+        // too (GainPeak E3, design.md §3.5, §7 rule 5): no fill, an inset
+        // 1 px edgeStrong ring, at its own 15 px.
         outline:
-          "border border-edge-strong bg-surface-raised text-foreground hover:bg-surface-inset disabled:bg-surface-inset",
+          "text-foreground inset-ring inset-ring-edge-strong hover:bg-surface-raised disabled:bg-surface-inset",
         // Balanced secondary (r3.js 205): no fill, an inset 1 px edgeStrong ring.
         secondary:
           "text-[14px] text-foreground inset-ring inset-ring-edge-strong hover:bg-surface-raised disabled:bg-surface-inset",

@@ -169,7 +169,8 @@ export function FramingSurface({
         height,
         borderRadius: radius.xl,
         borderWidth: 2,
-        borderColor: colors.primary,
+        // A decorative stroke in `brand` (GainPeak design.md §4.4).
+        borderColor: colors.brand,
       }}
     />
   );

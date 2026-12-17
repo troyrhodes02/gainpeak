@@ -139,7 +139,7 @@ export function ShareWorkoutButton({
       {disabledReason ? (
         <p
           id="share-disabled-hint"
-          className="mt-1 text-[13px] leading-[18px] text-text-secondary"
+          className="mt-1 text-[13.5px] leading-[18px] text-text-secondary"
         >
           {disabledReason}
         </p>
@@ -265,10 +265,10 @@ function ShareDialog({
           <DialogDescription asChild>
             <div className="grid justify-items-start gap-1 pt-1">
               <Tag tone="neutral">{SHARE_KIND_LABEL[share.kind]}</Tag>
-              <span className="text-[22px] leading-7 font-semibold tracking-[-0.02em] text-foreground">
+              <span className="text-[23px] leading-7 font-medium tracking-[-0.022em] text-foreground">
                 {share.title}
               </span>
-              <span className="text-[13px] leading-[18px] text-text-secondary tabular-nums">
+              <span className="text-[13.5px] leading-[18px] text-text-secondary tabular-nums">
                 {share.kind === "block"
                   ? `${share.exerciseCount} exercises across the block`
                   : shareSummaryLine(share.kind, share.exerciseCount)}
@@ -336,7 +336,7 @@ function ShareDialog({
             <p
               role="status"
               aria-live="polite"
-              className="min-h-5 text-center text-[13px] leading-[18px] text-text-secondary"
+              className="min-h-5 text-center text-[13.5px] leading-[18px] text-text-secondary"
             >
               {notice}
             </p>
@@ -355,7 +355,7 @@ function ShareDialog({
         {stage === "confirm" && recipient ? (
           <div className="space-y-3">
             <LayeredCard className="grid gap-0.5">
-              <p className="text-[13px] leading-[18px] text-text-secondary">
+              <p className="text-[13.5px] leading-[18px] text-text-secondary">
                 {SOCIAL_COPY.pickRecipient}
               </p>
               <p className="text-[15px] font-semibold">
@@ -374,7 +374,7 @@ function ShareDialog({
         {stage === "sent" ? (
           <div role="status" className="space-y-1">
             <p className="text-[15px] font-semibold">{sentLine}</p>
-            <p className="text-[13px] leading-[18px] text-text-secondary">
+            <p className="text-[13.5px] leading-[18px] text-text-secondary">
               {SOCIAL_COPY.sentHelp}
             </p>
           </div>
@@ -492,7 +492,7 @@ function RecipientPicker({ onPick }: { onPick: (p: PersonDto) => void }) {
     <div className="space-y-4">
       {friends && friends.length > 0 ? (
         <section className="space-y-2">
-          <h3 className="px-1 text-xs leading-4 font-semibold tracking-[0.06em] text-text-secondary uppercase">
+          <h3 className="px-1 text-[17px] leading-[22px] font-medium tracking-[-0.01em] text-foreground">
             {SOCIAL_COPY.friends}
           </h3>
           <ul className="layered-card divide-y divide-edge overflow-hidden rounded-card">
@@ -506,7 +506,7 @@ function RecipientPicker({ onPick }: { onPick: (p: PersonDto) => void }) {
                   <span className="truncate text-[15px] font-semibold">
                     {p.displayName ?? `@${p.username}`}
                   </span>
-                  <span className="truncate text-[13px] leading-[18px] text-text-secondary">
+                  <span className="truncate text-[13.5px] leading-[18px] text-text-secondary">
                     @{p.username}
                   </span>
                 </button>

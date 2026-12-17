@@ -117,7 +117,7 @@ export function LoggedExerciseList({
       <div className="flex items-center justify-between gap-3 px-1">
         <p
           aria-live="polite"
-          className="text-[13px] leading-[18px] text-text-secondary"
+          className="text-[13.5px] leading-[18px] text-text-secondary"
         >
           {LOGGED_EXERCISES_COPY.count(shown.length, sort)}
         </p>

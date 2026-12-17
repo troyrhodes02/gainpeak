@@ -1,9 +1,11 @@
 "use client";
 
+import { useId } from "react";
 import {
+  Area,
   CartesianGrid,
+  ComposedChart,
   Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -19,6 +21,11 @@ import type { TrendPointDto } from "@overload/shared/progression/history-types";
  * light grid, scheduled-deload points as hollow muted squares (shape + colour,
  * never colour alone). No arrows, no colour for a drop, no percentages: a
  * lower point is just lower. Read-only.
+ *
+ * Balanced (GainPeak design.md §3.8, §7 rule 6): a 2.25 `brand` line over a
+ * `brand` area fading from 22% (light 10%) to nothing, `brand` points with a
+ * `surface` stroke, a solid 1 px `edgeStrong` grid and 12 px `textSecondary`
+ * axis labels. No glow (OD-15).
  *
  * Styled from theme tokens through CSS variables so it inverts with the
  * theme. A visually hidden table carries every point, with the sets behind
@@ -50,24 +57,36 @@ export function TrendChart({
     projected: p.projected ?? null,
   }));
 
+  const fillId = `trend-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+
   return (
     <figure className="space-y-1">
       <div className="h-[180px] w-full md:h-[240px]" aria-hidden>
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart
+          <ComposedChart
             data={data}
             margin={{ top: 8, right: 8, bottom: 0, left: -16 }}
           >
-            <CartesianGrid
-              stroke="var(--color-border)"
-              strokeDasharray="3 3"
-              vertical={false}
-            />
+            <defs>
+              <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
+                <stop
+                  offset="0"
+                  stopColor="var(--color-brand)"
+                  className="[stop-opacity:0.1] dark:[stop-opacity:0.22]"
+                />
+                <stop
+                  offset="1"
+                  stopColor="var(--color-brand)"
+                  stopOpacity={0}
+                />
+              </linearGradient>
+            </defs>
+            <CartesianGrid stroke="var(--color-edge-strong)" vertical={false} />
             <XAxis
               dataKey="date"
-              tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }}
+              tick={{ fontSize: 12, fill: "var(--color-text-secondary)" }}
               tickLine={false}
-              axisLine={{ stroke: "var(--color-border)" }}
+              axisLine={{ stroke: "var(--color-edge-strong)" }}
             />
             <YAxis
               width={48}
@@ -75,19 +94,20 @@ export function TrendChart({
               // an axis that starts at "-2 reps".
               domain={[(min: number) => Math.max(0, min - 5), "dataMax + 5"]}
               allowDecimals={false}
-              tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }}
+              tick={{ fontSize: 12, fill: "var(--color-text-secondary)" }}
               tickLine={false}
               axisLine={false}
             />
             <Tooltip
               contentStyle={{
-                background: "var(--color-card)",
-                border: "1px solid var(--color-border)",
-                borderRadius: 8,
-                fontSize: 12,
+                background: "var(--color-surface)",
+                border: "1px solid var(--color-edge-strong)",
+                borderRadius: 12,
+                fontSize: 13,
                 color: "var(--color-foreground)",
+                fontVariantNumeric: "tabular-nums",
               }}
-              labelStyle={{ color: "var(--color-muted-foreground)" }}
+              labelStyle={{ color: "var(--color-text-secondary)" }}
               formatter={(value, _name, item) => {
                 // A session with no projectable set has a null projected value;
                 // Recharts still lists the series, so drop that row rather than
@@ -107,30 +127,47 @@ export function TrendChart({
               <Line
                 type="monotone"
                 dataKey="projected"
-                stroke="var(--color-muted-foreground)"
+                stroke="var(--color-text-secondary)"
                 strokeWidth={1.5}
                 strokeDasharray="4 4"
                 connectNulls
                 dot={{
                   r: 2.5,
-                  fill: "var(--color-background)",
-                  stroke: "var(--color-muted-foreground)",
+                  fill: "var(--color-surface)",
+                  stroke: "var(--color-text-secondary)",
                   strokeWidth: 1.5,
                 }}
                 activeDot={{ r: 4 }}
                 isAnimationActive={false}
               />
             ) : null}
+            <Area
+              type="monotone"
+              dataKey="value"
+              stroke="none"
+              fill={`url(#${fillId})`}
+              fillOpacity={1}
+              isAnimationActive={false}
+              activeDot={false}
+              tooltipType="none"
+            />
             <Line
               type="monotone"
               dataKey="value"
-              stroke="var(--color-primary)"
-              strokeWidth={2}
+              stroke="var(--color-brand)"
+              strokeWidth={2.25}
+              strokeLinejoin="round"
+              strokeLinecap="round"
               dot={<DeloadAwareDot />}
-              activeDot={{ r: 5 }}
+              activeDot={{
+                r: 5,
+                fill: "var(--color-brand)",
+                stroke: "var(--color-surface)",
+                strokeWidth: 2,
+              }}
               isAnimationActive={false}
             />
-          </LineChart>
+          </ComposedChart>
         </ResponsiveContainer>
       </div>
 
@@ -170,7 +207,7 @@ export function TrendChart({
   );
 }
 
-/** A filled accent dot, or a hollow muted square for a scheduled-deload point. */
+/** A filled brand dot, or a hollow muted square for a scheduled-deload point. */
 function DeloadAwareDot(props: {
   cx?: number;
   cy?: number;
@@ -185,11 +222,20 @@ function DeloadAwareDot(props: {
         y={cy - 3.5}
         width={7}
         height={7}
-        fill="var(--color-background)"
-        stroke="var(--color-muted-foreground)"
+        fill="var(--color-surface)"
+        stroke="var(--color-text-secondary)"
         strokeWidth={1.5}
       />
     );
   }
-  return <circle cx={cx} cy={cy} r={3} fill="var(--color-primary)" />;
+  return (
+    <circle
+      cx={cx}
+      cy={cy}
+      r={3.5}
+      fill="var(--color-brand)"
+      stroke="var(--color-surface)"
+      strokeWidth={1.5}
+    />
+  );
 }

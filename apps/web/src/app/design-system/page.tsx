@@ -296,7 +296,7 @@ export default function DesignSystemPage() {
                 />
               </div>
               <Panel current className="space-y-2">
-                <p className="text-xs font-semibold tracking-[0.06em] text-accent-text uppercase">
+                <p className="text-[13.5px] leading-[18px] font-semibold text-accent-text">
                   Set 2 · now
                 </p>
                 <div className="flex items-baseline gap-6">

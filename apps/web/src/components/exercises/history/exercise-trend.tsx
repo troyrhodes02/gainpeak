@@ -112,7 +112,7 @@ export function ExerciseTrend({
         <div className="-my-2 flex items-center gap-1">
           <h2
             id="trend-heading"
-            className="px-1 text-xs leading-4 font-semibold tracking-[0.06em] text-text-secondary uppercase"
+            className="px-1 text-[17px] leading-[22px] font-medium tracking-[-0.01em] text-foreground"
           >
             Trend
             {scopeName ? <span> · {scopeName}</span> : null}

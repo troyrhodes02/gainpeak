@@ -126,7 +126,7 @@ export default async function MesocyclePage({
           <MesocycleMenu mesocycleId={m.id} status={m.status} canClone />
         </div>
         <div className="space-y-1">
-          <h1 className="flex items-center gap-2 text-[22px] leading-7 font-semibold tracking-[-0.02em]">
+          <h1 className="flex items-center gap-2 text-[23px] leading-7 font-medium tracking-[-0.022em]">
             <span
               className={archived ? "truncate text-text-secondary" : "truncate"}
             >

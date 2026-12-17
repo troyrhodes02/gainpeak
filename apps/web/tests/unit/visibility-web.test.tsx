@@ -260,11 +260,12 @@ describe("saving a row (design §6.1, §8; RD-C-25, RD-C-54)", () => {
     // The in-flight choice is dimmed to textSecondary (design §6.1).
     const inFlight = radio("New best sets", "Friends").className.split(" ");
     expect(inFlight).toContain("text-text-secondary");
-    expect(inFlight).not.toContain("text-foreground");
-    // Other rows are free, their selected segment in full text.
+    expect(inFlight).not.toContain("text-accent-text");
+    // Other rows are free, their selected segment in the selected text
+    // (Balanced since GainPeak E3: accentText on accentSoft, design.md §7).
     expect(group("Workout count").getAttribute("aria-disabled")).toBeNull();
     expect(radio("Workout count", "Only me").className.split(" ")).toContain(
-      "text-foreground",
+      "text-accent-text",
     );
     await act(async () =>
       save.resolve({
@@ -276,7 +277,7 @@ describe("saving a row (design §6.1, §8; RD-C-25, RD-C-54)", () => {
     expect(group("New best sets").getAttribute("aria-disabled")).toBeNull();
     expect(checked("New best sets")).toBe("Friends");
     expect(radio("New best sets", "Friends").className.split(" ")).toContain(
-      "text-foreground",
+      "text-accent-text",
     );
     const done = status("recent_bests");
     expect(done.querySelector('[aria-hidden="true"]')!.textContent).toBe(

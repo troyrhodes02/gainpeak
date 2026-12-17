@@ -71,7 +71,7 @@ export function FriendsScreen() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         style={{ backgroundColor: colors.background }}
-        contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}
+        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
         refreshControl={
           <PullRefresh
             onRefresh={() => Promise.all([query.refetch(), social.refetch()])}

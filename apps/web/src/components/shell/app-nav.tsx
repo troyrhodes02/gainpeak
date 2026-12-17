@@ -71,7 +71,7 @@ export function AppNav({
       aria-label="Primary"
       className={cn(
         "hidden md:flex md:flex-col",
-        "md:sticky md:top-0 md:h-dvh md:w-24 md:shrink-0 md:border-r md:border-edge lg:w-62",
+        "md:sticky md:top-0 md:h-dvh md:w-24 md:shrink-0 md:border-r md:border-card-ring md:bg-surface lg:w-62",
       )}
     >
       <div className="flex h-16 items-center justify-center px-5 lg:justify-start">
@@ -98,8 +98,11 @@ export function AppNav({
                   }
                   {...(d.tourAnchor ? tourAnchor(d.tourAnchor) : {})}
                   className={cn(
-                    "relative flex min-h-11 items-center rounded-control text-[15px] font-medium",
+                    "relative flex min-h-11 items-center rounded-control text-[15px] font-medium lg:rounded-[21px]",
                     "flex-col justify-center gap-1 px-1 py-2 text-[12px] lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-[15px]",
+                    // The active item matches the tab bar's selection
+                    // (RD-E-27): accentSoft with accentText, icon and label,
+                    // no ring and no light.
                     active
                       ? "bg-accent-soft text-accent-text"
                       : "text-text-secondary hover:bg-surface-raised hover:text-foreground",
@@ -173,9 +176,10 @@ export function AppNav({
               title={l.label}
               {...(l.tourAnchor ? tourAnchor(l.tourAnchor) : {})}
               className={cn(
-                "flex min-h-11 items-center justify-center gap-3 rounded-control px-3 text-[14px] lg:justify-start",
+                "flex min-h-11 items-center justify-center gap-3 rounded-control px-3 text-[14px] lg:justify-start lg:rounded-[21px]",
                 // Help & guides takes the destinations' accent-soft fill
-                // (RD-A5-83); What's New and Admin keep their quiet state.
+                // (RD-A5-83, RD-E-27); What's New and Admin keep their quiet
+                // state.
                 on && help && "bg-accent-soft font-medium text-accent-text",
                 on && !help && "text-foreground",
                 !on &&

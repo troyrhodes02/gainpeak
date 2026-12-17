@@ -10,6 +10,7 @@ import { announce } from "../ui/announce";
 import { CHART_AXIS_MAX_SCALE, useLargeText } from "../ui/dynamic-type";
 import { haptic } from "../ui/haptics";
 import { Text } from "../ui/Text";
+import { tint } from "../ui/theme";
 import { useTheme } from "../ui/ThemeProvider";
 import {
   axisLabels,
@@ -37,6 +38,12 @@ const DOT = 8;
  * history scrolls sideways, opening at the newest point. VoiceOver reads one
  * summary sentence; "Show values" lists every point as text. At
  * accessibility text sizes each axis keeps three labels (A6 RD-A6-31).
+ *
+ * Balanced (GainPeak design.md §3.8, §7 rule 6): the frame is the inner
+ * panel inside its card (raised, a 1 pt `edge`, radius 16); the line and
+ * points are `brand` in both themes, grid lines `edgeStrong`, axis labels
+ * `textSecondary`; the selected point keeps a flat `brand` halo at 20%
+ * (a filled circle, never a blur or glow).
  */
 export function TrendChart({
   points,
@@ -83,10 +90,10 @@ export function TrendChart({
         style={{
           height: PLOT_HEIGHT + LABEL_ROW + spacing.sm * 2,
           paddingVertical: spacing.sm,
-          borderRadius: radius.xl,
+          borderRadius: radius.panel,
           borderWidth: 1,
-          borderColor: colors.border,
-          backgroundColor: colors.card,
+          borderColor: colors.edge,
+          backgroundColor: colors.surfaceRaised,
           flexDirection: "row",
           overflow: "hidden",
         }}
@@ -139,7 +146,7 @@ export function TrendChart({
                       right: 0,
                       top: t.y,
                       height: 1,
-                      backgroundColor: colors.border,
+                      backgroundColor: colors.edgeStrong,
                     }}
                   />
                 ))}
@@ -154,7 +161,7 @@ export function TrendChart({
                       width: s.length,
                       height: 2,
                       borderRadius: 1,
-                      backgroundColor: colors.primary,
+                      backgroundColor: colors.brand,
                       transform: [{ rotate: `${s.angle}rad` }],
                     }}
                   />
@@ -180,13 +187,13 @@ export function TrendChart({
                     >
                       {isSelected ? (
                         <View
+                          testID="trend-point-halo"
                           style={{
                             position: "absolute",
-                            width: 18,
-                            height: 18,
-                            borderRadius: 9,
-                            borderWidth: 2,
-                            borderColor: colors.primary,
+                            width: 20,
+                            height: 20,
+                            borderRadius: 10,
+                            backgroundColor: tint(colors.brand, 0.2),
                           }}
                         />
                       ) : null}
@@ -197,14 +204,14 @@ export function TrendChart({
                                 width: DOT,
                                 height: DOT,
                                 borderWidth: 1.5,
-                                borderColor: colors.mutedForeground,
-                                backgroundColor: colors.card,
+                                borderColor: colors.textSecondary,
+                                backgroundColor: colors.surfaceRaised,
                               }
                             : {
                                 width: DOT,
                                 height: DOT,
                                 borderRadius: DOT / 2,
-                                backgroundColor: colors.primary,
+                                backgroundColor: colors.brand,
                               }
                         }
                       />

@@ -75,7 +75,7 @@ export function ShowcaseSection({
           </ul>
           <p
             aria-hidden
-            className="px-1 text-[13px] leading-[18px] text-text-secondary"
+            className="px-1 text-[13.5px] leading-[18px] text-text-secondary"
           >
             {VISIBILITY_COPY.bestsWindow}
           </p>
@@ -129,10 +129,10 @@ function ShowcaseRow({
       <span className="sr-only">{spoken}</span>
       <IconTile icon={icon} />
       <span aria-hidden className="grid min-w-0 flex-1 gap-0.5">
-        <span className="text-base leading-[22px] font-semibold tabular-nums">
+        <span className="text-[15px] leading-5 font-medium tabular-nums">
           {title}
         </span>
-        <span className="text-[13px] leading-[18px] text-text-secondary">
+        <span className="text-[13.5px] leading-[18px] text-text-secondary">
           {subtitle}
         </span>
       </span>

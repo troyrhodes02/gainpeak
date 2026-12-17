@@ -54,7 +54,7 @@ export function GoalReachedCard({
       role="status"
       className="layered-card animate-in space-y-4 rounded-card p-4 duration-300 fade-in motion-reduce:animate-none"
     >
-      <p className="flex items-center gap-1.5 text-base leading-[22px] font-semibold text-accent-text">
+      <p className="flex items-center gap-1.5 text-[15px] leading-5 font-medium text-accent-text">
         <CircleCheck aria-hidden strokeWidth={2} className="size-[18px]" />
         {GOALS_COPY.reached}
       </p>

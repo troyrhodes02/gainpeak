@@ -8,10 +8,10 @@
 export const BACK_LINK =
   "inline-flex min-h-11 items-center gap-1 self-start text-[15px] font-medium text-accent-text hover:underline";
 /** A pushed screen's title (title2). */
-export const TITLE = "text-[22px] leading-7 font-semibold tracking-[-0.02em]";
-/** A control group's label (the uppercase `label` role). */
+export const TITLE = "text-[23px] leading-7 font-medium tracking-[-0.022em]";
+/** A control group's label (the Balanced `label` role: 12.5 / 500, sentence case). */
 export const CONTROL_LABEL =
-  "text-xs leading-4 font-semibold tracking-[0.06em] text-text-secondary uppercase";
+  "text-[12.5px] leading-4 font-medium text-text-secondary";
 /**
  * A chip: 44 tall, a pill; selected is the accent wash and edge (no glow).
  * Disabled (an export running) turns its words secondary, never a fade, and

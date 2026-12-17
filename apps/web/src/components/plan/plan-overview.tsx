@@ -134,10 +134,8 @@ function DayRow({
             : "w-12 shrink-0 text-center"
         }
       >
-        <p className="text-[12px] leading-4 font-semibold tracking-[0.06em] uppercase">
-          {weekday}
-        </p>
-        <p className="text-[17px] leading-6 font-semibold tabular-nums">
+        <p className="text-[12px] leading-4 font-medium">{weekday}</p>
+        <p className="text-[18px] leading-[23px] font-medium tabular-nums">
           {date}
         </p>
         {day.isToday ? (
@@ -188,7 +186,7 @@ export function PlanThisWeek({ block }: { block: PlanBlockDto }) {
       <div className="flex items-baseline justify-between gap-3">
         <h2
           id="plan-this-week"
-          className="text-xs leading-4 font-semibold tracking-[0.06em] text-text-secondary uppercase"
+          className="text-[17px] leading-[22px] font-medium tracking-[-0.01em] text-foreground"
         >
           {w.isCurrentWeek ? "This week" : "Week"}
         </h2>
@@ -224,7 +222,7 @@ export function PlanSessions({ block }: { block: PlanBlockDto }) {
     <section aria-labelledby="plan-sessions" className="space-y-2">
       <h2
         id="plan-sessions"
-        className="text-xs leading-4 font-semibold tracking-[0.06em] text-text-secondary uppercase"
+        className="text-[17px] leading-[22px] font-medium tracking-[-0.01em] text-foreground"
       >
         {PLAN_ROOT_COPY.sessions}
       </h2>

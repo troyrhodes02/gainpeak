@@ -66,7 +66,7 @@ export const ROW_SHELL = "flex min-h-11 items-center gap-3 px-4 py-3";
 export const ROW_INTERACTIVE =
   "hover:bg-surface-raised focus-visible:-outline-offset-2";
 /** A row title (bodyStrong at 16). */
-export const ROW_TITLE = "text-base leading-[22px] font-semibold break-words";
+export const ROW_TITLE = "text-[15px] leading-5 font-medium break-words";
 
 /**
  * One row: an optional leading element (an icon tile or a date column), the
@@ -152,7 +152,7 @@ export function Row({
           ) : null}
         </span>
         {subtitle ? (
-          <span className="text-[13px] leading-[18px] text-text-secondary tabular-nums">
+          <span className="text-[13.5px] leading-[18px] text-text-secondary tabular-nums">
             {subtitle}
           </span>
         ) : null}

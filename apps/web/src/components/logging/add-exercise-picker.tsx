@@ -142,7 +142,7 @@ export function AddExercisePicker({
         aria-busy={loading}
       >
         {filtered.length === 0 ? (
-          <div className="rounded-lg border border-border bg-card p-4">
+          <div className="layered-card rounded-card p-4">
             <p className="text-sm">
               {context.candidates.length === 0
                 ? `No active exercises for ${context.selectedMuscleLabel}.`
@@ -150,7 +150,7 @@ export function AddExercisePicker({
             </p>
           </div>
         ) : (
-          <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+          <ul className="layered-card divide-y divide-edge overflow-hidden rounded-card">
             {filtered.map((c) => (
               <li key={c.id}>
                 <button

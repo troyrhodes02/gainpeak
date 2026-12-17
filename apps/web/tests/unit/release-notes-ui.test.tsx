@@ -21,7 +21,8 @@ it("ReleaseNote renders the date, title at the requested level, and body", () =>
   expect(h3).toContain('<time dateTime="2026-11-03"');
   expect(h3).toContain(">Nov 3, 2026</time>");
   expect(h3).toContain(
-    '<h3 class="text-base font-semibold">Logging is faster</h3>',
+    // Balanced (GainPeak E3): the row title is bodyStrong, 15 / 500.
+    '<h3 class="text-[15px] leading-5 font-medium">Logging is faster</h3>',
   );
   expect(h3).toContain(entry.body);
   const h2 = renderToStaticMarkup(

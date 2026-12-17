@@ -25,7 +25,6 @@ import {
 } from "@/components/plan/plan-overview";
 import { ChangeThisWeek } from "@/components/plan/change-this-week";
 import { GroupedList, IconTile, Row } from "@/components/layered/grouped-list";
-import { SectionLabel } from "@/components/layered/section-label";
 import { Tag } from "@/components/layered/tag";
 
 export const metadata = { title: "Plan · Overload" };
@@ -64,7 +63,7 @@ function MesocycleRow({ m, meta }: { m: MesocycleSummaryDto; meta: string }) {
 }
 
 const TITLE =
-  "text-[28px] leading-[34px] font-semibold tracking-[-0.02em] text-foreground";
+  "text-[30px] leading-[34px] font-medium tracking-[-0.025em] text-foreground";
 
 /**
  * Plan (Overload 2.0 A4 design.md §7 P1; `p3p-plan-*`): the active block
@@ -154,7 +153,7 @@ export default async function PlanHomePage() {
               and cloned blocks, and import); A4: Open a shared workout. */}
           <div className="grid gap-3">
             <div className="grid gap-1">
-              <h2 className="text-xs leading-4 font-semibold tracking-[0.06em] text-text-secondary uppercase">
+              <h2 className="text-[17px] leading-[22px] font-medium tracking-[-0.01em] text-foreground">
                 {PLAN_LIBRARY_COPY.title}
               </h2>
               <p className="text-[13px] text-text-secondary">
@@ -162,9 +161,13 @@ export default async function PlanHomePage() {
               </p>
             </div>
 
+            {/* Groups under the Plan Library title step down to 15 / 500
+                textSecondary, as SectionHeading level 3 does (plan-bits). */}
             {drafts.length > 0 && (
               <div className="grid gap-2">
-                <SectionLabel as="h3">{PLAN_LIBRARY_COPY.drafts}</SectionLabel>
+                <h3 className="text-[15px] leading-5 font-medium text-text-secondary">
+                  {PLAN_LIBRARY_COPY.drafts}
+                </h3>
                 <p className="-mt-1 text-[13px] text-text-secondary">
                   {PLAN_LIBRARY_COPY.draftsHelp}
                 </p>
@@ -178,9 +181,9 @@ export default async function PlanHomePage() {
 
             {previous.length > 0 && (
               <div className="grid gap-2">
-                <SectionLabel as="h3">
+                <h3 className="text-[15px] leading-5 font-medium text-text-secondary">
                   {PLAN_LIBRARY_COPY.archived}
-                </SectionLabel>
+                </h3>
                 <p className="-mt-1 text-[13px] text-text-secondary">
                   {PLAN_LIBRARY_COPY.archivedHelp}
                 </p>

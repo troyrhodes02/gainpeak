@@ -54,7 +54,7 @@ export async function ImportEntry({ account }: { account: Account }) {
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-card border border-dashed border-edge-strong p-4 sm:flex-row sm:items-center sm:gap-4">
+    <div className="layered-card flex flex-col gap-3 rounded-card p-4 sm:flex-row sm:items-center sm:gap-4">
       <div className="flex min-w-0 flex-1 items-start gap-3">
         <div className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-surface-raised text-text-secondary">
           <FileUp aria-hidden className="size-4" />

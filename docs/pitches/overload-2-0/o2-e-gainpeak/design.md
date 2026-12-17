@@ -172,7 +172,7 @@ Beyond the palette, `r3a` changes these per theme. GainPeak keeps every one:
 - Done week segments: 42% dark, 34% light (174, 178).
 - Chart line: dark `--acc-tx`, light `--acc` (402–403); area 22% dark, 10% light (406–407). GainPeak draws brand in both (RD-E-10).
 - Ring drop-shadow and segment and dot glows are dark-only in the source (143–144, 177, 279). GainPeak removes them in both.
-- Desktop sidebar: dark `--c1`, light `#fafbfd` (347–348). GainPeak: `surface` in both.
+- Desktop sidebar: dark `--c1`, light `#fafbfd` (347–348). GainPeak: `surface` in both. Its active item is the tab bar's `accentSoft` + `accentText` selection, not the source's raised fill (RD-E-27).
 - Glass shadow and highlight differ (134–135).
 
 ### 3.10 Where OD-15 overrides the source
@@ -181,7 +181,7 @@ Beyond the palette, `r3a` changes these per theme. GainPeak keeps every one:
 |---|---|---|
 | `--btn-glow` on `.btn-p` and Log set | 107, 125, 202 | Flat `primary` fill, no shadow, no inset highlight |
 | `--today-glow` and the inset highlight on today's cell (also desktop) | 108, 126, 168, 188 | Flat `primary` fill |
-| `--lit` third shadow (`0 14px 36px -14px rgba(26,102,255,.55)`) on the current set, desktop sidebar item, rail item and exercise-list item | 101, 119, 303, 353, 416, 434 | Current set: only the 1px `accentEdge` ring and the 4px `selectionHalo` ring remain. Desktop sidebar, rail and exercise-list items: their `surfaceRaised` fill only, no ring |
+| `--lit` third shadow (`0 14px 36px -14px rgba(26,102,255,.55)`) on the current set, desktop sidebar item, rail item and exercise-list item | 101, 119, 303, 353, 416, 434 | Current set: only the 1px `accentEdge` ring and the 4px `selectionHalo` ring remain. Desktop sidebar and rail items: the tab bar's selection, `accentSoft` with `accentText` on icon and label, no ring (RD-E-27). Exercise-list items: their `surfaceRaised` fill only, no ring |
 | `.ring-fg` `drop-shadow(0 0 4px rgba(26,102,255,.65))` | 143 | No filter |
 | `.segs .s-current` `0 0 10px` and `.s-deload` `0 0 8px` | 175–176 | No shadow |
 | `.dots i.on` `0 0 8px` | 278 | No shadow |
@@ -471,7 +471,7 @@ Rules, in order:
 
 Screens: History (Workouts, Calendar, Exercises; exercise detail and records), Plan and the plan builder, Goals, You and the profile, Friends and friend profiles, Shared, Settings, Help (articles, search, tours), workout summaries and Edit workout, Plan & access and billing, auth pages, admin (utilitarian), the progress-card composer, and the marketing components.
 
-**Desktop layouts are preserved.** The 248 px sidebar, the tablet rail, the two- and three-column grids, list and detail, and page title rows all stay as accepted. They take Balanced tokens only: the sidebar on `surface` with a `cardRing` edge, the active item a `surfaceRaised` fill with `text` (no ring; OD-15 removes the source's `--lit`), and the GainPeak lockup. The source's 236 px desktop sidebar (line 346) is not adopted.
+**Desktop layouts are preserved.** The 248 px sidebar, the tablet rail, the two- and three-column grids, list and detail, and page title rows all stay as accepted. They take Balanced tokens only: the sidebar on `surface` with a `cardRing` edge, the active item (sidebar and rail) the same selection as the tab bar, an `accentSoft` fill with `accentText` on its icon and label (no ring; OD-15 removes the source's `--lit`; RD-E-27 keeps the accepted A5 desktop look instead of the source's raised fill), and the GainPeak lockup. The source's 236 px desktop sidebar (line 346) is not adopted.
 
 ## 8. Brand surfaces (RD-E-20 to RD-E-23)
 

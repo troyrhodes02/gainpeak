@@ -172,7 +172,7 @@ export function ArticleBody({
               padding: spacing.md + 2,
               borderRadius: radius.panel,
               borderWidth: 1,
-              borderColor: colors.edgeStrong,
+              borderColor: colors.edge,
               backgroundColor: colors.surfaceRaised,
             }}
           >

@@ -837,7 +837,7 @@ export function SwapDialog({
         </RadioGroup>
         {chosen ? (
           <div
-            className="rounded-md bg-muted/50 p-3 text-sm"
+            className="layered-panel rounded-panel p-3 text-sm"
             aria-live="polite"
           >
             <p className="font-medium">This week after the swap</p>

@@ -94,7 +94,7 @@ function SendFeedbackForm({
         <h1
           ref={sentRef}
           tabIndex={-1}
-          className="inline-flex items-center gap-2 text-xl font-semibold outline-none"
+          className="inline-flex items-center gap-2 text-[23px] leading-7 font-medium tracking-[-0.022em] outline-none"
         >
           <CircleCheck aria-hidden className="size-5" />
           Sent. Thanks for telling us.
@@ -119,7 +119,9 @@ function SendFeedbackForm({
   return (
     <form action={formAction} noValidate className="space-y-6 pb-24 md:pb-0">
       <header className="space-y-1">
-        <h1 className="text-xl font-semibold">Send feedback</h1>
+        <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
+          Send feedback
+        </h1>
         <p className="text-sm text-muted-foreground">
           Goes straight to the person who runs Overload. Replies aren&apos;t
           sent in the app.
@@ -147,7 +149,7 @@ function SendFeedbackForm({
               className={cn(
                 "flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm font-normal",
                 category === value
-                  ? "border-primary bg-primary/5"
+                  ? "border-accent-edge bg-accent-soft"
                   : "border-border",
               )}
             >

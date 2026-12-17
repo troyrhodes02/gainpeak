@@ -72,7 +72,7 @@ export default async function StartWorkoutPage({
             role="alertdialog"
             aria-labelledby="unfinished-warning"
             aria-describedby="unfinished-warning-text"
-            className="rounded-lg border border-attention bg-card p-6"
+            className="layered-card rounded-card border border-attention p-4"
           >
             <h1 id="unfinished-warning" className="font-medium">
               {copy.title}
@@ -107,7 +107,7 @@ export default async function StartWorkoutPage({
   return (
     <section className="space-y-4">
       <h1 className="font-medium">Where are you training?</h1>
-      <div className="rounded-lg border border-border bg-card p-4">
+      <div className="layered-card rounded-card p-4">
         <GymPicker
           mode="start"
           sessionId={sessionId}

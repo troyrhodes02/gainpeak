@@ -291,7 +291,7 @@ function PlanBillingResolved({
                 aria-hidden
               />
             ) : null}
-            <span className="text-[22px] leading-7 font-semibold tracking-[-0.02em]">
+            <span className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
               {screen.label}
             </span>
           </div>
@@ -410,7 +410,7 @@ function PlanBillingResolved({
           ) : null}
 
           {screen.displayState === "comp" ? (
-            <p className="mt-3 text-[13px] leading-[18px] text-text-secondary">
+            <p className="mt-3 text-[13.5px] leading-[18px] text-text-secondary">
               Complimentary access is managed by Overload — there&apos;s nothing
               to pay or cancel.
             </p>
@@ -486,7 +486,7 @@ function PlanBillingResolved({
       >
         <FeatureLists proLines={proLines} />
         {screen.displayState === "included" ? null : (
-          <p className="px-1 text-[13px] leading-[18px] text-text-secondary">
+          <p className="px-1 text-[13.5px] leading-[18px] text-text-secondary">
             Annual is {screen.prices.annual}/yr (about two months free). Billed
             through Stripe. Renews automatically. Cancel anytime in Manage
             billing.
@@ -516,7 +516,7 @@ function CheckoutConfirm({
         <span className="font-medium tabular-nums">{disclosure.summary}</span>{" "}
         {disclosure.detail}
       </p>
-      <p className="text-[13px] leading-[18px] text-text-secondary">
+      <p className="text-[13.5px] leading-[18px] text-text-secondary">
         {disclosure.leave}
       </p>
       <div className="flex flex-col gap-2 sm:flex-row-reverse sm:justify-start">

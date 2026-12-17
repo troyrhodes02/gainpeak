@@ -32,7 +32,7 @@ export default async function ExerciseLibraryPage({ searchParams }: PageProps) {
   return (
     <section className="space-y-4 pb-20 md:pb-0">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-[28px] leading-[34px] font-semibold tracking-[-0.02em]">
+        <h1 className="text-[30px] leading-[34px] font-medium tracking-[-0.025em]">
           Exercises
         </h1>
         <Button asChild variant="outline" className="hidden md:inline-flex">
@@ -116,7 +116,7 @@ function Results({
                       <span className="truncate">{e.name}</span>
                       {e.isCustom && <Tag className="shrink-0">Custom</Tag>}
                     </p>
-                    <p className="text-[13px] leading-[18px] text-text-secondary">
+                    <p className="text-[13.5px] leading-[18px] text-text-secondary">
                       {e.primaryMuscleLabel} · {e.equipmentLabel}
                     </p>
                   </div>

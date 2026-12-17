@@ -135,7 +135,10 @@ export function AddToPlanForm({
       aria-labelledby="add-heading"
       className="layered-card rounded-card p-4"
     >
-      <h2 id="add-heading" className="text-[17px] leading-[22px] font-semibold">
+      <h2
+        id="add-heading"
+        className="text-[17px] leading-[22px] font-medium tracking-[-0.01em]"
+      >
         {SHARE_COPY.addToPlan}
       </h2>
       <p className="mt-1 text-sm text-text-secondary">
@@ -281,7 +284,7 @@ export function RecordWorkoutForm({
     >
       <h2
         id="record-heading"
-        className="text-[17px] leading-[22px] font-semibold"
+        className="text-[17px] leading-[22px] font-medium tracking-[-0.01em]"
       >
         {SHARE_COPY.record}
       </h2>

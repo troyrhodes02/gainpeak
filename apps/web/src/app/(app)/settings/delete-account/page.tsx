@@ -26,7 +26,9 @@ export default async function DeleteAccountPage() {
         <ChevronLeft aria-hidden className="size-4" />
         Settings
       </Link>
-      <h1 className="text-xl font-semibold">Delete your account</h1>
+      <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
+        Delete your account
+      </h1>
       <p className="text-sm">
         This permanently deletes your account and everything in it. It
         can&apos;t be undone.
