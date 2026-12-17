@@ -475,7 +475,7 @@ describe("Pitch 21g final-correction profiles (OVE-231)", () => {
     expect(await guidanceFor("BENCH")).toEqual({
       offer: 180,
       caption: NOT_ADJUSTED_CAPTION,
-      use: { lbs: 185, label: "Use 185 lb" },
+      use: { lbs: 185, value: 185, label: "Use 185 lb" },
     });
     expect(await guidanceFor("OHP")).toEqual({
       offer: 115,
