@@ -78,6 +78,7 @@ function fakeAccount(): {
   const account = {
     userId: "11111111-1111-1111-1111-111111111111",
     timeZone: "America/Chicago",
+    weightUnit: "lb",
     db: db as unknown as Account["db"],
   } satisfies Account;
   return { account, calls };

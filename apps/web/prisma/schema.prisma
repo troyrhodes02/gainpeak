@@ -479,6 +479,13 @@ model LoggedSet {
   /// or a guessed bodyweight. CHECK weight_lbs IS NULL OR > 0 (migration 8);
   /// which exercises may store NULL is decided by requiresExternalWeight().
   weightLbs        Decimal? @map("weight_lbs") @db.Decimal(6, 2)
+  /// Weight Units (A4c, 9y): the kilograms the lifter typed, exactly. NULL when
+  /// typed in pounds and for a bodyweight set. When set, weightLbs is its
+  /// canonical pound value: weight_lbs = round(weight_kg / 0.45359237, 2)
+  /// (CHECK logged_sets_weight_kg_check, 9y). Written only by
+  /// src/lib/logging/logged-sets.ts. Never read by e1RM, baselines or goals:
+  /// every comparison uses weightLbs.
+  weightKg         Decimal? @map("weight_kg") @db.Decimal(6, 2)
   reps             Int
   /// Reported reps in reserve (RIR Logging & Autoregulation). NULL = not
   /// recorded — never 0, never inferred or backfilled. 0..4, where 4 means
@@ -514,6 +521,11 @@ model Goal {
   /// Measurement gym — set iff the Exercise is gym-variable (machine/cable).
   gymId                    String?            @map("gym_id") @db.Uuid
   targetWeightLbs          Decimal            @map("target_weight_lbs") @db.Decimal(6, 2)
+  /// Weight Units (A4c, 9y): the target kilograms as typed; NULL when typed in
+  /// pounds. CHECK goals_target_weight_kg_check pins targetWeightLbs to it:
+  /// target_weight_lbs = round(target_weight_kg / 0.45359237, 2). Progress
+  /// reads only targetWeightLbs.
+  targetWeightKg           Decimal?           @map("target_weight_kg") @db.Decimal(6, 2)
   targetReps               Int                @map("target_reps")
   status                   GoalStatus         @default(active)
   archiveReason            GoalArchiveReason? @map("archive_reason")
@@ -604,6 +616,15 @@ enum Appearance {
   @@map("appearance")
 }
 
+/// Weight Units (A4c, 9y): the unit an account types and reads weights in.
+/// Display and entry only; never used to interpret a number a client sends.
+enum WeightUnit {
+  lb
+  kg
+
+  @@map("weight_unit")
+}
+
 /// Multi-User Foundation (Pitch 8): one row per account, keyed by the Supabase
 /// auth user id (the account's userId). The ownership root — every owned row's
 /// userId references it (Restrict) — and the home of the account's IANA
@@ -631,6 +652,11 @@ model Profile {
   /// Appearance preference (Personalization & Navigation Polish); the only
   /// authority — the browser's first-paint mirror is a copy.
   appearance             Appearance          @default(system)
+  /// Weight Units (A4c, 9y): the only authority for the display and entry
+  /// unit, lb by default. A view preference: changing it writes this column
+  /// only and never a stored weight. Owner-only: never on a profile, friend,
+  /// card or admin surface.
+  weightUnit             WeightUnit          @default(lb) @map("weight_unit")
   /// Admin Center & Feedback: whether the account may use Overload. Changed
   /// only by the admin suspend/reactivate operations (each audited); enforced
   /// by requireAccount() on every authenticated request.

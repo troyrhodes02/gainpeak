@@ -13,6 +13,7 @@ import { APPEARANCES } from "./appearance/appearance";
 import { EQUIPMENT_TYPES, MUSCLE_GROUPS } from "./exercises/taxonomy";
 import { FEEDBACK_CATEGORIES } from "./feedback/validation";
 import { SPLIT_TYPES } from "./plan/presets";
+import { WEIGHT_UNITS } from "./units/weight-unit";
 
 export { APPEARANCES, type Appearance } from "./appearance/appearance";
 export {
@@ -26,6 +27,7 @@ export {
   type FeedbackCategoryValue,
 } from "./feedback/validation";
 export { SPLIT_TYPES, type SplitTypeValue } from "./plan/presets";
+export { WEIGHT_UNITS, type WeightUnit } from "./units/weight-unit";
 
 export const MESOCYCLE_STATUSES = ["draft", "active", "archived"] as const;
 export type MesocycleStatusValue = (typeof MESOCYCLE_STATUSES)[number];
@@ -116,4 +118,5 @@ export const SHARED_ENUMS = {
   FriendshipStatus: FRIENDSHIP_STATUSES,
   ShareInvitationStatus: SHARE_INVITATION_STATUSES,
   ProfileVisibility: PROFILE_VISIBILITIES,
+  WeightUnit: WEIGHT_UNITS,
 } as const;

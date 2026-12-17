@@ -130,12 +130,24 @@ export async function createGoalFromRequest(
   ) {
     throw shapeError("gymId", "Send gymId as a string or null.");
   }
-  const input = {
-    exerciseId: body.exerciseId,
-    gymId: (body.gymId as string | null | undefined) ?? null,
-    targetWeightLbs: scalar(body.targetWeightLbs, "targetWeightLbs"),
-    targetReps: scalar(body.targetReps, "targetReps"),
-  };
+  // Weight Units (A4c RD-U8): a typed `targetWeight` (with its unit) wins;
+  // createGoal checks its shape and value. Without it the legacy pound field
+  // is read exactly as before, so an old request's idempotency body is
+  // unchanged.
+  const input =
+    body.targetWeight !== undefined
+      ? {
+          exerciseId: body.exerciseId,
+          gymId: (body.gymId as string | null | undefined) ?? null,
+          targetWeight: body.targetWeight,
+          targetReps: scalar(body.targetReps, "targetReps"),
+        }
+      : {
+          exerciseId: body.exerciseId,
+          gymId: (body.gymId as string | null | undefined) ?? null,
+          targetWeightLbs: scalar(body.targetWeightLbs, "targetWeightLbs"),
+          targetReps: scalar(body.targetReps, "targetReps"),
+        };
   try {
     return await withIdempotency<CreateGoalResponseDto>(
       account,

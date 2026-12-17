@@ -91,6 +91,8 @@ export const icons = {
   timeZone: { lucide: "clock", sf: "clock" },
   planAccess: { lucide: "badge-check", sf: "checkmark.seal" },
   appearance: { lucide: "palette", sf: "paintpalette" },
+  /** Weight Units (A4c design §3): Settings → Units. A system symbol, OTA-safe. */
+  weightUnit: { lucide: "weight", sf: "scalemass" },
   tour: { lucide: "compass", sf: "safari" },
   export: { lucide: "download", sf: "square.and.arrow.down" },
   privacyPolicy: { lucide: "file-text", sf: "doc.text" },

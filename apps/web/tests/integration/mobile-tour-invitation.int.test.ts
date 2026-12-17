@@ -169,6 +169,8 @@ describe("GET /me: tour.overload2Invitation", () => {
         "profile",
         "tour",
         "trialNotice",
+        // A4c Weight Units (E8a): additive, optional on the contract.
+        "weightUnit",
         "whatsNew",
       ].sort(),
     );

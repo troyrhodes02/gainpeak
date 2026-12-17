@@ -225,7 +225,15 @@ async function createGoalInTx(
       userId: account.userId,
       exerciseId: exercise.id,
       gymId: isGymVariable(exercise) ? input.gymId : null,
+      // Weight Units (A4c §11.1): the canonical pound target every progress
+      // check reads and, for a kilogram entry, the kilograms exactly as typed
+      // (parseGoalInput computed the pair with the shared kgToLbs; 9y's
+      // CHECK pins it).
       targetWeightLbs: new Prisma.Decimal(input.targetWeightLbs),
+      targetWeightKg:
+        input.targetWeightKg === null
+          ? null
+          : new Prisma.Decimal(input.targetWeightKg),
       targetReps: input.targetReps,
       createdAt: now,
     },

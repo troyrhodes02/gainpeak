@@ -1,5 +1,4 @@
 import "server-only";
-import { Prisma } from "@prisma/client";
 import { DomainError, isUniqueViolation, isUuid } from "@/lib/actions/result";
 import type { Account } from "@/lib/data/account";
 import type { AccountTx } from "@/lib/data/account-db";
@@ -10,6 +9,8 @@ import {
 } from "@overload/shared/logging/corrections";
 import type { WorkoutEdit } from "@overload/shared/contracts/requests";
 import type { SaveWorkoutEditsResponseDto } from "@overload/shared/contracts/logging";
+import { typedWeightOf } from "@overload/shared/units/input";
+import { isUnchangedWeight } from "@overload/shared/units/unchanged";
 import { correctLoggedExercise, isShown } from "./corrections";
 import { addSetToFinishedWorkout, editLoggedSet } from "./logged-sets";
 import { addOpenEndedExerciseInTx, isShownOpenEnded } from "./wing-it";
@@ -89,7 +90,13 @@ async function applyEdits(
         select: {
           id: true,
           sets: {
-            select: { id: true, weightLbs: true, reps: true, rir: true },
+            select: {
+              id: true,
+              weightLbs: true,
+              weightKg: true,
+              reps: true,
+              rir: true,
+            },
           },
         },
       },
@@ -184,15 +191,28 @@ async function applyEdits(
   }
 
   // 3. Edit set: values only, and only when they differ from what is stored
-  //    (an identical value is a replay and leaves the row untouched).
+  //    (an identical value is a replay and leaves the row untouched). A
+  //    weight is the same when it equals the stored weight shown in the unit
+  //    it was sent in (A4c §10.3), so an untouched prefilled weight in either
+  //    unit is never rewritten. editLoggedSet applies the same rule itself.
   for (const e of setEdits) {
     const stored = setsBefore.get(e.loggedSetId)!;
-    const weight = e.weightLbs ?? null;
-    const same =
+    const typed = typedWeightOf(e);
+    const sameWeight =
+      typed.ok &&
       (stored.weightLbs === null
-        ? weight === null
-        : weight !== null &&
-          stored.weightLbs.equals(new Prisma.Decimal(weight))) &&
+        ? typed.typed === null
+        : typed.typed !== null &&
+          typeof typed.typed.value === "number" &&
+          isUnchangedWeight(
+            {
+              lbs: Number(stored.weightLbs),
+              kg: stored.weightKg === null ? null : Number(stored.weightKg),
+            },
+            { value: typed.typed.value, unit: typed.typed.unit },
+          ));
+    const same =
+      sameWeight &&
       stored.reps === e.reps &&
       (e.rir === undefined || stored.rir === e.rir);
     if (same) continue;
@@ -200,7 +220,8 @@ async function applyEdits(
       account,
       {
         loggedSetId: e.loggedSetId,
-        weightLbs: weight,
+        weightLbs: e.weightLbs ?? null,
+        ...(e.weight !== undefined ? { weight: e.weight } : {}),
         reps: e.reps,
         ...(e.rir !== undefined ? { rir: e.rir } : {}),
       },
@@ -251,6 +272,7 @@ async function applyEdits(
         loggedExerciseId: target,
         setNumber: e.setNumber,
         weightLbs: e.weightLbs ?? null,
+        ...(e.weight !== undefined ? { weight: e.weight } : {}),
         reps: e.reps,
         rir: e.rir ?? null,
       },

@@ -26,6 +26,8 @@ describe("goal target validation (spec §12)", () => {
         exerciseId: EX,
         gymId: null,
         targetWeightLbs: 315,
+        // A4c: a pound entry keeps no typed kilograms.
+        targetWeightKg: null,
         targetReps: 1,
       },
     });

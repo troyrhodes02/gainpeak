@@ -36,6 +36,8 @@ export const MOBILE_ENDPOINTS: readonly MobileEndpoint[] = [
   { method: "POST", route: "api/mobile/v1/accounts", auth: "public" },
   { method: "POST", route: "api/mobile/v1/password-reset", auth: "public" },
   { method: "PUT", route: "api/mobile/v1/me/appearance", auth: "account" },
+  // A4c Weight Units (GainPeak 2.0 E8a)
+  { method: "PUT", route: "api/mobile/v1/me/weight-unit", auth: "account" },
   // Pitch 21e
   { method: "POST", route: "api/mobile/v1/workouts", auth: "account" },
   {

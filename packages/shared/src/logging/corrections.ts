@@ -5,6 +5,7 @@
  */
 
 import type { WorkoutEdit } from "../contracts/requests";
+import type { WeightInput } from "../contracts/units";
 
 /** An exercise short of its plan, as the finish confirmation lists it. */
 export type UnfinishedExercise = {
@@ -135,6 +136,30 @@ const isStr = (v: unknown): v is string => typeof v === "string" && v !== "";
 const isNum = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v);
 const optNum = (v: unknown) => v === undefined || v === null || isNum(v);
+/**
+ * Weight Units (A4c RD-U8): an optional typed weight, `{ value, unit }` with
+ * a number value. Its unit is checked with its value on the server.
+ */
+const optWeight = (v: unknown) =>
+  v === undefined ||
+  v === null ||
+  (typeof v === "object" &&
+    !Array.isArray(v) &&
+    isNum((v as { value?: unknown }).value) &&
+    typeof (v as { unit?: unknown }).unit === "string");
+/** The typed weight, carried only when the request sent one (it wins). */
+const weightOf = (v: unknown): { weight?: WeightInput | null } =>
+  v === undefined
+    ? {}
+    : {
+        weight:
+          v === null
+            ? null
+            : {
+                value: (v as WeightInput).value,
+                unit: (v as WeightInput).unit,
+              },
+      };
 
 /**
  * The shape of a Save changes request (OVE-320, spec §8): a non-empty list
@@ -177,11 +202,13 @@ export function parseWorkoutEdits(
       case "edit_set":
         if (!isStr(r.loggedSetId) || !isNum(r.reps)) return bad;
         if (!optNum(r.weightLbs) || !optNum(r.rir)) return bad;
+        if (!optWeight(r.weight)) return bad;
         if (!once(`edit:${r.loggedSetId}`)) return bad;
         edits.push({
           kind: "edit_set",
           loggedSetId: r.loggedSetId,
           weightLbs: (r.weightLbs as number | null | undefined) ?? null,
+          ...weightOf(r.weight),
           reps: r.reps,
           rir: r.rir as number | null | undefined,
         });
@@ -192,6 +219,7 @@ export function parseWorkoutEdits(
         if (byRow === byExercise) return bad; // exactly one target
         if (!isNum(r.setNumber) || !isNum(r.reps)) return bad;
         if (!optNum(r.weightLbs) || !optNum(r.rir)) return bad;
+        if (!optWeight(r.weight)) return bad;
         const target = byRow
           ? `row:${r.loggedExerciseId}`
           : `ex:${r.exerciseId}`;
@@ -203,6 +231,7 @@ export function parseWorkoutEdits(
             : { exerciseId: r.exerciseId as string }),
           setNumber: r.setNumber,
           weightLbs: (r.weightLbs as number | null | undefined) ?? null,
+          ...weightOf(r.weight),
           reps: r.reps,
           rir: (r.rir as number | null | undefined) ?? null,
         });

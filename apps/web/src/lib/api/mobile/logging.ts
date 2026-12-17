@@ -1,5 +1,6 @@
 import "server-only";
 import type { Account } from "@/lib/data/account";
+import type { WeightInput } from "@overload/shared/contracts/units";
 import {
   changeGym,
   setExerciseSkipped,
@@ -124,6 +125,10 @@ export async function editSetFromRequest(
   const set = await editLoggedSetAndReconcile(account, {
     loggedSetId,
     weightLbs: body.weightLbs as number | null | undefined,
+    // Weight Units (A4c RD-U8): wins over weightLbs when sent.
+    ...(body.weight !== undefined
+      ? { weight: body.weight as WeightInput | null }
+      : {}),
     reps: body.reps as number,
     ...(Object.hasOwn(body, "rir")
       ? { rir: body.rir as number | null | undefined }

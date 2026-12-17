@@ -12,6 +12,7 @@ import {
   toIsoDate,
   todayIso,
 } from "@overload/shared/plan/calendar";
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import { initialReleaseSeen } from "@/lib/release-notes/seen";
 import { addDays, TRIAL_DURATION_DAYS } from "@/lib/billing/config";
 import {
@@ -30,6 +31,13 @@ export type Account = {
   readonly userId: string;
   /** The account's stored IANA timezone: the only authority for "today". */
   readonly timeZone: string;
+  /**
+   * Weight Units (A4c §11.1): the account's display and entry unit, read with
+   * the timezone so no extra query is needed. A view preference only: never
+   * used to interpret a number a client sends (a typed weight carries its
+   * own unit).
+   */
+  readonly weightUnit: WeightUnit;
   readonly db: AccountClient;
 };
 
@@ -53,6 +61,7 @@ type ResolvedAccount = {
 
 const PROFILE_STATE = {
   timeZone: true,
+  weightUnit: true,
   status: true,
   lastActiveOn: true,
 } as const;
@@ -97,6 +106,7 @@ export async function resolveAccountState(
       timeZone: isValidTimeZone(profile.timeZone)
         ? profile.timeZone
         : DEFAULT_PROFILE_TIME_ZONE,
+      weightUnit: profile.weightUnit,
       db,
     },
     status: profile.status,
@@ -127,6 +137,7 @@ export async function resolveExistingAccountState(
       timeZone: isValidTimeZone(profile.timeZone)
         ? profile.timeZone
         : DEFAULT_PROFILE_TIME_ZONE,
+      weightUnit: profile.weightUnit,
       db,
     },
     status: profile.status,

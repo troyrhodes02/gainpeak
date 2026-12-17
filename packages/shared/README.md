@@ -23,6 +23,7 @@ Tests for this package live in the web's unit project (`apps/web/tests/unit`), w
 | `help/` | Help & Learning Center (Overload 2.0 A5): the 63 articles and eight topics, config-sourced values and the literal-number guard, destinations, contextual help and the call sheet model, the sheet's first steps (`sheet.ts`), deterministic search, reading time, `validateHelpCatalog`, and the Overload 2.0 invitation's cutover, eligibility and visibility rules (`invitation.ts`) |
 | `site/origin.ts`, `legal/` | the public site origin and the Privacy Policy path and URL |
 | `design/tokens.ts` | colors, radius, type, control heights, overlay, chart (kept equal to the web's `globals.css` by a test) |
+| `units/` | Weight Units (A4c, GainPeak 2.0 E8a): the unit values and preference default, the ONLY home of the pound–kilogram conversion (`kgToLbs` in integer hundredths, equal to 9y's CHECK), the unit words, which typed weight a request carries, and unchanged-detection (`isUnchangedWeight`) |
 | `enums.ts` | Prisma enum values as tuples (checked against `Prisma.$Enums` by a test) |
 | `contracts/` | mobile API request and response types, the error envelope, app config, wire conventions (`wire.ts`) |
 | `ids.ts`, `words.ts`, `env.d.ts` | `isUuid`; `plural` ("1 set", "14 sets"); the one ambient global (`process.env.NODE_ENV`) |

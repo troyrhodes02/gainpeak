@@ -6,6 +6,7 @@
  * about the acting account only; nothing here names or reveals another.
  */
 import type { Appearance } from "../appearance/appearance";
+import type { WeightUnit } from "../units/weight-unit";
 import type { Capability, Plan } from "../billing/plans";
 import type {
   DisplayState,
@@ -129,6 +130,12 @@ export type MeDto = {
   email: string;
   emailVerified: boolean;
   appearance: Appearance;
+  /**
+   * Weight Units (A4c RD-U11): the account's unit preference, the only
+   * authority for display and entry. Optional so an older server's answer
+   * still type-checks; a missing field means pounds.
+   */
+  weightUnit?: WeightUnit;
   entitlement: EntitlementDto;
   tour: TourStateDto;
   whatsNew: WhatsNewDialogData | null;

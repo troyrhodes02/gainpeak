@@ -1,5 +1,6 @@
 import "server-only";
 import type { Account } from "@/lib/data/account";
+import type { WeightInput } from "@overload/shared/contracts/units";
 import { startOrResumeWorkout } from "@/lib/logging/sessions";
 import {
   completeWorkoutAndReconcile,
@@ -117,6 +118,11 @@ export async function logSetFromRequest(
     loggedExerciseId: params.loggedExerciseId,
     setNumber: Number(params.setNumber),
     weightLbs: body.weightLbs as number | null | undefined,
+    // Weight Units (A4c RD-U8): the typed weight with its unit, passed only
+    // when sent; it wins over weightLbs, and logSet checks its shape.
+    ...(body.weight !== undefined
+      ? { weight: body.weight as WeightInput | null }
+      : {}),
     reps: body.reps as number,
     rir: body.rir as number | null | undefined,
   });
