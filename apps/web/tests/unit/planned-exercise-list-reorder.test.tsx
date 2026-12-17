@@ -102,13 +102,18 @@ function Page() {
     };
   }, []);
   return (
-    <PlannedExerciseList
-      mesocycleId="m1"
-      sessionId="s1"
-      sessionName="Lower A"
-      dayLine="Thursday · 3 exercises"
-      exercises={list}
-    />
+    <>
+      <button type="button" data-outside>
+        Elsewhere
+      </button>
+      <PlannedExerciseList
+        mesocycleId="m1"
+        sessionId="s1"
+        sessionName="Lower A"
+        dayLine="Thursday · 3 exercises"
+        exercises={list}
+      />
+    </>
   );
 }
 
@@ -135,12 +140,33 @@ const status = () => host.querySelector('[role="status"]')!;
 const arrow = (id: string, dir: "up" | "down") =>
   host.querySelector<HTMLButtonElement>(`[data-move="${id}-${dir}"]`)!;
 
+const outside = () => host.querySelector<HTMLButtonElement>("[data-outside]")!;
+
+function toggle(name: "Reorder" | "Done") {
+  const button = [...host.querySelectorAll("button")].find(
+    (b) => b.textContent === name,
+  )!;
+  act(() => button.click());
+}
+
 async function openReorder() {
   act(() => root.render(<Page />));
-  const reorder = [...host.querySelectorAll("button")].find(
-    (b) => b.textContent === "Reorder",
-  )!;
-  act(() => reorder.click());
+  toggle("Reorder");
+}
+
+/** An action that answers only when `answer` is called. */
+function deferredMove() {
+  let answer: (r: Result) => void = () => {};
+  mockMove.mockImplementationOnce(
+    () => new Promise<Result>((resolve) => (answer = resolve)),
+  );
+  return (r: Result) => answer(r);
+}
+
+async function flush() {
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 0));
+  });
 }
 
 async function press(button: HTMLButtonElement) {
@@ -212,5 +238,82 @@ describe("web reorder feedback (F4)", () => {
     await press(arrow("se1", "down"));
     expect(status().textContent).toBe("Back Squat, position 3 of 3");
     expect(document.activeElement).toBe(arrow("se1", "up"));
+  });
+
+  it("the status line is emptied at the start of each move, so the same words are spoken again", async () => {
+    await openReorder();
+    await press(arrow("se1", "down"));
+    expect(status().textContent).toBe("Back Squat, position 2 of 3");
+    const answer = deferredMove();
+    await press(arrow("se1", "up"));
+    // Pending: the region is empty before the next words arrive.
+    expect(status().textContent).toBe("");
+    act(() => setList(swapped(current, "se1", "up")));
+    answer({ ok: true, data: { id: "se1" } });
+    await flush();
+    expect(status().textContent).toBe("Back Squat, position 1 of 3");
+  });
+
+  it("closing and reopening Reorder starts with an empty status line (always mounted)", async () => {
+    await openReorder();
+    await press(arrow("se1", "down"));
+    expect(status().textContent).toBe("Back Squat, position 2 of 3");
+    toggle("Done");
+    expect(status()).toBeTruthy();
+    expect(status().textContent).toBe("");
+    toggle("Reorder");
+    expect(status().textContent).toBe("");
+  });
+
+  it("a refresh triggered elsewhere neither announces nor takes focus", async () => {
+    await openReorder();
+    outside().focus();
+    act(() => setList(swapped(current, "se2", "down")));
+    await flush();
+    expect(status().textContent).toBe("");
+    expect(document.activeElement).toBe(outside());
+  });
+
+  it("a lifter who moved focus away while the move saved is not pulled back; the words still come", async () => {
+    await openReorder();
+    const answer = deferredMove();
+    await press(arrow("se1", "down"));
+    outside().focus();
+    act(() => setList(swapped(current, "se1", "down")));
+    answer({ ok: true, data: { id: "se1" } });
+    await flush();
+    expect(status().textContent).toBe("Back Squat, position 2 of 3");
+    expect(document.activeElement).toBe(outside());
+  });
+
+  it("a confirmed move waits for the refreshed list before speaking (never the old position)", async () => {
+    await openReorder();
+    const answer = deferredMove();
+    await press(arrow("se1", "down"));
+    // The action answers before the page shows the new order.
+    answer({ ok: true, data: { id: "se1" } });
+    await flush();
+    expect(status().textContent).toBe("");
+    act(() => setList(swapped(current, "se1", "down")));
+    await flush();
+    expect(status().textContent).toBe("Back Squat, position 2 of 3");
+    expect(document.activeElement).toBe(arrow("se1", "down"));
+  });
+
+  it("a request that fails outright: the error toast, nothing announced, focus back on the arrow, nothing left waiting", async () => {
+    mockMove.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    await openReorder();
+    await press(arrow("se1", "down"));
+    expect(mockToastError).toHaveBeenCalledWith(
+      "Couldn't reorder. Nothing changed.",
+      { duration: Infinity },
+    );
+    expect(status().textContent).toBe("");
+    expect(document.activeElement).toBe(arrow("se1", "down"));
+    expect(arrow("se1", "down").disabled).toBe(false);
+    // Nothing is left armed: a later refresh says nothing.
+    act(() => setList(swapped(current, "se1", "down")));
+    await flush();
+    expect(status().textContent).toBe("");
   });
 });

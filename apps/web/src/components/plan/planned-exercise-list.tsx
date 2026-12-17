@@ -25,9 +25,15 @@ import { cn } from "@/lib/utils";
  * "<Exercise>, position n of m" (the iPhone's words, from the shared
  * `reorderPositionLabel`), read from the refreshed order. Focus stays on the
  * pressed arrow; when that arrow is now disabled (the row reached the top or
- * the bottom), it moves to the row's other arrow, never to the page. A
- * failure keeps the error toast and says nothing in the status line.
+ * the bottom), it moves to the row's other arrow, never to the page — unless
+ * the lifter has moved focus elsewhere meanwhile. A refused move keeps the
+ * error toast and says nothing in the status line; a request that never
+ * answers (offline) is treated the same way. The status line is always
+ * mounted and is cleared when Reorder opens or closes.
  */
+
+/** The toast for a move whose request failed outright (the action's words). */
+const REORDER_FAILED = "Couldn't reorder. Nothing changed.";
 export function PlannedExerciseList({
   mesocycleId,
   sessionId,
@@ -48,12 +54,15 @@ export function PlannedExerciseList({
   const [isPending, startTransition] = useTransition();
   // The status line's words after a confirmed move (empty otherwise).
   const [announcement, setAnnouncement] = useState("");
-  // The arrow that moved a row, settled once the list is refreshed.
+  // The arrow that moved a row, settled once the list is refreshed: `from`
+  // is the row's index before the move, `ok` null until the action answers.
   const lastMove = useRef<{
     id: string;
     direction: "up" | "down";
+    from: number;
     ok: boolean | null;
   } | null>(null);
+  const listRef = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
     const id = window.location.hash.replace(/^#slot-/, "");
@@ -73,9 +82,12 @@ export function PlannedExerciseList({
   useEffect(() => {
     const done = lastMove.current;
     if (isPending || !done || done.ok === null) return;
+    const i = exercises.findIndex((x) => x.id === done.id);
+    // A confirmed move whose refreshed list hasn't been shown yet: wait for
+    // it, so the words and the arrows' states are the server's new order.
+    if (done.ok && i === done.from) return;
     lastMove.current = null;
     if (done.ok) {
-      const i = exercises.findIndex((x) => x.id === done.id);
       if (i >= 0) {
         setAnnouncement(
           reorderPositionLabel(
@@ -86,6 +98,12 @@ export function PlannedExerciseList({
         );
       }
     }
+    // Put focus back only if it is still with the list (or was dropped to
+    // the page when the arrows were disabled): never pull a lifter back
+    // who moved on while the move was saving.
+    const active = document.activeElement;
+    const list = listRef.current;
+    if (active && active !== document.body && !list?.contains(active)) return;
     const button = (dir: "up" | "down") =>
       document.querySelector<HTMLButtonElement>(
         `[data-move="${done.id}-${dir}"]`,
@@ -98,16 +116,36 @@ export function PlannedExerciseList({
   }, [isPending, exercises]);
 
   function move(e: PlannedExerciseDto, direction: "up" | "down") {
+    // Cleared first, so the same words after the next move are spoken again.
     setAnnouncement("");
-    lastMove.current = { id: e.id, direction, ok: null };
+    const from = exercises.findIndex((x) => x.id === e.id);
+    const pending = { id: e.id, direction, from, ok: null as boolean | null };
+    lastMove.current = pending;
     startTransition(async () => {
-      const result = await moveSessionExerciseAction({
-        sessionExerciseId: e.id,
-        direction,
-      });
-      if (!result.ok) toast.error(result.error.message, { duration: Infinity });
-      if (lastMove.current?.id === e.id) lastMove.current.ok = result.ok;
+      let ok = false;
+      try {
+        const result = await moveSessionExerciseAction({
+          sessionExerciseId: e.id,
+          direction,
+        });
+        ok = result.ok;
+        if (!result.ok) {
+          toast.error(result.error.message, { duration: Infinity });
+        }
+      } catch {
+        // The request itself failed (offline, server down): nothing moved.
+        toast.error(REORDER_FAILED, { duration: Infinity });
+      }
+      // Settled by the effect once the transition is over: a failure
+      // announces nothing and puts focus back on the pressed arrow.
+      if (lastMove.current === pending) pending.ok = ok;
     });
+  }
+
+  function toggleReorder() {
+    lastMove.current = null;
+    setAnnouncement("");
+    setReorder((r) => !r);
   }
 
   return (
@@ -115,23 +153,20 @@ export function PlannedExerciseList({
       <div className="flex min-h-9 items-center justify-between gap-3">
         <p className="text-sm text-text-secondary tabular-nums">{dayLine}</p>
         {exercises.length > 1 && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setReorder((r) => !r)}
-          >
+          <Button variant="outline" size="sm" onClick={toggleReorder}>
             {reorder ? "Done" : "Reorder"}
           </Button>
         )}
       </div>
 
-      {reorder ? (
-        <p role="status" aria-live="polite" className="sr-only">
-          {announcement}
-        </p>
-      ) : null}
+      <p role="status" aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
 
-      <ol className="layered-card divide-y divide-edge overflow-hidden rounded-card">
+      <ol
+        ref={listRef}
+        className="layered-card divide-y divide-edge overflow-hidden rounded-card"
+      >
         {exercises.map((e, i) =>
           reorder ? (
             <li
