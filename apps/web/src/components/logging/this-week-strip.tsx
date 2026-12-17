@@ -253,9 +253,11 @@ export function ThisWeekStrip({
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 px-1 pt-2.5 md:gap-x-3.5 md:px-0.5 md:pt-3.5">
           <ol
             aria-label={`Block weeks, week ${week.weekNumber} of ${week.lengthWeeks}`}
-            // The board's 111-pt bar on the phone, so the deload tag and its
-            // date stay on the same row; the desktop bar fills the row.
-            className="flex w-28 shrink-0 items-start gap-1 md:w-auto md:min-w-32 md:flex-1 md:gap-1.5"
+            // The board's 111-pt bar on the phone (at most 112, at least 80),
+            // so the deload tag and its date stay on the same row at 390
+            // (measured on the preview); a narrower phone wraps them below.
+            // The desktop bar fills the row.
+            className="flex max-w-28 min-w-20 flex-1 basis-20 items-start gap-1 md:max-w-none md:min-w-32 md:basis-auto md:gap-1.5"
           >
             {segments.map((s) => (
               <li key={s.week} className="flex min-w-0 flex-1 flex-col gap-1.5">
