@@ -1431,7 +1431,11 @@ function NumberField({
     fontScale,
     availableWidth: room > 0 && valueEm > 0 ? (room * valueEm) / widthEm : 0,
   });
-  const field = numberFieldSize(value, fontSize);
+  // One line box for both fields at this text size: the largest the numeral
+  // can be (the step at 46, grown by Dynamic Type up to its cap), whatever
+  // this value's own size, so weight and reps always measure the same.
+  const lineSize = fittedSetEntryNumeralSize("", { fontScale });
+  const field = numberFieldSize(value, fontSize, lineSize);
   return (
     <>
       <Pressable
@@ -1571,11 +1575,16 @@ function numberFieldEm(value: string): number {
   return setEntryFieldEm(value, "–");
 }
 
-/** The number field's explicit size at a numeral size (UX-02). */
-function numberFieldSize(value: string, fontSize: number) {
+/**
+ * The number field's explicit size (UX-02): as wide as its value at its
+ * numeral size, and as tall as Geist's line box at the largest numeral size
+ * for the lifter's text size, so a long value's smaller numeral never makes
+ * one field shorter than the other.
+ */
+function numberFieldSize(value: string, fontSize: number, lineSize: number) {
   return {
     width: Math.ceil(numberFieldEm(value) * fontSize),
-    height: Math.ceil(fontSize * GEIST_LINE_EM),
+    height: Math.ceil(lineSize * GEIST_LINE_EM),
   };
 }
 

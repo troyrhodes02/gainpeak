@@ -268,6 +268,9 @@ describe("UX-02 review: long values and large text (PR #533)", () => {
       expect(s.width).toBeLessThanOrEqual(room + 1);
       // Never a shrink-to-text field that iOS scrolls for the caret.
       expect(s.flexShrink).toBeUndefined();
+      // A smaller numeral keeps the same field height as the reps field.
+      expect(s.height).toBe(Math.ceil(46 * 1.3));
+      expect(flat(repsBox().props.style).height).toBe(s.height);
     }
   });
 
