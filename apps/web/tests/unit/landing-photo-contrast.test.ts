@@ -143,7 +143,9 @@ describe("landing photo bands: the scrims are the canvas token (RD-E-31)", () =>
       path.join(WEB, "src/components/marketing/photo-band.tsx"),
       "utf8",
     );
-    expect(band).toContain('className="dark relative isolate');
+    // The band's own classes come first; the landing adds only its sheet
+    // shape and motion hooks after them (F3, RD-F-34).
+    expect(band).toContain('"dark relative isolate overflow-hidden bg-canvas');
     expect(band).toContain(`pb-[${PHONE_PHOTO_ZONE_VW}vw]`);
     expect(band).toContain("md:max-w-[min(55%,32.5rem)]");
     expect(band).not.toMatch(/backdrop-blur|backdrop-filter/);

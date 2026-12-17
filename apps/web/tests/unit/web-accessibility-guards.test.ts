@@ -68,11 +68,6 @@ const OUTLINE_NONE_ALLOWED: Record<string, { count: number; reason: string }> =
       count: 1,
       reason: "main#main on the gallery: the skip link's target",
     },
-    "components/marketing/concepts/concept-frame.tsx": {
-      count: 1,
-      reason:
-        "main#main on the landing concept previews (O2-F F2): the skip link's target",
-    },
     "components/ui/dialog.tsx": {
       count: 1,
       reason:

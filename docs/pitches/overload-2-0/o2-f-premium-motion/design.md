@@ -1,6 +1,6 @@
 # GainPeak 2.0 phase F — Premium Experience, Motion & Final UI Refinement: design doc
 
-**Status:** staging only. §2 (UX-06, the compact History week pager) is approved for implementation without a concept gate (brief §6) and is built in slice F1. The landing concepts (brief §4, Phase A) are a separate slice behind the owner's concept-selection gate (§3). §4 (reorder feedback, and the pager's disabled arrows matched to the other pagers) is the owner-approved slice F4 (2026-12-17).
+**Status:** staging only. §2 (UX-06, the compact History week pager) is approved for implementation without a concept gate (brief §6) and is built in slice F1. The landing concepts (brief §4, Phase A) were previewed in slice F2 (§3); the owner approved a hybrid on 2026-12-17, built on the live landing in slice F3 (§5). §4 (reorder feedback, and the pager's disabled arrows matched to the other pagers) is the owner-approved slice F4 (2026-12-17).
 
 **Inputs:** `pitch.md` (the owner brief; §6 UX-06, §7, §9, §10, §12), `CLAUDE.md`, `overload-design-system`, `overload-ui-design`, `overload-mobile-ui`, the phase E contracts (`../o2-e-gainpeak/design.md` §10.1 and spec RD-E-70, RD-E-73), and the governance design doc (`../o2-00-design-governance/design.md` §5 inventory, §6 icon map, §8 motion, §9 accessibility). The visual contract for §2 is this folder's `preview.tsx`; the controlling spec is `spec.md` (RD-F-*).
 
@@ -13,8 +13,9 @@
 | Item | Scope | Gate |
 |---|---|---|
 | UX-06 History week pager | Web History → Workouts (phone web, the 380 px desktop list column, and the desktop detail page's list column) and iPhone History → Workouts | None (brief §6): slice F1 |
-| Landing concepts A, B, C | Public landing page previews only | Owner concept selection (brief §4, §11 Phase 1) |
-| Landing implementation and approved microinteractions | Landing, then selected app microinteractions | After the owner's selection only |
+| Landing concepts A, B, C | Public landing page previews only (F2, retired by F3) | Owner concept selection (brief §4, §11 Phase 1): done 2026-12-17 |
+| Landing hybrid (A + B's demo + C's glass header) | The live landing and the public pages' header | Approved 2026-12-17: slice F3 (§5) |
+| Approved microinteractions | Selected app microinteractions | After the owner's selection only |
 | Reorder feedback (iPhone settle; web announcement and focus) and the History pager's disabled arrows | iPhone Plan Builder session reorder; web Plan session reorder; History pager on both clients | Owner-approved 2026-12-17: slice F4 (§4) |
 
 UX-04 (Today calendar selected-day spacing) and UX-05 (History segmented control light-mode selected state) are accepted and are not touched (brief §7).
@@ -148,4 +149,64 @@ On both clients, a disabled Previous week / Next week chevron uses `edgeStrong`,
 - Help: no article describes the reorder buttons or the pager's colour; `build-a-block-on-iphone`'s "Add exercises in your order" still holds. No change (RD-F-26).
 - Tour: no step — nothing new to find.
 - What's New: no entry in F4; phase F's release note is written at closeout with the landing work (RD-F-11).
+
+---
+
+## 5. The landing hybrid (slice F3)
+
+**Owner decision, 2026-12-17:** Cinematic Flow (A) as the foundation, B's interactive Progress / Hold / Deload demonstration in The call, and C's floating glass header as the only significant glass. Omit B's scroll-progress line, C's screenshot carousel and C's tilted hero. Keep the landing's structure, wording, real screenshots, the GainPeak palette and the Round 3 Balanced identity. Mobile performance, scrolling, readability and accessibility are strict quality gates; if the demo is too tall on phones, streamline it without removing what it does. The record of the three concepts stays in `concepts.md` and `assets/concepts/`.
+
+**Client scope:** web (the public pages). **Capability:** none: public pages; the demo says "Logging is free. The call is Pro." in the landing's own words.
+
+### 5.1 Structure (unchanged)
+
+The order, sections, words (`lib/marketing/copy.ts`), Help links, captures, photo-band placements and alt text, calls to action and closed-signup behaviour are exactly the accepted landing's: hero, today, call, effort, log, gyms, friends, help, boundary, plans, platforms, get-started. Nothing new is claimed.
+
+### 5.2 The header: a floating glass capsule (all public pages)
+
+| Property | Value |
+|---|---|
+| Shape | A `rounded-full` capsule inset 12 px from the edges and the top (16 px from 768 px), max 1200 px, 52 px tall, `layered-float` hairline. The header's own box is transparent and passes clicks through around the capsule |
+| Material | The `glass` utility: `glassSolid` under Reduce Transparency and without blur support. Forced colours: a `Canvas` surface with a `CanvasText` border and no blur (`marketing.css`) |
+| Contents | As before: the lockup, Pricing · Help · Changelog from 768 px, the server-resolved actions. Below 390 px the mark stands alone, so the lockup and both actions fit from 320 px |
+| Where | Every public page (landing, pricing, changelog, help, privacy): one shared frame. On the landing the hero's wash runs up behind it; elsewhere the page starts below it |
+
+Over the plain canvas the capsule reads as nearly solid; it shows translucency where captures and photographs pass under it. It is the only glass on the public pages.
+
+### 5.3 Sections as layered sheets (A)
+
+- After the hero, each section is a sheet that overlaps the one above by its own radius: 40 px curve and overlap on phones, 64 px from 768 px (larger than every radius token, so one documented constant, RD-F-45), a 1 px `edge` hairline along the curve, alternating `surface` and `canvas` (today surface, call canvas, log canvas, gyms surface, friends canvas, help surface, plans canvas, platforms surface).
+- The three photo bands are dark sheets with the same curve; the next sheet curves back over the bottom of each photograph (extra bottom room from 768 px). The scrims, the phone photo zone, the text-safe area and the contrast measurements are unchanged.
+- Layout, not animation: the curves hold under Reduce Motion and cost nothing on slow phones.
+
+### 5.4 Motion
+
+| What | How | Without JS | Reduce Motion |
+|---|---|---|---|
+| Hero | None: the label, headline, lead, actions and Today capture paint at once, so nothing delays the largest paint on a phone (RD-F-44) | Static | None |
+| Section reveals (below the hero) | One IntersectionObserver (`LandingMotion`): words fade and rise 12 px, captures rise 20 px, 70 ms stagger, once. Anything on screen or above it when the script arms is shown first; keyboard focus inside a hidden element shows it at once | Nothing is hidden (the hidden state needs `data-armed`, which only the script sets). Print never hides (the rule is screen-only) | Never armed |
+| Photographs | Each band's photograph eases from 1.06 to 1 as it crosses the screen (scroll timeline) | Static | None |
+| Demo | After a switch (never on first render) the marks and the result settle (≤ 200 ms) | Switches instantly | Switches instantly |
+
+Transform and opacity only, nothing loops, no scroll-jacking, no pinning. No public page scrolls sideways (`overflow-x: clip` on the landing root and on the public frame's root, RD-F-46). A focused element scrolled into view stops 80 px from the top, clear of the sticky capsule (RD-F-47). This replaces the accepted landing's 8 px `Reveal` (D RD-D-98) on the landing, which hid content until hydration.
+
+### 5.5 The call: the progression demo (B, streamlined)
+
+- The section's words, then the demo in a card, then the Exercise capture (desktop form from 1024 px, phone form below, as before). From 1024 px the capture sits left of the words and the demo spans the full width under them; on phones the order is words, demo, capture.
+- The demo (LANDING-02, `concepts.md` §5): Barbell Bench Press, 3 sets of 6–8, three sample histories, labelled "Example — sample numbers, not your data", the Pro chip and the Plans title. Verdicts are the real engine's, computed on the server.
+- **Picker:** the native radio group styled as the solid segmented control (not glass; `field` and `md` radii). Hints show from 1024 px and are exactly true of each sample in the engine's terms: "All sets at the top, twice", "At the top last time only", "A set below the range, twice".
+- **Below 1024 px:** one result card (the tag or "Hold", the action, the reason, and on Progress the trend-check line), with the logged sets behind **Show the sets** (a disclosure whose chevron turns; open or closed, it stays that way across scenarios, RD-F-48).
+- **From 1024 px:** the three steps side by side: 1 · Logged sets, 2 · The call, 3 · Next time.
+- **Read marks:** the two sessions the call reads are raised; on Progress the earlier session the e1RM trend check reads is dashed; each row says which to screen readers.
+- **No rolling number.** The owner deferred number odometers with the microinteractions, so the action changes in place.
+- **Script:** only the announcement (a polite live region, on a switch) and the settle marker. The demo works with JavaScript off through `:has(input:checked)`; without `:has` all three scenarios are listed.
+- **Forced colours:** the marks keep a solid or dashed border; the checked option keeps a `Highlight` outline.
+
+### 5.6 Concept previews retired
+
+`/design-system/landing/**` and the concept-only code are removed. The design-system gallery keeps its gate (`lib/env/preview-routes.ts`).
+
+### 5.7 User guidance
+
+No tour step (the tour is in the app). The What's New entry for phase F is written at the phase closeout. No Help article changes: the landing's Help links are unchanged.
 

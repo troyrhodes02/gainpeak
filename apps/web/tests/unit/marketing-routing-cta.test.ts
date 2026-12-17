@@ -431,7 +431,7 @@ describe("header-compact placement (RD-D-67)", () => {
     expect(resolveCta(base).primary.label).toBe("Create an account");
   });
 
-  it("below 360 px the header shows the mark alone, so 320 px never scrolls sideways (RD-D-93)", async () => {
+  it("below 390 px the capsule header shows the mark alone, so 320–389 px never scroll sideways (RD-D-93, RD-F-32)", async () => {
     const fs = await import("node:fs");
     const path = await import("node:path");
     const src = fs.readFileSync(
@@ -443,11 +443,17 @@ describe("header-compact placement (RD-D-67)", () => {
       ),
       "utf8",
     );
+    // The capsule floats 12 px in from each edge with 12 px inside it, so it
+    // has 48 px less than the viewport: the full lockup needs 390 px.
     expect(src).toContain(
-      '<GainPeakLockup size="md" className="max-[359px]:hidden" />',
+      '<GainPeakLockup size="md" className="max-[389px]:hidden" />',
     );
     expect(src).toMatch(
-      /<GainPeakLockup\s+size="md"\s+markOnly\s+className="hidden max-\[359px\]:inline-flex"\s+\/>/,
+      /<GainPeakLockup\s+size="md"\s+markOnly\s+className="hidden max-\[389px\]:inline-flex"\s+\/>/,
+    );
+    expect(src).toMatch(/<header className="[^"]*\bpx-3\b[^"]*\bmd:px-4\b/);
+    expect(src).toMatch(
+      /className="flex h-13 items-center gap-3 px-3 md:gap-5 md:px-4 lg:px-5"/,
     );
     // The mark alone is named for assistive technology.
     const lockup = fs.readFileSync(

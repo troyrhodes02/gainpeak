@@ -39,18 +39,30 @@ export function PhotoBand({
   slot,
   labelledBy,
   children,
+  className,
+  photoClassName,
+  contentClassName,
 }: {
   slot: PhotoSlot;
   /** The id of the band's h2. */
   labelledBy: string;
   children: ReactNode;
+  /** The landing's sheet shape (curved top, overlap, stacking; F3). */
+  className?: string;
+  /** The photograph's own motion hook (the landing's scroll ease; F3). */
+  photoClassName?: string;
+  /** Extra room for the next sheet's overlap (F3). */
+  contentClassName?: string;
 }) {
   const band = PHOTO_BANDS[slot];
   return (
     <section
       aria-labelledby={labelledBy}
       data-band={slot}
-      className="dark relative isolate overflow-hidden bg-canvas text-foreground"
+      className={cn(
+        "dark relative isolate overflow-hidden bg-canvas text-foreground",
+        className,
+      )}
     >
       <div aria-hidden className="absolute inset-0 -z-10 forced-colors:hidden">
         <picture>
@@ -70,6 +82,7 @@ export function PhotoBand({
             className={cn(
               "absolute inset-0 size-full object-cover",
               band.positionClass,
+              photoClassName,
             )}
           />
         </picture>
@@ -89,6 +102,7 @@ export function PhotoBand({
         className={cn(
           CONTAINER,
           "flex flex-col pt-16 pb-[80vw] md:min-h-140 md:justify-center md:py-24 lg:min-h-160",
+          contentClassName,
         )}
       >
         <div className="w-full max-w-130 md:max-w-[min(55%,32.5rem)]">

@@ -1,6 +1,6 @@
-# GainPeak 2.0 phase F — spec (slice F1: UX-06, the compact History week pager; slice F4: reorder feedback and the pager's disabled arrows)
+# GainPeak 2.0 phase F — spec (slice F1: UX-06, the compact History week pager; slice F4: reorder feedback and the pager's disabled arrows; slice F3: the landing hybrid)
 
-**Status:** slice F1 on `staging` only. **Client scope:** web and iPhone. **Capability:** Free (History). **Inputs:** `pitch.md` §6, §7, §9, §10, §12; `design.md` §2; `preview.tsx` (the visual contract); phase E spec RD-E-70 (the list pager) and RD-E-73 (one week at a time). The landing concepts (Phase A) are a separate slice behind the owner's selection gate and are not specified here. Slice F4 (owner-approved 2026-12-17) is specified in §8, with its decisions RD-F-17–RD-F-27; RD-F-25 supersedes RD-F-14.
+**Status:** slice F1 on `staging` only. **Client scope:** web and iPhone. **Capability:** Free (History). **Inputs:** `pitch.md` §6, §7, §9, §10, §12; `design.md` §2; `preview.tsx` (the visual contract); phase E spec RD-E-70 (the list pager) and RD-E-73 (one week at a time). The landing concepts (Phase A) were previewed in slice F2 (`concepts.md`); the owner's hybrid is specified for slice F3 in §F3 below (RD-F-30 on). Slice F4 (owner-approved 2026-12-17) is specified in §8, with its decisions RD-F-17–RD-F-27; RD-F-25 supersedes RD-F-14.
 
 ## 1. Summary
 
@@ -118,6 +118,51 @@ Web `week-pager.tsx`: the disabled chevron's class is `text-edge-strong` (was `t
 4. Web, keyboard: after a confirmed move a screen reader says "<Exercise>, position n of m"; focus stays on the pressed arrow, or on the row's other arrow at the top or bottom; never on the page. A failure shows the existing toast and says nothing.
 5. History pager: a disabled chevron looks exactly like a disabled edge of the other pagers in light and dark; paging unchanged.
 
+## F3. The landing hybrid (owner decision 2026-12-17)
+
+**Client scope:** web, public pages only. **Capability:** none (public). **Inputs:** the owner's decision (quoted in `design.md` §5 and `concepts.md`), `design.md` §5, `concepts.md` §2 (A), §3 (B), §5 (LANDING-02), the F2 review fixes, and the accepted D and E7 landing contracts. The preview for F3 is the F2 concept code itself (A and B's call section), reviewed and approved by the owner; no new `preview.tsx`.
+
+### F3.1 Non-changes (binding)
+
+- Copy, claims, Help links, captures, the photo bands' files, scrims, positions and alt text, the CTA matrix (`resolveCta`), closed mode, the section order and the h1/h2 structure: unchanged.
+- No new dependency, token, icon, route, API, migration or environment variable. `globals.css` is untouched. The signed-in app is untouched.
+- The engine and the recommendation builder are unchanged; the demo only calls them.
+
+### F3.2 Code
+
+| Path | Change |
+|---|---|
+| `src/app/(marketing)/welcome/page.tsx` | The hybrid: sheets, bands as sheets, the demo in The call, `LandingMotion` root, data-attribute reveals |
+| `src/app/(marketing)/layout.tsx` | Imports `./marketing.css`; `overflow-x-clip` on the frame's root (RD-F-46) |
+| `src/app/(marketing)/marketing.css` (new) | The capsule's focus scroll room and forced-colours fallback; the landing's rules scoped under `.landing` (screen-only reveals below the hero, band photo ease, the demo's CSS switch, forced colours) |
+| `src/components/marketing/marketing-frame.tsx` | The floating capsule header |
+| `src/components/marketing/photo-band.tsx` | Optional `className`, `photoClassName`, `contentClassName` (defaults unchanged) |
+| `src/components/marketing/landing-motion.tsx` (new, client) | The one-observer reveal root |
+| `src/components/marketing/progression-demo.tsx` (new, server) | The demo's markup |
+| `src/components/marketing/progression-demo-enhancer.tsx` (new, client) | The announcement, the settle marker and the shared "Show the sets" state |
+| `src/lib/marketing/progression-demo.ts` (moved from `lib/marketing/concepts/`) | Sample data → the real engine and builder, on the server (`import "server-only"`); the odometer split removed |
+| `src/components/marketing/reveal.tsx` | Removed (its one user is replaced) |
+| `src/app/design-system/landing/**`, `src/components/marketing/concepts/**`, `src/lib/marketing/concepts/**` | Removed (RD-F-40) |
+
+### F3.3 Tests
+
+- `tests/unit/landing-progression-demo.test.ts`: the verdicts against the engine (state, tag, exact action and evidence; equality with `evaluateReactiveDecision`; one changed rep flips Progress to Hold; the trend check and Week 1 at 185 lb → stalled; announcements), and the gallery's gate.
+- `tests/unit/landing-progression-demo-ui.test.tsx` (jsdom): the no-JS markup, the radio group, the announcement on a switch and never on first render, a pre-hydration choice standing, the spoken read marks, the phone and 1024 px layouts, and `LandingMotion` (on-screen first, never armed under Reduce Motion, focus reveal).
+- `tests/unit/marketing-pages.test.tsx`: the reveal hides nothing in the server markup, every `opacity: 0` rule's selector is gated on `[data-armed]` or is a keyframe step, and the armed rule is screen-only; the hero has no entrance motion; the capsule's scroll room and the frame's `overflow-x-clip`; every movement in `marketing.css` is inside `no-preference`; the capsule's forced-colours rule and the picker's outline; no other glass on the landing; The call carries the demo (radios, panels, the empty live region, both Exercise forms, no rolling number); the sheets' order and the bands as dark sheets; the truth-check file list extended to the new files.
+- `tests/unit/marketing-routing-cta.test.ts`: the capsule's fit (mark alone below 390 px, the insets).
+- `tests/unit/landing-photo-contrast.test.ts`: the band's own classes still lead.
+- `tests/unit/invariant-guards.test.ts`: the demo's new path as the engine's one caller outside the read layer, marked `server-only`.
+- The screenshot baselines (`e2e/visual/public-pages.spec.ts`, `help-public.spec.ts`) change and are regenerated from the PR preview by the coordinator; their specs need no selector change.
+
+### F3.4 Acceptance
+
+1. The landing reads as one continuous page of curved sheets; the bands are dark sheets with a gentle photo ease; nothing scrolls sideways at 320–1440 px on `/`, `/welcome`, `/pricing` or `/help`. The hero paints with no entrance motion.
+2. The header is a floating glass capsule on every public page; both actions fit from 320 px; it is opaque under Reduce Transparency and forced colours.
+3. The call's demo works with mouse, touch, keyboard and screen readers, and with JavaScript off; on phones it is the picker and one result card with the sets on request.
+4. Reduce Motion: nothing moves and nothing is hidden. No JavaScript: every section is visible.
+5. Every existing landing truth, CTA, photo and accessibility test passes unweakened.
+6. On the PR preview at 390 px with 4× CPU throttling, LCP, CLS, long tasks and JavaScript are measured against the pre-F3 live landing (LCP 336 ms, CLS 0, one 56 ms long task, 277 KB) by the coordinator's capture, and any regression beyond run-to-run noise is reported before acceptance.
+
 ## Resolved Decisions
 
 | ID | Decision | Rationale | Authority |
@@ -149,7 +194,26 @@ Web `week-pager.tsx`: the disabled chevron's class is `text-edge-strong` (was `t
 | RD-F-25 | **Supersedes RD-F-14: the owner chose consistency with the other pagers.** The History week pager's disabled chevrons use `edgeStrong` — web `text-edge-strong`, iPhone `colors.edgeStrong` — the same token and treatment as web `layered/pagination.tsx` and iPhone `ui/Pager`. Behaviour unchanged. | One disabled chevron across every pager; the owner preferred consistency over RD-F-14's extra contrast. | Owner F4 decision (2026-12-17); RD-E-70 |
 | RD-F-26 | **Guidance:** no help change (no article describes the reorder buttons or the pager's colours; "Add exercises in your order" still holds), no tour step, no What's New entry in F4 (phase F's note ships at closeout, RD-F-11). | Accessibility and feedback polish on existing controls; nothing new to find or learn. | overload-onboarding; overload-help-content; RD-F-11 |
 | RD-F-27 | **Not built in F4:** workout set-ring animations, number odometers and sliding tab indicators. | Owner decision: not yet. | Owner F4 decision (2026-12-17) |
+| RD-F-30 | **The owner's hybrid, on the live landing:** A's sheets and photo treatment, B's demo in The call, C's floating glass header. B's story line, C's carousel and C's tilted hero are left out. | The owner's decision of 2026-12-17, verbatim in `concepts.md`. | Owner decision 2026-12-17; brief §11 Phase 3 |
+| RD-F-31 | **The capsule header is on every public page**, not the landing alone. | One shared public frame; a header that changes shape between `/` and `/pricing` would feel inconsistent. Approved by the coordinator. | Judgement; coordinator approval |
+| RD-F-32 | **Capsule fit:** inset 12 px (16 px from 768 px), 12 px inside; the mark stands alone below 390 px. | The capsule has 48 px less than the viewport; with the full lockup both actions need about 330 px, which 375 px does not give. Keeps RD-D-93's promise (no sideways scroll from 320 px). | RD-D-93; F2 review |
+| RD-F-33 | **Glass only on the header capsule.** The `glass` utility for Reduce Transparency and missing blur support; `Canvas` with a `CanvasText` border and no blur in forced colours (`marketing.css`). The demo's picker is the solid segmented control. | The owner: "C's floating glass header as the only significant glass treatment"; the design system: glass is for floating chrome. | Owner decision; overload-design-system |
+| RD-F-34 | **Sections are A's layered sheets; bands are dark sheets** with a scroll-timeline photo ease. Supersedes D's hairline-separated bands on the landing. Band text, scrims and photo zones are unchanged. | The owner chose A's transitions and photography treatment as the foundation. | Owner decision; `concepts.md` §2 |
+| RD-F-35 | **A's reveal replaces `Reveal` on the landing** (12 px fade-rise, 20 px rise for media, 70 ms stagger, one observer), overriding RD-D-98's 8 px reveal there. It hides nothing until armed after hydration, shows what is on screen first, reveals a focused element at once, and is never armed under Reduce Motion. `reveal.tsx` is removed. | The accepted `Reveal` rendered content at opacity 0 until hydration, so with JavaScript off it never appeared; A's reveal was reviewed in F2. Approved by the coordinator. | Owner decision (A's transitions); brief §9 (functional without JS); coordinator approval |
+| RD-F-36 | **The demo is a server component plus a tiny client enhancer**, with no lazy loader. The engine runs on the server; the enhancer only announces a switch and marks the settle. | The demo works with no script through native radios and `:has`; with under 1 KB of script there is nothing worth lazy-loading (brief §9 "lazy-load nonessential demonstrations" is met by shipping almost none). Approved by the coordinator. | Brief §5, §9; coordinator approval |
+| RD-F-37 | **No rolling number.** The action changes in place; after a switch the result and marks settle with opacity and transform (≤ 200 ms), instant under Reduce Motion. | The owner deferred number odometers with the microinteractions; read as applying to the demo too. | Owner decision (microinteractions); coordinator |
+| RD-F-38 | **Phones streamlined:** below 1024 px the picker and one result card, the logged sets behind "Show the sets"; from 1024 px the three steps. Hints show from 1024 px. Both layouts are in the markup and CSS picks one (no layout shift, no script). | The owner: streamline on mobile without removing the core function. | Owner decision |
+| RD-F-39 | **The call keeps its Exercise pair** (desktop from 1024 px, phone below): words, demo, capture in reading order; from 1024 px the capture sits left of the words and the demo spans the width below. | Keeps every accepted capture and the "≥ 9 frames, both Exercise forms" contract instead of lowering it. Approved by the coordinator. | RD-D-96; coordinator approval |
+| RD-F-40 | **The concept previews are removed** (`/design-system/landing/**` and their code). `concepts.md` and `assets/concepts/` stay as the record; `lib/env/preview-routes.ts` stays for the gallery. | The selection is made and the hybrid is the staging landing; previews would drift from it. Approved by the coordinator. | Coordinator approval |
+| RD-F-41 | **The public pages' CSS lives in `src/app/(marketing)/marketing.css`**, imported by the marketing layout and scoped (`.marketing-capsule`, `.landing`). `globals.css` and the tokens are untouched. | Keeps landing motion out of the app's global CSS; the layout, not the page, imports it because the unit tests render the page without a CSS loader. | Coordinator brief; judgement |
+| RD-F-42 | **The landing never scrolls sideways:** `overflow-x: clip` on the landing root (not `hidden`, so the sticky header still works), and no sideways reveal offsets. | The F2 review found a 24 px sideways reveal widening the page on phones. | F2 review |
+| RD-F-43 | **Test updates, none weakened:** RD-D-93's fit test moves to 390 px with the capsule; the old reveal test is replaced by tests of the new reveal and of `marketing.css`; the truth-check list gains the new files; the engine guard follows the demo's new path; the band test checks the band's classes lead. | Each test keeps or tightens its invariant under the new design. | CLAUDE.md (no weakened assertions) |
+| RD-F-44 | **The hero has no entrance motion** (supersedes RD-F-35's hero rise and settle): its label, headline, lead, actions and Today capture paint at once; the reveals stay for the sections below it, and the hero's keyframes are removed. | The PR preview measured `/welcome` LCP at a 452 ms median against the old 336 ms; the hero holds the largest paint, so it must not wait on a fade or delay. | PR #549 review; brief §9 (mobile performance is a gate) |
+| RD-F-45 | **Radii from tokens, one curve constant:** the picker is `rounded-field` (14 px) with `rounded-md` (10 px) options; the sheets' 40 / 64 px curve is larger than every radius token (the largest, `sheet`, is 28 px), so it stays one documented constant (`CURVE` in the landing page). | Token-only styling where a token exists. | `overload-design-system`; PR #549 review |
+| RD-F-46 | **No public page scrolls sideways:** `overflow-x: clip` on the public frame's root as well as the landing (clip, not hidden, so the sticky capsule keeps working). The capture's overflow sweep covers `/pricing` and `/help` too. | The capsule is on every public page, so its fit is checked on more than the landing. | PR #549 review |
+| RD-F-47 | **Focus is never hidden under the capsule:** `html:has(.marketing-capsule) { scroll-padding-top: 5rem }` (the 12 or 16 px inset, the 52 px capsule and a margin). Reveal hiding is `@media screen` only, so a printed page shows every section. | WCAG 2.4.11 (focus not obscured); print. | PR #549 review |
+| RD-F-48 | **"Show the sets" keeps its state across scenarios:** each scenario's disclosure is copied to the others on toggle by the existing enhancer (no new script). Hints are worded in the engine's terms and exactly true of each sample ("At the top last time only"; "A set below the range, twice"). | Switching scenarios should not close what the lifter opened; the hints must not overstate. | PR #549 review |
 
 ## Open Questions
 
-None for F1 or F4. iPhone simulator screenshots and on-device VoiceOver / Dynamic Type checks are unverified in this run (owner steps in the PR). F4: the iPhone settle (feel and timing on a device, with and without Reduce Motion) and a real screen reader on the web reorder are unverified in the run; the History pager screenshot baselines with a disabled chevron need regenerating by the parent run.
+None for F1, F3 or F4. F3's browser checks (the preview capture, real devices, screen readers, Windows High Contrast) are listed in its PR as unverified until run. iPhone simulator screenshots and on-device VoiceOver / Dynamic Type checks are unverified in this run (owner steps in the PR). F4: the iPhone settle (feel and timing on a device, with and without Reduce Motion) and a real screen reader on the web reorder are unverified in the run; the History pager screenshot baselines with a disabled chevron need regenerating by the parent run.

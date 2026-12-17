@@ -1,3 +1,4 @@
+import "server-only";
 import {
   DELOAD_CONSECUTIVE_SESSIONS,
   PROGRESS_CONSECUTIVE_SESSIONS,
@@ -15,13 +16,12 @@ import type {
   RecommendationDto,
 } from "@overload/shared/progression/types";
 import { formatPrescription } from "@overload/shared/plan/rep-target";
-import { formatWeightLbs } from "@overload/shared/logging/weight";
 import { formatWeightWithUnit } from "@overload/shared/units/format";
 import { LANDING_SECTIONS } from "@/lib/marketing/copy";
 
 /**
  * LANDING-02, the landing's progression demonstration (GainPeak 2.0 phase F,
- * brief §5; concepts.md §5). Pure, server-side, and on SAMPLE DATA ONLY: a
+ * brief §5; design.md §5, spec RD-F-30 on). Pure, server-side, and on SAMPLE DATA ONLY: a
  * predetermined lifter's Barbell Bench Press with three selectable recent
  * histories. Each verdict is not written down here: it is computed by the
  * real shared engine (`evaluateReactiveDecision`) and worded by the one
@@ -30,7 +30,7 @@ import { LANDING_SECTIONS } from "@/lib/marketing/copy";
  * session; `progressLoadIn` for Progress; none for a deload). So the demo
  * can never claim a call the product would not make.
  *
- * It runs on the server when a concept page renders: no engine code ships to
+ * It runs on the server when the landing renders: no engine code ships to
  * the browser, and no visitor data is read — there is none. Every visible
  * figure is labelled as an example (`DEMO_LABEL`). The call is a Pro
  * capability (progression_insights); the demo says so in the landing's own
@@ -80,12 +80,6 @@ export type DemoScenario = {
    * verdict depended on. Null otherwise.
    */
   trendNote: string | null;
-  /**
-   * The action split around its number, so the number can roll in the demo's
-   * odometer: `before + value + after === recommendation.action`. `value` is
-   * null when the action carries no number (a deload names no amount).
-   */
-  action: { before: string; value: string | null; after: string };
   /** The live region's sentence when this scenario is chosen. */
   announcement: string;
 };
@@ -133,7 +127,7 @@ export const DEMO_SAMPLES: Record<
   },
   hold: {
     label: "Hold",
-    hint: "At the top once",
+    hint: "At the top last time only",
     sessions: [
       { weightLbs: 180, reps: [8, 8, 8] },
       { weightLbs: 185, reps: [8, 7, 7] },
@@ -142,7 +136,7 @@ export const DEMO_SAMPLES: Record<
   },
   deload: {
     label: "Deload",
-    hint: "Below the range, twice",
+    hint: "A set below the range, twice",
     sessions: [
       { weightLbs: 185, reps: [8, 8, 7] },
       { weightLbs: 185, reps: [6, 5, 5] },
@@ -224,27 +218,9 @@ export function evaluateSample(sessions: readonly SampleSession[]) {
   };
 }
 
-/** Split an action around its printed number (for the odometer). */
-export function splitAction(
-  action: string,
-  value: number | null,
-): DemoScenario["action"] {
-  if (value === null) return { before: action, value: null, after: "" };
-  const number = formatWeightLbs(value);
-  const at = action.indexOf(formatWeightWithUnit(value, "lb"));
-  if (at < 0) return { before: action, value: null, after: "" };
-  return {
-    before: action.slice(0, at),
-    value: number,
-    after: action.slice(at + number.length),
-  };
-}
-
 function scenario(id: DemoScenarioId): DemoScenario {
   const sample = DEMO_SAMPLES[id];
-  const { decision, recommendation, printedWeight } = evaluateSample(
-    sample.sessions,
-  );
+  const { decision, recommendation } = evaluateSample(sample.sessions);
   if (!recommendation) {
     throw new Error(`The ${id} sample has too little history for a call`);
   }
@@ -298,7 +274,6 @@ function scenario(id: DemoScenarioId): DemoScenario {
     tag: tagFor(decision.state),
     recommendation,
     trendNote,
-    action: splitAction(recommendation.action, printedWeight),
     announcement: `Example: ${sample.label}. ${recommendation.action}. Why: ${recommendation.evidence}.${trendNote ? ` ${trendNote}` : ""}`,
   };
 }

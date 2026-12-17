@@ -1,0 +1,386 @@
+{
+  "measuredOn": "2026-12-17T23:32:11.660Z",
+  "preview": "https://overload-training-4cxvqk9wj-wtrhodes02-gmailcoms-projects.vercel.app",
+  "results": {
+    "welcome": {
+      "median": {
+        "url": "https://overload-training-4cxvqk9wj-wtrhodes02-gmailcoms-projects.vercel.app/welcome",
+        "cpuThrottle": 4,
+        "viewport": "390x844",
+        "loadWallMs": 11091,
+        "lcpMs": 392,
+        "lcpElement": "img",
+        "lcpEntries": 1,
+        "heroPaintMs": null,
+        "clsAtLoad": 0,
+        "clsAfterScroll": 0,
+        "longTaskMsAtLoad": 59,
+        "longTaskMsAfterScroll": 59,
+        "longTaskCountAfterScroll": 1,
+        "tbtLikeMsAfterScroll": 9,
+        "jsRequests": 20,
+        "jsTransferKB": 278,
+        "jsDecodedKB": 848
+      },
+      "runs": [
+        {
+          "url": "https://overload-training-4cxvqk9wj-wtrhodes02-gmailcoms-projects.vercel.app/welcome",
+          "cpuThrottle": 4,
+          "viewport": "390x844",
+          "loadWallMs": 11002,
+          "lcpMs": 340,
+          "lcpElement": "img",
+          "lcpEntries": 1,
+          "heroPaintMs": null,
+          "clsAtLoad": 0,
+          "clsAfterScroll": 0,
+          "longTaskMsAtLoad": 57,
+          "longTaskMsAfterScroll": 57,
+          "longTaskCountAfterScroll": 1,
+          "tbtLikeMsAfterScroll": 7,
+          "jsRequests": 20,
+          "jsTransferKB": 278,
+          "jsDecodedKB": 848
+        },
+        {
+          "url": "https://overload-training-4cxvqk9wj-wtrhodes02-gmailcoms-projects.vercel.app/welcome",
+          "cpuThrottle": 4,
+          "viewport": "390x844",
+          "loadWallMs": 11091,
+          "lcpMs": 392,
+          "lcpElement": "img",
+          "lcpEntries": 1,
+          "heroPaintMs": null,
+          "clsAtLoad": 0,
+          "clsAfterScroll": 0,
+          "longTaskMsAtLoad": 59,
+          "longTaskMsAfterScroll": 59,
+          "longTaskCountAfterScroll": 1,
+          "tbtLikeMsAfterScroll": 9,
+          "jsRequests": 20,
+          "jsTransferKB": 278,
+          "jsDecodedKB": 848
+        },
+        {
+          "url": "https://overload-training-4cxvqk9wj-wtrhodes02-gmailcoms-projects.vercel.app/welcome",
+          "cpuThrottle": 4,
+          "viewport": "390x844",
+          "loadWallMs": 11087,
+          "lcpMs": 416,
+          "lcpElement": "img",
+          "lcpEntries": 1,
+          "heroPaintMs": null,
+          "clsAtLoad": 0,
+          "clsAfterScroll": 0,
+          "longTaskMsAtLoad": 60,
+          "longTaskMsAfterScroll": 60,
+          "longTaskCountAfterScroll": 1,
+          "tbtLikeMsAfterScroll": 10,
+          "jsRequests": 20,
+          "jsTransferKB": 278,
+          "jsDecodedKB": 848
+        }
+      ],
+      "overflow": [
+        {
+          "width": 320,
+          "overflows": false,
+          "mid": {
+            "scrollX": 0,
+            "scrollWidth": 320
+          },
+          "end": {
+            "scrollX": 0,
+            "scrollWidth": 320,
+            "innerWidth": 320
+          }
+        },
+        {
+          "width": 360,
+          "overflows": false,
+          "mid": {
+            "scrollX": 0,
+            "scrollWidth": 360
+          },
+          "end": {
+            "scrollX": 0,
+            "scrollWidth": 360,
+            "innerWidth": 360
+          }
+        },
+        {
+          "width": 375,
+          "overflows": false,
+          "mid": {
+            "scrollX": 0,
+            "scrollWidth": 375
+          },
+          "end": {
+            "scrollX": 0,
+            "scrollWidth": 375,
+            "innerWidth": 375
+          }
+        },
+        {
+          "width": 390,
+          "overflows": false,
+          "mid": {
+            "scrollX": 0,
+            "scrollWidth": 390
+          },
+          "end": {
+            "scrollX": 0,
+            "scrollWidth": 390,
+            "innerWidth": 390
+          }
+        }
+      ]
+    },
+    "root": {
+      "median": {
+        "url": "https://overload-training-4cxvqk9wj-wtrhodes02-gmailcoms-projects.vercel.app/",
+        "cpuThrottle": 4,
+        "viewport": "390x844",
+        "loadWallMs": 11635,
+        "lcpMs": 336,
+        "lcpElement": "img",
+        "lcpEntries": 1,
+        "heroPaintMs": null,
+        "clsAtLoad": 0.0458,
+        "clsAfterScroll": 0.0458,
+        "longTaskMsAtLoad": 0,
+        "longTaskMsAfterScroll": 0,
+        "longTaskCountAfterScroll": 0,
+        "tbtLikeMsAfterScroll": 0,
+        "jsRequests": 20,
+        "jsTransferKB": 278,
+        "jsDecodedKB": 848
+      },
+      "runs": [
+        {
+          "url": "https://overload-training-4cxvqk9wj-wtrhodes02-gmailcoms-projects.vercel.app/",
+          "cpuThrottle": 4,
+          "viewport": "390x844",
+          "loadWallMs": 10969,
+          "lcpMs": 320,
+          "lcpElement": "img",
+          "lcpEntries": 2,
+          "heroPaintMs": null,
+          "clsAtLoad": 0,
+          "clsAfterScroll": 0,
+          "longTaskMsAtLoad": 59,
+          "longTaskMsAfterScroll": 59,
+          "longTaskCountAfterScroll": 1,
+          "tbtLikeMsAfterScroll": 9,
+          "jsRequests": 20,
+          "jsTransferKB": 278,
+          "jsDecodedKB": 848
+        },
+        {
+          "url": "https://overload-training-4cxvqk9wj-wtrhodes02-gmailcoms-projects.vercel.app/",
+          "cpuThrottle": 4,
+          "viewport": "390x844",
+          "loadWallMs": 11635,
+          "lcpMs": 336,
+          "lcpElement": "img",
+          "lcpEntries": 1,
+          "heroPaintMs": null,
+          "clsAtLoad": 0.0458,
+          "clsAfterScroll": 0.0458,
+          "longTaskMsAtLoad": 0,
+          "longTaskMsAfterScroll": 0,
+          "longTaskCountAfterScroll": 0,
+          "tbtLikeMsAfterScroll": 0,
+          "jsRequests": 20,
+          "jsTransferKB": 278,
+          "jsDecodedKB": 848
+        },
+        {
+          "url": "https://overload-training-4cxvqk9wj-wtrhodes02-gmailcoms-projects.vercel.app/",
+          "cpuThrottle": 4,
+          "viewport": "390x844",
+          "loadWallMs": 11001,
+          "lcpMs": 352,
+          "lcpElement": "img",
+          "lcpEntries": 1,
+          "heroPaintMs": null,
+          "clsAtLoad": 0,
+          "clsAfterScroll": 0,
+          "longTaskMsAtLoad": 57,
+          "longTaskMsAfterScroll": 57,
+          "longTaskCountAfterScroll": 1,
+          "tbtLikeMsAfterScroll": 7,
+          "jsRequests": 20,
+          "jsTransferKB": 278,
+          "jsDecodedKB": 848
+        }
+      ],
+      "overflow": [
+        {
+          "width": 320,
+          "overflows": false,
+          "mid": {
+            "scrollX": 0,
+            "scrollWidth": 320
+          },
+          "end": {
+            "scrollX": 0,
+            "scrollWidth": 320,
+            "innerWidth": 320
+          }
+        },
+        {
+          "width": 360,
+          "overflows": false,
+          "mid": {
+            "scrollX": 0,
+            "scrollWidth": 360
+          },
+          "end": {
+            "scrollX": 0,
+            "scrollWidth": 360,
+            "innerWidth": 360
+          }
+        },
+        {
+          "width": 375,
+          "overflows": false,
+          "mid": {
+            "scrollX": 0,
+            "scrollWidth": 375
+          },
+          "end": {
+            "scrollX": 0,
+            "scrollWidth": 375,
+            "innerWidth": 375
+          }
+        },
+        {
+          "width": 390,
+          "overflows": false,
+          "mid": {
+            "scrollX": 0,
+            "scrollWidth": 390
+          },
+          "end": {
+            "scrollX": 0,
+            "scrollWidth": 390,
+            "innerWidth": 390
+          }
+        }
+      ]
+    },
+    "pricing": {
+      "overflow": [
+        {
+          "width": 320,
+          "overflows": false,
+          "mid": {
+            "scrollX": 0,
+            "scrollWidth": 320
+          },
+          "end": {
+            "scrollX": 0,
+            "scrollWidth": 320,
+            "innerWidth": 320
+          }
+        },
+        {
+          "width": 360,
+          "overflows": false,
+          "mid": {
+            "scrollX": 0,
+            "scrollWidth": 360
+          },
+          "end": {
+            "scrollX": 0,
+            "scrollWidth": 360,
+            "innerWidth": 360
+          }
+        },
+        {
+          "width": 375,
+          "overflows": false,
+          "mid": {
+            "scrollX": 0,
+            "scrollWidth": 375
+          },
+          "end": {
+            "scrollX": 0,
+            "scrollWidth": 375,
+            "innerWidth": 375
+          }
+        },
+        {
+          "width": 390,
+          "overflows": false,
+          "mid": {
+            "scrollX": 0,
+            "scrollWidth": 390
+          },
+          "end": {
+            "scrollX": 0,
+            "scrollWidth": 390,
+            "innerWidth": 390
+          }
+        }
+      ]
+    },
+    "help": {
+      "overflow": [
+        {
+          "width": 320,
+          "overflows": false,
+          "mid": {
+            "scrollX": 0,
+            "scrollWidth": 320
+          },
+          "end": {
+            "scrollX": 0,
+            "scrollWidth": 320,
+            "innerWidth": 320
+          }
+        },
+        {
+          "width": 360,
+          "overflows": false,
+          "mid": {
+            "scrollX": 0,
+            "scrollWidth": 360
+          },
+          "end": {
+            "scrollX": 0,
+            "scrollWidth": 360,
+            "innerWidth": 360
+          }
+        },
+        {
+          "width": 375,
+          "overflows": false,
+          "mid": {
+            "scrollX": 0,
+            "scrollWidth": 375
+          },
+          "end": {
+            "scrollX": 0,
+            "scrollWidth": 375,
+            "innerWidth": 375
+          }
+        },
+        {
+          "width": 390,
+          "overflows": false,
+          "mid": {
+            "scrollX": 0,
+            "scrollWidth": 390
+          },
+          "end": {
+            "scrollX": 0,
+            "scrollWidth": 390,
+            "innerWidth": 390
+          }
+        }
+      ]
+    }
+  }
+}

@@ -822,15 +822,15 @@ describe("recommendations come from the engine, in one voice (Smarter & Explaina
     expect(offenders).toEqual([]);
   });
 
-  it("outside the read layer, the engine has one sanctioned caller: the landing demo, on sample data only (O2-F F2)", () => {
+  it("outside the read layer, the engine has one sanctioned caller: the landing demo, on sample data only (O2-F F2, F3)", () => {
     // The rule above keeps pages and components away from the engine; the
     // read layer (src/lib/progression) is its home. The one other lib caller
-    // is the landing concepts' progression demo (LANDING-02), allowed
+    // is the landing's progression demo (LANDING-02, F3), allowed
     // because it runs on the server over a fixed sample history, so the demo
     // can never claim a call the product would not make, and it reads no
     // account at all: no data layer, no Prisma, no session. A second caller,
     // or this one reaching for account data, fails here.
-    const DEMO = "src/lib/marketing/concepts/progression-demo.ts";
+    const DEMO = "src/lib/marketing/progression-demo.ts";
     const callers = walkCode()
       .filter((f) => relPath(f).startsWith("src/lib/"))
       .filter((f) => !relPath(f).startsWith("src/lib/progression/"))
@@ -842,8 +842,10 @@ describe("recommendations come from the engine, in one voice (Smarter & Explaina
       .map(relPath);
     expect(callers).toEqual([DEMO]);
     const demo = read(path.join(REPO_ROOT, DEMO));
+    // Server-only, so the engine can never ship to the browser through it.
+    expect(demo).toMatch(/^import "server-only";$/m);
     expect(demo).not.toMatch(
-      /from\s+["'](@\/lib\/(data|db|auth|supabase)|@prisma\/client|server-only)/,
+      /from\s+["'](@\/lib\/(data|db|auth|supabase)|@prisma\/client)/,
     );
     expect(demo).not.toMatch(/\b(requireAccount|account\.db|prisma)\b/);
   });
