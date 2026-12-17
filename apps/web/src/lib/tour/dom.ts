@@ -82,9 +82,11 @@ function nextFrame(fn: () => void): () => void {
 /**
  * Resolves with the step's target as soon as the browser is on its route and
  * the target is available: checked at once, then on the next frame after any
- * DOM change or resize (and every TOUR_FALLBACK_CHECK_MS as a safety net);
- * null after `timeoutMs` or when aborted, so a missing target is skipped,
- * never waited on forever.
+ * DOM change or resize (and every TOUR_FALLBACK_CHECK_MS as a safety net,
+ * on a timer, so a background tab with no frames still looks); at
+ * `timeoutMs` it looks one last time and answers null only if the target
+ * still isn't there, or at once when aborted, so a missing target is
+ * skipped, never waited on forever.
  */
 export function waitForTarget(
   step: TourStep,
@@ -101,8 +103,15 @@ export function waitForTarget(
       typeof MutationObserver === "function"
         ? new MutationObserver(() => schedule())
         : null;
-    const fallback = setInterval(() => schedule(), TOUR_FALLBACK_CHECK_MS);
-    const deadline = setTimeout(() => done(null), opts.timeoutMs);
+    // Timers, not frames: a background tab pauses frames, and neither the
+    // safety net nor the deadline may depend on them (E6 review).
+    const fallback = setInterval(() => checkNow(), TOUR_FALLBACK_CHECK_MS);
+    // At the deadline, one last look: a target that is there is shown,
+    // even if no frame ran to find it; null only if it isn't (or aborted).
+    const deadline = setTimeout(() => {
+      checkNow();
+      done(null);
+    }, opts.timeoutMs);
     const onAbort = () => done(null);
 
     function done(value: Shown | null) {
@@ -122,6 +131,11 @@ export function waitForTarget(
       if (opts.signal.aborted) return done(null);
       const found = findNow(step);
       if (found) done(found);
+    }
+    /** Looks now, dropping any look already waiting for a frame. */
+    function checkNow() {
+      cancelFrame?.();
+      check();
     }
     function schedule() {
       if (settled || cancelFrame) return;

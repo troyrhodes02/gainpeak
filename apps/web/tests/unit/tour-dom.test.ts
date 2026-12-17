@@ -100,6 +100,77 @@ describe("waitForTarget", () => {
     }
   });
 
+  describe("with no frames (a background tab pauses requestAnimationFrame)", () => {
+    let raf: jest.SpyInstance;
+    let caf: jest.SpyInstance;
+    beforeEach(() => {
+      jest.useFakeTimers();
+      raf = jest
+        .spyOn(window, "requestAnimationFrame")
+        .mockImplementation(() => 1);
+      caf = jest
+        .spyOn(window, "cancelAnimationFrame")
+        .mockImplementation(() => undefined);
+    });
+    afterEach(() => {
+      raf.mockRestore();
+      caf.mockRestore();
+      jest.useRealTimers();
+    });
+
+    it("the safety-net timer still finds a target that mounted", async () => {
+      window.history.pushState(null, "", "/plan");
+      let result: unknown = "pending";
+      void waitForTarget(step, {
+        timeoutMs: 5000,
+        signal: new AbortController().signal,
+      }).then((r) => {
+        result = r;
+      });
+      setTimeout(addTarget, 10);
+      await jest.advanceTimersByTimeAsync(100);
+      // The DOM change asked for a frame that never comes.
+      expect(result).toBe("pending");
+      await jest.advanceTimersByTimeAsync(TOUR_FALLBACK_CHECK_MS);
+      expect(result).toMatchObject({ anchor: "page-plan" });
+      expect(jest.getTimerCount()).toBe(0);
+    });
+
+    it("the deadline looks one last time: a present target is shown, not skipped", async () => {
+      window.history.pushState(null, "", "/plan");
+      let result: unknown = "pending";
+      void waitForTarget(step, {
+        // Shorter than the safety net, so only the deadline can find it.
+        timeoutMs: 100,
+        signal: new AbortController().signal,
+      }).then((r) => {
+        result = r;
+      });
+      setTimeout(addTarget, 50);
+      await jest.advanceTimersByTimeAsync(99);
+      expect(result).toBe("pending");
+      await jest.advanceTimersByTimeAsync(2);
+      expect(result).toMatchObject({ anchor: "page-plan" });
+      expect(jest.getTimerCount()).toBe(0);
+    });
+
+    it("an aborted wait answers null even with the target there at the deadline", async () => {
+      window.history.pushState(null, "", "/plan");
+      const controller = new AbortController();
+      let result: unknown = "pending";
+      void waitForTarget(step, {
+        timeoutMs: 100,
+        signal: controller.signal,
+      }).then((r) => {
+        result = r;
+      });
+      controller.abort();
+      addTarget();
+      await jest.advanceTimersByTimeAsync(200);
+      expect(result).toBeNull();
+    });
+  });
+
   it("an abort answers null at once and stops looking", async () => {
     window.history.pushState(null, "", "/plan");
     const controller = new AbortController();

@@ -153,18 +153,21 @@ export function routeHref(tab: TourTab, route: NavRoute): string | null {
 /**
  * The screens stacked above the focused tab's root, bottom first, as hrefs
  * (GainPeak 2.0 E6, RD-E-80): where a tour started from Help goes back to.
- * Empty when `tab` isn't the focused tab, its stack is at its root, or a
- * screen can't be named again.
+ * Empty when `tab` isn't the focused tab, its stack is at its root, a screen
+ * isn't one `allowed` accepts (Help and Settings only, a second safeguard
+ * behind the start's own check), or a screen can't be named again.
  */
 export function screensAboveTabRoot(
   state: NavState | undefined,
   tab: TourTab,
+  allowed: (screen: string) => boolean,
 ): string[] {
   const route = focused(tabsState(state));
   if (route?.name !== tab) return [];
   const routes = route.state?.routes ?? [];
   const hrefs: string[] = [];
   for (const r of routes.slice(1)) {
+    if (!allowed(r.name)) return [];
     const href = routeHref(tab, r);
     if (!href) return [];
     hrefs.push(href);

@@ -443,7 +443,6 @@ test("a due account whose first page is not Today still gets its tour, starting 
   await expect(tourCard(p)).toHaveCount(0);
   // Skip goes back to where the run opened (RD-E-83).
   await expect(p).toHaveURL(/\/plan$/);
-  await p.goto("/plan");
   await p.waitForTimeout(2500);
   await expect(tourCard(p)).toHaveCount(0);
 });

@@ -11,7 +11,12 @@
  * training write, are checked call by call.
  */
 import { useEffect } from "react";
-import { Alert, AppState, type AppStateStatus } from "react-native";
+import {
+  AccessibilityInfo,
+  Alert,
+  AppState,
+  type AppStateStatus,
+} from "react-native";
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Stack, Tabs, router } from "expo-router";
@@ -219,6 +224,18 @@ function TabsLayout() {
     </TourProvider>
   );
 }
+/**
+ * You's stack, as its layout reads the tour (RD-E-85): every `quietStack` it
+ * was drawn with, so a test sees whether the Help reopen was made quiet.
+ */
+const quietSeen: boolean[] = [];
+function MoreStack() {
+  const { quietStack } = useTour();
+  quietSeen.push(quietStack);
+  return (
+    <Stack screenOptions={quietStack ? { animation: "none" } : undefined} />
+  );
+}
 function label(text: string) {
   function Screen() {
     const { Text } = jest.requireActual("react-native");
@@ -239,7 +256,7 @@ const routes = {
   "(tabs)/goals/index": GoalsRoute,
   "(tabs)/goals/new": label("New goal form"),
   "(tabs)/plan/form": label("Half-filled plan form"),
-  "(tabs)/more/_layout": () => <Stack />,
+  "(tabs)/more/_layout": MoreStack,
   "(tabs)/more/index": MoreRoute,
   "(tabs)/more/settings": SettingsRoute,
   "(tabs)/more/edit-profile": label("Half-filled profile form"),
@@ -271,6 +288,12 @@ let appStateListener: ((s: AppStateStatus) => void) | null = null;
 beforeEach(() => {
   jest.clearAllMocks();
   timing = FAST;
+  quietSeen.length = 0;
+  // Reduce Motion off unless a test turns it on (the spy may be the same
+  // jest.fn the preset installs, so it is set every time, not restored).
+  jest
+    .spyOn(AccessibilityInfo, "isReduceMotionEnabled")
+    .mockResolvedValue(false);
   rects = {};
   measured.length = 0;
   dashboard = pending();
@@ -641,6 +664,65 @@ describe("Help & guides and Settings (RD-A5-19)", () => {
     await act(async () => router.back());
     await settle(30);
     expect(r.getPathname()).toBe("/more");
+  });
+});
+
+describe("back to Help from Settings (RD-E-80, review)", () => {
+  it("a tour that stays off You, from Settings → Help, comes back to Help without a second Help on the stack", async () => {
+    const r = await open();
+    await press("Settings");
+    await press("Take a tour");
+    expect(r.getPathname()).toBe("/more/help");
+    await press(tourCardLabel(tourDefinition("plan-week")));
+    await settle(200);
+    expect(r.getPathname()).toBe("/plan");
+    await walk();
+    expect(r.getPathname()).toBe("/more/help");
+    expect(r.getSearchParams()).toEqual({ section: "tours" });
+    // Exactly the two saved screens over You: Help, then Settings, then You.
+    await act(async () => router.back());
+    await settle(30);
+    expect(r.getPathname()).toBe("/more/settings");
+    await act(async () => router.back());
+    await settle(30);
+    expect(r.getPathname()).toBe("/more");
+    // Nothing was pushed: switching back to You needs no animation either.
+    expect(quietSeen).not.toContain(true);
+  });
+
+  it("with Reduce Motion on, reopening Help after a tour that left it adds no push animation", async () => {
+    jest
+      .spyOn(AccessibilityInfo, "isReduceMotionEnabled")
+      .mockResolvedValue(true);
+    const r = await open();
+    await press("Settings");
+    await press("Take a tour");
+    await press(tourCardLabel(tourDefinition("share-friend")));
+    await settle(200);
+    expect(r.getPathname()).toBe("/more");
+    expect(quietSeen).not.toContain(true);
+    await press("Skip tour");
+    await settle(30);
+    expect(r.getPathname()).toBe("/more/help");
+    // You's stack was drawn quiet while the screens were reopened...
+    expect(quietSeen).toContain(true);
+    // ...and is back to normal once Help is on screen.
+    expect(quietSeen[quietSeen.length - 1]).toBe(false);
+    await act(async () => router.back());
+    await settle(30);
+    expect(r.getPathname()).toBe("/more/settings");
+  });
+
+  it("with Reduce Motion off, the reopen animates as any push does", async () => {
+    const r = await open();
+    await press("Settings");
+    await press("Take a tour");
+    await press(tourCardLabel(tourDefinition("share-friend")));
+    await settle(200);
+    await press("Skip tour");
+    await settle(30);
+    expect(r.getPathname()).toBe("/more/help");
+    expect(quietSeen).not.toContain(true);
   });
 });
 

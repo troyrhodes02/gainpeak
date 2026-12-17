@@ -46,7 +46,7 @@ Launch points: Help home's Guided tours (web at every width, both copies; iPhone
 
 | # | Client | Finding | Decision |
 |---|---|---|---|
-| T1 | Web | Targets were found by polling the page every 50 ms. | **Fix** (RD-E-85): checked at once, then on the next frame after any DOM change or resize (a `MutationObserver`); a 250 ms check remains only as a safety net. |
+| T1 | Web | Targets were found by polling the page every 50 ms. | **Fix** (RD-E-85): checked at once, then on the next frame after any DOM change or resize (a `MutationObserver`); a 250 ms check remains as a safety net. The safety net and the 5 s deadline are timers, not frames, and the deadline looks one last time before skipping, so a background tab (which pauses frames) never skips a target that is there (review). |
 | T2 | iPhone | Anchors were looked for every 100 ms: a step on a new tab waited up to 100 ms after its anchor registered. | **Fix** (RD-E-85): the registry reports every registration, removal and layout, and the search looks again at once. The 100 ms poll stays only as a safety net. A test with a one-minute poll still finds the Plan heading at once. |
 | T3 | Both | A target that never appears: web skips the step after 5 s; iPhone explains it in words after 3 s (or skips an optional step such as Calls). Neither hangs. | **Keep** (Onboarding Tour R12, 21k RD-12, RD-A5-124); tested (web `tour-dom` bound, iPhone fallback and late-anchor tests). |
 | T4 | iPhone | A target is measured until two readings 16 ms apart agree, and is followed while shown (every 250 ms), giving way to words if it disappears. | **Keep**: it is what keeps the ring off a moving list. |
@@ -60,6 +60,7 @@ Launch points: Help home's Guided tours (web at every width, both copies; iPhone
 | P1 | Web | The card fades in over 150 ms once, when the tour opens; later steps swap with no animation, and the spotlight moves without a transition. Reduce Motion removes the fade (`motion-reduce:animate-none!`) and the skeleton's pulse. | **Keep** (tested). |
 | P2 | Web | Scrolling a target into view is instant (no smooth scrolling anywhere in the app). | **Keep**: nothing moves under Reduce Motion. |
 | P3 | iPhone | The Modal fades in and out; with Reduce Motion it appears with no animation (`animationType="none"`), read before the first run. | **Keep** (21k RD-M). |
+| P3b | iPhone | The Help screens a tour reopens on its way back (R1) are stack pushes, which slide. | **Fix** (RD-E-85, review): with Reduce Motion on, You's stack shows them with no animation (`animation: "none"` while the reopen is under way, bounded); without it they slide like any push. A tour that never left Help pushes nothing on the way back. |
 | P4 | iPhone | While a step is being found, the spinner appears only after 400 ms, so a quick step never flashes one; Skip tour is always available. | **Keep**. |
 | P5 | iPhone | VoiceOver focus moves to the card's title 150 ms after each step changes, so the Modal has presented first. | **Keep**: a fixed delay for VoiceOver only, not for finding targets. |
 

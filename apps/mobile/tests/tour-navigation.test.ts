@@ -145,6 +145,9 @@ describe("onlyAboveTabRoot (Overload 2.0 A5, RD-A5-16)", () => {
  * it opens again when the run ends.
  */
 describe("routeHref and screensAboveTabRoot", () => {
+  const helpOrSettings = (name: string) =>
+    name === "settings" || name.startsWith("help");
+
   it("names each Help screen again, params filled and kept", () => {
     expect(routeHref("more", { name: "help/index" })).toBe("/more/help");
     expect(
@@ -187,17 +190,34 @@ describe("routeHref and screensAboveTabRoot", () => {
         { name: "help/index", params: { section: "tours" } },
       ],
     };
-    expect(screensAboveTabRoot(tabs({ more }), "more")).toEqual([
-      "/more/settings",
-      "/more/help?section=tours",
-    ]);
-    expect(screensAboveTabRoot(tabs({ more: stack("index") }), "more")).toEqual(
-      [],
+    expect(screensAboveTabRoot(tabs({ more }), "more", helpOrSettings)).toEqual(
+      ["/more/settings", "/more/help?section=tours"],
     );
+    expect(
+      screensAboveTabRoot(
+        tabs({ more: stack("index") }),
+        "more",
+        helpOrSettings,
+      ),
+    ).toEqual([]);
     // Another tab focused: nothing.
     const state = tabs({ more });
     (state.routes[0].state as { index: number }).index = 0;
-    expect(screensAboveTabRoot(state, "more")).toEqual([]);
+    expect(screensAboveTabRoot(state, "more", helpOrSettings)).toEqual([]);
+  });
+
+  it("nothing when any screen above the root isn't Help or Settings", () => {
+    const more: NavState = {
+      index: 2,
+      routes: [
+        { name: "index" },
+        { name: "edit-profile" },
+        { name: "help/index" },
+      ],
+    };
+    expect(screensAboveTabRoot(tabs({ more }), "more", helpOrSettings)).toEqual(
+      [],
+    );
   });
 
   it("hrefPath drops the query string", () => {

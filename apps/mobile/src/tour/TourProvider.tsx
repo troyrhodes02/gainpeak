@@ -189,6 +189,11 @@ type TourContextValue = {
   invitationAnswered: boolean;
   /** Marks the invitation answered for this app session. */
   answerInvitation: () => void;
+  /**
+   * Reduce Motion is on and the run is reopening the Help screens it started
+   * from (RD-E-80, RD-E-85): You's stack shows them with no animation.
+   */
+  quietStack: boolean;
 };
 
 /**
@@ -205,6 +210,7 @@ const TourContext = createContext<TourContextValue>({
   begun: false,
   invitationAnswered: false,
   answerInvitation: () => {},
+  quietStack: false,
 });
 
 export function useTour(): TourContextValue {
@@ -284,6 +290,14 @@ export function TourProvider({
   }, []);
   // Read before any run, so even the first presentation honors it (RD-M).
   const reduceMotion = useReduceMotion();
+  const reduceMotionRef = useRef(reduceMotion);
+  useLayoutEffect(() => {
+    reduceMotionRef.current = reduceMotion;
+  });
+  // Under Reduce Motion, the last Help screen a run is reopening: until it is
+  // on screen (or a bounded time passes) You's stack pushes with no
+  // animation, so the way back adds no motion (RD-E-85).
+  const [quietFor, setQuietFor] = useState<string | null>(null);
   // A tour with steps on You itself, chosen on Help: Help is left for You's
   // root first (RD-A5-16) and the run starts once You's root is on screen
   // (RD-E-84). Set at start, spent on arrival (or on any other move).
@@ -359,6 +373,14 @@ export function TourProvider({
               // The run left Help for You's root: open the same screens
               // again over it, in order (read-only Help and Settings only).
               const [first, ...rest] = help.hrefs;
+              if (reduceMotionRef.current) {
+                setQuietFor(hrefPath(top));
+                const t = setTimeout(() => {
+                  retryTimers.current.delete(t);
+                  setQuietFor(null);
+                }, timing.dismissMs * 3);
+                retryTimers.current.add(t);
+              }
               router.navigate(first);
               for (const href of rest) router.push(href);
             }
@@ -373,7 +395,7 @@ export function TourProvider({
         }
       }
     },
-    [api, writeOutcome],
+    [api, writeOutcome, timing.dismissMs],
   );
 
   const dispatch = useCallback(
@@ -446,7 +468,10 @@ export function TourProvider({
         fromHelp &&
         stepsFor(next).some((s) => s.tab === "more" && s.kind === "anchored");
       helpOrigin.current = fromHelp
-        ? { hrefs: screensAboveTabRoot(nav, "more"), left: leaveHelp }
+        ? {
+            hrefs: screensAboveTabRoot(nav, "more", leavableForTour),
+            left: leaveHelp,
+          }
         : null;
       stepsRef.current = stepsFor(next);
       setTour(next);
@@ -691,6 +716,7 @@ export function TourProvider({
   // Held here, above the tabs, so it outlives a Today screen drawn anew.
   const [invitationAnswered, setInvitationAnswered] = useState(false);
   const answerInvitation = useCallback(() => setInvitationAnswered(true), []);
+  const quietStack = quietFor !== null && pathname !== quietFor;
   const context = useMemo(
     () => ({
       start,
@@ -698,8 +724,9 @@ export function TourProvider({
       begun: state.phase === "locating" || state.phase === "showing",
       invitationAnswered,
       answerInvitation,
+      quietStack,
     }),
-    [start, state.phase, invitationAnswered, answerInvitation],
+    [start, state.phase, invitationAnswered, answerInvitation, quietStack],
   );
   const actions = useMemo(
     () => ({

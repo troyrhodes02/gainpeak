@@ -68,8 +68,15 @@ describe("the tour's source", () => {
       /for \(const href of rest\) router\.push\(href\);/,
     );
     expect(provider).toMatch(
-      /helpOrigin\.current = fromHelp\s*\? \{ hrefs: screensAboveTabRoot\(nav, "more"\), left: leaveHelp \}\s*: null;/,
+      /helpOrigin\.current = fromHelp\s*\? \{\s*hrefs: screensAboveTabRoot\(nav, "more", leavableForTour\),\s*left: leaveHelp,?\s*\}\s*: null;/,
     );
+    // ...and that is the only place it is ever given a value: every other
+    // assignment clears it.
+    const assigned = [
+      ...provider.matchAll(/helpOrigin\.current = ([^;]+);/g),
+    ].map((m) => m[1].trim());
+    expect(assigned.filter((v) => v !== "null")).toHaveLength(1);
+    expect(assigned.filter((v) => v !== "null")[0]).toMatch(/^fromHelp\s*\?/);
     // Otherwise a run returns to the tab it started on, You's root or
     // Today's (the invitation's run and the automatic one): a tab root.
     expect(all).toMatch(/type TourStartPlace = "more" \| "today";/);
