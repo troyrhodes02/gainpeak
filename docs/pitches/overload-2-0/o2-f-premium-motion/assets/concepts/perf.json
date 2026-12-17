@@ -1,0 +1,410 @@
+{
+  "measuredOn": "2026-12-17T22:20:37.999Z",
+  "preview": "https://overload-training-ucgt163wj-wtrhodes02-gmailcoms-projects.vercel.app",
+  "results": {
+    "cinematic-flow": {
+      "median": {
+        "url": "https://overload-training-ucgt163wj-wtrhodes02-gmailcoms-projects.vercel.app/design-system/landing/cinematic-flow",
+        "cpuThrottle": 4,
+        "viewport": "390x844",
+        "loadWallMs": 11018,
+        "lcpMs": 348,
+        "lcpElement": "img",
+        "lcpEntries": 1,
+        "heroPaintMs": null,
+        "clsAtLoad": 0,
+        "clsAfterScroll": 0,
+        "longTaskMsAtLoad": 56,
+        "longTaskMsAfterScroll": 56,
+        "longTaskCountAfterScroll": 1,
+        "tbtLikeMsAfterScroll": 6,
+        "jsRequests": 25,
+        "jsTransferKB": 319,
+        "jsDecodedKB": 952
+      },
+      "runs": [
+        {
+          "url": "https://overload-training-ucgt163wj-wtrhodes02-gmailcoms-projects.vercel.app/design-system/landing/cinematic-flow",
+          "cpuThrottle": 4,
+          "viewport": "390x844",
+          "loadWallMs": 11002,
+          "lcpMs": 348,
+          "lcpElement": "img",
+          "lcpEntries": 1,
+          "heroPaintMs": null,
+          "clsAtLoad": 0,
+          "clsAfterScroll": 0,
+          "longTaskMsAtLoad": 58,
+          "longTaskMsAfterScroll": 58,
+          "longTaskCountAfterScroll": 1,
+          "tbtLikeMsAfterScroll": 8,
+          "jsRequests": 25,
+          "jsTransferKB": 319,
+          "jsDecodedKB": 952
+        },
+        {
+          "url": "https://overload-training-ucgt163wj-wtrhodes02-gmailcoms-projects.vercel.app/design-system/landing/cinematic-flow",
+          "cpuThrottle": 4,
+          "viewport": "390x844",
+          "loadWallMs": 11018,
+          "lcpMs": 348,
+          "lcpElement": "img",
+          "lcpEntries": 1,
+          "heroPaintMs": null,
+          "clsAtLoad": 0,
+          "clsAfterScroll": 0,
+          "longTaskMsAtLoad": 56,
+          "longTaskMsAfterScroll": 56,
+          "longTaskCountAfterScroll": 1,
+          "tbtLikeMsAfterScroll": 6,
+          "jsRequests": 25,
+          "jsTransferKB": 319,
+          "jsDecodedKB": 952
+        },
+        {
+          "url": "https://overload-training-ucgt163wj-wtrhodes02-gmailcoms-projects.vercel.app/design-system/landing/cinematic-flow",
+          "cpuThrottle": 4,
+          "viewport": "390x844",
+          "loadWallMs": 11052,
+          "lcpMs": 388,
+          "lcpElement": "img",
+          "lcpEntries": 1,
+          "heroPaintMs": null,
+          "clsAtLoad": 0,
+          "clsAfterScroll": 0,
+          "longTaskMsAtLoad": 57,
+          "longTaskMsAfterScroll": 57,
+          "longTaskCountAfterScroll": 1,
+          "tbtLikeMsAfterScroll": 7,
+          "jsRequests": 25,
+          "jsTransferKB": 319,
+          "jsDecodedKB": 952
+        }
+      ],
+      "overflow": [
+        {
+          "width": 320,
+          "overflows": false,
+          "mid": {
+            "scrollX": 0,
+            "scrollWidth": 320
+          },
+          "end": {
+            "scrollX": 0,
+            "scrollWidth": 320,
+            "innerWidth": 320
+          }
+        },
+        {
+          "width": 390,
+          "overflows": false,
+          "mid": {
+            "scrollX": 0,
+            "scrollWidth": 390
+          },
+          "end": {
+            "scrollX": 0,
+            "scrollWidth": 390,
+            "innerWidth": 390
+          }
+        }
+      ]
+    },
+    "product-story": {
+      "median": {
+        "url": "https://overload-training-ucgt163wj-wtrhodes02-gmailcoms-projects.vercel.app/design-system/landing/product-story",
+        "cpuThrottle": 4,
+        "viewport": "390x844",
+        "loadWallMs": 11267,
+        "lcpMs": 368,
+        "lcpElement": "img",
+        "lcpEntries": 1,
+        "heroPaintMs": null,
+        "clsAtLoad": 0,
+        "clsAfterScroll": 0,
+        "longTaskMsAtLoad": 56,
+        "longTaskMsAfterScroll": 56,
+        "longTaskCountAfterScroll": 1,
+        "tbtLikeMsAfterScroll": 6,
+        "jsRequests": 25,
+        "jsTransferKB": 319,
+        "jsDecodedKB": 952
+      },
+      "runs": [
+        {
+          "url": "https://overload-training-ucgt163wj-wtrhodes02-gmailcoms-projects.vercel.app/design-system/landing/product-story",
+          "cpuThrottle": 4,
+          "viewport": "390x844",
+          "loadWallMs": 11256,
+          "lcpMs": 364,
+          "lcpElement": "img",
+          "lcpEntries": 1,
+          "heroPaintMs": null,
+          "clsAtLoad": 0,
+          "clsAfterScroll": 0,
+          "longTaskMsAtLoad": 56,
+          "longTaskMsAfterScroll": 56,
+          "longTaskCountAfterScroll": 1,
+          "tbtLikeMsAfterScroll": 6,
+          "jsRequests": 25,
+          "jsTransferKB": 319,
+          "jsDecodedKB": 952
+        },
+        {
+          "url": "https://overload-training-ucgt163wj-wtrhodes02-gmailcoms-projects.vercel.app/design-system/landing/product-story",
+          "cpuThrottle": 4,
+          "viewport": "390x844",
+          "loadWallMs": 11267,
+          "lcpMs": 368,
+          "lcpElement": "img",
+          "lcpEntries": 1,
+          "heroPaintMs": null,
+          "clsAtLoad": 0,
+          "clsAfterScroll": 0,
+          "longTaskMsAtLoad": 56,
+          "longTaskMsAfterScroll": 56,
+          "longTaskCountAfterScroll": 1,
+          "tbtLikeMsAfterScroll": 6,
+          "jsRequests": 25,
+          "jsTransferKB": 319,
+          "jsDecodedKB": 952
+        },
+        {
+          "url": "https://overload-training-ucgt163wj-wtrhodes02-gmailcoms-projects.vercel.app/design-system/landing/product-story",
+          "cpuThrottle": 4,
+          "viewport": "390x844",
+          "loadWallMs": 11297,
+          "lcpMs": 388,
+          "lcpElement": "img",
+          "lcpEntries": 1,
+          "heroPaintMs": null,
+          "clsAtLoad": 0,
+          "clsAfterScroll": 0,
+          "longTaskMsAtLoad": 58,
+          "longTaskMsAfterScroll": 58,
+          "longTaskCountAfterScroll": 1,
+          "tbtLikeMsAfterScroll": 8,
+          "jsRequests": 25,
+          "jsTransferKB": 319,
+          "jsDecodedKB": 952
+        }
+      ],
+      "overflow": [
+        {
+          "width": 320,
+          "overflows": false,
+          "mid": {
+            "scrollX": 0,
+            "scrollWidth": 320
+          },
+          "end": {
+            "scrollX": 0,
+            "scrollWidth": 320,
+            "innerWidth": 320
+          }
+        },
+        {
+          "width": 390,
+          "overflows": false,
+          "mid": {
+            "scrollX": 0,
+            "scrollWidth": 390
+          },
+          "end": {
+            "scrollX": 0,
+            "scrollWidth": 390,
+            "innerWidth": 390
+          }
+        }
+      ]
+    },
+    "glass-depth": {
+      "median": {
+        "url": "https://overload-training-ucgt163wj-wtrhodes02-gmailcoms-projects.vercel.app/design-system/landing/glass-depth",
+        "cpuThrottle": 4,
+        "viewport": "390x844",
+        "loadWallMs": 11519,
+        "lcpMs": 0,
+        "lcpElement": null,
+        "lcpEntries": 0,
+        "heroPaintMs": 440,
+        "clsAtLoad": 0,
+        "clsAfterScroll": 0,
+        "longTaskMsAtLoad": 56,
+        "longTaskMsAfterScroll": 56,
+        "longTaskCountAfterScroll": 1,
+        "tbtLikeMsAfterScroll": 6,
+        "jsRequests": 25,
+        "jsTransferKB": 319,
+        "jsDecodedKB": 952
+      },
+      "runs": [
+        {
+          "url": "https://overload-training-ucgt163wj-wtrhodes02-gmailcoms-projects.vercel.app/design-system/landing/glass-depth",
+          "cpuThrottle": 4,
+          "viewport": "390x844",
+          "loadWallMs": 11534,
+          "lcpMs": 0,
+          "lcpElement": null,
+          "lcpEntries": 0,
+          "heroPaintMs": 384,
+          "clsAtLoad": 0,
+          "clsAfterScroll": 0,
+          "longTaskMsAtLoad": 58,
+          "longTaskMsAfterScroll": 58,
+          "longTaskCountAfterScroll": 1,
+          "tbtLikeMsAfterScroll": 8,
+          "jsRequests": 25,
+          "jsTransferKB": 319,
+          "jsDecodedKB": 952
+        },
+        {
+          "url": "https://overload-training-ucgt163wj-wtrhodes02-gmailcoms-projects.vercel.app/design-system/landing/glass-depth",
+          "cpuThrottle": 4,
+          "viewport": "390x844",
+          "loadWallMs": 11519,
+          "lcpMs": 0,
+          "lcpElement": null,
+          "lcpEntries": 0,
+          "heroPaintMs": 440,
+          "clsAtLoad": 0,
+          "clsAfterScroll": 0,
+          "longTaskMsAtLoad": 56,
+          "longTaskMsAfterScroll": 56,
+          "longTaskCountAfterScroll": 1,
+          "tbtLikeMsAfterScroll": 6,
+          "jsRequests": 25,
+          "jsTransferKB": 319,
+          "jsDecodedKB": 952
+        },
+        {
+          "url": "https://overload-training-ucgt163wj-wtrhodes02-gmailcoms-projects.vercel.app/design-system/landing/glass-depth",
+          "cpuThrottle": 4,
+          "viewport": "390x844",
+          "loadWallMs": 32329,
+          "lcpMs": 0,
+          "lcpElement": null,
+          "lcpEntries": 0,
+          "heroPaintMs": 9532,
+          "clsAtLoad": 0,
+          "clsAfterScroll": 0,
+          "longTaskMsAtLoad": 55,
+          "longTaskMsAfterScroll": 55,
+          "longTaskCountAfterScroll": 1,
+          "tbtLikeMsAfterScroll": 5,
+          "jsRequests": 15,
+          "jsTransferKB": 207,
+          "jsDecodedKB": 629
+        }
+      ],
+      "overflow": [
+        {
+          "width": 320,
+          "overflows": false,
+          "mid": {
+            "scrollX": 0,
+            "scrollWidth": 320
+          },
+          "end": {
+            "scrollX": 0,
+            "scrollWidth": 320,
+            "innerWidth": 320
+          }
+        },
+        {
+          "width": 390,
+          "overflows": false,
+          "mid": {
+            "scrollX": 0,
+            "scrollWidth": 390
+          },
+          "end": {
+            "scrollX": 0,
+            "scrollWidth": 390,
+            "innerWidth": 390
+          }
+        }
+      ]
+    },
+    "live": {
+      "median": {
+        "url": "https://overload-training-ucgt163wj-wtrhodes02-gmailcoms-projects.vercel.app/welcome",
+        "cpuThrottle": 4,
+        "viewport": "390x844",
+        "loadWallMs": 10753,
+        "lcpMs": 336,
+        "lcpElement": "img",
+        "lcpEntries": 1,
+        "heroPaintMs": null,
+        "clsAtLoad": 0,
+        "clsAfterScroll": 0,
+        "longTaskMsAtLoad": 56,
+        "longTaskMsAfterScroll": 56,
+        "longTaskCountAfterScroll": 1,
+        "tbtLikeMsAfterScroll": 6,
+        "jsRequests": 20,
+        "jsTransferKB": 277,
+        "jsDecodedKB": 846
+      },
+      "runs": [
+        {
+          "url": "https://overload-training-ucgt163wj-wtrhodes02-gmailcoms-projects.vercel.app/welcome",
+          "cpuThrottle": 4,
+          "viewport": "390x844",
+          "loadWallMs": 10728,
+          "lcpMs": 328,
+          "lcpElement": "img",
+          "lcpEntries": 2,
+          "heroPaintMs": null,
+          "clsAtLoad": 0,
+          "clsAfterScroll": 0,
+          "longTaskMsAtLoad": 57,
+          "longTaskMsAfterScroll": 57,
+          "longTaskCountAfterScroll": 1,
+          "tbtLikeMsAfterScroll": 7,
+          "jsRequests": 20,
+          "jsTransferKB": 277,
+          "jsDecodedKB": 846
+        },
+        {
+          "url": "https://overload-training-ucgt163wj-wtrhodes02-gmailcoms-projects.vercel.app/welcome",
+          "cpuThrottle": 4,
+          "viewport": "390x844",
+          "loadWallMs": 10753,
+          "lcpMs": 336,
+          "lcpElement": "img",
+          "lcpEntries": 1,
+          "heroPaintMs": null,
+          "clsAtLoad": 0,
+          "clsAfterScroll": 0,
+          "longTaskMsAtLoad": 56,
+          "longTaskMsAfterScroll": 56,
+          "longTaskCountAfterScroll": 1,
+          "tbtLikeMsAfterScroll": 6,
+          "jsRequests": 20,
+          "jsTransferKB": 277,
+          "jsDecodedKB": 846
+        },
+        {
+          "url": "https://overload-training-ucgt163wj-wtrhodes02-gmailcoms-projects.vercel.app/welcome",
+          "cpuThrottle": 4,
+          "viewport": "390x844",
+          "loadWallMs": 10770,
+          "lcpMs": 380,
+          "lcpElement": "img",
+          "lcpEntries": 1,
+          "heroPaintMs": null,
+          "clsAtLoad": 0,
+          "clsAfterScroll": 0,
+          "longTaskMsAtLoad": 57,
+          "longTaskMsAfterScroll": 57,
+          "longTaskCountAfterScroll": 1,
+          "tbtLikeMsAfterScroll": 7,
+          "jsRequests": 20,
+          "jsTransferKB": 277,
+          "jsDecodedKB": 846
+        }
+      ]
+    }
+  }
+}
