@@ -179,6 +179,7 @@ export const GOALS_ARTICLES: readonly HelpArticle[] = [
       "see last months workouts",
       "history calendar",
       "browse past weeks",
+      "go back to this week",
       "find an old workout",
       "workouts from last year",
     ],
@@ -192,7 +193,7 @@ export const GOALS_ARTICLES: readonly HelpArticle[] = [
     ],
     body: [
       p(
-        "**History** opens on **Workouts**: a week at a time, across every block, back to your first logged workout. Use **Earlier week** and **Later week** to step through, or open a block under **Earlier blocks**.",
+        "**History** opens on **Workouts**: a week at a time, across every block, back to your first logged workout. The arrows either side of the week step back and forward. A week of your current block shows which week of the block it is, with its dates and the block's name underneath. **This week** brings you back to the current week, and **Earlier blocks** opens an older block.",
       ),
       p(
         "Under the week, **All workouts** lists every workout you've logged, newest first, ten to a page. Choose a **Year** or a **Month** to narrow it, and use the page numbers to move through it.",
@@ -209,6 +210,6 @@ export const GOALS_ARTICLES: readonly HelpArticle[] = [
       "log-cardio",
     ],
     audience: "all",
-    lastReviewed: REVIEWED,
+    lastReviewed: "2026-12-17",
   },
 ];

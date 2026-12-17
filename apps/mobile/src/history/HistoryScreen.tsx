@@ -18,13 +18,13 @@ import type {
   WeekDayState,
 } from "@overload/shared/contracts/logging";
 import { useHistoryWeek, useRefetchWhenFocused } from "../api/training";
+import { WeekPager } from "./WeekPager";
 import {
   HISTORY_COPY,
   HISTORY_SEGMENTS,
-  historyBlockLine,
   historyRowChip,
   historyRowMeta,
-  historyWeekLabel,
+  historyWeekPagerLabel,
   dateColumnParts,
   NEW_BEST_COPY,
 } from "@overload/shared/progression/logged-exercise-list";
@@ -40,7 +40,6 @@ import {
   type HistoryView,
 } from "./view-store";
 import { SegmentedControl } from "../ui/SegmentedControl";
-import { icons } from "@overload/shared/design/icons";
 import { parsePositiveInt } from "@overload/shared/pagination/pager";
 import {
   WORKOUT_ARCHIVE_COPY,
@@ -57,9 +56,8 @@ import { DateColumnRow } from "../ui/DateColumnRow";
 import { TourAnchor } from "../tour/anchors";
 import { GroupedList, ListRow } from "../ui/GroupedList";
 import { NewBestTag } from "../ui/NewBestTag";
-import { SectionLabel } from "../ui/SectionLabel";
 import { Chip, Surface } from "../ui/Surface";
-import { Skeleton, SkeletonCard } from "../ui/Skeleton";
+import { SkeletonCard } from "../ui/Skeleton";
 import { LoadErrorState } from "../ui/LoadErrorState";
 import { StateView } from "../ui/StateView";
 import { Text } from "../ui/Text";
@@ -183,11 +181,6 @@ export function historyRows(week: HistoryWeekDto): HistoryRow[] {
     .map(({ order: _o, ...row }) => row as HistoryRow);
 }
 
-/** The week header's second line (the shared block line, A4 design H1). */
-export function weekSubtitle(week: HistoryWeekDto): string {
-  return historyBlockLine(week.view);
-}
-
 /**
  * A week's rows newest date first (A4 design H1: the boards stack the week
  * newest first); on one date, lifting stays before cardio.
@@ -268,9 +261,10 @@ function weekParam(raw: unknown): string | null {
 }
 
 /**
- * Workouts (A4 design H1; GainPeak 2.0 E5a, RD-E-73): the week view, ONE
- * week at a time (this week by default; Earlier week and Later week replace
- * it, each one read of `GET /history?week=`), then All workouts, the paged
+ * Workouts (A4 design H1; GainPeak 2.0 E5a, RD-E-73; phase F UX-06): the
+ * week view, ONE week at a time (this week by default; the week pager's
+ * Previous week and Next week replace it, This week returns, each one read
+ * of `GET /history?week=`), then All workouts, the paged
  * all-time archive with its Year and Month filters, then Earlier blocks
  * (each moves the week view to a past block's first week). The cumulative
  * "Show the week before" scroll is gone (PAG-01).
@@ -335,8 +329,16 @@ function HistoryListScreen({ viewSwitch }: { viewSwitch: React.ReactNode }) {
       }),
     ]);
 
+  // While another week loads (`keepPreviousData`), the week view stays
+  // mounted on the week it showed, its pager holding still and its rows a
+  // skeleton (WeekSection's own read), so VoiceOver focus stays on the
+  // chevron that was pressed (phase F UX-06, RD-F-6). A failed move is the
+  // error below, never a silent stale week.
+  const loadingNext = !headData && head.isPlaceholderData && !head.isError;
+  const shownData = loadingNext ? head.data : headData;
+
   const body = (() => {
-    if (!headData) {
+    if (!shownData) {
       // A failed week never strands the lifter (review #3): retry it, or go
       // back to this week.
       return head.isError ? (
@@ -359,7 +361,7 @@ function HistoryListScreen({ viewSwitch }: { viewSwitch: React.ReactNode }) {
         <SkeletonCard rows={5} />
       );
     }
-    if (!headData.hasAnyHistory) {
+    if (!shownData.hasAnyHistory) {
       return (
         <StateView
           icon="clock.arrow.circlepath"
@@ -368,57 +370,35 @@ function HistoryListScreen({ viewSwitch }: { viewSwitch: React.ReactNode }) {
         />
       );
     }
+    // History looks back: Next week stops at this week (the plan's coming
+    // weeks are on Plan and the calendar); the week after is this week's
+    // own route (no `week`) when it is this week.
     const later =
-      headData.nextWeekStart === null
+      shownData.nextWeekStart === null || shownData.isThisWeek
         ? undefined
-        : headData.nextWeekStart === headData.thisWeekStart
+        : shownData.nextWeekStart === shownData.thisWeekStart
           ? null
-          : headData.nextWeekStart;
+          : shownData.nextWeekStart;
+    const previous = shownData.prevWeekStart;
     return (
       <View style={{ gap: spacing.xl }}>
         {head.isError ? (
           <Banner message="Couldn't refresh this week. Pull to try again." />
         ) : null}
         <View style={{ gap: spacing.sm }}>
+          <WeekPager
+            label={historyWeekPagerLabel(shownData, today)}
+            busy={loadingNext}
+            onPrevious={previous ? () => setWeek(previous) : null}
+            onNext={later !== undefined ? () => setWeek(later) : null}
+            onThisWeek={shownData.isThisWeek ? null : () => setWeek(null)}
+          />
           <WeekSection
             week={week}
             today={today}
             tourFirstRow={weekHasFinished === true}
             onFinished={reportFinished}
           />
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              flexWrap: "wrap",
-            }}
-          >
-            {headData.prevWeekStart ? (
-              <Button
-                label={WORKOUT_ARCHIVE_COPY.earlierWeek}
-                variant="text"
-                icon={icons.pagePrevious.sf as never}
-                onPress={() => setWeek(headData.prevWeekStart)}
-              />
-            ) : null}
-            <View style={{ flex: 1 }} />
-            {!headData.isThisWeek ? (
-              <Button
-                label={WORKOUT_ARCHIVE_COPY.backToThisWeek}
-                variant="text"
-                onPress={() => setWeek(null)}
-              />
-            ) : null}
-            {later !== undefined && !headData.isThisWeek ? (
-              <Button
-                label={WORKOUT_ARCHIVE_COPY.laterWeek}
-                variant="text"
-                icon={icons.pageNext.sf as never}
-                iconPlacement="trailing"
-                onPress={() => setWeek(later)}
-              />
-            ) : null}
-          </View>
         </View>
         <WorkoutArchiveSection
           state={archive}
@@ -440,9 +420,9 @@ function HistoryListScreen({ viewSwitch }: { viewSwitch: React.ReactNode }) {
             )
           }
         />
-        {headData.earlierBlocks.length > 0 ? (
+        {shownData.earlierBlocks.length > 0 ? (
           <GroupedList header={HISTORY_COPY.earlierBlocks}>
-            {headData.earlierBlocks.map((b) => (
+            {shownData.earlierBlocks.map((b) => (
               <ListRow
                 key={b.mesocycleId}
                 title={b.name}
@@ -478,7 +458,7 @@ function firstFinishedRow(rows: HistoryRow[]): number {
   );
 }
 
-/** One week of the continuous list: its label, block line, and rows. */
+/** One week's rows (or its empty line); the week pager above names it. */
 function WeekSection({
   week,
   today,
@@ -525,7 +505,6 @@ function WeekSection({
         accessibilityLabel="Loading"
         style={{ gap: spacing.sm }}
       >
-        <Skeleton width={90} height={12} />
         <SkeletonCard rows={1} />
       </View>
     );
@@ -533,12 +512,6 @@ function WeekSection({
   const tourRow = tourFirstRow ? firstFinishedRow(rows) : -1;
   return (
     <View style={{ gap: spacing.sm }}>
-      <View style={{ gap: spacing.xxs, paddingHorizontal: spacing.xs }}>
-        <SectionLabel>{historyWeekLabel(data, today)}</SectionLabel>
-        <Text variant="caption" tone="muted">
-          {weekSubtitle(data)}
-        </Text>
-      </View>
       {rows.length === 0 ? (
         <Surface>
           <Text tone="muted" align="center">

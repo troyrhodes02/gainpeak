@@ -137,9 +137,10 @@ export const WORKOUT_ARCHIVE_COPY = {
   unfinished: "Unfinished",
   /** A started workout dated today (the account's day): still going. */
   inProgress: "In progress",
-  /** The week view above the archive (one week at a time). */
-  earlierWeek: "Earlier week",
-  laterWeek: "Later week",
+  /**
+   * A week that failed to load offers a way back (iPhone). The week pager's
+   * own words are `HISTORY_WEEK_PAGER_COPY` (phase F, UX-06).
+   */
   backToThisWeek: "Back to this week",
 } as const;
 

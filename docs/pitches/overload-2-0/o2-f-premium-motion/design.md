@@ -1,0 +1,112 @@
+# GainPeak 2.0 phase F — Premium Experience, Motion & Final UI Refinement: design doc
+
+**Status:** staging only. §2 (UX-06, the compact History week pager) is approved for implementation without a concept gate (brief §6) and is built in slice F1. The landing concepts (brief §4, Phase A) are a separate slice behind the owner's concept-selection gate (§3).
+
+**Inputs:** `pitch.md` (the owner brief; §6 UX-06, §7, §9, §10, §12), `CLAUDE.md`, `overload-design-system`, `overload-ui-design`, `overload-mobile-ui`, the phase E contracts (`../o2-e-gainpeak/design.md` §10.1 and spec RD-E-70, RD-E-73), and the governance design doc (`../o2-00-design-governance/design.md` §5 inventory, §6 icon map, §8 motion, §9 accessibility). The visual contract for §2 is this folder's `preview.tsx`; the controlling spec is `spec.md` (RD-F-*).
+
+**Client scope:** web and iPhone. **Capability:** Free (History is Free; nothing here is gated).
+
+---
+
+## 1. What phase F changes
+
+| Item | Scope | Gate |
+|---|---|---|
+| UX-06 History week pager | Web History → Workouts (phone web, the 380 px desktop list column, and the desktop detail page's list column) and iPhone History → Workouts | None (brief §6): slice F1 |
+| Landing concepts A, B, C | Public landing page previews only | Owner concept selection (brief §4, §11 Phase 1) |
+| Landing implementation and approved microinteractions | Landing, then selected app microinteractions | After the owner's selection only |
+
+UX-04 (Today calendar selected-day spacing) and UX-05 (History segmented control light-mode selected state) are accepted and are not touched (brief §7).
+
+---
+
+## 2. UX-06 — the compact History week pager
+
+### 2.1 Problem
+
+History → Workouts shows one week at a time (RD-E-73). Under the week, a row of three text controls — **Earlier week**, **Back to this week**, **Later week** — moves it. On an iPhone this row is wordy and crowded (it wraps at 320 pt and at larger text sizes), and the week's own heading ("This week" / "Last week" / a range, with "Strength Block · Week 3 of 6" under it) repeats what the controls are about.
+
+### 2.2 The design
+
+One header replaces both the week's heading and the control row:
+
+```
+  ‹             Week 3 of 6              ›
+          Dec 7 – 13 · Strength Block 2
+                   This week                 ← only when another week is shown
+```
+
+- **Chevrons.** Previous week (left) and Next week (right) are 44 × 44 icon-only buttons with the icon map's `pagePrevious` / `pageNext` (Lucide `chevron-left` / `chevron-right`, SF `chevron.left` / `chevron.right`), in `textSecondary`, with the `surfaceRaised` press/hover wash and the shared focus ring — the same shape as the list pager's edges (RD-E-70). Disabled, they take `inputEdge` (§2.3, RD-F-14).
+- **The centred label** (`historyWeekPagerLabel`, shared):
+
+  | The week shown | Title (`sectionTitle`, 17/500) | Detail (`caption`, 13.5, `textSecondary`) |
+  |---|---|---|
+  | A week of the active block | **Week N of M** | `Dec 7 – 13 · Strength Block 2` |
+  | Not in the active block, this week (no active block, or between blocks) | **This week** | `Dec 7 – 13 · Between blocks` (or the blocks it holds) |
+  | Not in the active block, last week | **Last week** | `Nov 30 – Dec 6 · Hypertrophy Base` |
+  | Not in the active block, any older week | **Nov 23 – 29** (with the year when it isn't this year's) | `Hypertrophy Base` / `Peaking Block, Hypertrophy Base` / `Between blocks` |
+
+  The detail line always leads with the date range (unless the title already is the range), then the block context, and stays on **one line** (at the default text sizes): the dates never shorten, and a long block name ends in an ellipsis (RD-F-13). The block name therefore stays visible on every week (the old block line's information is kept), and its full words are always in the spoken phrase.
+- **This week.** A compact text button (`accentText`, 14/500, 44 tall, pill wash on press/hover) centred under the label, shown only when another week is shown. Its spoken name is **Back to this week** (the visible words are inside it, so label-in-name holds).
+- **No layout jump of the chevrons.** The chevrons are centred on the label; the This week line sits below the row, so moving between weeks never moves a chevron under the finger.
+
+### 2.3 States
+
+| State | Previous week | Next week | This week | Label |
+|---|---|---|---|---|
+| This week (the default) | Enabled (unless it is the earliest week) | **Disabled** (History looks back; the plan's coming weeks are on Plan and the calendar, as today) | Hidden | Week N of M / This week |
+| A past week | Enabled | Enabled | Shown | Week N of M / Last week / range |
+| The earliest week (the week of the earliest logged workout or cardio, or of the active block's start if that is earlier) | **Disabled** | Enabled | Shown | as above |
+| Only one week exists | Disabled | Disabled | Hidden | as above |
+| iPhone, the next week loading | Held disabled | Held disabled | Held disabled | The week it showed, rows a skeleton |
+| Load failed (iPhone) | — the existing LoadErrorState with Try again and **Back to this week** (unchanged) | | | |
+
+**Disabled** is shown, never hidden: the chevron stays in place in `inputEdge` (never by opacity), non-interactive, `aria-disabled="true"` on the web (a `span` with `role="link"`, as the list pager) and `accessibilityState.disabled` on iPhone. `inputEdge` is the control-outline token that reaches 3:1 on every surface (light #808999: 3.2:1 on the canvas; dark #707989: 4.3:1), against the enabled `textSecondary` (5.8:1 light, 7.4:1 dark): plainly visible, plainly dimmer, in both themes. `edgeStrong` (the list pager's disabled colour) was near invisible on the light canvas (RD-F-14).
+
+### 2.4 Behaviour (unchanged paging)
+
+- The paging logic and the data query are exactly as shipped (RD-E-73): the server page computes the previous, next and this-week hrefs from `getHistoryWeek`'s `prevWeekStart` / `nextWeekStart` / `isThisWeek`; the iPhone sets its `week` route param and reads `GET /history?week=`. One week replaces another; nothing accumulates (PAG-01). No scrolling or Load more.
+- **Block boundaries.** The label follows the server's `view`: inside the active block it is Week N of M; a week the active block doesn't cover reads as This week / Last week / its range over the blocks whose work it holds, or Between blocks. Moving across a boundary simply changes the label's form.
+- **No active block / no scheduled week.** The label never invents a week number: with no active block every week reads by date and block names, and a week with nothing logged says Between blocks over "Nothing logged this week." (the existing empty line).
+- **Paging state survives opening a workout.** Web: the week is the URL's `?week=`, and a workout opened from the week returns to `/history?week=<its date>` (unchanged). iPhone: the week is screen state mirrored to the `week` route param, and the History screen stays mounted under the pushed workout, so Back returns to the same week (unchanged; covered by tests).
+
+### 2.5 Accessibility
+
+- **Names:** Previous week, Next week, Back to this week. The navigation landmark is still named **Weeks** (web); the label sits inside it, between the chevrons, as one `44 | label | 44` row (RD-F-12).
+- **Heading:** the title is the week section's heading. Its accessible name is the whole phrase, e.g. "Week 3 of 6, This week, Dec 7 – 13, Strength Block 2" — the relative words This week / Last week are always spoken even when the title is Week N of M. Web: the `h2` holds the visible title hidden from screen readers plus the phrase in an `sr-only` span, the detail line is hidden from them too, and the section is `aria-labelledby` the `h2`, so nothing is read twice. iPhone: one `header` element whose label is the phrase.
+- **Announcing the new week.** Web: the label is a polite, atomic live region (it reads the phrase); the pager is not remounted between weeks, so after a chevron the new week is read while focus stays on the chevron. iPhone: VoiceOver focus stays on the pressed chevron (the week view stays mounted while the next week loads), and the new week's phrase is announced once it is shown (`announce`, queued), as the list pager does. Nothing is announced for the first week shown.
+- **Focus when its control goes away (RD-F-15).** This week disappears once this week shows, and a chevron that reaches its bound stops being a link. Web: the `h2` is `tabIndex={-1}`, and when a pager link moved the week and focus fell to the page, focus moves to the heading. iPhone: after This week, VoiceOver focus moves to the header (which reads the phrase, so it is not announced as well); a chevron at its bound stays mounted, so focus stays on it.
+- **Haptics (iPhone):** the selection haptic on a move (design system: paging). Nothing else.
+- **Keyboard (web):** Tab reaches Previous, Next, then This week; disabled chevrons are not in the tab order. Focus shows the shared ring.
+
+### 2.6 Narrow widths and text size
+
+- **320 px / iPhone SE:** the row is `44 | label | 44` with 4 px gaps; the label column is about 190 px. The title fits on one line in every form (the longest is a cross-year range, "Dec 29, 2025 – Jan 4", which may balance onto two lines). The detail line stays on **one** line: "Nov 30 – Dec 6 · Strength Bl…" — the range whole, the block context ending in an ellipsis; its full words stay in the heading's spoken phrase (and the web's `title`). Nothing else shares the row, so nothing crowds.
+- **Dynamic Type (iPhone):** at the accessibility text sizes (≥ 1.35×) the title and the detail may each take up to three lines, so the larger text is not cut short; the chevrons stay 44 × 44 and keep their place. This week is a single short word pair on its own line.
+- **Desktop:** the pager sits at the top of the 380 px list column (the same layout as phone width, by design).
+
+### 2.7 Motion and materials
+
+No new animation. The label changes in place; there is no crossfade (a crossfade would delay reading the new week for no gain). Reduce Motion and Reduce Transparency therefore change nothing. No glass, no glow (OD-15): the pager sits on the canvas, outside the week's card.
+
+### 2.8 Mobile design (iPhone)
+
+- **Place:** History tab → Workouts segment, directly under the segmented control, above the week's card; pushed workout detail returns to it.
+- **Components:** `WeekPager` (`apps/mobile/src/history/WeekPager.tsx`) — two `Pressable` chevrons drawn exactly as `ui/Pager`'s edges, the label `View` (`accessible`, `accessibilityRole="header"`), and the shared `Button` `text` variant for This week. SF Symbols from the icon map. Tokens only.
+- **Difference from the web:** none in layout; the iPhone announces through `announce()` (iOS ignores live regions) and gives the selection haptic.
+
+### 2.9 Components and inventory
+
+`WeekPager` (web `components/history/week-pager.tsx`, iPhone `history/WeekPager.tsx`) joins the History components; it reuses the list pager's chevron shape (with the `inputEdge` disabled colour, RD-F-14) and adds no token and no icon. It is drawn in the web design-system gallery (four states) for the screenshot baselines.
+
+### 2.10 User guidance
+
+- Help: `history-week-and-calendar` (id unchanged, RD-E-128) describes the arrows, the Week N of M label and This week instead of Earlier week / Later week; `lastReviewed` bumped.
+- Tour: no change — the History tour steps point at the week's first finished row, not at the controls.
+- What's New: no entry in F1; phase F's release note is written with the approved landing work at closeout.
+
+---
+
+## 3. Landing concepts (Phase A) — separate slice
+
+The three interactive landing concepts (Cinematic Flow, Interactive Product Story, Glass & Depth; brief §4) are documented in `concepts.md` (added by the F2 concept slice, PR #547). They are previews only and sit behind the owner's concept-selection gate (brief §4 "Approval gate", §11 Phase 1). The accepted staging landing page is not replaced until the owner selects a concept. Nothing in F1 touches landing or marketing code.
