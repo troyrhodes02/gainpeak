@@ -23,8 +23,8 @@
 // Decisions carried: OD-15 no glow; RD-E-70 chevron shape (textSecondary,
 // never opacity, 44 targets) with RD-F-14's disabled colour (inputEdge);
 // RD-E-73 one week at a time, unchanged paging; RD-F-2 label forms; RD-F-3
-// This week; RD-F-7 no new motion; RD-F-12 the label outside the Weeks
-// landmark; RD-F-13 one-line detail. Icons: Lucide chevron-left / chevron-right stand in for SF
+// This week; RD-F-7 no new motion; RD-F-12 the label between the
+// chevrons inside the Weeks landmark (one 44 | label | 44 row); RD-F-13 one-line detail. Icons: Lucide chevron-left / chevron-right stand in for SF
 // chevron.left / chevron.right (icon map pagePrevious / pageNext).
 //
 // Excluded from type-checking, linting, formatting checks and the production

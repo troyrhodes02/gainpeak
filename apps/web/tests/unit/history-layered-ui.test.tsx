@@ -289,7 +289,7 @@ describe("WeekBrowser (GainPeak 2.0 E5a RD-E-73: one week at a time)", () => {
     ).toBe("This week");
   });
 
-  it("the label is the week section's heading, outside the Weeks landmark, in a polite live region that says the whole phrase", () => {
+  it("the label is the week section's heading, between the chevrons in the Weeks landmark, in a polite live region that says the whole phrase", () => {
     act(() =>
       root.render(<WeekBrowser week={week()} todayIso={TODAY} {...links} />),
     );
@@ -299,8 +299,8 @@ describe("WeekBrowser (GainPeak 2.0 E5a RD-E-73: one week at a time)", () => {
     )!;
     expect(heading.tagName).toBe("H2");
     expect(heading.getAttribute("tabindex")).toBe("-1");
-    // RD-F-12: only the controls are inside the landmark.
-    expect(pager().contains(heading)).toBe(false);
+    // RD-F-12: the heading stays inside the landmark, between the chevrons.
+    expect(pager().contains(heading)).toBe(true);
     expect(
       [...pager().querySelectorAll("a, [role=link]")].map((a) =>
         a.getAttribute("aria-label"),
@@ -326,6 +326,54 @@ describe("WeekBrowser (GainPeak 2.0 E5a RD-E-73: one week at a time)", () => {
     expect(range.className).toContain("shrink-0");
     expect(block.className).toContain("truncate");
   });
+
+  it.each([
+    ["this week (Next disabled)", null],
+    ["an older week (both links, This week shown)", "/history"],
+  ])(
+    "visual order, %s: one row whose direct children are Previous, the label, Next",
+    (_name, laterHref) => {
+      act(() =>
+        root.render(
+          <WeekBrowser
+            week={laterHref ? lastWeek() : week()}
+            todayIso={TODAY}
+            earlierHref="/history?week=2026-11-23"
+            laterHref={laterHref}
+            thisWeekHref={laterHref}
+          />,
+        ),
+      );
+      const row = pager().querySelector("[data-week-pager-row]")!;
+      const kids = [...row.children];
+      expect(kids).toHaveLength(3);
+      expect(kids[0].getAttribute("aria-label")).toBe("Previous week");
+      expect(kids[1].querySelector("h2")).not.toBeNull();
+      expect(kids[2].getAttribute("aria-label")).toBe("Next week");
+      // The row is the 44 | label | 44 grid, with no subgrid placement.
+      expect(row.className).toContain(
+        "grid-cols-[2.75rem_minmax(0,1fr)_2.75rem]",
+      );
+      expect(pager().innerHTML).not.toContain("subgrid");
+      // DOM order: Previous before the heading, the heading before Next.
+      const heading = row.querySelector("h2")!;
+      const FOLLOWING = Node.DOCUMENT_POSITION_FOLLOWING;
+      expect(kids[0].compareDocumentPosition(heading) & FOLLOWING).toBe(
+        FOLLOWING,
+      );
+      expect(heading.compareDocumentPosition(kids[2]) & FOLLOWING).toBe(
+        FOLLOWING,
+      );
+      // This week, when shown, is under the row (not inside it), centred.
+      const back = pager().querySelector('a[aria-label="Back to this week"]');
+      if (laterHref) {
+        expect(row.contains(back)).toBe(false);
+        expect(back!.className).toContain("justify-self-center");
+      } else {
+        expect(back).toBeNull();
+      }
+    },
+  );
 
   it("disabled chevrons use the inputEdge token (RD-F-14); enabled ones textSecondary", () => {
     act(() =>
