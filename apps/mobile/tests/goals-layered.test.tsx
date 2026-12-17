@@ -235,6 +235,9 @@ describe("G1 states", () => {
             ...BENCH,
             goalId: "goal-squat",
             exerciseName: "Barbell Back Squat",
+            // The card prints the target from its numbers (RD-E-118).
+            targetWeightLbs: 275,
+            targetReps: 5,
             targetLabel: "275 lb × 5",
             alreadyReached: false,
             newGoalHref: "/goals/new/ex-squat",

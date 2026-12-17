@@ -4,6 +4,7 @@ import { Stack } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { HELP_CONTEXTS } from "@overload/shared/help/contextual";
 import { unitChoiceLabel, UNITS_COPY } from "@overload/shared/settings/units";
+import { unitName } from "@overload/shared/units/format";
 import {
   WEIGHT_UNITS,
   type WeightUnit,
@@ -94,6 +95,8 @@ export function UnitsScreen() {
             <ListRow
               key={value}
               title={unitChoiceLabel(value)}
+              // VoiceOver says the word, not "l b" (Kilograms, Pounds).
+              accessibilityLabel={unitName(value)}
               accessory="check"
               selected={shown === value}
               onPress={() => choose(value)}

@@ -126,8 +126,11 @@ describe("Settings → Units (A4c design Screen 2)", () => {
         <UnitsScreen />
       </Providers>,
     );
-    expect(selected("Pounds (lb)")).toBe(true);
-    expect(selected("Kilograms (kg)")).toBe(false);
+    expect(selected("Pounds")).toBe(true);
+    expect(selected("Kilograms")).toBe(false);
+    // The rows read "Pounds (lb)"; VoiceOver says the word alone.
+    expect(screen.getByText("Pounds (lb)")).toBeTruthy();
+    expect(screen.getByText("Kilograms (kg)")).toBeTruthy();
     expect(screen.getByText(UNITS_COPY.helper)).toBeTruthy();
     // The footer "?" opens the units article (`settings.units`).
     expect(screen.getByTestId("help-button-settings.units")).toBeTruthy();
@@ -146,8 +149,8 @@ describe("Settings → Units (A4c design Screen 2)", () => {
         <UnitsScreen />
       </Providers>,
     );
-    await fireEvent.press(row("Kilograms (kg)"));
-    expect(selected("Kilograms (kg)")).toBe(true);
+    await fireEvent.press(row("Kilograms"));
+    expect(selected("Kilograms")).toBe(true);
     // The cache moves only once the server has the choice.
     expect(cachedUnit()).toBe("lb");
     await act(async () => release());
@@ -171,11 +174,11 @@ describe("Settings → Units (A4c design Screen 2)", () => {
         <UnitsScreen />
       </Providers>,
     );
-    await fireEvent.press(row("Kilograms (kg)"));
-    await fireEvent.press(row("Pounds (lb)"));
-    await fireEvent.press(row("Kilograms (kg)"));
-    await fireEvent.press(row("Pounds (lb)"));
-    expect(selected("Pounds (lb)")).toBe(true);
+    await fireEvent.press(row("Kilograms"));
+    await fireEvent.press(row("Pounds"));
+    await fireEvent.press(row("Kilograms"));
+    await fireEvent.press(row("Pounds"));
+    expect(selected("Pounds")).toBe(true);
     await act(async () => releases[0]!());
     await waitFor(() => expect(releases).toHaveLength(2));
     await act(async () => releases[1]!());
@@ -184,7 +187,7 @@ describe("Settings → Units (A4c design Screen 2)", () => {
       ["PUT", "/me/weight-unit", { weightUnit: "kg" }],
       ["PUT", "/me/weight-unit", { weightUnit: "lb" }],
     ]);
-    expect(selected("Pounds (lb)")).toBe(true);
+    expect(selected("Pounds")).toBe(true);
   });
 
   it("a failed save returns the saved unit and says so", async () => {
@@ -196,9 +199,9 @@ describe("Settings → Units (A4c design Screen 2)", () => {
         <UnitsScreen />
       </Providers>,
     );
-    await fireEvent.press(row("Kilograms (kg)"));
+    await fireEvent.press(row("Kilograms"));
     expect(await screen.findByText(UNITS_COPY.failed)).toBeTruthy();
-    expect(selected("Pounds (lb)")).toBe(true);
+    expect(selected("Pounds")).toBe(true);
     expect(cachedUnit()).toBe("lb");
   });
 });
@@ -367,7 +370,12 @@ describe("the set editor in kilograms (A4c design Screen 3)", () => {
 });
 
 describe("Edit set in kilograms (A4c design Screen 4)", () => {
-  const stored = () =>
+  const stored = (
+    set: { weightLbs: number | null; weight: LoggedSetDto["weight"] } = {
+      weightLbs: 225,
+      weight: { lb: 225, kg: 102.06, unit: "lb" },
+    },
+  ) =>
     view(
       workout({
         exercises: [
@@ -376,8 +384,7 @@ describe("Edit set in kilograms (A4c design Screen 4)", () => {
               {
                 setNumber: 1,
                 loggedSetId: "set-1",
-                weightLbs: 225,
-                weight: { lb: 225, kg: 102.06, unit: "lb" },
+                ...set,
                 reps: 5,
                 rir: null,
                 saved: true,
@@ -389,9 +396,15 @@ describe("Edit set in kilograms (A4c design Screen 4)", () => {
         ],
       }),
     );
+  let client!: QueryClient;
   async function openEdit() {
     await render(
-      <Providers me={KG}>
+      <Providers
+        me={KG}
+        seed={(c) => {
+          client = c;
+        }}
+      >
         <EditSetScreen
           loggedSessionId="ls-1"
           loggedSetId="set-1"
@@ -440,6 +453,55 @@ describe("Edit set in kilograms (A4c design Screen 4)", () => {
       "100",
     );
     expect(screen.queryByText("Logged as 225 lb")).toBeNull();
+    await fireEvent.press(save());
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(writes()[0]).toEqual([
+      "PATCH",
+      "/sets/set-1",
+      { weight: { value: 100, unit: "kg" }, reps: 5 },
+    ]);
+  });
+  it("keeps the unit it opened with: a unit change mid-edit sends the stored weight as entered", async () => {
+    serve({ "/workouts/ls-1": stored(), "/sets/set-1": () => ({}) });
+    await openEdit();
+    await screen.findByLabelText("Weight in kilograms");
+    // The web switches the account to pounds and the foreground GET /me
+    // brings it here while the sheet is open.
+    await act(async () => {
+      client.setQueryData(QUERY_KEYS.me, LB);
+    });
+    expect(screen.getByLabelText("Weight in kilograms").props.value).toBe(
+      "102.06",
+    );
+    await fireEvent.changeText(screen.getByLabelText("Reps"), "6");
+    await fireEvent.press(save());
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(writes()[0]).toEqual([
+      "PATCH",
+      "/sets/set-1",
+      { weight: { value: 225, unit: "lb" }, reps: 6 },
+    ]);
+  });
+
+  it("a weight typed where none was stored is checked in its unit before sending", async () => {
+    serve({
+      "/workouts/ls-1": stored({ weightLbs: null, weight: null }),
+      "/sets/set-1": () => ({}),
+    });
+    await openEdit();
+    await fireEvent.changeText(
+      await screen.findByLabelText("Weight in kilograms"),
+      "4600",
+    );
+    await fireEvent.press(save());
+    expect(
+      await screen.findByText("Enter a weight of 4,535.92 kg or less."),
+    ).toBeTruthy();
+    expect(writes()).toEqual([]);
+    await fireEvent.changeText(
+      screen.getByLabelText("Weight in kilograms"),
+      "100",
+    );
     await fireEvent.press(save());
     await waitFor(() => expect(writes()).toHaveLength(1));
     expect(writes()[0]).toEqual([

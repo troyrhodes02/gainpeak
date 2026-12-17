@@ -107,6 +107,7 @@ export function newGoalHref(
 /** The Goal-reached card's words (the web's GoalReachedCard). */
 export function reachedCopy(
   g: GoalReachedDto | (GoalContextDto & { alreadyReached: boolean }),
+  unit: WeightUnit = "lb",
 ): {
   title: string;
   line: string;
@@ -114,19 +115,22 @@ export function reachedCopy(
 } {
   return {
     title: "Goal reached",
-    line: `${g.exerciseName} · ${g.targetLabel}${g.gymName ? ` at ${g.gymName}` : ""}`,
+    line: `${g.exerciseName} · ${goalTargetText(g, unit)}${g.gymName ? ` at ${g.gymName}` : ""}`,
     note: g.alreadyReached ? "Your history already meets this target." : null,
   };
 }
 
 /** The archive confirmation (no undo, as on the web). */
-export function archiveGoalConfirmation(g: GoalContextDto): {
+export function archiveGoalConfirmation(
+  g: GoalContextDto,
+  unit: WeightUnit = "lb",
+): {
   title: string;
   message: string;
 } {
   return {
     title: "Archive this goal?",
-    message: `${g.exerciseName} ${g.targetLabel} moves to your goal history. This can't be undone.`,
+    message: `${g.exerciseName} ${goalTargetText(g, unit)} moves to your goal history. This can't be undone.`,
   };
 }
 

@@ -469,6 +469,7 @@ function HistoryBody({
                             : null,
                           when: "next",
                           externalLoad: h.externalLoad,
+                          unit,
                         }}
                       />
                     </View>

@@ -200,7 +200,7 @@ function ActiveBody({
   const note = archivedNote(g);
 
   function confirmArchive() {
-    const ask = archiveGoalConfirmation(g);
+    const ask = archiveGoalConfirmation(g, unit);
     Alert.alert(ask.title, ask.message, [
       { text: "Cancel", style: "cancel" },
       {

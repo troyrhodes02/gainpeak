@@ -7,6 +7,7 @@ import { GroupedList, ListRow } from "../ui/GroupedList";
 import { checkLoggedReps } from "@overload/shared/logging/reps";
 import { checkWeight } from "@overload/shared/logging/weight";
 import type { WeightInput } from "@overload/shared/contracts/units";
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import { unitLabel, unitSpokenName } from "@overload/shared/units/format";
 import { ApiError } from "../api/errors";
 import { useEditSet, useLoggedWorkout, useWorkout } from "../api/training";
@@ -157,8 +158,11 @@ function EditSetForm({
   const { colors, spacing } = useTheme();
   const editSet = useEditSet();
   const needsWeight = original.requiresExternalWeight;
-  // Weight Units (A4c design Screen 4): the box is in the account's unit.
-  const unit = useWeightUnit();
+  // Weight Units (A4c design Screen 4): the box is in the account's unit as
+  // the sheet opened, kept for its life, so a unit change from the web
+  // mid-edit never reads the box's number in the other unit (RD-E-117).
+  const liveUnit = useWeightUnit();
+  const [unit] = useState<WeightUnit>(liveUnit);
   const [weight, setWeight] = useState(() => editSetPrefill(original, unit));
   const [reps, setReps] = useState(String(original.reps));
   const [rir, setRir] = useState<number | null>(original.rir);
@@ -188,8 +192,8 @@ function EditSetForm({
     // A synchronous guard: a second tap before the re-render sends nothing.
     if (saving.current) return;
     let typed: WeightInput | null = null;
-    if (needsWeight && original.weightLbs !== null) {
-      if (weightUntouched(original, weight, unit)) {
+    if (needsWeight) {
+      if (original.weightLbs !== null && weightUntouched(original, weight, unit)) {
         // Left as shown: sent back exactly as it was entered (RD-E-104), so
         // the set stays as stored and only reps or RIR change.
         typed = enteredWeight({ ...original, weightLbs: original.weightLbs });
