@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { ArrowDown, ArrowUp, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
+import { reorderPositionLabel } from "@overload/shared/plan/order";
 import { moveSessionExerciseAction } from "@/app/(app)/plan/actions";
 import { Button } from "@/components/ui/button";
 import { PlannedExerciseDialog } from "@/components/plan/planned-exercise-dialog";
@@ -18,6 +19,14 @@ import { cn } from "@/lib/utils";
  * its sets and rep range (or replace / remove it). Reorder mode swaps rows
  * with explicit up/down buttons — no drag (spec D52). A slot linked from the
  * readiness checklist (#slot-<id>) is scrolled into view and ringed.
+ *
+ * Reorder feedback (Overload 2.0 phase F4, RD-F-21..RD-F-24): once a move is
+ * confirmed and the refreshed list is shown, a polite status line says
+ * "<Exercise>, position n of m" (the iPhone's words, from the shared
+ * `reorderPositionLabel`), read from the refreshed order. Focus stays on the
+ * pressed arrow; when that arrow is now disabled (the row reached the top or
+ * the bottom), it moves to the row's other arrow, never to the page. A
+ * failure keeps the error toast and says nothing in the status line.
  */
 export function PlannedExerciseList({
   mesocycleId,
@@ -37,6 +46,14 @@ export function PlannedExerciseList({
   const [editing, setEditing] = useState<PlannedExerciseDto | null>(null);
   const [highlight, setHighlight] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  // The status line's words after a confirmed move (empty otherwise).
+  const [announcement, setAnnouncement] = useState("");
+  // The arrow that moved a row, settled once the list is refreshed.
+  const lastMove = useRef<{
+    id: string;
+    direction: "up" | "down";
+    ok: boolean | null;
+  } | null>(null);
 
   useEffect(() => {
     const id = window.location.hash.replace(/^#slot-/, "");
@@ -51,21 +68,45 @@ export function PlannedExerciseList({
     return () => clearTimeout(t);
   }, []);
 
+  // After the move settles (the transition is over, so the refreshed list
+  // is what's shown): speak the confirmed position and put focus back.
+  useEffect(() => {
+    const done = lastMove.current;
+    if (isPending || !done || done.ok === null) return;
+    lastMove.current = null;
+    if (done.ok) {
+      const i = exercises.findIndex((x) => x.id === done.id);
+      if (i >= 0) {
+        setAnnouncement(
+          reorderPositionLabel(
+            exercises[i].exerciseName,
+            i + 1,
+            exercises.length,
+          ),
+        );
+      }
+    }
+    const button = (dir: "up" | "down") =>
+      document.querySelector<HTMLButtonElement>(
+        `[data-move="${done.id}-${dir}"]`,
+      );
+    const same = button(done.direction);
+    const other = button(done.direction === "up" ? "down" : "up");
+    const target =
+      same && !same.disabled ? same : other && !other.disabled ? other : same;
+    target?.focus();
+  }, [isPending, exercises]);
+
   function move(e: PlannedExerciseDto, direction: "up" | "down") {
+    setAnnouncement("");
+    lastMove.current = { id: e.id, direction, ok: null };
     startTransition(async () => {
       const result = await moveSessionExerciseAction({
         sessionExerciseId: e.id,
         direction,
       });
       if (!result.ok) toast.error(result.error.message, { duration: Infinity });
-      // Keep focus on the same control of the moved row.
-      requestAnimationFrame(() =>
-        document
-          .querySelector<HTMLButtonElement>(
-            `[data-move="${e.id}-${direction}"]`,
-          )
-          ?.focus(),
-      );
+      if (lastMove.current?.id === e.id) lastMove.current.ok = result.ok;
     });
   }
 
@@ -83,6 +124,12 @@ export function PlannedExerciseList({
           </Button>
         )}
       </div>
+
+      {reorder ? (
+        <p role="status" aria-live="polite" className="sr-only">
+          {announcement}
+        </p>
+      ) : null}
 
       <ol className="layered-card divide-y divide-edge overflow-hidden rounded-card">
         {exercises.map((e, i) =>

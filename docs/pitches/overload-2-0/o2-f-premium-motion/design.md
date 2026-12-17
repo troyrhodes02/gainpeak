@@ -1,6 +1,6 @@
 # GainPeak 2.0 phase F — Premium Experience, Motion & Final UI Refinement: design doc
 
-**Status:** staging only. §2 (UX-06, the compact History week pager) is approved for implementation without a concept gate (brief §6) and is built in slice F1. The landing concepts (brief §4, Phase A) are a separate slice behind the owner's concept-selection gate (§3).
+**Status:** staging only. §2 (UX-06, the compact History week pager) is approved for implementation without a concept gate (brief §6) and is built in slice F1. The landing concepts (brief §4, Phase A) are a separate slice behind the owner's concept-selection gate (§3). §4 (reorder feedback, and the pager's disabled arrows matched to the other pagers) is the owner-approved slice F4 (2026-12-17).
 
 **Inputs:** `pitch.md` (the owner brief; §6 UX-06, §7, §9, §10, §12), `CLAUDE.md`, `overload-design-system`, `overload-ui-design`, `overload-mobile-ui`, the phase E contracts (`../o2-e-gainpeak/design.md` §10.1 and spec RD-E-70, RD-E-73), and the governance design doc (`../o2-00-design-governance/design.md` §5 inventory, §6 icon map, §8 motion, §9 accessibility). The visual contract for §2 is this folder's `preview.tsx`; the controlling spec is `spec.md` (RD-F-*).
 
@@ -15,6 +15,7 @@
 | UX-06 History week pager | Web History → Workouts (phone web, the 380 px desktop list column, and the desktop detail page's list column) and iPhone History → Workouts | None (brief §6): slice F1 |
 | Landing concepts A, B, C | Public landing page previews only | Owner concept selection (brief §4, §11 Phase 1) |
 | Landing implementation and approved microinteractions | Landing, then selected app microinteractions | After the owner's selection only |
+| Reorder feedback (iPhone settle; web announcement and focus) and the History pager's disabled arrows | iPhone Plan Builder session reorder; web Plan session reorder; History pager on both clients | Owner-approved 2026-12-17: slice F4 (§4) |
 
 UX-04 (Today calendar selected-day spacing) and UX-05 (History segmented control light-mode selected state) are accepted and are not touched (brief §7).
 
@@ -36,7 +37,7 @@ One header replaces both the week's heading and the control row:
                    This week                 ← only when another week is shown
 ```
 
-- **Chevrons.** Previous week (left) and Next week (right) are 44 × 44 icon-only buttons with the icon map's `pagePrevious` / `pageNext` (Lucide `chevron-left` / `chevron-right`, SF `chevron.left` / `chevron.right`), in `textSecondary`, with the `surfaceRaised` press/hover wash and the shared focus ring — the same shape as the list pager's edges (RD-E-70). Disabled, they take `inputEdge` (§2.3, RD-F-14).
+- **Chevrons.** Previous week (left) and Next week (right) are 44 × 44 icon-only buttons with the icon map's `pagePrevious` / `pageNext` (Lucide `chevron-left` / `chevron-right`, SF `chevron.left` / `chevron.right`), in `textSecondary`, with the `surfaceRaised` press/hover wash and the shared focus ring — the same shape as the list pager's edges (RD-E-70). Disabled, they take `edgeStrong`, as every other pager (§2.3; RD-F-25 supersedes RD-F-14).
 - **The centred label** (`historyWeekPagerLabel`, shared):
 
   | The week shown | Title (`sectionTitle`, 17/500) | Detail (`caption`, 13.5, `textSecondary`) |
@@ -61,7 +62,7 @@ One header replaces both the week's heading and the control row:
 | iPhone, the next week loading | Held disabled | Held disabled | Held disabled | The week it showed, rows a skeleton |
 | Load failed (iPhone) | — the existing LoadErrorState with Try again and **Back to this week** (unchanged) | | | |
 
-**Disabled** is shown, never hidden: the chevron stays in place in `inputEdge` (never by opacity), non-interactive, `aria-disabled="true"` on the web (a `span` with `role="link"`, as the list pager) and `accessibilityState.disabled` on iPhone. `inputEdge` is the control-outline token that reaches 3:1 on every surface (light #808999: 3.2:1 on the canvas; dark #707989: 4.3:1), against the enabled `textSecondary` (5.8:1 light, 7.4:1 dark): plainly visible, plainly dimmer, in both themes. `edgeStrong` (the list pager's disabled colour) was near invisible on the light canvas (RD-F-14).
+**Disabled** is shown, never hidden: the chevron stays in place in `edgeStrong` (never by opacity), non-interactive, `aria-disabled="true"` on the web (a `span` with `role="link"`, as the list pager) and `accessibilityState.disabled` on iPhone — the same token and treatment as the web `Pagination` and iPhone `ui/Pager` disabled edges. F1 first used `inputEdge` here (RD-F-14, for visibility on the light canvas); the owner chose consistency with the other pagers in F4 (RD-F-25), so the History pager's disabled arrows now look exactly like every other pager's. Behaviour is unchanged.
 
 ### 2.4 Behaviour (unchanged paging)
 
@@ -97,7 +98,7 @@ No new animation. The label changes in place; there is no crossfade (a crossfade
 
 ### 2.9 Components and inventory
 
-`WeekPager` (web `components/history/week-pager.tsx`, iPhone `history/WeekPager.tsx`) joins the History components; it reuses the list pager's chevron shape (with the `inputEdge` disabled colour, RD-F-14) and adds no token and no icon. It is drawn in the web design-system gallery (four states) for the screenshot baselines.
+`WeekPager` (web `components/history/week-pager.tsx`, iPhone `history/WeekPager.tsx`) joins the History components; it reuses the list pager's chevron shape and its `edgeStrong` disabled colour (RD-F-25) and adds no token and no icon. It is drawn in the web design-system gallery (four states) for the screenshot baselines.
 
 ### 2.10 User guidance
 
@@ -110,3 +111,41 @@ No new animation. The label changes in place; there is no crossfade (a crossfade
 ## 3. Landing concepts (Phase A) — separate slice
 
 The three interactive landing concepts (Cinematic Flow, Interactive Product Story, Glass & Depth; brief §4) are documented in `concepts.md` (added by the F2 concept slice, PR #547). They are previews only and sit behind the owner's concept-selection gate (brief §4 "Approval gate", §11 Phase 1). The accepted staging landing page is not replaced until the owner selects a concept. Nothing in F1 touches landing or marketing code.
+
+---
+
+## 4. Slice F4 — reorder feedback and the pager's disabled arrows
+
+Owner decisions (2026-12-17): subtle settling feedback for the iPhone Plan Builder's exercise reorder; web reorder accessibility with position announcements and stable keyboard focus; the History week pager's disabled arrows match the other pagers, behaviour unchanged. **Not built yet, by the owner's choice:** workout set-ring animations, number odometers and sliding tab indicators (RD-F-27). **Client scope:** web and iPhone. **Capability:** Free (the plan builder and History are Free).
+
+### 4.1 iPhone — the reorder settles
+
+Plan → a session → **Reorder** keeps its explicit Move up / Move down buttons (no drag, spec D52). Today a press swaps the two rows instantly. With F4 the rows that change place **slide to their new places over 200 ms** (`motion.standard`) with an ease-in-ease-out curve: a React Native `LayoutAnimation`, update only, configured just before the new order is applied (RD-F-17). It is the whole effect: no scale, no bounce, no tint, no new dependency. The save is sent in the same tick, never after the animation; the selection haptic, VoiceOver's "Back Squat, position 2 of 3" and the row's Move up / Move down accessibility actions are exactly as before.
+
+- **Reduce Motion on:** the rows change place instantly, as before F4 (RD-F-18). Haptic and VoiceOver unchanged.
+- **The order is refused (409) or the save fails:** the rows settle back the same way (the same 200 ms slide; instant under Reduce Motion), with the warning haptic and the existing note (RD-F-19).
+
+### 4.2 Web — position announcements and stable focus
+
+Plan → a session → **Reorder** keeps its Move up / Move down icon buttons and its ordering rules. Two things change, both for keyboard and screen-reader users (RD-F-21–RD-F-24):
+
+- **Announcement.** Once the move is confirmed and the refreshed list is shown, a polite status region (visually hidden) says "Back Squat, position 2 of 3" — the iPhone's words, from one shared helper. The position is read from the server's refreshed order, never guessed. A failed move keeps its existing error toast and announces nothing.
+- **Focus.** Focus stays on the arrow the lifter pressed. When that arrow is now disabled — the row reached the top (Move up) or the bottom (Move down) — focus moves to the row's other arrow, so it never falls to the page. After a failure focus returns to the pressed arrow.
+- **No visual change.** No tint on the moved row (RD-F-24); the visible list, the arrows and their disabled states look exactly as before.
+
+### 4.3 History week pager — disabled arrows
+
+On both clients, a disabled Previous week / Next week chevron uses `edgeStrong`, the token and treatment of the web `Pagination` and iPhone `ui/Pager` disabled edges (RD-F-25, superseding RD-F-14's `inputEdge`). Shown in place, never hidden, never faded by opacity; `aria-disabled` / `accessibilityState.disabled`; not focusable on the web. Paging, the label, This week and the focus rules (RD-F-15) are unchanged. `preview.tsx` is updated to match.
+
+### 4.4 Accessibility and motion
+
+- The iPhone settle is the only new motion. It is 200 ms, update-only, never delays an action, and has a Reduce Motion alternative (instant). No glass, no glow (OD-15).
+- The web adds no motion. The announcement is a `role="status"` polite region rendered only in Reorder mode; focus never lands on the body (WCAG 2.4.3).
+- Both clients speak the same phrase for a move: "<Exercise>, position n of m".
+
+### 4.5 User guidance
+
+- Help: no article describes the reorder buttons or the pager's colour; `build-a-block-on-iphone`'s "Add exercises in your order" still holds. No change (RD-F-26).
+- Tour: no step — nothing new to find.
+- What's New: no entry in F4; phase F's release note is written at closeout with the landing work (RD-F-11).
+

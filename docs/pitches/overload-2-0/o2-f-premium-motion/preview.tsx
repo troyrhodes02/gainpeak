@@ -21,7 +21,8 @@
 // slice (concepts.md) behind the owner's selection gate.
 //
 // Decisions carried: OD-15 no glow; RD-E-70 chevron shape (textSecondary,
-// never opacity, 44 targets) with RD-F-14's disabled colour (inputEdge);
+// never opacity, 44 targets) with the other pagers' disabled colour
+// (edgeStrong; RD-F-25 supersedes RD-F-14's inputEdge);
 // RD-E-73 one week at a time, unchanged paging; RD-F-2 label forms; RD-F-3
 // This week; RD-F-7 no new motion; RD-F-12 the label between the
 // chevrons inside the Weeks landmark (one 44 | label | 44 row); RD-F-13 one-line detail. Icons: Lucide chevron-left / chevron-right stand in for SF
@@ -43,7 +44,6 @@ const T = {
     surfaceRaised: "#f7f7f8",
     edge: "#10111414",
     edgeStrong: "#1011141f",
-    inputEdge: "#808999",
     text: "#101114",
     textSecondary: "#566074",
     accentText: "#1d4ed8",
@@ -59,7 +59,6 @@ const T = {
     surfaceRaised: "#202228",
     edge: "#ffffff14",
     edgeStrong: "#ffffff21",
-    inputEdge: "#707989",
     text: "#f5f5f5",
     textSecondary: "#9aa3b2",
     accentText: "#60a5fa",
@@ -171,9 +170,9 @@ function Chevron({
         alignItems: "center",
         justifyContent: "center",
         background: "transparent",
-        // Disabled: the inputEdge token (3:1, plainly dimmer than the
-        // enabled textSecondary), never opacity (RD-F-14).
-        color: disabled ? t.inputEdge : t.textSecondary,
+        // Disabled: edgeStrong, as every other pager (RD-F-25), never
+        // opacity.
+        color: disabled ? t.edgeStrong : t.textSecondary,
         cursor: disabled ? "default" : "pointer",
       }}
     >
