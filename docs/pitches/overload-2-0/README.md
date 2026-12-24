@@ -107,4 +107,4 @@ These are made under the Autonomous Pipeline Policy and are binding unless the o
 
 ## Linear
 
-Project **Overload V1**, one milestone per slice, named "Overload 2.0 — <Phase> <Name>". Issue identifiers are recorded in each slice's spec once Linear assigns them.
+Project **Overload V1** for phases A–F (historical), one milestone per slice, named "Overload 2.0 — <Phase> <Name>". New work from 2026-12-24 goes in **GainPeak V1** (team key `GAIN`). Issue identifiers are recorded in each slice's spec once Linear assigns them.

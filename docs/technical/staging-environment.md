@@ -26,24 +26,30 @@ Staging is a **Git branch plus a stable Vercel URL**, not a new database or serv
 
 ## The stable URL
 
-Vercel gives every branch a stable alias of the form `<project>-git-<branch>-<team-slug>.vercel.app`, which always points at the branch's latest deployment. Deployment-specific URLs (`overload-training-<hash>-…`) change on every push and must never be put in Supabase or shared as a test link.
-
-Expected staging URL (confirm it in Vercel → the `staging` deployment → Domains):
+The staging URL is the custom domain assigned to the `staging` branch (Vercel → `gainpeak` → Settings → Domains, "Connect to a Git branch"):
 
 ```
-https://overload-training-git-staging-wtrhodes02-gmailcoms-projects.vercel.app
+https://staging.gainpeak.app
 ```
 
-Vercel Authentication (deployment protection) may sit in front of it; sign in to Vercel in the same browser first. An optional custom domain such as `staging.<your-domain>` can be assigned to the `staging` branch under Settings → Domains → Add → "Connect to a Git branch". Use it if you want a URL that does not require a Vercel login (also turn off protection for that domain only).
+It sits behind Vercel Authentication (deployment protection): sign in to Vercel in the same browser first. The iPhone app reaches it with the protection-bypass key stored on the device.
+
+Two other hosts also follow the `staging` branch:
+
+- `gainpeak-git-staging-wtrhodes02-gmailcoms-projects.vercel.app`, the automatic branch alias since the Vercel project was renamed `gainpeak`.
+- `overload-training-git-staging-wtrhodes02-gmailcoms-projects.vercel.app`, the automatic alias from before the rename. It is kept as a project domain connected to `staging` (added 2026-12-24) because installed iPhone development builds call it (`STAGING_API_ORIGIN` in `packages/shared/src/mobile/environment.ts`, an expo-updates fingerprint input). Remove it only after every installed development build calls `https://staging.gainpeak.app`, which needs a new development build.
+
+Deployment-specific URLs (`gainpeak-<hash>-…`) change on every push and must never be put in Supabase or shared as a test link.
 
 ### Supabase Auth settings for `gainpeak-dev`
 
 Supabase → `gainpeak-dev` → Authentication → URL Configuration:
 
-- **Site URL:** the staging URL above.
-- **Redirect URLs:** the same URL followed by `/**` only. Add no wildcard over `*.vercel.app` or the team slug. Auth links are built from the host the lifter is on, and Supabase's allow-list is the gate, so a single exact entry is enough and nothing else can receive an auth link. Add `http://localhost:3000/**` only if you test locally against `gainpeak-dev`; local development normally uses the local stack.
+- **Site URL:** `https://staging.gainpeak.app`.
+- **Redirect URLs:** `https://staging.gainpeak.app/**` and, while installed development builds call the old alias, `https://overload-training-git-staging-wtrhodes02-gmailcoms-projects.vercel.app/**`. Add no wildcard over `*.vercel.app` or the team slug. Auth links are built from the host the lifter is on (a host outside the app's allow-list falls back to `NEXT_PUBLIC_APP_URL`), and Supabase's allow-list is the gate. Add `http://localhost:3000/**` only if you test locally against `gainpeak-dev`; local development normally uses the local stack.
 - Remove stale entries pointing at old feature-branch URLs.
-- **Email templates** (Authentication → Emails): **Reset Password** links to `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery` and **Magic Link** to `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=magiclink`. The app passes the destination (this deployment's `/auth/confirm`) with every recovery and verification request. Supabase's default `{{ .ConfirmationURL }}` lands on the home page instead.
+- **SMTP** (Authentication → Emails → SMTP Settings): Resend, sender **GainPeak <noreply@gainpeak.app>**, with the staging Resend API key.
+- **Email templates** (Authentication → Emails → Templates): the verification email is the **Magic Link** template (accounts are created confirmed, so Supabase sends Magic Link, never Confirm signup), and the password reset is **Reset Password**. Paste them from `apps/web/supabase/templates/magic-link.html` and `recovery.html`; their links are `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=magiclink` and `…&type=recovery`. The app passes the destination with every request: `/auth/confirm/verify` for verification and `/auth/confirm/recovery` for a reset (`/auth/confirm` itself stays for links sent before 2026-12-24). Never use Supabase's default `{{ .ConfirmationURL }}`.
 
 ## Vercel configuration
 
@@ -55,6 +61,7 @@ Settings → Environment Variables. **Production values are never touched.** Eve
 | `DIRECT_URL` | `gainpeak-dev` session pooler (port 5432) | Preview |
 | `NEXT_PUBLIC_SUPABASE_URL` | `https://vdxrmfadikwzodjljbdi.supabase.co` | Preview |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | the `gainpeak-dev` keys | Preview |
+| `NEXT_PUBLIC_APP_URL` | `https://staging.gainpeak.app` (set 2026-12-24) | Preview, *staging only* |
 | `OVERLOAD_SIGNUP_MODE` | `invite` | Preview |
 | `OVERLOAD_INVITE_CODE` | a dev-only code that is not used anywhere else | Preview |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Cloudflare's published always-pass test key `1x00000000000000000000AA` | Preview |

@@ -22,7 +22,7 @@ All of these are server-only except `NEXT_PUBLIC_APP_URL`. Keep the Stripe value
 | `STRIPE_PRICE_ID_ANNUAL` | the live annual Pro price id | `src/lib/billing/stripe.ts:93-98` | Checkout's line item for the annual plan. |
 | `STRIPE_BILLING_ENABLED` | `true`, exactly, and set **last** | `src/lib/billing/config.ts:81` | The checkout kill switch. Any other value, including unset, hides Subscribe and makes `startCheckout` refuse before any Stripe call. It is not listed in the Plans & Billing runbook's variable table or in `.env.example`. |
 | `STRIPE_TAX_ENABLED` | leave unset until your tax decision (section 5) | `src/lib/billing/stripe.ts:103` | `true` turns on Stripe's automatic tax in Checkout. |
-| `NEXT_PUBLIC_APP_URL` | the Production origin, `https://www.overloadtraining.app` **(unverified: confirm this is the canonical origin)** | `src/lib/billing/stripe.ts:327` (Checkout success and cancel URLs, portal return URL) and `src/lib/accounts/verification.ts:116` (the email-verification link) | If unset, these URLs fall back to `http://localhost:3000`. |
+| `NEXT_PUBLIC_APP_URL` | the Production origin: `https://www.overloadtraining.app` until the GainPeak domain cutover, then `https://gainpeak.app` | `src/lib/billing/stripe.ts:327` (Checkout success and cancel URLs, portal return URL) and `src/lib/accounts/verification.ts:116` (the email-verification link) | If unset, these URLs fall back to `http://localhost:3000`. |
 
 There is no publishable key. Checkout and the portal are hosted by Stripe, so the browser never needs one.
 

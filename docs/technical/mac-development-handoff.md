@@ -37,8 +37,8 @@ The **Supabase CLI** is not an npm dependency; the repo uses `npx supabase …`,
 ## 2. Clone and resume PR #139
 
 ```bash
-git clone https://github.com/troyrhodes02/overload-training.git
-cd overload-training
+git clone https://github.com/troyrhodes02/gainpeak.git   # renamed from overload-training; the old URL redirects
+cd gainpeak
 git fetch --all --prune
 git switch feature/pitch-22-workout-plan-import     # PR #139's existing branch
 npm install                                         # runs `prisma generate` (postinstall)
@@ -132,7 +132,7 @@ Nothing needs to be copied from the Windows machine; everything can be re-issued
 
 ## 8. Staging
 
-- Branch: `staging`. Stable URL (after Vercel finishes a deployment): `https://overload-training-git-staging-wtrhodes02-gmailcoms-projects.vercel.app`. It sits behind Vercel Authentication: sign in to Vercel in the same browser first.
+- Branch: `staging`. Stable URL: `https://staging.gainpeak.app` (see `staging-environment.md` for the other hosts that follow `staging`). It sits behind Vercel Authentication: sign in to Vercel in the same browser first.
 - A confirmed fact at handoff: Vercel builds `staging` as a Preview and the URL resolves (it redirects to Vercel's login).
 
 ### Manual staging steps still open (as of this handoff)

@@ -71,9 +71,9 @@ Nothing here touches Production. Steps marked **(human)** happen in the Supabase
    - "Secure password change" **on**.
    - No social providers.
 3. **(human) URL configuration:**
-   - **Site URL:** a stable Preview origin (the branch URL you test on).
-   - **Redirect URLs:** `https://*-<vercel-team-slug>.vercel.app/**`.
-4. **(human) Email templates.** Copy Production's template *text* (configuration, not user data). They link to `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery` and `…&type=magiclink`. For SMTP, the built-in sender is enough for low-volume development (team members only), or use a separate Resend API key.
+   - **Site URL:** `https://staging.gainpeak.app` (the staging domain; see `staging-environment.md`).
+   - **Redirect URLs:** `https://staging.gainpeak.app/**`, plus the legacy staging alias listed in `staging-environment.md` while installed iPhone development builds call it.
+4. **(human) Email templates.** Paste the repository templates in `apps/web/supabase/templates/`: `magic-link.html` into **Magic Link** (the verification email) and `recovery.html` into **Reset Password**. They link to `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=magiclink` and `…&type=recovery`; the app supplies `RedirectTo` (`/auth/confirm/verify` or `/auth/confirm/recovery`). SMTP: Resend with the staging API key, sender **GainPeak <noreply@gainpeak.app>**.
 5. **(human) Storage.** Create the private buckets `plan-import-sources` and `feedback-screenshots` with **no policies**. The library seed creates the public `exercise-images` bucket itself.
 6. **(human) Identity marker.** In the development project's SQL editor, run the two statements under rule 4 with `vdxrmfadikwzodjljbdi`.
 7. **(human) Credentials.** Collect the transaction-pooler URL (port 6543), the Session-pooler URL (port 5432; the direct host is IPv6-only), the project URL, and the anon and service-role keys. Store them in a password manager and in a git-ignored file outside `.env`.

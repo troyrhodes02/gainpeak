@@ -41,6 +41,8 @@ When the user gives you a pitch:
 - A pitch's documents live together in its pitch folder, `docs/pitches/<milestone>/<NN-pitch-name>/`: `pitch.md`, `design.md`, `preview.tsx`, `spec.md`, `runbook.md`, and `sql/` or `assets/` when needed. The milestone folder is the phase the pitch sits under in the roadmap, whose table lists each folder name.
 - A run writes the runbook and nothing else for the owner. There is no progress file and no run report. Step 15 is owner notes in the feature PR description and the final message.
 - Runs keep Linear current: In Progress when work starts, In Review when a PR opens, and Done when the ticket's PR is merged into the feature branch.
+- Every prompt targets the Linear project **GainPeak V1** (team key `GAIN`, issue identifiers `GAIN-<n>`). **Overload V1** is the historical project; never create issues or milestones in it. Old `OVE-<n>` identifiers in earlier documents resolve to the same issues.
+- The project skills are named `gainpeak-*` (renamed from `overload-*` on 2026-12-24): `gainpeak-design-doc`, `gainpeak-ui-design`, `gainpeak-spec`, `gainpeak-ticket-worker`, `gainpeak-review-audit`, `gainpeak-cross-platform`, `gainpeak-mobile-ui`, `gainpeak-design-system`, `gainpeak-visual-review`, `gainpeak-onboarding` and `gainpeak-help-content`. Never write the old names in a new prompt.
 - Small items that need no pitch use the chore prompt in Appendix F of the guide.
 
 ## Branching and release workflow
@@ -85,4 +87,4 @@ Seeding a friend's plan from their written plan is an operator task, not a pitch
 - `product-brief.md`, `prd.md`, `architecture.md`, `pitch-roadmap.md`, `mobile-roadmap.md`, and `mobile-audit.md` once the audit has run
 - `method-note.md` from the repo, and earlier run prompts as they accumulate
 
-Remove any files left over from earlier projects (Basis, Sightline) and any older versions of the files above. Their paths, skill names, and rules do not apply here, and a generator that finds them will mix them in.
+Remove any files left over from earlier projects (Basis, Sightline) and any older versions of the files above, including `overload-pipeline-prompt-guide.md` (now `gainpeak-pipeline-prompt-guide.md`). Their paths, skill names, and rules do not apply here, and a generator that finds them will mix them in.
