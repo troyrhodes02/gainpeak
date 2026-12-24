@@ -60,11 +60,17 @@ You reported updating these; confirm both entries exist. If the old alias entry 
 - `OVERLOAD_ADMIN_USER_IDS` is not set on Preview, so the admin area answers not-found on staging. Add your `gainpeak-dev` auth user id (Preview, `staging` branch) if you want to test admin on staging. Redeploy after.
 - `TURNSTILE_DISABLED` is set for **all** Preview branches; the code still refuses it on Production. Scoping it to `staging` only is tidier. Optional.
 
-## 3. Production cutover prerequisites (later, owner-approved; nothing here was done)
+## 3. Production release gate for this change (independent of the domain cutover)
+
+When the GAIN-373 auth change reaches `main` (in any later release), every recovery and verification email, including resets requested from installed TestFlight builds, carries `RedirectTo = https://www.overloadtraining.app/auth/confirm/recovery` or `/auth/confirm/verify`. If the `gainpeak-prod` Redirect URLs hold only an exact `…/auth/confirm` entry, Supabase silently swaps in the Site URL and the link opens the landing page.
+
+**Before that release PR merges:** Supabase → `gainpeak-prod` → Authentication → URL Configuration → confirm `https://www.overloadtraining.app/**` is in Redirect URLs. Also confirm `support@gainpeak.app` forwards to you (ImprovMX), because the support address fallback changes with the same release. The Production templates need no change: their link lines already match.
+
+## 4. Production cutover prerequisites (later, owner-approved; nothing here was done)
 
 The cutover moves Production from `www.overloadtraining.app` to `gainpeak.app`. It is separate from promoting the staging work itself, but the two must be planned together, because the repository constants below ship with a Production release.
 
-### 3.1 Before the release PR merges
+### 4.1 Before the release PR merges
 
 1. **Vercel → `gainpeak` → Domains:** add `gainpeak.app` (Production, primary) and `www.gainpeak.app` (redirect 308 → `gainpeak.app`). Confirm `https://gainpeak.app` serves the current Production deployment.
 2. **Keep `www.overloadtraining.app` serving, not redirecting.** Installed iPhone builds (TestFlight 1.0.0 (5) and earlier) call `https://www.overloadtraining.app/api/mobile/v1/*`, and the app refuses any response whose final origin differs (`apps/mobile/src/api/classify.ts`). A redirect would also strip the bearer token. Keep this domain attached as a plain Production domain until every supported build calls `gainpeak.app` and `MOBILE_MIN_APP_VERSION` has been raised past the old builds. A redirect of the website pages only (not `/api/*`) needs a Vercel redirect rule with an `/api/mobile` exception; decide that later.
@@ -72,7 +78,7 @@ The cutover moves Production from `www.overloadtraining.app` to `gainpeak.app`. 
 4. **Vercel Production variables** (redeploy after):
    - `NEXT_PUBLIC_APP_URL` = `https://gainpeak.app`
    - `OVERLOAD_REDIRECT_HOSTS` = `www.overloadtraining.app,overloadtraining.app` (lets auth links requested on the old domain keep working)
-   - `NEXT_PUBLIC_OVERLOAD_SUPPORT_EMAIL` = `support@gainpeak.app` (after 3.1 step 7)
+   - `NEXT_PUBLIC_OVERLOAD_SUPPORT_EMAIL` = `support@gainpeak.app` (after 4.1 step 7)
    - Remove `OVERLOAD_SIGNUP_OPEN` and `OVERLOAD_INVITE_CODE`: neither has any effect while `OVERLOAD_SIGNUP_MODE=public`. Removing them is cleanup, not required.
    - Do **not** add `NEXT_PUBLIC_SITE_URL`; nothing reads it any more.
 5. **Repository constants** (a small commit in the release PR, prepared by Claude when you ask): `PUBLIC_SITE_ORIGIN` in `packages/shared/src/site/origin.ts` → `https://gainpeak.app`. It drives canonical URLs, the sitemap, robots, the social image, help share links and the privacy link inside the iPhone app. It stays on the old domain until `gainpeak.app` serves Production, so staging never links to a 404.
@@ -81,19 +87,19 @@ The cutover moves Production from `www.overloadtraining.app` to `gainpeak.app`. 
 8. **Cloudflare Turnstile:** add `gainpeak.app` and `www.gainpeak.app` to the Production widget's hostnames, or signups on the new domain fail the bot check.
 9. **App Store Connect:** privacy policy URL → `https://gainpeak.app/privacy` after step 5 ships.
 
-### 3.2 Database
+### 4.2 Database
 
 No migration is part of the rebrand. Production promotion of the staging work carries its own gates (Overload 2.0 G1–G13, phase E E-G1–E-G5, including migration `9y`); see `docs/pitches/overload-2-0/owner-test-and-release-guide.md` and the phase E runbook.
 
-### 3.3 Rollback
+### 4.3 Rollback
 
 - Domain: Production keeps working on `www.overloadtraining.app` throughout; detaching `gainpeak.app` restores the previous state.
 - Variables: restore `NEXT_PUBLIC_APP_URL` to the old origin and redeploy.
 - Auth: keep both domains in the Supabase redirect list until the cutover has been stable for a release; links already sent keep working on `/auth/confirm`.
 
-## 4. Mobile release path
+## 5. Mobile release path
 
-### 4.1 Identifiers that stay (do not change without an explicit decision)
+### 5.1 Identifiers that stay (do not change without an explicit decision)
 
 | Identifier | Value | Why it stays |
 | --- | --- | --- |
@@ -105,25 +111,25 @@ No migration is part of the rebrand. Production promotion of the staging work ca
 
 Recommendation: keep all of them for the first App Store release. The only argument for a new bundle id is a cosmetic one, and it costs the existing TestFlight app and testers.
 
-### 4.2 What each remaining item needs
+### 5.2 What each remaining item needs
 
 | Item | Needs |
 | --- | --- |
 | In-app copy, help, What's New (already GainPeak on staging) | OTA to the staging channel only (done) |
 | Name under the icon, icon, splash, permission text | A new **Production** build. The dev build GainPeak Dev 0.1.0 (5) already has them |
 | `STAGING_API_ORIGIN` → `https://staging.gainpeak.app` | A new development build (fingerprint input). Not needed while the old alias follows `staging` (§1, change 2) |
-| `PRODUCTION_API_ORIGIN` → `https://gainpeak.app` | A new Production build **after** `gainpeak.app` serves Production (§3.1) |
+| `PRODUCTION_API_ORIGIN` → `https://gainpeak.app` | A new Production build **after** `gainpeak.app` serves Production (§4.1) |
 | App Store Connect app name "Overload" → "GainPeak", subtitle, screenshots, privacy answers, support URL, tester group name "iOS Overload Beta" | App Store Connect only, no binary |
 | Signing and provisioning | No change while the bundle ids stay |
 
-### 4.3 Order
+### 5.3 Order
 
 1. **Owner device acceptance (now):** GainPeak Dev 0.1.0 (5), staging channel, latest OTA. No new build needed.
-2. **Production-compatible release:** promote the approved staging work to `main` (its own gates), with the §3 cutover planned alongside. The current Production runtime differs from build 1.0.0 (5), so the staging work cannot reach TestFlight by OTA.
+2. **Production-compatible release:** promote the approved staging work to `main` (its own gates), with the §4 cutover planned alongside. The current Production runtime differs from build 1.0.0 (5), so the staging work cannot reach TestFlight by OTA.
 3. **TestFlight:** a new Production build after step 2. Set the ASC name, What to Test and the tester group. Decide whether that build already calls `gainpeak.app` (only if the cutover is done).
 4. **App Store submission (MVP 6):** store screenshots, privacy nutrition label, review notes and the reviewer account (`docs/` Apple reviewer record), support URL `https://gainpeak.app/help`, privacy URL `https://gainpeak.app/privacy`. In-app account deletion exists. There is no purchase flow in the app, and none may be added before the store billing path is decided. Current Apple requirements are yours to confirm at submission time.
 
-## 5. Branch cleanup (nothing was deleted)
+## 6. Branch cleanup (nothing was deleted)
 
 497 remote branches on 2026-12-24: `main`, `staging`, 1 open-PR head (#460), 476 merged-PR heads (409 squash-merged), 16 closed-unmerged stacked ticket branches whose work landed through their pitch branch, 2 branches with no PR.
 
@@ -134,7 +140,7 @@ Recommended, in this order, after your approval:
 4. Delete the 16 closed stacked heads and `handoff/ove-97-local-progress-doc`.
 5. Look before deleting: `chore/dev-scenario-seeding` (2026-10-12, scenario seeding that never landed; probably superseded by `dev:test-account`) and `18-public-accounts-recovery-support` commit `dec551a8` (custom Supabase email templates never merged; superseded by `apps/web/supabase/templates/`).
 
-## 6. Linear
+## 7. Linear
 
 New work goes to **GainPeak V1** (team `GAIN`). Overload V1 keeps its history; the team key change re-labelled its issues `GAIN-n` (old `OVE-n` links still resolve). The run moved and closed nothing.
 

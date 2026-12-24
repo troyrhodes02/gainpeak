@@ -86,7 +86,7 @@ Supabase Auth handles identity with email and password. There is no social login
 
 **Password recovery.** The lifter asks for a reset on `/forgot-password`. The request passes the bot challenge and the throttle and gets the same response whether or not the email has an account. Supabase Auth emails a link through the custom SMTP provider; `/auth/confirm` verifies it, and `/reset-password` accepts a new password only from a recovery auth session less than 30 minutes old, then signs out every auth session of the account.
 
-**Email verification** is optional and required only before a first checkout. Settings sends a one-time link, and only the `/auth/confirm` route records the verification.
+**Email verification** is optional and required only before a first checkout. Settings sends a one-time link, and only the email-link landing (`/auth/confirm/verify`, or the legacy `/auth/confirm`) records the verification.
 
 **Auth sessions.** All application routes except the public pages, login, signup, recovery, and the email-link landings require an authenticated session, managed through Supabase's session-cookie integration for Next.js. The proxy redirects optimistically, and `requireAccount()` is the authoritative check in every page and server action. The acting account is always taken from that session on the server, never from a request parameter, form field, or any client-supplied value. A suspended account is refused on every authenticated request except two data-rights surfaces, downloading its export and deleting its account, which a narrow guard allows and a static test pins. Web sign-out ends only the current browser's auth session.
 

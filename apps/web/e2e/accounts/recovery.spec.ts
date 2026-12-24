@@ -165,6 +165,15 @@ test("an invalid link lands on the expired card", async ({ browser }) => {
   ).toBeVisible();
 });
 
+test("the legacy /auth/confirm path still refuses an invalid link", async ({
+  browser,
+}) => {
+  // Emails sent before GAIN-373 link to the bare /auth/confirm (legacy).
+  const page = await newPage(browser);
+  await page.goto("/auth/confirm?type=recovery&token_hash=not-a-real-token");
+  await expect(page).toHaveURL(/\/forgot-password\?link=expired$/);
+});
+
 // Suspension-safety (a suspended account cannot reset its way back into
 // access, and setNewPassword never flips Profile.status) is proven directly
 // and deterministically in tests/integration/recovery.int.test.ts, where

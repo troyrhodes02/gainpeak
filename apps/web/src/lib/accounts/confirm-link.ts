@@ -15,9 +15,9 @@ import {
  * The links' INTENT is carried in the PATH, not in the `type` query:
  *
  *   - `/auth/confirm/verify`   — email verification (the "Magic Link" template
- *     that `signInWithOtp` sends). It never ends on a reset page.
+ *     that `signInWithOtp` sends). It never redirects to a reset page.
  *   - `/auth/confirm/recovery` — password recovery (the "Reset Password"
- *     template that `resetPasswordForEmail` sends). It never verifies an email.
+ *     template that `resetPasswordForEmail` sends). It never records an email verification.
  *   - `/auth/confirm`          — legacy: links already sent, and templates still
  *     pointing at the bare path, keep the original `type`-only behaviour.
  *
