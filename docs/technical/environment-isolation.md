@@ -11,10 +11,10 @@ It describes where each environment points, the rules that keep Preview and oper
 | Environment | Runs where | Database and Supabase project | Data it may hold |
 | --- | --- | --- | --- |
 | **Local** | `next dev`, tests, operator dry runs | Supabase CLI stack (`npx supabase start`): `127.0.0.1:54321` (API) and `:54322` (Postgres). Integration tests use a throwaway embedded Postgres. | Synthetic only |
-| **Preview** | Vercel Preview deployments (every PR branch) | The **development** project `overload-dev`, ref **`vdxrmfadikwzodjljbdi`** | Synthetic only: test accounts and the demo fixture |
-| **Production** | Vercel Production | `overload-prod`, ref **`ycxvdiklpefyhdclxyau`** | Real lifters' data. The only copy. |
+| **Preview** | Vercel Preview deployments (every PR branch) | The **development** project `gainpeak-dev`, ref **`vdxrmfadikwzodjljbdi`** | Synthetic only: test accounts and the demo fixture |
+| **Production** | Vercel Production | `gainpeak-prod`, ref **`ycxvdiklpefyhdclxyau`** | Real lifters' data. The only copy. |
 
-There is no separate staging database or tier. `overload-dev` serves every Preview, including the permanent `staging` branch (`docs/technical/staging-environment.md`), and is a sandbox, not a staging copy of Production. Nothing is promoted from it, and no Production data is ever copied into it.
+There is no separate staging database or tier. `gainpeak-dev` serves every Preview, including the permanent `staging` branch (`docs/technical/staging-environment.md`), and is a sandbox, not a staging copy of Production. Nothing is promoted from it, and no Production data is ever copied into it.
 
 ## Rules
 
@@ -59,11 +59,11 @@ There is no separate staging database or tier. `overload-dev` serves every Previ
 
 The production opt-in exists only where an approved runbook already sanctions a deliberate, human production run. It is stricter than the host confirmation it replaces. Every production step still requires a fresh backup immediately before. In PowerShell, npm drops options after `--`, so run the CLIs with `npx tsx …` directly.
 
-## Initializing `overload-dev` (safe procedure)
+## Initializing `gainpeak-dev` (safe procedure)
 
 Nothing here touches Production. Steps marked **(human)** happen in the Supabase or Vercel dashboards. Steps marked **(tool)** run from a shell with the development project's values exported.
 
-1. **(human) Create the project.** Name it `overload-dev`. Use the same region as Production and the same Postgres major version (check Production's in its dashboard; the local config pins 17). Its ref is **`vdxrmfadikwzodjljbdi`**, used in every command below.
+1. **(human) Create the project.** Name it `gainpeak-dev`. Use the same region as Production and the same Postgres major version (check Production's in its dashboard; the local config pins 17). Its ref is **`vdxrmfadikwzodjljbdi`**, used in every command below.
 2. **(human) Auth settings** (Authentication → Sign In / Providers):
    - Email provider **on**.
    - "Allow new users to sign up" **off** (the app creates accounts through the admin API).
@@ -71,9 +71,9 @@ Nothing here touches Production. Steps marked **(human)** happen in the Supabase
    - "Secure password change" **on**.
    - No social providers.
 3. **(human) URL configuration:**
-   - **Site URL:** a stable Preview origin (the branch URL you test on).
-   - **Redirect URLs:** `https://*-<vercel-team-slug>.vercel.app/**`.
-4. **(human) Email templates.** Copy Production's template *text* (configuration, not user data). They link to `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery` and `…&type=magiclink`. For SMTP, the built-in sender is enough for low-volume development (team members only), or use a separate Resend API key.
+   - **Site URL:** `https://staging.gainpeak.app` (the staging domain; see `staging-environment.md`).
+   - **Redirect URLs:** `https://staging.gainpeak.app/**`, plus the legacy staging alias listed in `staging-environment.md` while installed iPhone development builds call it.
+4. **(human) Email templates.** Paste the repository templates in `apps/web/supabase/templates/`: `magic-link.html` into **Magic Link** (the verification email) and `recovery.html` into **Reset Password**. They link to `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=magiclink` and `…&type=recovery`; the app supplies `RedirectTo` (`/auth/confirm/verify` or `/auth/confirm/recovery`). SMTP: Resend with the staging API key, sender **GainPeak <noreply@gainpeak.app>**.
 5. **(human) Storage.** Create the private buckets `plan-import-sources` and `feedback-screenshots` with **no policies**. The library seed creates the public `exercise-images` bucket itself.
 6. **(human) Identity marker.** In the development project's SQL editor, run the two statements under rule 4 with `vdxrmfadikwzodjljbdi`.
 7. **(human) Credentials.** Collect the transaction-pooler URL (port 6543), the Session-pooler URL (port 5432; the direct host is IPv6-only), the project URL, and the anon and service-role keys. Store them in a password manager and in a git-ignored file outside `.env`.

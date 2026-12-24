@@ -35,7 +35,7 @@ Only what phase E changed. Everything the earlier Overload 2.0 acceptance round 
 
 | Use | Where | Account |
 |---|---|---|
-| Your normal check | Web: `https://overload-training-git-staging-wtrhodes02-gmailcoms-projects.vercel.app`. iPhone: **GainPeak Dev** | Your own staging account (comp: "Pro — complimentary") |
+| Your normal check | Web: `https://staging.gainpeak.app`. iPhone: **GainPeak Dev** | Your own staging account (comp: "Pro — complimentary") |
 | A long history, pages and kg | Same | `o2-e-demo@example.com` (`gainpeak_demo_sam`; 32 workouts, used for the landing captures). Password: `~/.overload-dev/accounts/o2-e-demo@example.com.txt` |
 | Genuine Free and the trial (web) | The `o2-e9-closeout` branch preview, which has no included-Pro period: `https://overload-training-git-o2-e-0e96b2-wtrhodes02-gmailcoms-projects.vercel.app` (open it while signed in to Vercel) | `e9b-free@example.com` (Free, set to **kg**, today's Upper A started with no sets) and `e9b-trial@example.com` (a 9-day trial from 2026-12-17). Passwords in `~/.overload-dev/accounts/` |
 
@@ -120,8 +120,8 @@ On staging every account without Pro of its own reads "Pro — included for ever
 
 Each needs your separate authorization; none is part of phase E:
 
-- **Domain:** `overloadtraining.app` stays. No GainPeak domain is invented.
-- **Support email:** `support@overloadtraining.app` stays in the product.
+- **Domain:** superseded 2026-12-24 (GAIN-373): the owner registered `gainpeak.app` (Production, cutover pending) and `staging.gainpeak.app` (staging, live). `overloadtraining.app` stays live through the cutover.
+- **Support email:** superseded 2026-12-24 (GAIN-373): `support@gainpeak.app` (ImprovMX forwarding; `overloadtraining.app` has no mail records).
 - **Supabase Auth:** email templates, the sender name (`sender_name` is commented out in `apps/web/supabase/config.toml`) and the SMTP "from" name, on both projects' dashboards.
 - **Stripe:** product name, statement descriptor, Checkout and Customer Portal branding.
 - **App Store Connect:** app name, subtitle, icon, screenshots, privacy answers and TestFlight "What to Test".

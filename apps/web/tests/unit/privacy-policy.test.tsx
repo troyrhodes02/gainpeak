@@ -53,6 +53,12 @@ describe("where the policy lives", () => {
     expect(PRIVACY_POLICY_URL).toBe("https://www.overloadtraining.app/privacy");
   });
 
+  it("names the website by the canonical origin's host (follows the domain cutover)", async () => {
+    const host = new URL(PUBLIC_SITE_ORIGIN).host;
+    expect(text(await renderPage())).toContain(`use the website (${host})`);
+    expect(read(PAGE)).not.toMatch(/overloadtraining\.app|gainpeak\.app/);
+  });
+
   it("is public signed in and signed out, never bounced to /login", () => {
     expect(MARKETING_PATHS).toContain(PRIVACY_POLICY_PATH);
     expect(isPublicPath(PRIVACY_POLICY_PATH)).toBe(true);

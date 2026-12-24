@@ -11,6 +11,7 @@ import {
   CaptureRefused,
   PRODUCTION_HOSTS,
   STAGING_HOST,
+  STAGING_HOSTS,
   VERCEL_SCOPE,
   TOOLBAR_URL,
   allowedEmail,
@@ -49,6 +50,26 @@ describe("capture host allowlist (RD-D-56)", () => {
     );
   });
 
+  it("accepts the GainPeak staging domain and both staging branch aliases (GAIN-373)", () => {
+    expect(STAGING_HOST).toBe("staging.gainpeak.app");
+    expect(STAGING_HOSTS).toEqual([
+      "staging.gainpeak.app",
+      `gainpeak-git-staging-${VERCEL_SCOPE}.vercel.app`,
+      `overload-training-git-staging-${VERCEL_SCOPE}.vercel.app`,
+    ]);
+    for (const host of STAGING_HOSTS) {
+      expect(checkBaseUrl(`https://${host}/`)).toBe(`https://${host}`);
+    }
+  });
+
+  it("accepts a branch preview alias under the project's GainPeak name", () => {
+    expect(
+      checkBaseUrl(
+        `https://gainpeak-git-o2-f-landing-${VERCEL_SCOPE}.vercel.app`,
+      ),
+    ).toBe(`https://gainpeak-git-o2-f-landing-${VERCEL_SCOPE}.vercel.app`);
+  });
+
   it("refuses every Production host listed by vercel inspect", () => {
     expect(PRODUCTION_HOSTS).toEqual(
       expect.arrayContaining([
@@ -58,6 +79,12 @@ describe("capture host allowlist (RD-D-56)", () => {
         `overload-training-${VERCEL_SCOPE}.vercel.app`,
         `overload-training-git-main-${VERCEL_SCOPE}.vercel.app`,
         "overload-training-three.vercel.app",
+        // GAIN-373: the GainPeak domains and the renamed project's aliases.
+        "gainpeak.app",
+        "www.gainpeak.app",
+        "gainpeak.vercel.app",
+        `gainpeak-${VERCEL_SCOPE}.vercel.app`,
+        `gainpeak-git-main-${VERCEL_SCOPE}.vercel.app`,
       ]),
     );
     for (const host of PRODUCTION_HOSTS) {
@@ -70,6 +97,9 @@ describe("capture host allowlist (RD-D-56)", () => {
       checkBaseUrl(
         `https://OVERLOAD-TRAINING-GIT-MAIN-${VERCEL_SCOPE}.vercel.app`,
       ),
+    ).toThrow(CaptureRefused);
+    expect(() =>
+      checkBaseUrl(`https://GAINPEAK-GIT-MAIN-${VERCEL_SCOPE}.vercel.app`),
     ).toThrow(CaptureRefused);
   });
 
@@ -89,6 +119,19 @@ describe("capture host allowlist (RD-D-56)", () => {
       `https://other-app-git-staging-${VERCEL_SCOPE}.vercel.app`,
     ],
     ["a lookalike suffix", `https://${STAGING_HOST}.evil.example`],
+    [
+      "a lookalike alias suffix",
+      `https://gainpeak-git-staging-${VERCEL_SCOPE}.vercel.app.evil.example`,
+    ],
+    ["another gainpeak.app subdomain", "https://preview.gainpeak.app"],
+    [
+      "a GainPeak deployment-hash URL",
+      `https://gainpeak-p0m7x0fu2-${VERCEL_SCOPE}.vercel.app`,
+    ],
+    [
+      "http to the staging alias",
+      `http://gainpeak-git-staging-${VERCEL_SCOPE}.vercel.app`,
+    ],
     ["a path", `https://${STAGING_HOST}/welcome`],
     ["a query", `https://${STAGING_HOST}/?x=1`],
     ["credentials", `https://user:pw@${STAGING_HOST}`],

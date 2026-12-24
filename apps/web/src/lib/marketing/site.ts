@@ -57,9 +57,8 @@ export function canonicalUrl(path: string): string {
  * `opengraph-image.alt.txt` (a unit test keeps them equal). Every public page
  * names it, because a page's own `openGraph` replaces the root's
  * file-convention image rather than merging with it. The URL is absolute on
- * the canonical origin, like `og:url`: a relative URL would resolve against
- * the root layout's `metadataBase`, which falls back to localhost wherever
- * `NEXT_PUBLIC_SITE_URL` is unset.
+ * the canonical origin, like `og:url`. (The root layout's `metadataBase` is
+ * the same origin since GAIN-373; it once fell back to localhost.)
  */
 export const SOCIAL_IMAGE = {
   url: `${PUBLIC_SITE_ORIGIN}/opengraph-image.png`,

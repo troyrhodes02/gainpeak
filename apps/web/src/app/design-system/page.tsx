@@ -437,7 +437,7 @@ function HelpGallery() {
               surface="app"
             />
           ) : null}
-          <StillStuck supportAddress="help@overloadtraining.app" />
+          <StillStuck supportAddress="support@gainpeak.app" />
           <BillingQuestions />
         </div>
         {article ? (

@@ -5,10 +5,12 @@
 
 const verifyOtp = jest.fn();
 const getUser = jest.fn();
+// GAIN-373: no landing ever exchanges a PKCE code (an email-link sign-in).
+const exchangeCodeForSession = jest.fn();
 
 jest.mock("@/lib/supabase/server", () => ({
   createServerSupabase: jest.fn(async () => ({
-    auth: { verifyOtp, getUser },
+    auth: { verifyOtp, getUser, exchangeCodeForSession },
   })),
 }));
 
@@ -33,6 +35,8 @@ const verified = () => ({
 import { NextRequest } from "next/server";
 import { isPublicPath, routeRedirect, PUBLIC_PATHS } from "@/lib/auth-routes";
 import { GET } from "@/app/auth/confirm/route";
+import { GET as GET_VERIFY } from "@/app/auth/confirm/verify/route";
+import { GET as GET_RECOVERY } from "@/app/auth/confirm/recovery/route";
 import {
   supportEmail,
   SUPPORT_EMAIL_PLACEHOLDER,
@@ -142,6 +146,14 @@ describe("public paths (PA3 / R9)", () => {
       expect(routeRedirect(path, true)).toBeNull();
     },
   );
+
+  it("the intent landings are public for either visitor (GAIN-373)", () => {
+    for (const path of ["/auth/confirm/verify", "/auth/confirm/recovery"]) {
+      expect(isPublicPath(path)).toBe(true);
+      expect(routeRedirect(path, false)).toBeNull();
+      expect(routeRedirect(path, true)).toBeNull();
+    }
+  });
 
   it("matches sub-paths too (startsWith segment boundary)", () => {
     expect(isPublicPath("/auth/confirm/extra")).toBe(true);
@@ -266,6 +278,162 @@ describe("GET /auth/confirm (PA3 / R3)", () => {
   });
 });
 
+/**
+ * GAIN-373: the link's intent rides in the PATH. The verify landing only ever
+ * verifies an email; the recovery landing only ever starts a password reset.
+ * Neither exchanges a PKCE `?code=` (that would be an email-link sign-in).
+ */
+describe("GET /auth/confirm/verify and /auth/confirm/recovery (GAIN-373)", () => {
+  function at(path: string, query: string): NextRequest {
+    return new NextRequest(
+      `http://127.0.0.1:3000/auth/confirm/${path}${query}`,
+    );
+  }
+
+  function location(res: Response): string {
+    const url = new URL(res.headers.get("location") as string);
+    return url.pathname + url.search;
+  }
+
+  beforeEach(() => {
+    verifyOtp.mockReset();
+    getUser.mockReset();
+    getUser.mockResolvedValue({ data: { user: USER }, error: null });
+    updateMany.mockClear();
+    createAccountClient.mockClear();
+    exchangeCodeForSession.mockReset();
+  });
+
+  it.each(["magiclink", "email", "signup", "email_change"])(
+    "verify (%s): records verification and lands on /verify-email",
+    async (type) => {
+      verifyOtp.mockResolvedValue(verified());
+      const res = await GET_VERIFY(
+        at("verify", `?token_hash=tok&type=${type}`),
+      );
+      expect(res.status).toBe(303);
+      expect(verifyOtp).toHaveBeenCalledWith({ type, token_hash: "tok" });
+      expect(updateMany).toHaveBeenCalledTimes(1);
+      expect(location(res)).toBe("/verify-email");
+    },
+  );
+
+  it("verify: a token with NO type is treated as the magic-link verification", async () => {
+    verifyOtp.mockResolvedValue(verified());
+    const res = await GET_VERIFY(at("verify", "?token_hash=tok"));
+    expect(verifyOtp).toHaveBeenCalledWith({
+      type: "magiclink",
+      token_hash: "tok",
+    });
+    expect(updateMany).toHaveBeenCalledTimes(1);
+    expect(location(res)).toBe("/verify-email");
+  });
+
+  it("verify: an empty type is treated as missing (magic-link verification)", async () => {
+    verifyOtp.mockResolvedValue(verified());
+    const res = await GET_VERIFY(at("verify", "?token_hash=tok&type="));
+    expect(verifyOtp).toHaveBeenCalledWith({
+      type: "magiclink",
+      token_hash: "tok",
+    });
+    expect(location(res)).toBe("/verify-email");
+  });
+
+  it("verify: a recovery-labelled token is refused and NEVER reaches a reset page", async () => {
+    verifyOtp.mockResolvedValue({ error: null });
+    const res = await GET_VERIFY(at("verify", "?token_hash=tok&type=recovery"));
+    expect(location(res)).toBe("/verify-email?error=expired");
+    expect(location(res)).not.toContain("reset-password");
+    expect(verifyOtp).not.toHaveBeenCalled();
+    expect(updateMany).not.toHaveBeenCalled();
+  });
+
+  it("verify: an unknown type or a missing token lands on the verify expired state", async () => {
+    for (const q of ["?token_hash=tok&type=bogus", "?type=magiclink", ""]) {
+      const res = await GET_VERIFY(at("verify", q));
+      expect(location(res)).toBe("/verify-email?error=expired");
+    }
+    expect(verifyOtp).not.toHaveBeenCalled();
+  });
+
+  it("verify: an expired or thrown token lands on the verify expired state and records nothing", async () => {
+    verifyOtp.mockResolvedValue({
+      data: { user: null, session: null },
+      error: { message: "expired" },
+    });
+    const stale = await GET_VERIFY(at("verify", "?token_hash=stale"));
+    expect(location(stale)).toBe("/verify-email?error=expired");
+    verifyOtp.mockRejectedValue(new Error("network"));
+    const thrown = await GET_VERIFY(at("verify", "?token_hash=x&type=email"));
+    expect(location(thrown)).toBe("/verify-email?error=expired");
+    expect(updateMany).not.toHaveBeenCalled();
+  });
+
+  it("recovery: a recovery token (or one with no type) lands on /reset-password and never verifies an email", async () => {
+    verifyOtp.mockResolvedValue(verified());
+    for (const q of ["?token_hash=abc&type=recovery", "?token_hash=abc"]) {
+      const res = await GET_RECOVERY(at("recovery", q));
+      expect(res.status).toBe(303);
+      expect(location(res)).toBe("/reset-password");
+    }
+    expect(verifyOtp).toHaveBeenCalledWith({
+      type: "recovery",
+      token_hash: "abc",
+    });
+    expect(updateMany).not.toHaveBeenCalled();
+    expect(createAccountClient).not.toHaveBeenCalled();
+  });
+
+  it.each(["magiclink", "email", "signup", "email_change", "bogus"])(
+    "recovery: a %s token is refused to the recovery expired state",
+    async (type) => {
+      const res = await GET_RECOVERY(
+        at("recovery", `?token_hash=tok&type=${type}`),
+      );
+      expect(location(res)).toBe("/forgot-password?link=expired");
+      expect(verifyOtp).not.toHaveBeenCalled();
+      expect(updateMany).not.toHaveBeenCalled();
+    },
+  );
+
+  it("recovery: an expired, thrown or missing token lands on the recovery expired state", async () => {
+    verifyOtp.mockResolvedValue({ error: { message: "expired" } });
+    const stale = await GET_RECOVERY(at("recovery", "?token_hash=stale"));
+    expect(location(stale)).toBe("/forgot-password?link=expired");
+    verifyOtp.mockRejectedValue(new Error("network"));
+    const thrown = await GET_RECOVERY(at("recovery", "?token_hash=x"));
+    expect(location(thrown)).toBe("/forgot-password?link=expired");
+    const none = await GET_RECOVERY(at("recovery", "?type=recovery"));
+    expect(location(none)).toBe("/forgot-password?link=expired");
+  });
+
+  it("a bare PKCE ?code= is never exchanged: each intent lands on its expired state", async () => {
+    const verify = await GET_VERIFY(at("verify", "?code=pkce-code"));
+    expect(location(verify)).toBe("/verify-email?error=expired");
+    const recovery = await GET_RECOVERY(at("recovery", "?code=pkce-code"));
+    expect(location(recovery)).toBe("/forgot-password?link=expired");
+    const legacy = await GET(
+      new NextRequest("http://127.0.0.1:3000/auth/confirm?code=pkce-code"),
+    );
+    expect(location(legacy)).toBe("/forgot-password?link=expired");
+    expect(verifyOtp).not.toHaveBeenCalled();
+    expect(exchangeCodeForSession).not.toHaveBeenCalled();
+  });
+
+  it("every landing redirects to a fixed same-origin path (no open redirect)", async () => {
+    verifyOtp.mockResolvedValue(verified());
+    const req = at(
+      "verify",
+      "?token_hash=tok&next=https://evil.example/&redirect_to=//evil.example",
+    );
+    const res = await GET_VERIFY(req);
+    const url = new URL(res.headers.get("location") as string);
+    expect(url.origin).toBe(new URL(req.url).origin);
+    expect(url.host).not.toContain("evil.example");
+    expect(url.pathname).toBe("/verify-email");
+  });
+});
+
 describe("supportEmail (PA3 / §11)", () => {
   const original = process.env.NEXT_PUBLIC_OVERLOAD_SUPPORT_EMAIL;
   afterEach(() => {
@@ -279,7 +447,12 @@ describe("supportEmail (PA3 / §11)", () => {
     expect(supportEmail()).toBe("help@overload.app");
   });
 
-  it("falls back to a visible placeholder when unset or blank", () => {
+  it("the fallback is GainPeak's deliverable support mailbox (GAIN-373)", () => {
+    // overloadtraining.app has no MX records; gainpeak.app receives mail.
+    expect(SUPPORT_EMAIL_PLACEHOLDER).toBe("support@gainpeak.app");
+  });
+
+  it("falls back to the support mailbox when unset or blank", () => {
     delete process.env.NEXT_PUBLIC_OVERLOAD_SUPPORT_EMAIL;
     expect(supportEmail()).toBe(SUPPORT_EMAIL_PLACEHOLDER);
     process.env.NEXT_PUBLIC_OVERLOAD_SUPPORT_EMAIL = "   ";

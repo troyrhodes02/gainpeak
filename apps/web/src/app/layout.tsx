@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import "./globals.css";
 import { THEME_COLORS } from "@overload/shared/appearance/appearance";
+import { PUBLIC_SITE_ORIGIN } from "@overload/shared/site/origin";
 import { APPEARANCE_BOOT_SCRIPT } from "@/lib/appearance/boot-script";
 import { SITE_DESCRIPTION } from "@/lib/marketing/site";
 
@@ -12,9 +13,9 @@ const geist = Geist({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
-  ),
+  // The canonical public origin (GAIN-373), so a relative og:image always
+  // resolves to the public site on every deployment.
+  metadataBase: new URL(PUBLIC_SITE_ORIGIN),
   title: "GainPeak",
   description: SITE_DESCRIPTION,
   applicationName: "GainPeak",

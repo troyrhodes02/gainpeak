@@ -187,9 +187,9 @@ export async function mobileRequestPasswordReset(
         if (!auth) throw new Error("auth unconfigured");
         return auth as unknown as Awaited<ReturnType<RequestResetDeps["auth"]>>;
       },
-      // The link returns to /auth/confirm on the deployment the app called,
+      // The link returns to /auth/confirm/recovery on the deployment the app called,
       // so the reset completes on the web form (21d staging QA).
-      redirectUrl: async () => authConfirmUrl(headers),
+      redirectUrl: async () => authConfirmUrl(headers, "recovery"),
     },
   );
   if (!result.ok) {

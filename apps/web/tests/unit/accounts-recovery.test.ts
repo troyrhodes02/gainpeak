@@ -240,32 +240,34 @@ describe("requestPasswordReset — identical outcome for every address (D7)", ()
       { email: "  Will@Example.com ", challengeToken: "t" },
       requestDeps(),
     );
+    // GAIN-373: the recovery intent rides in the path, so the link can only
+    // ever land on the recovery handler.
     expect(resetPasswordForEmail).toHaveBeenCalledWith("will@example.com", {
-      redirectTo: expect.stringMatching(/\/auth\/confirm$/),
+      redirectTo: expect.stringMatching(/\/auth\/confirm\/recovery$/),
     });
   });
 
   // 21d staging QA: with no redirectTo, Supabase substitutes the bare Site URL
   // and the link opens the landing page instead of the reset flow.
-  it("sends the link back to this deployment's /auth/confirm", async () => {
+  it("sends the link back to this deployment's /auth/confirm/recovery", async () => {
     resetPasswordForEmail.mockResolvedValue({ error: null });
     await requestPasswordReset(
       { email: "will@example.com", challengeToken: "t" },
       requestDeps({
         redirectUrl: async () =>
-          "https://overload-training-git-staging-x.vercel.app/auth/confirm",
+          "https://overload-training-git-staging-x.vercel.app/auth/confirm/recovery",
       }),
     );
     expect(resetPasswordForEmail).toHaveBeenCalledWith("will@example.com", {
       redirectTo:
-        "https://overload-training-git-staging-x.vercel.app/auth/confirm",
+        "https://overload-training-git-staging-x.vercel.app/auth/confirm/recovery",
     });
   });
 
   it("the destination never depends on the address (no enumeration)", async () => {
     resetPasswordForEmail.mockResolvedValue({ error: null });
     const redirectUrl = jest.fn(
-      async () => "https://a.vercel.app/auth/confirm",
+      async () => "https://a.vercel.app/auth/confirm/recovery",
     );
     for (const email of ["known@example.com", "nobody@example.com"]) {
       await requestPasswordReset(

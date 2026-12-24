@@ -1,8 +1,8 @@
-# Overload — PRD / Feature Breakdown
+# GainPeak (formerly Overload) — PRD / Feature Breakdown
 
 ## Overview
 
-Overload is a strength training tracker for individual lifters, each with a private account, offered as a free plan and a paid Pro plan. It began with a small group of friends, and signup is now open to everyone. Its core job is to tell the lifter, per lift and per session, whether to progress, hold, or deload — based on logged performance against their own self-built plan — so they never have to eyeball their own numbers to make that call. It layers a rule-based progression engine and gym-specific weight tracking on top of a conventional split/session logging structure, and defers everything outside training (nutrition, body composition, a social network, auto-generated programming) to later or never.
+GainPeak is a strength training tracker for individual lifters, each with a private account, offered as a free plan and a paid Pro plan. It began with a small group of friends, and signup is now open to everyone. Its core job is to tell the lifter, per lift and per session, whether to progress, hold, or deload — based on logged performance against their own self-built plan — so they never have to eyeball their own numbers to make that call. It layers a rule-based progression engine and gym-specific weight tracking on top of a conventional split/session logging structure, and defers everything outside training (nutrition, body composition, a social network, auto-generated programming) to later or never.
 
 ## Core User Journeys
 
@@ -88,7 +88,7 @@ A new account starts a 14-day Pro trial with no card. When it ends, the account 
 
 ### Journey: Importing an existing plan
 
-A lifter pastes the plan they already keep in a notes app. Overload proposes a structured plan, matching each exercise to the library, flagging ambiguous matches, and offering custom exercises for the ones it does not know. The lifter reviews and edits everything, and nothing is saved until they confirm.
+A lifter pastes the plan they already keep in a notes app. GainPeak proposes a structured plan, matching each exercise to the library, flagging ambiguous matches, and offering custom exercises for the ones it does not know. The lifter reviews and edits everything, and nothing is saved until they confirm.
 
 ### Journey: Exporting your data
 
@@ -295,7 +295,7 @@ The admin center, public accounts, plans and billing, the landing page, and plan
 
 #### Plans, Billing & Promo Codes
 - **What it does:** A Free plan (no ads, ever) and a Pro plan with a 14-day trial and no card, hosted checkout and a customer portal, promo codes such as BLIZZY, and owner-granted free access. Capture, history, and export stay free. Pro adds progression recommendations and their evidence, e1RM trends and stall detection, reps-in-reserve in recommendations, exercise history and PR intelligence, and plan import.
-- **Why:** It makes Overload a business without ever holding a lifter's data hostage.
+- **Why:** It makes GainPeak a business without ever holding a lifter's data hostage.
 - **Acceptance criteria:**
   - A new account has Pro for 14 days and then Free, with nothing lost.
   - A Free account never receives a Pro result, even by calling a server action directly.
@@ -421,7 +421,7 @@ Every object below belongs to exactly one account, except library exercises, whi
 
 **Release Seen** — per account: the latest release-notes entry the lifter has been shown. The release notes themselves are repository content, not account data.
 
-**Entitlement** — per account: Overload's own grants of Pro, a trial or a comp, when each began and ends, and for a comp the reason and who granted it. Subscription access comes from the Billing Account, not from an entitlement record.
+**Entitlement** — per account: GainPeak's own grants of Pro, a trial or a comp, when each began and ends, and for a comp the reason and who granted it. Subscription access comes from the Billing Account, not from an entitlement record.
 
 **Billing Account** — per account: the payment provider's customer reference and a read-only mirror of its subscription state, written only from verified provider events.
 

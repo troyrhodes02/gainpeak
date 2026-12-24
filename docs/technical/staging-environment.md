@@ -10,9 +10,9 @@ Staging is a **Git branch plus a stable Vercel URL**, not a new database or serv
 
 | Branch | Role | Vercel treats it as | Database |
 | --- | --- | --- | --- |
-| `main` | **Production.** Only reviewed, deliberately promoted work. | Production | `overload-prod` (`ycxvdiklpefyhdclxyau`), **protected** |
-| `staging` | Persistent integration and testing branch. | Preview, with a stable branch URL | `overload-dev` (`vdxrmfadikwzodjljbdi`) |
-| `feature/*`, `ove-*`, … | Short-lived work. | Preview, per-branch URL | `overload-dev` |
+| `main` | **Production.** Only reviewed, deliberately promoted work. | Production | `gainpeak-prod` (`ycxvdiklpefyhdclxyau`), **protected** |
+| `staging` | Persistent integration and testing branch. | Preview, with a stable branch URL | `gainpeak-dev` (`vdxrmfadikwzodjljbdi`) |
+| `feature/*`, `ove-*`, … | Short-lived work. | Preview, per-branch URL | `gainpeak-dev` |
 
 ## Rules
 
@@ -20,30 +20,36 @@ Staging is a **Git branch plus a stable Vercel URL**, not a new database or serv
 2. **Feature PRs normally target `staging`.** Merging a feature into `staging` is how it becomes testable at the stable URL. It does **not** make the feature releasable.
 3. **Promotion to `main` is a separate, deliberate PR** from a `release/*` branch, opened only for work the owner has approved and whose release gates have passed. When the owner approves **everything** on `staging` (audited first: see `docs/releases/2026-11-staging-promotion.md`), cut the release branch from `staging`'s tip and merge it with **Create a merge commit**, never squash, so `main` stays an ancestor of `staging`. Otherwise cut it from `main` and bring in only the approved features. Never merge `staging` into `main` directly or without an audit: `staging` can hold unfinished or unapproved work, which is how Pitch 22 reached Production by mistake on 2026-11-09 (#130, reverted by #138).
 4. **Keep `staging` current with `main`.** After anything lands on `main`, bring it into `staging` with a merge (`git switch staging && git merge origin/main`, then push). Never force-push `staging`. If it ever diverges badly, make a new branch and move the open PRs onto it.
-5. **Preview always uses `overload-dev`.** Never Production. The tripwire in `src/lib/env/deployment-guard.ts` fails any Preview build, and refuses to start any Preview server, whose database or Supabase variable names the Production ref. It only works while Vercel's **Automatically expose System Environment Variables** is on, so that `VERCEL_ENV` is set.
+5. **Preview always uses `gainpeak-dev`.** Never Production. The tripwire in `src/lib/env/deployment-guard.ts` fails any Preview build, and refuses to start any Preview server, whose database or Supabase variable names the Production ref. It only works while Vercel's **Automatically expose System Environment Variables** is on, so that `VERCEL_ENV` is set.
 6. **Production data never goes to staging.** No dump, no restore, no export. Staging data is test accounts and the demo fixture.
 7. **Feature flags stay off until a gate is passed.** Anything with real cost or irreversible effect (`PLAN_IMPORT_ENABLED`, Stripe, a provider key) is set **only** on the staging branch's scope while it is being tested, and never in Production until its own release gate says so.
 
 ## The stable URL
 
-Vercel gives every branch a stable alias of the form `<project>-git-<branch>-<team-slug>.vercel.app`, which always points at the branch's latest deployment. Deployment-specific URLs (`overload-training-<hash>-…`) change on every push and must never be put in Supabase or shared as a test link.
-
-Expected staging URL (confirm it in Vercel → the `staging` deployment → Domains):
+The staging URL is the custom domain assigned to the `staging` branch (Vercel → `gainpeak` → Settings → Domains, "Connect to a Git branch"):
 
 ```
-https://overload-training-git-staging-wtrhodes02-gmailcoms-projects.vercel.app
+https://staging.gainpeak.app
 ```
 
-Vercel Authentication (deployment protection) may sit in front of it; sign in to Vercel in the same browser first. An optional custom domain such as `staging.<your-domain>` can be assigned to the `staging` branch under Settings → Domains → Add → "Connect to a Git branch". Use it if you want a URL that does not require a Vercel login (also turn off protection for that domain only).
+It sits behind Vercel Authentication (deployment protection): sign in to Vercel in the same browser first. The iPhone app reaches it with the protection-bypass key stored on the device.
 
-### Supabase Auth settings for `overload-dev`
+Two other hosts also follow the `staging` branch:
 
-Supabase → `overload-dev` → Authentication → URL Configuration:
+- `gainpeak-git-staging-wtrhodes02-gmailcoms-projects.vercel.app`, the automatic branch alias since the Vercel project was renamed `gainpeak`.
+- `overload-training-git-staging-wtrhodes02-gmailcoms-projects.vercel.app`, the automatic alias from before the rename. It is kept as a project domain connected to `staging` (added 2026-12-24) because installed iPhone development builds call it (`STAGING_API_ORIGIN` in `packages/shared/src/mobile/environment.ts`, an expo-updates fingerprint input). Remove it only after every installed development build calls `https://staging.gainpeak.app`, which needs a new development build.
 
-- **Site URL:** the staging URL above.
-- **Redirect URLs:** the same URL followed by `/**` only. Add no wildcard over `*.vercel.app` or the team slug. Auth links are built from the host the lifter is on, and Supabase's allow-list is the gate, so a single exact entry is enough and nothing else can receive an auth link. Add `http://localhost:3000/**` only if you test locally against `overload-dev`; local development normally uses the local stack.
+Deployment-specific URLs (`gainpeak-<hash>-…`) change on every push and must never be put in Supabase or shared as a test link.
+
+### Supabase Auth settings for `gainpeak-dev`
+
+Supabase → `gainpeak-dev` → Authentication → URL Configuration:
+
+- **Site URL:** `https://staging.gainpeak.app`.
+- **Redirect URLs:** `https://staging.gainpeak.app/**` and, while installed development builds call the old alias, `https://overload-training-git-staging-wtrhodes02-gmailcoms-projects.vercel.app/**`. Add no wildcard over `*.vercel.app` or the team slug. Auth links are built from the host the lifter is on (a host outside the app's allow-list falls back to `NEXT_PUBLIC_APP_URL`), and Supabase's allow-list is the gate. Add `http://localhost:3000/**` only if you test locally against `gainpeak-dev`; local development normally uses the local stack.
 - Remove stale entries pointing at old feature-branch URLs.
-- **Email templates** (Authentication → Emails): **Reset Password** links to `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery` and **Magic Link** to `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=magiclink`. The app passes the destination (this deployment's `/auth/confirm`) with every recovery and verification request. Supabase's default `{{ .ConfirmationURL }}` lands on the home page instead.
+- **SMTP** (Authentication → Emails → SMTP Settings): Resend, sender **GainPeak <noreply@gainpeak.app>**, with the staging Resend API key.
+- **Email templates** (Authentication → Emails → Templates): the verification email is the **Magic Link** template (accounts are created confirmed, so Supabase sends Magic Link, never Confirm signup), and the password reset is **Reset Password**. Paste them from `apps/web/supabase/templates/magic-link.html` and `recovery.html`; their links are `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=magiclink` and `…&type=recovery`. The app passes the destination with every request: `/auth/confirm/verify` for verification and `/auth/confirm/recovery` for a reset (`/auth/confirm` itself stays for links sent before 2026-12-24). Never use Supabase's default `{{ .ConfirmationURL }}`.
 
 ## Vercel configuration
 
@@ -51,10 +57,11 @@ Settings → Environment Variables. **Production values are never touched.** Eve
 
 | Variable | Value | Scope |
 | --- | --- | --- |
-| `DATABASE_URL` | `overload-dev` transaction pooler (`postgres.vdxrmfadikwzodjljbdi`, port 6543) | Preview |
-| `DIRECT_URL` | `overload-dev` session pooler (port 5432) | Preview |
+| `DATABASE_URL` | `gainpeak-dev` transaction pooler (`postgres.vdxrmfadikwzodjljbdi`, port 6543) | Preview |
+| `DIRECT_URL` | `gainpeak-dev` session pooler (port 5432) | Preview |
 | `NEXT_PUBLIC_SUPABASE_URL` | `https://vdxrmfadikwzodjljbdi.supabase.co` | Preview |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | the `overload-dev` keys | Preview |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | the `gainpeak-dev` keys | Preview |
+| `NEXT_PUBLIC_APP_URL` | `https://staging.gainpeak.app` (set 2026-12-24) | Preview, *staging only* |
 | `OVERLOAD_SIGNUP_MODE` | `invite` | Preview |
 | `OVERLOAD_INVITE_CODE` | a dev-only code that is not used anywhere else | Preview |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Cloudflare's published always-pass test key `1x00000000000000000000AA` | Preview |
@@ -72,11 +79,11 @@ Do **not** add a Production-scoped `PLAN_IMPORT_ENABLED`. Old Preview deployment
 
 ## Test accounts
 
-Use the staging site's normal **signup form** with the dev invite code. That goes through the app's real controls (signup mode, invite code, Turnstile, unique username, the trial entitlement) and needs no secret beyond the code. A trial grants Pro for 14 days, which includes the `plan_import` capability, so no comp or admin grant is needed. Use a throwaway address; with "Confirm email" off in `overload-dev`, no email is sent.
+Use the staging site's normal **signup form** with the dev invite code. That goes through the app's real controls (signup mode, invite code, Turnstile, unique username, the trial entitlement) and needs no secret beyond the code. A trial grants Pro for 14 days, which includes the `plan_import` capability, so no comp or admin grant is needed. Use a throwaway address; with "Confirm email" off in `gainpeak-dev`, no email is sent.
 
 Optional synthetic history for that account: `npm run demo:seed -- --user-id <uuid> --confirm-ref vdxrmfadikwzodjljbdi` (dry run), then add `--execute --confirm-user <uuid>`. See `environment-isolation.md`.
 
-For a ready-to-test account in one step, one per scenario (Pitch 21f): `npm run dev:test-account -- --email <name>@example.com --profile <standard|gym|bodyweight|cardio|missed> --confirm-ref vdxrmfadikwzodjljbdi` (dry run), then add `--execute`. It creates the account with the development provisioning tool, seeds the demo story anchored to the account's own today, and writes the password only to `~/.overload-dev/accounts/<email>.txt`. It accepts only reserved test-domain emails and only `overload-dev`, and it never edits, resets, or deletes. The profiles and the commands are in `docs/pitches/mvp-5b-mobile-app/21f-logging-completeness/runbook.md` §2 and §3.
+For a ready-to-test account in one step, one per scenario (Pitch 21f): `npm run dev:test-account -- --email <name>@example.com --profile <standard|gym|bodyweight|cardio|missed> --confirm-ref vdxrmfadikwzodjljbdi` (dry run), then add `--execute`. It creates the account with the development provisioning tool, seeds the demo story anchored to the account's own today, and writes the password only to `~/.overload-dev/accounts/<email>.txt`. It accepts only reserved test-domain emails and only `gainpeak-dev`, and it never edits, resets, or deletes. The profiles and the commands are in `docs/pitches/mvp-5b-mobile-app/21f-logging-completeness/runbook.md` §2 and §3.
 
 Outside those two development-only tools (`scripts/operator/provision-dev-test-user` and `scripts/dev-test-account`, which reuses it), there is deliberately **no** script that creates Auth users directly: the auth-admin facade is restricted to the signup and deletion modules, and a bypass would test something other than what users run.
 
@@ -84,7 +91,7 @@ Outside those two development-only tools (`scripts/operator/provision-dev-test-u
 
 Run after each `staging` deploy. Nothing here uses real data or a paid provider.
 
-1. **Isolation.** Open the staging URL, sign up, then check in the `overload-dev` dashboard that the new user is in its Auth users and is **not** in Production's (look only at `overload-dev`; never open Production's table to check). Browser network calls go to `https://vdxrmfadikwzodjljbdi.supabase.co` and nowhere else.
+1. **Isolation.** Open the staging URL, sign up, then check in the `gainpeak-dev` dashboard that the new user is in its Auth users and is **not** in Production's (look only at `gainpeak-dev`; never open Production's table to check). Browser network calls go to `https://vdxrmfadikwzodjljbdi.supabase.co` and nowhere else.
 2. **Login and logout** with the dev account.
 3. **Exercise catalog.** Open the library: 876 exercises, images load.
 4. **Plan import entry** (needs `PLAN_IMPORT_ENABLED=true` and the Pitch 22 migrations). `/plan` shows "Import existing plan". With the flag off, it shows "Plan import is temporarily unavailable" instead.
@@ -108,7 +115,7 @@ Review, edit, matching and confirm are covered by the integration tests with an 
 
 ## Reusable staging test account
 
-`overload-dev` has signup disabled for the public and the signup form is gated by Turnstile (plus an invite code and a rate limit). **Login is not**: `signInAction` (`src/app/login/actions.ts`) calls `signInWithPassword` with no challenge. Turnstile protects only signup and password recovery. So a test account provisioned directly can sign in on the permanent staging URL with just an email and password.
+`gainpeak-dev` has signup disabled for the public and the signup form is gated by Turnstile (plus an invite code and a rate limit). **Login is not**: `signInAction` (`src/app/login/actions.ts`) calls `signInWithPassword` with no challenge. Turnstile protects only signup and password recovery. So a test account provisioned directly can sign in on the permanent staging URL with just an email and password.
 
 `scripts/operator/provision-dev-test-user/cli.ts` creates that account, in the development project only:
 
@@ -135,4 +142,4 @@ To fill this account with a realistic, resettable baseline (plans, history, goal
 
 ### Idempotency and password resets
 
-A re-run reuses the existing account, fills in anything missing (profile, comp), and **never changes the password**. To reset it deliberately, open overload-dev in the Supabase dashboard → Authentication → Users, choose the user, and set a new password there (recovery email cannot reach the example.com address), then update the saved file by hand. The tool never deletes an account it did not create in the same run.
+A re-run reuses the existing account, fills in anything missing (profile, comp), and **never changes the password**. To reset it deliberately, open gainpeak-dev in the Supabase dashboard → Authentication → Users, choose the user, and set a new password there (recovery email cannot reach the example.com address), then update the saved file by hand. The tool never deletes an account it did not create in the same run.

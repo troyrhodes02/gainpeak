@@ -24,7 +24,7 @@ export function ScreenHeader({
   /** The tour points at this title (Pitch 21k). */
   tourAnchor?: string;
   /**
-   * Header capsules on the title's row, at most two (overload-mobile-ui:
+   * Header capsules on the title's row, at most two (gainpeak-mobile-ui:
    * "at most two glass capsules on the right"; A4b RD-19 Edit block).
    */
   trailing?: React.ReactNode;

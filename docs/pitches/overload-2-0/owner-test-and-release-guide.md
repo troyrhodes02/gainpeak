@@ -83,7 +83,7 @@ Sources: [README.md](README.md) status table; [D spec](o2-d-landing-integration/
 
 ### 2.1 Web
 
-- **Staging URL:** `https://overload-training-git-staging-wtrhodes02-gmailcoms-projects.vercel.app` (from [staging-environment.md](../../technical/staging-environment.md)).
+- **Staging URL:** `https://staging.gainpeak.app` (from [staging-environment.md](../../technical/staging-environment.md)).
   - It sits behind Vercel's login. Sign in to Vercel in the same browser first.
   - That doc says to confirm the URL in Vercel → the `staging` deployment → Domains.
 - Staging uses the `overload-dev` database, never Production's. Nothing you do there touches real lifters.
@@ -826,7 +826,7 @@ Sources: A6 spec §14 and owner notes; D spec RD-D-115; [phase-3-architecture.md
   - Redeploy `staging` after each change.
   - This is reversible.
   - Steps:
-    1. Vercel → the `overload-training` project → Settings → Environment Variables.
+    1. Vercel → the `gainpeak` project (named `overload-training` before 2026-12-24) → Settings → Environment Variables.
     2. Find `OVERLOAD_FREE_PRO_PERIOD`, the one scoped to **Preview (staging)**. Edit it.
     3. To turn the period off, set any value other than `true`, for example `false`. Only exactly `true` turns it on (`apps/web/src/lib/billing/config.ts`).
     4. Deployments → the latest `staging` deployment → ⋯ → **Redeploy**. Environment variables apply only to new deployments.
@@ -910,12 +910,7 @@ Sources: [D runbook](o2-d-landing-integration/runbook.md) §3–§5 (gates G1–
   - Production's policy says "No other Overload account can see your data". That has been inaccurate since Pitch 27 and 27B (released 2026-11-29): usernames, display names, bios, friendships and sent workouts are visible to other accounts.
   - The fix is a separate, small Production release: Claude prepares a release PR into `main` with only that text, and you review and merge it.
   - The wording isn't decided. C's staging wording (G5, below) is one option.
-- [ ] **Set `NEXT_PUBLIC_SITE_URL` in Vercel** (D runbook §5 notes). Who: you. Reversible: yes.
-  - It is unset in every Vercel environment, so `/login` and `/signup` point their social image at `http://localhost:3000/…`.
-  - What to set: `NEXT_PUBLIC_SITE_URL` = `https://www.overloadtraining.app` (no trailing slash), on the **Production** environment only.
-  - Leave it unset on Preview. Preview and staging pages are protected and never unfurl publicly.
-  - Code reads it only for `metadataBase` in `apps/web/src/app/layout.tsx`. The public pages already use the canonical address.
-  - It takes effect at the next deploy.
+- [x] ~~**Set `NEXT_PUBLIC_SITE_URL` in Vercel**~~ No longer needed (GAIN-373, 2026-12-24): `metadataBase` in `apps/web/src/app/layout.tsx` now uses the shared `PUBLIC_SITE_ORIGIN`, the same address the public pages use, so nothing points at localhost. Do not add the variable.
   - Alternative: ask Claude for a code fallback instead.
 - [ ] **Upstream doc amendments.** Who: you, or ask Claude in a normal session (runs don't edit `docs/planning/`). Reversible: yes.
   - Add the Overload 2.0 rows to `docs/planning/pitch-roadmap.md`.

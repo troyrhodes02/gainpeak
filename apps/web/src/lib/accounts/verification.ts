@@ -69,7 +69,7 @@ export type SendVerificationDeps = {
   ownEmail: () => Promise<string | null>;
   /** Builds the Supabase auth client bound to this request's cookies. */
   auth: () => Promise<VerificationSupabaseAuth>;
-  /** The per-deployment /auth/confirm URL passed as Supabase emailRedirectTo. */
+  /** The per-deployment /auth/confirm/verify URL passed as Supabase emailRedirectTo. */
   redirectUrl: () => Promise<string>;
 };
 
@@ -81,14 +81,14 @@ async function sessionEmail(): Promise<string | null> {
 const defaultSendDeps: SendVerificationDeps = {
   ownEmail: sessionEmail,
   auth: defaultAuth,
-  redirectUrl: requestAuthConfirmUrl,
+  redirectUrl: () => requestAuthConfirmUrl("verify"),
 };
 
 /**
  * Send a verification email to the ACTING account's own email. The address is
  * taken from the authenticated session (never from a parameter, field, or
  * URL), so this can never target anyone else's inbox. The verification link
- * routes back through /auth/confirm (verify type → /verify-email), which
+ * routes back through /auth/confirm/verify (→ /verify-email), which
  * exchanges the one-time token and lands on the confirmation surface.
  *
  * Supabase's own template is the sender (no `resend` SDK is added). The send is
@@ -130,7 +130,7 @@ export async function sendVerificationEmail(
     const { error } = await authClient.signInWithOtp({
       email,
       options: {
-        // Only ever an existing account; the link returns through /auth/confirm
+        // Only ever an existing account; the link returns through /auth/confirm/verify
         // on the SAME deployment the request came from (preview or production).
         shouldCreateUser: false,
         emailRedirectTo: await redirectUrl(),

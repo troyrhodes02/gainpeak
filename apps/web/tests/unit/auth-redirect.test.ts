@@ -19,44 +19,51 @@ const env = { NEXT_PUBLIC_APP_URL: "https://overloadtraining.app" };
 const h = (entries: Record<string, string>) => new Headers(entries);
 
 describe("authConfirmUrl", () => {
-  it("returns /auth/confirm on the staging deployment the request reached", () => {
+  it("returns /auth/confirm/<intent> on the staging deployment the request reached", () => {
     expect(
       authConfirmUrl(
         h({
           "x-forwarded-host": "overload-training-git-staging-x.vercel.app",
           "x-forwarded-proto": "https",
         }),
+        "recovery",
         env,
       ),
-    ).toBe("https://overload-training-git-staging-x.vercel.app/auth/confirm");
-  });
-
-  it("uses the configured production host", () => {
-    expect(authConfirmUrl(h({ host: "overloadtraining.app" }), env)).toBe(
-      "https://overloadtraining.app/auth/confirm",
+    ).toBe(
+      "https://overload-training-git-staging-x.vercel.app/auth/confirm/recovery",
     );
   });
 
+  it("uses the configured production host", () => {
+    expect(
+      authConfirmUrl(h({ host: "overloadtraining.app" }), "verify", env),
+    ).toBe("https://overloadtraining.app/auth/confirm/verify");
+  });
+
   it("uses http for localhost", () => {
-    expect(authConfirmUrl(h({ host: "localhost:3000" }), env)).toBe(
-      "http://localhost:3000/auth/confirm",
+    expect(authConfirmUrl(h({ host: "localhost:3000" }), "verify", env)).toBe(
+      "http://localhost:3000/auth/confirm/verify",
     );
   });
 
   it("takes the first of a comma-separated forwarded host", () => {
     expect(
-      authConfirmUrl(h({ "x-forwarded-host": "a.vercel.app, evil.com" }), env),
-    ).toBe("https://a.vercel.app/auth/confirm");
+      authConfirmUrl(
+        h({ "x-forwarded-host": "a.vercel.app, evil.com" }),
+        "recovery",
+        env,
+      ),
+    ).toBe("https://a.vercel.app/auth/confirm/recovery");
   });
 
   it("never points a link at an unknown host: it falls back to the app URL", () => {
     for (const host of ["evil.com", "overloadtraining.app.evil.com", ""]) {
-      expect(authConfirmUrl(h({ host }), env)).toBe(
-        "https://overloadtraining.app/auth/confirm",
+      expect(authConfirmUrl(h({ host }), "recovery", env)).toBe(
+        "https://overloadtraining.app/auth/confirm/recovery",
       );
     }
-    expect(authConfirmUrl(null, env)).toBe(
-      "https://overloadtraining.app/auth/confirm",
+    expect(authConfirmUrl(null, "verify", env)).toBe(
+      "https://overloadtraining.app/auth/confirm/verify",
     );
   });
 
@@ -64,17 +71,50 @@ describe("authConfirmUrl", () => {
     expect(
       authConfirmUrl(
         h({ host: "a.vercel.app", "x-forwarded-proto": "javascript" }),
+        "verify",
         env,
       ),
-    ).toBe("https://a.vercel.app/auth/confirm");
+    ).toBe("https://a.vercel.app/auth/confirm/verify");
   });
 
-  it("always ends at /auth/confirm, never the bare site root", () => {
-    expect(authConfirmUrl(null, {})).toBe("http://localhost:3000/auth/confirm");
+  it("always ends at /auth/confirm/<intent>, never the bare site root", () => {
+    expect(authConfirmUrl(null, "verify", {})).toBe(
+      "http://localhost:3000/auth/confirm/verify",
+    );
+    expect(authConfirmUrl(null, "recovery", {})).toBe(
+      "http://localhost:3000/auth/confirm/recovery",
+    );
   });
 
-  it("outside a request, the server helper still returns a confirm URL", async () => {
-    expect(await requestAuthConfirmUrl()).toMatch(/\/auth\/confirm$/);
+  it("the NEXT_PUBLIC_APP_URL fallback carries the intent too (trailing slash trimmed)", () => {
+    const withSlash = { NEXT_PUBLIC_APP_URL: "https://staging.gainpeak.app/" };
+    expect(authConfirmUrl(null, "verify", withSlash)).toBe(
+      "https://staging.gainpeak.app/auth/confirm/verify",
+    );
+    expect(authConfirmUrl(h({ host: "evil.com" }), "recovery", withSlash)).toBe(
+      "https://staging.gainpeak.app/auth/confirm/recovery",
+    );
+  });
+
+  it("an empty or whitespace NEXT_PUBLIC_APP_URL counts as unset (never a relative URL)", () => {
+    for (const blank of ["", "   "]) {
+      const e = { NEXT_PUBLIC_APP_URL: blank };
+      expect(authConfirmUrl(null, "verify", e)).toBe(
+        "http://localhost:3000/auth/confirm/verify",
+      );
+      expect(authConfirmUrl(h({ host: "evil.com" }), "recovery", e)).toBe(
+        "http://localhost:3000/auth/confirm/recovery",
+      );
+    }
+  });
+
+  it("outside a request, the server helper still returns a confirm URL for the intent", async () => {
+    expect(await requestAuthConfirmUrl("verify")).toMatch(
+      /\/auth\/confirm\/verify$/,
+    );
+    expect(await requestAuthConfirmUrl("recovery")).toMatch(
+      /\/auth\/confirm\/recovery$/,
+    );
   });
 
   it("verification keeps the same allow-list", () => {

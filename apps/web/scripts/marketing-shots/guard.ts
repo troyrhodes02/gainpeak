@@ -4,10 +4,12 @@
  * marketing-shots-guard.test.ts). Operator tooling only: never imported by
  * `src/`, no route.
  *
- * - The host is an ALLOWLIST: the staging branch alias or another branch's
- *   preview alias of this project, never `main`'s, over https. Everything
- *   else is refused, including the custom domain, localhost, deployment-hash
- *   URLs and every Production alias.
+ * - The host is an ALLOWLIST: the staging host (`staging.gainpeak.app`), the
+ *   staging branch alias or another branch's preview alias of this project
+ *   (under its GainPeak name or its former `overload-training` name), never
+ *   `main`'s, over https. Everything else is refused, including the
+ *   Production custom domains, localhost, deployment-hash URLs and every
+ *   Production alias.
  * - A host that passes is then confirmed by `vercel inspect`: the deployment
  *   must be READY and its target must not be production. Any error refuses.
  * - Accounts must be on a reserved test domain, and nothing runs without
@@ -27,28 +29,51 @@ export class CaptureRefused extends Error {
 
 /** The Vercel scope (team slug) the project's aliases end with. */
 export const VERCEL_SCOPE = "wtrhodes02-gmailcoms-projects";
-export const VERCEL_PROJECT = "overload-training";
+/** The Vercel project, renamed to GainPeak (GAIN-373). */
+export const VERCEL_PROJECT = "gainpeak";
+/** The project's former name: its aliases may still resolve, so both count. */
+export const LEGACY_VERCEL_PROJECT = "overload-training";
+const PROJECTS = [VERCEL_PROJECT, LEGACY_VERCEL_PROJECT] as const;
 
-/** The staging branch alias: overload-dev, the only stable capture host. */
-export const STAGING_HOST = `${VERCEL_PROJECT}-git-staging-${VERCEL_SCOPE}.vercel.app`;
+/** The staging host: the staging branch on gainpeak-dev, the stable capture host. */
+export const STAGING_HOST = "staging.gainpeak.app";
+
+/**
+ * Every staging host the guard accepts by name: the staging domain and the
+ * staging branch alias under the project's current and former names (the
+ * aliases also pass as branch aliases below).
+ */
+export const STAGING_HOSTS = [
+  STAGING_HOST,
+  ...PROJECTS.map((p) => `${p}-git-staging-${VERCEL_SCOPE}.vercel.app`),
+] as const;
 
 /**
  * Production's hosts, listed once with a read-only `vercel inspect
  * https://overloadtraining.app` on 2026-12-15 (spec §9.2, RD-D-56), plus the
- * bare project alias the spec names. The allowlist already refuses each one;
- * the unit test pins that it does, so a loosened pattern fails loudly.
+ * bare project alias the spec names, and their GainPeak equivalents (GAIN-373:
+ * the gainpeak.app domains and the renamed project's aliases). The allowlist
+ * already refuses each one; the unit test pins that it does, so a loosened
+ * pattern fails loudly.
  */
 export const PRODUCTION_HOSTS = [
   "overloadtraining.app",
   "www.overloadtraining.app",
+  `${LEGACY_VERCEL_PROJECT}.vercel.app`,
+  `${LEGACY_VERCEL_PROJECT}-three.vercel.app`,
+  `${LEGACY_VERCEL_PROJECT}-${VERCEL_SCOPE}.vercel.app`,
+  `${LEGACY_VERCEL_PROJECT}-git-main-${VERCEL_SCOPE}.vercel.app`,
+  "gainpeak.app",
+  "www.gainpeak.app",
   `${VERCEL_PROJECT}.vercel.app`,
-  `${VERCEL_PROJECT}-three.vercel.app`,
   `${VERCEL_PROJECT}-${VERCEL_SCOPE}.vercel.app`,
   `${VERCEL_PROJECT}-git-main-${VERCEL_SCOPE}.vercel.app`,
 ] as const;
 
+const reEscape = (s: string) => s.replace(/[-.]/g, "\\$&");
+
 const BRANCH_ALIAS = new RegExp(
-  `^${VERCEL_PROJECT}-git-([a-z0-9][a-z0-9-]*[a-z0-9])-${VERCEL_SCOPE.replace(/[-]/g, "\\-")}\\.vercel\\.app$`,
+  `^(?:${PROJECTS.map(reEscape).join("|")})-git-([a-z0-9][a-z0-9-]*[a-z0-9])-${reEscape(VERCEL_SCOPE)}\\.vercel\\.app$`,
 );
 
 /** The branch a host aliases, when it is one of this project's branch aliases. */
@@ -58,7 +83,7 @@ export function branchOfHost(host: string): string | null {
 }
 
 /**
- * Accept a base URL only for the staging alias or a non-`main` branch alias,
+ * Accept a base URL only for a staging host or a non-`main` branch alias,
  * over https, with no path, query, credentials or port. Returns the origin.
  */
 export function checkBaseUrl(raw: string): string {
@@ -85,6 +110,7 @@ export function checkBaseUrl(raw: string): string {
   if ((PRODUCTION_HOSTS as readonly string[]).includes(host)) {
     throw new CaptureRefused("Refusing: that is a Production host.");
   }
+  if ((STAGING_HOSTS as readonly string[]).includes(host)) return url.origin;
   const branch = branchOfHost(host);
   if (branch === null) {
     throw new CaptureRefused(

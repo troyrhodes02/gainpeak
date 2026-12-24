@@ -4,7 +4,7 @@ Paste into Claude Code after a feature has been tested and approved on staging. 
 
 ---
 
-The following feature has been tested and approved on Overload's permanent staging environment:
+The following feature has been tested and approved on GainPeak's permanent staging environment:
 
 Feature / PR / ticket: [INSERT FEATURE, PR, OR TICKET]
 

@@ -206,7 +206,7 @@ function RecordTag() {
 }
 
 /**
- * The card's pressed state, the design system's (overload-design-system:
+ * The card's pressed state, the design system's (gainpeak-design-system:
  * `surfaceInset` is pressed states): the face turns `surfaceInset`; nothing
  * fades.
  */

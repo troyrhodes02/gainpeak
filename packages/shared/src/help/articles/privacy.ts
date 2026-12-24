@@ -1,6 +1,6 @@
 /**
  * Help topic "Privacy and data" (spec §9), in display order. Describes
- * exactly what the shipped rules allow (`overload-design-system`, Social
+ * exactly what the shipped rules allow (`gainpeak-design-system`, Social
  * surfaces); change these in the same change as any Phase C rule.
  */
 import type { HelpArticle } from "../types";
