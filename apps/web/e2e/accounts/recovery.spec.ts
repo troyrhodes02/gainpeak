@@ -12,7 +12,8 @@ import { skipFirstTour } from "./tour-support";
  * There is no external inbox in the run: the recovery LINK the email would
  * carry is generated through the admin API (admin.generateLink), which yields
  * the same one-time token_hash the Supabase recovery template embeds. The
- * browser then follows /auth/confirm exactly as it would from the email. The
+ * browser then follows /auth/confirm/recovery exactly as it would from the
+ * email (GAIN-373: the recovery intent rides in the path). The
  * widget uses Cloudflare's "always passes" test keys (set in the config).
  *
  * Only temporary accounts are created; each is deleted at the end.
@@ -117,7 +118,9 @@ test("a forgotten password is recovered end to end", async ({ browser }) => {
 
   // Follow the link the email would carry.
   const tokenHash = await recoveryTokenHash(R.email);
-  await page.goto(`/auth/confirm?type=recovery&token_hash=${tokenHash}`);
+  await page.goto(
+    `/auth/confirm/recovery?type=recovery&token_hash=${tokenHash}`,
+  );
   await expect(page).toHaveURL(/\/reset-password$/);
   await expect(
     page.getByRole("heading", { name: "Set a new password" }),
@@ -153,7 +156,9 @@ test("the sent state is identical for an unknown email", async ({
 
 test("an invalid link lands on the expired card", async ({ browser }) => {
   const page = await newPage(browser);
-  await page.goto("/auth/confirm?type=recovery&token_hash=not-a-real-token");
+  await page.goto(
+    "/auth/confirm/recovery?type=recovery&token_hash=not-a-real-token",
+  );
   await expect(page).toHaveURL(/\/forgot-password\?link=expired$/);
   await expect(
     page.getByText(/that reset link has expired or was already used/i),

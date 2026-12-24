@@ -13,12 +13,16 @@
  *
  * The reference below is intentionally the static `process.env.NEXT_PUBLIC_…`
  * form so the Next.js bundler inlines it; a dynamic lookup would not be
- * replaced at build time. When unset, a clearly-marked placeholder is returned
- * so no screen crashes and a reviewer can see the real value is a runbook step.
+ * replaced at build time. When unset, GainPeak's support mailbox is returned,
+ * so no screen crashes and the contact card still reaches a real inbox.
  */
 
-/** A visibly-placeholder address used until the real support domain is set. */
-export const SUPPORT_EMAIL_PLACEHOLDER = "support@overloadtraining.app";
+/**
+ * The fallback address when the environment sets none: GainPeak's support
+ * mailbox (GAIN-373). gainpeak.app receives mail; the old overloadtraining.app
+ * domain has no mail exchanger, so an address there was undeliverable.
+ */
+export const SUPPORT_EMAIL_PLACEHOLDER = "support@gainpeak.app";
 
 export function supportEmail(): string {
   const configured = process.env.NEXT_PUBLIC_OVERLOAD_SUPPORT_EMAIL?.trim();

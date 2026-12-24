@@ -35,6 +35,10 @@ export const STAGING_MARKERS = [
   "vdxrmfadikwzodjljbdi",
   "overload-training-git-staging",
   "vercel.app",
+  // GAIN-373: the GainPeak staging host and the renamed Vercel project's
+  // staging branch alias.
+  "staging.gainpeak.app",
+  "gainpeak-git-staging",
 ] as const;
 
 export type ProductionEnvironmentInput = {

@@ -2,7 +2,11 @@ import "server-only";
 import { headers } from "next/headers";
 
 /**
- * Where Supabase Auth email links return: this deployment's `/auth/confirm`.
+ * Where Supabase Auth email links return: this deployment's
+ * `/auth/confirm/<intent>` (`verify` or `recovery`; GAIN-373). The intent rides
+ * in the PATH because the templates append `?token_hash=…&type=…` to
+ * `{{ .RedirectTo }}`, so a query string inside the redirect URL is not
+ * available to carry it.
  *
  * Both email flows pass this URL to Supabase (`emailRedirectTo` for
  * verification, `redirectTo` for recovery), and the templates link to
@@ -41,7 +45,7 @@ export function isAllowedRedirectHost(
   if (bare === "localhost" || bare === "127.0.0.1" || bare === "[::1]")
     return true;
   if (bare === "vercel.app" || bare.endsWith(".vercel.app")) return true;
-  const configured = env.NEXT_PUBLIC_APP_URL;
+  const configured = env.NEXT_PUBLIC_APP_URL?.trim();
   if (configured) {
     try {
       const confHost = new URL(configured).hostname.toLowerCase();
@@ -66,17 +70,23 @@ export function isAllowedRedirectHost(
     .includes(bare);
 }
 
+/** What the link is for: verifying an email, or recovering a password. */
+export type AuthLinkIntent = "verify" | "recovery";
+
 /**
- * The absolute `/auth/confirm` URL for the deployment that received `request`.
- * The host is validated by isAllowedRedirectHost; anything missing or
- * unexpected falls back to NEXT_PUBLIC_APP_URL (else localhost). Pure: the
- * mobile API passes its request's headers; web code uses requestAuthConfirmUrl.
+ * The absolute `/auth/confirm/<intent>` URL for the deployment that received
+ * `request`. The host is validated by isAllowedRedirectHost; anything missing
+ * or unexpected falls back to NEXT_PUBLIC_APP_URL (else localhost; an empty
+ * value counts as unset). Pure: the mobile API passes its request's headers;
+ * web code uses requestAuthConfirmUrl.
  */
 export function authConfirmUrl(
   request: HeaderSource | null,
+  intent: AuthLinkIntent,
   env: Record<string, string | undefined> = process.env,
 ): string {
-  const fallback = `${(env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/$/, "")}/auth/confirm`;
+  const path = `/auth/confirm/${intent}`;
+  const fallback = `${(env.NEXT_PUBLIC_APP_URL?.trim() || "http://localhost:3000").replace(/\/$/, "")}${path}`;
   const raw = request?.get("x-forwarded-host") ?? request?.get("host");
   const bare = raw?.split(",")[0].trim();
   if (!bare || !isAllowedRedirectHost(bare, env)) return fallback;
@@ -87,14 +97,16 @@ export function authConfirmUrl(
       : bare.startsWith("localhost") || bare.startsWith("127.")
         ? "http"
         : "https";
-  return `${proto}://${bare}/auth/confirm`;
+  return `${proto}://${bare}${path}`;
 }
 
 /** authConfirmUrl for the current server request (pages and server actions). */
-export async function requestAuthConfirmUrl(): Promise<string> {
+export async function requestAuthConfirmUrl(
+  intent: AuthLinkIntent,
+): Promise<string> {
   try {
-    return authConfirmUrl(await headers());
+    return authConfirmUrl(await headers(), intent);
   } catch {
-    return authConfirmUrl(null);
+    return authConfirmUrl(null, intent);
   }
 }

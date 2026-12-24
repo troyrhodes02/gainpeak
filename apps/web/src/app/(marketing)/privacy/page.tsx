@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { PRIVACY_POLICY_PATH } from "@overload/shared/legal/privacy";
+import { PUBLIC_SITE_ORIGIN } from "@overload/shared/site/origin";
 import { supportEmail } from "@/lib/accounts/support-email";
 import { publicPageMetadata } from "@/lib/marketing/site";
 
@@ -32,6 +33,12 @@ export const metadata = publicPageMetadata({
   description:
     "What GainPeak collects on the website and the iPhone app, why, who helps run it, how long it's kept, and how to export or delete your data.",
 });
+
+/**
+ * The website's host as the policy names it, from the canonical origin so it
+ * follows the production domain cutover without a policy edit (GAIN-373).
+ */
+const SITE_HOST = new URL(PUBLIC_SITE_ORIGIN).host;
 
 function formatUpdatedOn(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);
@@ -156,9 +163,9 @@ export default function PrivacyPolicyPage() {
         </p>
         <P>
           This policy explains what GainPeak (formerly Overload) collects when
-          you use the website (www.overloadtraining.app) or the GainPeak iPhone
-          app, why, who helps us run the service, how long we keep it, and what
-          you can do about it. Both use the same account and the same data.
+          you use the website ({SITE_HOST}) or the GainPeak iPhone app, why, who
+          helps us run the service, how long we keep it, and what you can do
+          about it. Both use the same account and the same data.
         </P>
       </header>
 

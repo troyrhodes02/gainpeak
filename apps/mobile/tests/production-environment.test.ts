@@ -57,6 +57,27 @@ describe("the Production constants", () => {
     expect(mentionsStaging(PROD_KEY)).toBe(false);
   });
 
+  it("the GainPeak staging hosts read as staging (GAIN-373)", () => {
+    expect(STAGING_MARKERS).toEqual(
+      expect.arrayContaining([
+        "vdxrmfadikwzodjljbdi",
+        "overload-training-git-staging",
+        "vercel.app",
+        "staging.gainpeak.app",
+        "gainpeak-git-staging",
+      ]),
+    );
+    expect(mentionsStaging("https://staging.gainpeak.app")).toBe(true);
+    expect(
+      mentionsStaging(
+        "https://gainpeak-git-staging-wtrhodes02-gmailcoms-projects.vercel.app",
+      ),
+    ).toBe(true);
+    // The Production hosts never read as staging.
+    expect(mentionsStaging("https://www.gainpeak.app")).toBe(false);
+    expect(mentionsStaging("https://gainpeak.app")).toBe(false);
+  });
+
   it("production-environment.ts imports nothing (Node loads it from app.config.ts)", () => {
     const src = fs.readFileSync(
       path.resolve(

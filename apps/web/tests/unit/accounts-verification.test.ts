@@ -56,7 +56,7 @@ function fakeAccount(
 describe("sendVerificationEmail — the account's OWN email only", () => {
   const OWN = "will@example.com";
 
-  const REDIRECT = "https://preview-xyz.vercel.app/auth/confirm";
+  const REDIRECT = "https://preview-xyz.vercel.app/auth/confirm/verify";
 
   function sendDeps(over: Partial<SendVerificationDeps> = {}) {
     const signInWithOtp = jest.fn<Promise<{ error: null }>, [OtpArgs]>(
@@ -86,6 +86,15 @@ describe("sendVerificationEmail — the account's OWN email only", () => {
     // Regression (preview→prod redirect bug): the link returns to the
     // originating deployment, carried as emailRedirectTo ({{ .RedirectTo }}).
     expect(arg.options?.emailRedirectTo).toBe(REDIRECT);
+  });
+
+  it("by default the link returns to /auth/confirm/verify (GAIN-373: intent in the path)", async () => {
+    const { account } = fakeAccount();
+    const { deps, signInWithOtp } = sendDeps();
+    delete deps.redirectUrl;
+    await sendVerificationEmail(account, deps);
+    const [arg] = signInWithOtp.mock.calls[0];
+    expect(arg.options?.emailRedirectTo).toMatch(/\/auth\/confirm\/verify$/);
   });
 
   it("never sends to an address other than the session's own email", async () => {

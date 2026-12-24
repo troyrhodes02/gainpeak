@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * Fails if any server-only secret (database URLs, the service-role key)
- * appears in the client bundle.
+ * Fails if any server-only secret (database URLs, the service-role key, the
+ * Stripe secret and webhook signing keys, the language-model key) appears in
+ * the client bundle.
  * Run AFTER `next build`. Scans .next/static for forbidden tokens and for the
- * actual values of DATABASE_URL / DIRECT_URL / the service-role key if those
- * env vars are set in the build environment.
+ * actual values of those secrets if they are set in the build environment.
  */
 import { readdirSync, readFileSync, statSync, existsSync } from "node:fs";
 import path from "node:path";
@@ -47,6 +47,11 @@ const forbiddenTokens = [
   "PLAN_IMPORT_ENABLED",
   "PLAN_IMPORT_MODEL",
   "PLAN_IMPORT_MONTHLY_SPEND_MICROS",
+  // Billing (Plans, Billing & Promo Codes; GAIN-373): the Stripe secret key and
+  // the webhook signing secret are server-only. Card data never touches the app
+  // at all; the browser only ever follows a hosted Checkout or Portal URL.
+  "STRIPE_SECRET_KEY",
+  "STRIPE_WEBHOOK_SECRET",
 ];
 
 // Actual secret values present in the build env (never their public NEXT_PUBLIC_ vars).
@@ -57,6 +62,9 @@ const forbiddenValues = [
   process.env.TURNSTILE_SECRET_KEY,
   // The provider key value itself must never appear in a client chunk.
   process.env.ANTHROPIC_API_KEY,
+  // Nor the Stripe secret or webhook signing key values (GAIN-373).
+  process.env.STRIPE_SECRET_KEY,
+  process.env.STRIPE_WEBHOOK_SECRET,
 ].filter((v) => typeof v === "string" && v.length > 0);
 
 function walk(dir) {
@@ -97,5 +105,5 @@ if (offenders.length > 0) {
 }
 
 console.log(
-  "check-client-bundle: OK — no server database secret found in .next/static.",
+  "check-client-bundle: OK — no server secret found in .next/static.",
 );

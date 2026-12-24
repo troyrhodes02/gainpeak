@@ -195,6 +195,15 @@ describe("every public page names the social image (RD-D-112)", () => {
     expect(fs.existsSync(path.join(APP, "opengraph-image.png"))).toBe(true);
   });
 
+  it("the root layout's metadataBase is the canonical origin, never localhost (GAIN-373)", () => {
+    const layout = fs.readFileSync(path.join(APP, "layout.tsx"), "utf8");
+    expect(layout).toContain("metadataBase: new URL(PUBLIC_SITE_ORIGIN)");
+    expect(layout).toContain(
+      'import { PUBLIC_SITE_ORIGIN } from "@overload/shared/site/origin";',
+    );
+    expect(layout).not.toMatch(/NEXT_PUBLIC_SITE_URL|localhost/);
+  });
+
   it("publicPageMetadata puts it in openGraph with its alt text", () => {
     const metadata = publicPageMetadata({
       path: "/pricing",
