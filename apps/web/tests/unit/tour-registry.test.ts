@@ -316,7 +316,7 @@ describe("copy is the design doc's, verbatim (R32)", () => {
     ),
   );
   // A later pitch that adds a step records its copy in its own design doc,
-  // under "### Tour steps added", in the same columns (overload-onboarding).
+  // under "### Tour steps added", in the same columns (gainpeak-onboarding).
   const designDir = path.join(MONOREPO_ROOT, "docs/pitches");
   const added = fs
     .readdirSync(designDir, { recursive: true, encoding: "utf8" })

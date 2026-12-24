@@ -1,4 +1,4 @@
-# Overload — Payments Go-Live Checklist
+# GainPeak (formerly Overload) — Payments Go-Live Checklist
 
 This is how the owner switches web subscriptions through Stripe Checkout to live mode. It belongs to Pitch 23, Paid-Launch Safeguards, and its before-live items, and it does not wait for the rest of that pitch. Everything here is an owner step. A run never sets a Production environment variable, uses a live Stripe key, or makes a real charge.
 
@@ -51,7 +51,7 @@ There is no publishable key. Checkout and the portal are hosted by Stripe, so th
 ### Products, prices, and promotion codes (live mode)
 
 - **Product and prices.** Create one Pro product with two recurring prices: monthly and annual. The amounts shown in the app come from `PRICE_DISPLAY` in `src/lib/billing/config.ts`: **$4.99 a month** and **$39.99 a year**. These strings are display-only, so the live prices must match them. If you change a price, change those strings in a normal pitch or chore first.
-- **No Stripe-side trial.** Do not add a trial to the live prices. Overload's 14-day trial is its own `Entitlement` row, and Checkout is created with no trial period, so payment is taken at checkout. The screen says so: "charged when you complete checkout" (`src/components/billing/plan-billing.tsx:76`).
+- **No Stripe-side trial.** Do not add a trial to the live prices. GainPeak's 14-day trial is its own `Entitlement` row, and Checkout is created with no trial period, so payment is taken at checkout. The screen says so: "charged when you complete checkout" (`src/components/billing/plan-billing.tsx:76`).
 - **Promotion codes.** Checkout sets `allow_promotion_codes: true`, so any active live promotion code on the Pro product is accepted. Only create codes you mean to honor.
   - **BLIZZY.** If you want the creator promotion live, recreate it in live mode: a coupon for 25% off the Pro product for three months, with a promotion code `BLIZZY` (maximum 200 redemptions, first-time transaction only). The `/blizzy` page was removed (OVE-118). The admin billing page still counts BLIZZY redemptions.
   - Test-mode coupons and codes do not carry over to live mode.
@@ -114,7 +114,7 @@ The portal is configured separately in live mode. The code only opens a session 
   - Nothing is deleted or locked. Capture, history, and export stay free.
   - A canceling subscription keeps Pro until its period ends, even if a webhook is late.
 - **Trial interaction.**
-  - The 14-day trial is Overload's own entitlement, not a Stripe trial. A lifter can subscribe during the trial, is charged at checkout, and the screen then shows the paid state.
+  - The 14-day trial is GainPeak's own entitlement, not a Stripe trial. A lifter can subscribe during the trial, is charged at checkout, and the screen then shows the paid state.
   - When the trial ends, nothing changes for a subscriber.
   - Comped accounts are refused at checkout. A comp never touches Stripe.
 

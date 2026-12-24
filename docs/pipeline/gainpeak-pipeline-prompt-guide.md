@@ -1,6 +1,6 @@
-# Overload — One-Shot Pipeline Prompt Guide
+# GainPeak (formerly Overload) — One-Shot Pipeline Prompt Guide
 
-How to turn a finished Overload pitch into a single prompt that lets Claude Code take it from pitch document to a reviewed, verified feature branch without anyone supervising. Written so a generator with no other context (ChatGPT, Claude, anything) can produce the prompt from its inputs: the pitch, Overload's `CLAUDE.md`, the planning docs, and this guide's Overload profile and standing knowledge (Appendices C and D).
+How to turn a finished GainPeak pitch into a single prompt that lets Claude Code take it from pitch document to a reviewed, verified feature branch without anyone supervising. Written so a generator with no other context (ChatGPT, Claude, anything) can produce the prompt from its inputs: the pitch, GainPeak's `CLAUDE.md`, the planning docs, and this guide's GainPeak profile and standing knowledge (Appendices C and D).
 
 ---
 
@@ -23,13 +23,13 @@ The prompt is **not a summary of the pitch**. Claude Code pulls the pitch itself
 **Required**
 
 - The pitch document, full text.
-- Overload's `CLAUDE.md`. It defines the stop conditions, invariants, stack, and product boundaries. Without it the scope note will be invented rather than grounded. If its "Autonomous Pipeline Policy" section is missing, tell the human before generating anything.
+- GainPeak's `CLAUDE.md`. It defines the stop conditions, invariants, stack, and product boundaries. Without it the scope note will be invented rather than grounded. If its "Autonomous Pipeline Policy" section is missing, tell the human before generating anything.
 - The planning docs the pitch cites: Product Brief, PRD, Architecture Doc, Pitch Roadmap.
-- The Overload profile (Appendix C) and standing knowledge (Appendix D).
+- The GainPeak profile (Appendix C) and standing knowledge (Appendix D).
 
 **Helpful**
 
-- Earlier run prompts for Overload. They contain constants and conventions later pitches should reuse rather than reinvent.
+- Earlier run prompts for GainPeak. They contain constants and conventions later pitches should reuse rather than reinvent.
 - `docs/planning/method-note.md`, if it exists. It holds constants earlier runs recorded.
 
 **If something required is missing, ask once.** Batch the questions, three at most. Typical ones: a profile cell still marked unconfirmed, a merge-behavior override, a number that is really the human's own risk appetite (see 4.2, bucket D).
@@ -85,7 +85,7 @@ Every harvested item lands in exactly one bucket.
 | **C. A genuine numeric or mechanical gap** | Resolve with a conservative, explainable default. Flag it for human review in the report. |
 | **D. The human's own risk appetite or a real-world consequence** | Do not resolve silently. Ask, or ship configurable defaults with an explicit human confirmation gate before the consequence becomes real. |
 
-Bucket D is rare and important. For Overload it covers anything irreversible about the lifter's data, and anything that would change production data or credentials. If the human's earlier answers already cover it, treat it as bucket A.
+Bucket D is rare and important. For GainPeak it covers anything irreversible about the lifter's data, and anything that would change production data or credentials. If the human's earlier answers already cover it, treat it as bucket A.
 
 ### 4.3 Resolve: heuristics that have held up
 
@@ -93,7 +93,7 @@ Bucket D is rare and important. For Overload it covers anything irreversible abo
 - **Split fields by consequence of absence.** If missing data produces a silently wrong answer, make it required. If it only costs a capability, make it optional and say so at the point of entry.
 - **Round in the safe direction.** Fewer corrections, higher thresholds, no tag over a weak tag, silence over a weak claim.
 - **Make silent-failure rules structural.** Where a violation produces no error, enforce by construction, not by convention in a comment. A foreign key with `onDelete: Restrict` beats a code comment saying "don't delete this".
-- **Declare, never infer, facts the system cannot know.** Overload cannot know a machine differs at a new gym, so the first log there establishes a baseline instead of guessing a correction.
+- **Declare, never infer, facts the system cannot know.** GainPeak cannot know a machine differs at a new gym, so the first log there establishes a baseline instead of guessing a correction.
 - **One lifecycle instead of several.** Removal is archival. Editing something that carries history keeps the history. A mistake becomes a correction of the logged set, not a delete.
 - **Missing is not zero.** "No history" is an explicit state, never a computed hold.
 - **A recommendation never becomes an action.** Computing a progress or deload call never writes to the plan, the weights, or a goal.
@@ -132,7 +132,7 @@ If a decision's constants will be consumed by a later pitch, instruct the run to
 
 Fill the slots. Keep the steps and their order. The pipeline has 15 numbered steps, and step 3, the UI design gate, is conditional.
 
-**UI-bearing.** A pitch is UI-bearing when it creates, changes, or materially specifies any screen, page, component, interaction, form, list, navigation, user-visible state, or responsive behavior. Most Overload pitches are UI-bearing, including ones with a thin UI (a tag, a chart, a banner). The exception is a pitch with no screen at all, such as Multi-User Foundation, which is a data layer and a migration. Step 3 is mandatory for UI-bearing pitches. Scale the preview to the UI: a thin UI gets a small preview of exactly those surfaces and states.
+**UI-bearing.** A pitch is UI-bearing when it creates, changes, or materially specifies any screen, page, component, interaction, form, list, navigation, user-visible state, or responsive behavior. Most GainPeak pitches are UI-bearing, including ones with a thin UI (a tag, a chart, a banner). The exception is a pitch with no screen at all, such as Multi-User Foundation, which is a data layer and a migration. Step 3 is mandatory for UI-bearing pitches. Scale the preview to the UI: a thin UI gets a small preview of exactly those surfaces and states.
 
 **Not UI-bearing.** For a pitch with no UI surface at all, step 3 stays in the sequence and is recorded as "Skipped — no UI surface in this pitch" in the feature PR description. Never renumber later steps, because the owner notes and the resume prompt depend on stable numbers.
 
@@ -140,18 +140,18 @@ Decide which case applies before writing the prompt, and say so in the delivery 
 
 ```
 1.  Pull the pitch doc from Linear → <pitch-dir>/pitch.md, where <pitch-dir> is docs/pitches/<milestone>/<slug>/ and <milestone> is the phase the pitch sits under in docs/planning/pitch-roadmap.md. If that file already exists in the repo, use it.
-2.  /overload-design-doc from that pitch → <pitch-dir>/design.md, including the feature's plan placement (Free, or a named Pro capability) and its client scope (web, mobile, or both) with the platform impact, plus a Mobile design section when mobile is in scope
-3.  UI design gate. If the pitch is UI-bearing, run /overload-ui-design in pipeline artifact mode, using the pitch and the completed design doc as inputs. Write the implementation-grade preview to <pitch-dir>/preview.tsx. It must cover the representative screens, states, interactions, and responsive behavior needed to set the visual contract for this pitch, and it must follow the design doc rather than invent product behavior. If the pitch has no UI surface, record "Skipped — no UI surface in this pitch" in the feature PR description and continue. A mobile-only UI-bearing pitch does not write preview.tsx (its contract is the design doc's Mobile design section, built with /overload-mobile-ui), but step 3 still produces a visual review artifact: the key screens and states rendered in both appearances with illustrative data labelled as such (a design canvas or equivalent), linked from the Mobile design section and the feature PR. It is presented at the owner design checkpoint the run prompt already names, not a new approval step. An ASCII layout alone does not establish visual quality.
-4.  /overload-spec from <pitch-dir>/pitch.md, <pitch-dir>/design.md, and (when step 3 ran) <pitch-dir>/preview.tsx → <pitch-dir>/spec.md. For a UI-bearing pitch the spec treats the preview as a binding input for hierarchy, interaction structure, responsive behavior, states, and visual system. It may add technical detail but must not silently redesign the interface. Once the tour and What's New exist, the spec also carries the design doc's User guidance section, and it carries the plan placement and platform impact. When mobile is in scope it also carries the mobile API contract and maps each native screen to its endpoints.
+2.  /gainpeak-design-doc from that pitch → <pitch-dir>/design.md, including the feature's plan placement (Free, or a named Pro capability) and its client scope (web, mobile, or both) with the platform impact, plus a Mobile design section when mobile is in scope
+3.  UI design gate. If the pitch is UI-bearing, run /gainpeak-ui-design in pipeline artifact mode, using the pitch and the completed design doc as inputs. Write the implementation-grade preview to <pitch-dir>/preview.tsx. It must cover the representative screens, states, interactions, and responsive behavior needed to set the visual contract for this pitch, and it must follow the design doc rather than invent product behavior. If the pitch has no UI surface, record "Skipped — no UI surface in this pitch" in the feature PR description and continue. A mobile-only UI-bearing pitch does not write preview.tsx (its contract is the design doc's Mobile design section, built with /gainpeak-mobile-ui), but step 3 still produces a visual review artifact: the key screens and states rendered in both appearances with illustrative data labelled as such (a design canvas or equivalent), linked from the Mobile design section and the feature PR. It is presented at the owner design checkpoint the run prompt already names, not a new approval step. An ASCII layout alone does not establish visual quality.
+4.  /gainpeak-spec from <pitch-dir>/pitch.md, <pitch-dir>/design.md, and (when step 3 ran) <pitch-dir>/preview.tsx → <pitch-dir>/spec.md. For a UI-bearing pitch the spec treats the preview as a binding input for hierarchy, interaction structure, responsive behavior, states, and visual system. It may add technical detail but must not silently redesign the interface. Once the tour and What's New exist, the spec also carries the design doc's User guidance section, and it carries the plan placement and platform impact. When mobile is in scope it also carries the mobile API contract and maps each native screen to its endpoints.
 5.  Resolve every remaining open question. Record them as Resolved Decisions alongside those above, in the spec's ## Resolved Decisions section.
-6.  Divide the spec into medium-large PR-sized chunks. Create a milestone for this feature in Overload V1, turn the chunks into Linear issues on that milestone, split by area (shared and API, web, mobile) so each can be reviewed, and chain them with blockedBy in build order. Once the onboarding tour and What's New exist, make the last chunk a guidance ticket for any pitch with a visible change. The Linear milestone and its issues are the run's progress record, so there is no progress file.
+6.  Divide the spec into medium-large PR-sized chunks. Create a milestone for this feature in GainPeak V1, turn the chunks into Linear issues on that milestone, split by area (shared and API, web, mobile) so each can be reviewed, and chain them with blockedBy in build order. Once the onboarding tour and What's New exist, make the last chunk a guidance ticket for any pitch with a visible change. The Linear milestone and its issues are the run's progress record, so there is no progress file.
 7.  Open a feature PR into staging. Title and body describe the feature as a whole, not the docs.
-8.  /overload-ticket-worker: work every ticket in order. The first branches off the feature branch; each subsequent one branches off the last. Open a PR for each and attach it to its Linear issue. A ticket moves to In Progress when its work starts and to In Review when its PR opens. Do not stop between tickets. For a UI-bearing pitch, read the pitch, design doc, UI preview, spec, and the overload-ui-design skill before implementing any UI. The preview is the visual contract: do not substitute a different layout because it is easier to build. For the guidance ticket, run /overload-onboarding to add or update tour steps and a release-note entry.
+8.  /gainpeak-ticket-worker: work every ticket in order. The first branches off the feature branch; each subsequent one branches off the last. Open a PR for each and attach it to its Linear issue. A ticket moves to In Progress when its work starts and to In Review when its PR opens. Do not stop between tickets. For a UI-bearing pitch, read the pitch, design doc, UI preview, spec, and the gainpeak-ui-design skill before implementing any UI. The preview is the visual contract: do not substitute a different layout because it is easier to build. For the guidance ticket, run /gainpeak-onboarding to add or update tour steps and a release-note entry.
 9.  Write the runbook to <pitch-dir>/runbook.md, covering everything needed outside the codebase, with steps — <pitch-specific list>. Put any SQL it needs in <pitch-dir>/sql/.
 10. Squash and merge every ticket PR into the feature branch, in order, and move each ticket to Done in Linear as its PR is merged. A merged ticket must never be left in In Review.
 11. Run the full verification suite on the feature branch — lint, typecheck, format, unit tests, integration tests, build<, plus the standing invariant tests from Appendix D4 that apply>. <Pitch-specific additions.> For a UI-bearing pitch, also verify that the implemented screens materially match the preview's hierarchy, visible controls, states, mobile behavior, and design system. For a pitch with a visible change, once the tour and What's New exist, also verify that its tour steps and release-note entry exist and work. A run can type-check, lint, and unit test the mobile app and run the API contract and isolation tests, but it cannot run a simulator or a device: report those checks as unverified and list the manual steps, never as passed. Runs use Stripe test mode only. All green is a precondition for continuing.
 12. /review the feature branch against staging, leaving findings as inline comments on the feature PR you opened in step 7.
-13. /overload-review-audit those comments. Implement what you mark implement. For defer, decide ticket vs. code comment. For discuss, go with your recommendation. Skip what you mark skip.
+13. /gainpeak-review-audit those comments. Implement what you mark implement. For defer, decide ticket vs. code comment. For discuss, go with your recommendation. Skip what you mark skip.
 14. <Merge into staging — see below.>
 15. Owner notes. Update the feature PR description and print the same as the final message: decisions made on the owner's behalf, required upstream doc amendments (bucket C constants included), anything unverified or undecidable, for a pitch that includes mobile how to review it on the phone (open the development build and load the staging update) with the manual device checks, and, if halted, the stop condition and how to resume. Do not write a run report or a progress file.
 ```
@@ -172,14 +172,14 @@ The default is to merge into `staging`, where the owner tests in the browser. Re
 
 | Skill | Role |
 | ----- | ---- |
-| overload-design-doc | Turns the pitch into screens, flows, states, hierarchy, and interaction rules. It defines what the UI must accomplish. UI/UX only; no schema. |
-| overload-ui-design | Turns the approved design doc into a concrete, implementation-grade visual preview in Overload's brand system. A mandatory stage for every UI-bearing pitch, with its output at `preview.tsx` in the pitch folder. It also supplies the brand and visual rules the ticket worker follows. |
-| overload-spec | Turns the pitch, design doc, and UI preview (when present) into data model, server actions, validation, tests, acceptance criteria, and UI implementation requirements. |
-| overload-ticket-worker | Implements one Linear ticket: plan, test, build, verify, commit, PR. For UI work it consumes the design doc and the preview rather than redesigning from scratch. |
-| overload-review-audit | Judges review comments for technical validity and scope, then recommends implement, defer, skip, or discuss. |
-| overload-onboarding | Keeps the onboarding tour and release notes current: decides whether a visible change warrants a tour step, writes the step and the release-note entry, and applies them through the existing mechanisms. Used for the guidance ticket once the tour and What's New exist. |
-| overload-cross-platform | Decides and records how a feature spans the web app and the React Native iPhone app (client scope, shared logic, API, web UI, mobile UI), applies the checklist, and reports device checks honestly. |
-| overload-mobile-ui | Maps a web design to native iPhone patterns (navigation, sheets, keypads, haptics, states) and defines the Mobile design section of a design doc. Used for any mobile screen. |
+| gainpeak-design-doc | Turns the pitch into screens, flows, states, hierarchy, and interaction rules. It defines what the UI must accomplish. UI/UX only; no schema. |
+| gainpeak-ui-design | Turns the approved design doc into a concrete, implementation-grade visual preview in GainPeak's brand system. A mandatory stage for every UI-bearing pitch, with its output at `preview.tsx` in the pitch folder. It also supplies the brand and visual rules the ticket worker follows. |
+| gainpeak-spec | Turns the pitch, design doc, and UI preview (when present) into data model, server actions, validation, tests, acceptance criteria, and UI implementation requirements. |
+| gainpeak-ticket-worker | Implements one Linear ticket: plan, test, build, verify, commit, PR. For UI work it consumes the design doc and the preview rather than redesigning from scratch. |
+| gainpeak-review-audit | Judges review comments for technical validity and scope, then recommends implement, defer, skip, or discuss. |
+| gainpeak-onboarding | Keeps the onboarding tour and release notes current: decides whether a visible change warrants a tour step, writes the step and the release-note entry, and applies them through the existing mechanisms. Used for the guidance ticket once the tour and What's New exist. |
+| gainpeak-cross-platform | Decides and records how a feature spans the web app and the React Native iPhone app (client scope, shared logic, API, web UI, mobile UI), applies the checklist, and reports device checks honestly. |
+| gainpeak-mobile-ui | Maps a web design to native iPhone patterns (navigation, sheets, keypads, haptics, states) and defines the Mobile design section of a design doc. Used for any mobile screen. |
 
 ---
 
@@ -234,7 +234,7 @@ The runbook is the only document a run writes for the owner.
 
 Pitches run alone by default. The only reasonable chain is small, same-surface work, such as the Landing Page followed by its changelog.
 
-**Mobile slices.** The slices of Pitch 21 (21a to 21l in `docs/planning/mobile-roadmap.md`) run as ordinary pitches with slugs like `21a-monorepo-move`, under the milestone folder `mvp-5b-mobile-app`. The run prompt names the slice's gate: the owner reviews it on a device before the next slice starts. A mobile-only slice with screens uses `/overload-mobile-ui` and, at step 3, the visual review artifact described there (no preview.tsx); a slice with no screens records step 3 as skipped.
+**Mobile slices.** The slices of Pitch 21 (21a to 21l in `docs/planning/mobile-roadmap.md`) run as ordinary pitches with slugs like `21a-monorepo-move`, under the milestone folder `mvp-5b-mobile-app`. The run prompt names the slice's gate: the owner reviews it on a device before the next slice starts. A mobile-only slice with screens uses `/gainpeak-mobile-ui` and, at step 3, the visual review artifact described there (no preview.tsx); a slice with no screens records step 3 as skipped.
 
 **Resume after a context reset.** Appendix B.
 
@@ -281,7 +281,7 @@ Before sending, confirm:
 ## 12. Skeleton
 
 ```markdown
-Run the full pitch pipeline for **"Overload — Pitch: <Title>"** in the Linear project **<Linear project>**, under the Autonomous Pipeline Policy in `CLAUDE.md`. Slug: `<slug>`.
+Run the full pitch pipeline for **"GainPeak — Pitch: <Title>"** in the Linear project **<Linear project>**, under the Autonomous Pipeline Policy in `CLAUDE.md`. Slug: `<slug>`.
 
 Work end to end without stopping to ask. Resolve every open question yourself and record each as a Resolved Decision with its rationale. Halt only on the stop conditions defined in `CLAUDE.md`.
 
@@ -323,7 +323,7 @@ Do not edit `docs/planning/` during this run, except `docs/planning/method-note.
 
 ## Appendix A. Autonomous Pipeline Policy
 
-Overload's `CLAUDE.md` contains an "Autonomous Pipeline Policy" section. It is what the prompt's opening paragraph points at. It covers: the required artifact order for UI-bearing pitches (pitch, design doc, UI preview, spec), the admin boundary, plans and entitlements, plan import, and cross-platform rules, decide-don't-ask with an order of authority, the four stop conditions, verification honesty, how a run's state is recovered without a progress file, owner notes instead of a run report, Linear status, branching and merge behavior, ticket identifiers, operator tasks (such as seeding a friend's plan, which is not a pitch), and the user-guidance convention. It also says the interview and checkpoint steps inside the skills do not apply in an unattended run, and that resolved questions are recorded in the spec under `## Resolved Decisions`.
+GainPeak's `CLAUDE.md` contains an "Autonomous Pipeline Policy" section. It is what the prompt's opening paragraph points at. It covers: the required artifact order for UI-bearing pitches (pitch, design doc, UI preview, spec), the admin boundary, plans and entitlements, plan import, and cross-platform rules, decide-don't-ask with an order of authority, the four stop conditions, verification honesty, how a run's state is recovered without a progress file, owner notes instead of a run report, Linear status, branching and merge behavior, ticket identifiers, operator tasks (such as seeding a friend's plan, which is not a pitch), and the user-guidance convention. It also says the interview and checkpoint steps inside the skills do not apply in an unattended run, and that resolved questions are recorded in the spec under `## Resolved Decisions`.
 
 If the `CLAUDE.md` you were given has no such section, tell the human before generating a prompt. Do not write the policy into the prompt itself.
 
@@ -334,7 +334,7 @@ If the `CLAUDE.md` you were given has no such section, tell the human before gen
 Use when a run's context is exhausted and a fresh session must continue. There is no progress file, so the new session works out where the run stopped from its artifacts.
 
 ```markdown
-Resume an in-flight pipeline in the Overload repository. You have no prior context; everything you need is on disk, in Linear, or in this message.
+Resume an in-flight pipeline in the GainPeak repository. You have no prior context; everything you need is on disk, in Linear, or in this message.
 
 ## Read first, before doing anything
 1. `CLAUDE.md`
@@ -359,15 +359,15 @@ Next action: <the first incomplete step>. Work the remaining tickets in order, a
 
 ---
 
-## Appendix C. Overload profile
+## Appendix C. GainPeak profile
 
-| Slot | Overload |
+| Slot | GainPeak |
 | ---- | -------- |
-| Linear project | Overload V1 (ticket prefix `OVE-`) |
+| Linear project | GainPeak V1 (team key `GAIN`, ticket prefix `GAIN-`; the historical project is Overload V1 with former prefix `OVE-`) |
 | Planning docs | `docs/planning/` |
 | Pitch folder | `docs/pitches/<milestone>/<slug>/`, holding `pitch.md`, `design.md`, `preview.tsx` (UI-bearing pitches), `spec.md`, `runbook.md`, and `sql/` or `assets/` when needed. The milestone folder is listed in the roadmap |
 | Run documents | The runbook only. No progress file and no run report |
-| Skills | `overload-design-doc`, `overload-ui-design`, `overload-spec`, `overload-ticket-worker`, `overload-review-audit`, `overload-onboarding`, `overload-cross-platform` |
+| Skills | `gainpeak-design-doc`, `gainpeak-ui-design`, `gainpeak-spec`, `gainpeak-ticket-worker`, `gainpeak-review-audit`, `gainpeak-onboarding`, `gainpeak-cross-platform` |
 | What it is | Strength training tracker for individual lifters, each with a private account, with a Free plan and a paid Pro plan. MVP 1 to 4 are shipped, signup is open to everyone, and the next work is a React Native (Expo) iPhone app. Next.js (App Router), Prisma, Supabase, Tailwind with shadcn/ui, Vercel, Stripe, a custom SMTP provider, and a language-model API |
 | Mutations | Server actions that call the write modules under `lib/`. No REST layer for the app's own UI |
 | Core invariants | Account isolation: every owned row is scoped to the acting account by construction. Logged sets are the only source of truth. Derived values are computed on read and never stored. Gym baselines are written atomically with their set and scoped to one gym. Row-level security is deny-all on every table. The admin area never shows training content. A Free account never receives a Pro result. One backend and one training model across web, iOS, and Android |
@@ -377,11 +377,11 @@ Next action: <the first incomplete step>. Work the remaining tickets in order, a
 
 ---
 
-## Appendix D. Overload standing knowledge
+## Appendix D. GainPeak standing knowledge
 
 ### D1. Branching and merge rule
 
-Overload has three stages. Production is `main`, connected to the Production Supabase project. Permanent staging is `staging`, connected only to the `overload-dev` Supabase project with a stable Vercel Preview URL. Feature branches start from `staging`. The full rule is in `docs/pipeline/branching-and-release-workflow.md` and `CLAUDE.md`.
+GainPeak has three stages. Production is `main`, connected to the Production Supabase project. Permanent staging is `staging`, connected only to the `gainpeak-dev` Supabase project with a stable Vercel Preview URL. Feature branches start from `staging`. The full rule is in `docs/pipeline/branching-and-release-workflow.md` and `CLAUDE.md`.
 
 **Every run merges into `staging` when the suite is green and never merges into `main`.** Staging is built for rapid development, so a run does not stop for approval on routine development migrations, disposable test data, or integration there. It stops at genuine Production boundaries instead.
 
@@ -494,12 +494,12 @@ Rules for the generator:
 
 ## Appendix F. Chore run prompt
 
-Use for a small item that needs no pitch: copy changes, a small admin or display change, a one-screen tweak. A chore is one Linear ticket run straight through `/overload-ticket-worker`, with no design doc, preview, spec, runbook, or owner-notes file.
+Use for a small item that needs no pitch: copy changes, a small admin or display change, a one-screen tweak. A chore is one Linear ticket run straight through `/gainpeak-ticket-worker`, with no design doc, preview, spec, runbook, or owner-notes file.
 
 ```markdown
-Chore for Overload: <one-line description>. Linear ticket: OVE-<n>.
+Chore for GainPeak: <one-line description>. Linear ticket: GAIN-<n>.
 
-Read `CLAUDE.md`. Branch from the latest `staging`, implement the change with `/overload-ticket-worker`, run the applicable checks, open a PR into `staging`, and merge it when green. Move the ticket to In Progress when you start, In Review when the PR opens, and Done when it is merged. Never merge into `main`.
+Read `CLAUDE.md`. Branch from the latest `staging`, implement the change with `/gainpeak-ticket-worker`, run the applicable checks, open a PR into `staging`, and merge it when green. Move the ticket to In Progress when you start, In Review when the PR opens, and Done when it is merged. Never merge into `main`.
 
 If the change touches the data model, plan gating, account isolation, privacy, or anything in the Production boundaries in `CLAUDE.md`, stop and say it should be a pitch instead.
 

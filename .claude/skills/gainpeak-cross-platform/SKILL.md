@@ -1,7 +1,7 @@
 ---
-name: overload-cross-platform
+name: gainpeak-cross-platform
 description: >
-  Decide and record how an Overload feature spans the web app and the native
+  Decide and record how a GainPeak feature spans the web app and the native
   iPhone app (React Native with Expo). Use when writing the client scope and
   platform impact section of a design doc or spec, and when planning or building
   anything that touches sign-in, the mobile API, shared logic, navigation,
@@ -12,9 +12,9 @@ description: >
   run could not verify on a device.
 ---
 
-# Overload Cross-Platform
+# GainPeak Cross-Platform
 
-Overload has one backend and one training model, and two clients: the Next.js web app and the React Native (Expo) iPhone app, in one repository with a shared package. Android comes later. This skill keeps every feature honest about what it means on both clients, so neither is left as cleanup.
+GainPeak has one backend and one training model, and two clients: the Next.js web app and the React Native (Expo) iPhone app, in one repository with a shared package. Android comes later. This skill keeps every feature honest about what it means on both clients, so neither is left as cleanup.
 
 ## Before you start
 
@@ -32,13 +32,13 @@ State the **client scope**: web only, mobile only, or both. Then, for each layer
 | Business logic and data | Which server modules does it use? Never duplicate a rule in a client |
 | Mobile API | Which endpoints does the phone need, and are they retry-safe, versioned, scoped, and capability-checked? |
 | Web UI | Which web screens change? |
-| Mobile UI | Which native screens, designed with `overload-mobile-ui`? |
+| Mobile UI | Which native screens, designed with `gainpeak-mobile-ui`? |
 
 Plan placement (Free, or a named Pro capability) is a separate decision recorded beside this one. Parity means equivalent user capability, not identical screens.
 
 ## Overload 2.0: one design system, one navigation
 
-Since Overload 2.0 (owner-approved 2026-12-07), both clients use the shared design system (`overload-design-system`; from phase E the current design is Balanced in the GainPeak palette), the same five destinations in the same order (Today · History · Plan · Goals · You), the same words, and the same icon concepts (Lucide on the web, the mapped SF Symbol on iPhone).
+Since Overload 2.0 (owner-approved 2026-12-07), both clients use the shared design system (`gainpeak-design-system`; from phase E the current design is Balanced in the GainPeak palette), the same five destinations in the same order (Today · History · Plan · Goals · You), the same words, and the same icon concepts (Lucide on the web, the mapped SF Symbol on iPhone).
 
 - **Where features live** is one map for every client: `docs/pitches/overload-2-0/phase-3-architecture.md` §4.
   - Exercises and Gyms are under Plan → Training resources.

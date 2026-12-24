@@ -6,7 +6,7 @@
  * each step's web placement here. The mechanism (engine.ts, dom.ts,
  * src/components/tour/*) only walks the steps it is given.
  *
- * Adding a step is a data change (the `overload-onboarding` skill describes
+ * Adding a step is a data change (the `gainpeak-onboarding` skill describes
  * it): add its id, title, and body to TOUR_CONTENT, its route and targets to
  * PLACEMENT below (the type requires both), and its id to a tour; if it
  * points at a control that has no anchor yet, add the name to TOUR_ANCHORS

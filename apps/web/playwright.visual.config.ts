@@ -8,7 +8,7 @@ const BASE_URL = `http://localhost:${PORT}`;
  * of the Layered component gallery (and, from later slices, seeded screens)
  * at 390, 768, 1024 and 1440 px, in light and dark, with reduced motion.
  * Baselines live in e2e/visual/__screenshots__ and are reviewed against the
- * visual acceptance references (overload-visual-review) before they change.
+ * visual acceptance references (gainpeak-visual-review) before they change.
  *
  * The server is the same local production build as playwright.config.ts,
  * with the same unroutable database and dummy public Supabase values: the

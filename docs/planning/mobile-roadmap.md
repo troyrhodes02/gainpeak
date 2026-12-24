@@ -1,10 +1,10 @@
-# Overload — Mobile Roadmap (sub-roadmap for Pitch 21)
+# GainPeak (formerly Overload) — Mobile Roadmap (sub-roadmap for Pitch 21)
 
 **Status: revised from `docs/planning/mobile-audit.md`.** The main roadmap, `docs/planning/pitch-roadmap.md`, owns Pitch 21's place in the overall plan. This document owns how the mobile app is built, slice by slice. If the audit and this document disagree about a fact in the code, the audit wins and this document should be corrected.
 
 ## Purpose
 
-Overload's iPhone app is React Native with Expo, rebuilt feature by feature on top of the existing backend. Each existing web feature is rebuilt natively one slice at a time, and each slice is reviewed on a device before the next begins. Android is deferred.
+GainPeak's iPhone app is React Native with Expo, rebuilt feature by feature on top of the existing backend. Each existing web feature is rebuilt natively one slice at a time, and each slice is reviewed on a device before the next begins. Android is deferred.
 
 ## Principles
 
@@ -41,7 +41,7 @@ These apply to slices 21c onward.
 1. A normal pipeline run builds the slice, merges it into `staging`, and, if the Expo update token is configured for the staging channel only, publishes an over-the-air update to the `staging` channel.
 2. You open the development build on your iPhone, load the staging update, and review the slice against the checklist below.
 3. Findings go back as fixes in the same slice. When the slice is right, you approve it, and the next slice starts.
-4. Slices that are mobile-only skip the web UI preview. Their visual contract is the Mobile design section of the slice's design doc, built with `overload-mobile-ui`.
+4. Slices that are mobile-only skip the web UI preview. Their visual contract is the Mobile design section of the slice's design doc, built with `gainpeak-mobile-ui`.
 
 **Review checklist for every slice:** it gives the same capability as the web feature; it feels native; set entry works one-handed with the right keyboard; safe areas and the keyboard do not hide controls; light and dark both work; loading, empty, error, and unreachable states exist; Free and Pro behave correctly; a second account cannot see the first account's data; and nothing crashes on backgrounding and resuming.
 

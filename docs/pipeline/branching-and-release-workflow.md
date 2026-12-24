@@ -1,6 +1,6 @@
-# Overload Git Branching and Release Workflow
+# GainPeak Git Branching and Release Workflow
 
-A permanent rule. It applies to every Overload conversation, run prompt, and Claude Code session. The same rule is in `CLAUDE.md`, the ChatGPT project instructions, and the Claude project instructions.
+A permanent rule. It applies to every GainPeak conversation, run prompt, and Claude Code session. The same rule is in `CLAUDE.md`, the ChatGPT project instructions, and the Claude project instructions.
 
 ## Three development stages
 
@@ -11,7 +11,7 @@ A permanent rule. It applies to every Overload conversation, run prompt, and Cla
 - Production migrations, AI-provider activation, billing changes, and destructive operations require explicit owner approval.
 
 **Permanent staging (`staging`)**
-- Connected exclusively to the `overload-dev` Supabase project.
+- Connected exclusively to the `gainpeak-dev` Supabase project.
 - Uses a stable Vercel Preview URL.
 - Intended for rapid development, testing, experimentation, and bug fixing.
 - Routine development migrations and disposable test-data changes can proceed using the existing environment identity guards (OVE-111).

@@ -1,6 +1,6 @@
 # Testing Patterns
 
-Standard test patterns for Overload feature specs.
+Standard test patterns for GainPeak feature specs.
 
 The planning docs do not choose a test runner or a test database. The Foundation spec must decide both and record them. Until then, write cases in the framework-agnostic format below, and never run tests against the Supabase dev or production database.
 
@@ -115,7 +115,7 @@ THEN:
 
 ### 5. Security and privacy
 
-Overload is multi-user, so account isolation is the first thing to test. The adversarial work also covers history and the public Data API.
+GainPeak is multi-user, so account isolation is the first thing to test. The adversarial work also covers history and the public Data API.
 
 ```text
 TEST: other_account_cannot_read

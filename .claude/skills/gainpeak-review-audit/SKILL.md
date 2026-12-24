@@ -1,20 +1,20 @@
 ---
-name: overload-review-audit
+name: gainpeak-review-audit
 description: >
   Audit PR review feedback for technical validity and scope alignment against
-  Overload Linear tickets, acceptance criteria, and roadmap boundaries. Use this
+  GainPeak Linear tickets, acceptance criteria, and roadmap boundaries. Use this
   skill whenever the user asks to evaluate, audit, triage, or assess review
   comments on a pull request — including phrases like "check this review", "audit
   the feedback", "is this review valid", "should I implement this feedback",
   "scope check this review", or any situation where PR review comments need to be
-  validated against a Linear ticket's acceptance criteria, the Overload PRD, the
+  validated against a Linear ticket's acceptance criteria, the GainPeak PRD, the
   pitch roadmap, or current architecture decisions. Also trigger when the user
   pastes or references review comments and asks whether they should act on them.
   Requires Linear access and, when reviewing a PR directly, GitHub access or the
   GitHub CLI.
 ---
 
-# Overload Review Audit
+# GainPeak Review Audit
 
 Evaluate PR review feedback along two dimensions before recommending action:
 
@@ -36,7 +36,7 @@ This skill is for analysis only. Do **not** implement the feedback. The goal is 
 
 `CLAUDE.md` is authoritative for stack, invariants, security rules, and product boundaries. Where anything in this skill conflicts with it, `CLAUDE.md` wins — and a conflict is itself worth surfacing to the user.
 
-## Overload context anchors
+## GainPeak context anchors
 
 Scope narrows as you move right:
 
@@ -49,10 +49,10 @@ Product Brief → PRD → Pitch Roadmap → Pitch → Design Doc → Technical S
 - **`docs/planning/architecture.md`** — technical ground truth, stack decisions, security model, consistency model, Open Questions.
 - **`docs/planning/pitch-roadmap.md`** — pitch sequence, dependencies, what each pitch includes and defers.
 - **Expanded pitch**, `pitch.md` in the pitch folder (`docs/pitches/<milestone>/NN-pitch-name/`) — slice-specific problem, scope, boundaries, no-gos, definition of done.
-- **Design doc** — UI/UX behavior, screen states, component expectations. See `overload-design-doc`.
-- **UI preview**, `preview.tsx` in the pitch folder — the visual contract for a UI-bearing pitch. See `overload-ui-design`.
-- **Overload 2.0 design governance** — `overload-design-system`, the contract `docs/pitches/overload-2-0/o2-00-design-governance/design.md`, the binding decisions in `docs/pitches/overload-2-0/README.md`, and the visual acceptance references. A review comment that asks to deviate from an approved design detail (README OD-2) is DISCUSS at most, never IMPLEMENT.
-- **Technical spec** — data shape, server behavior, validation, tests, implementation constraints. See `overload-spec`.
+- **Design doc** — UI/UX behavior, screen states, component expectations. See `gainpeak-design-doc`.
+- **UI preview**, `preview.tsx` in the pitch folder — the visual contract for a UI-bearing pitch. See `gainpeak-ui-design`.
+- **Overload 2.0 design governance** — `gainpeak-design-system`, the contract `docs/pitches/overload-2-0/o2-00-design-governance/design.md`, the binding decisions in `docs/pitches/overload-2-0/README.md`, and the visual acceptance references. A review comment that asks to deviate from an approved design detail (README OD-2) is DISCUSS at most, never IMPLEMENT.
+- **Technical spec** — data shape, server behavior, validation, tests, implementation constraints. See `gainpeak-spec`.
 - **Linear ticket** — the actual unit of work being reviewed.
 
 If these disagree, do not quietly pick a favorite. Surface the conflict.
@@ -65,7 +65,7 @@ If these disagree, do not quietly pick a favorite. Surface the conflict.
 git branch --show-current
 ```
 
-Example: `feat/ove-42-gym-picker` → `OVE-42`. The team key is `OVE`.
+Example: `feat/gain-42-gym-picker` → `GAIN-42`. The team key is `GAIN` (it was `OVE` until 2026-12; old `OVE-n` identifiers still resolve to the same issues).
 
 If the branch has no ticket ID, check the PR title, PR body, commit messages, pasted context, and ticket references in code comments. If none can be found, ask for the ticket ID or text before making scope claims.
 
@@ -77,7 +77,7 @@ Capture: ID, title, description, acceptance criteria, status, parent project, li
 
 At minimum identify: which pitch this ticket belongs to; which PRD feature or acceptance criterion it maps to; what is deferred to later pitches; what is Post-MVP; and any architectural decision that constrains the implementation.
 
-Overload examples:
+GainPeak examples:
 
 - A comment asking for dated goals or RPE entry is likely **OUT_OF_SCOPE**, since both are Post-MVP in the PRD.
 - A comment asking for goal tracking on a Cardio Logging PR is likely **ALREADY_PLANNED** under the Goals pitch.
@@ -127,7 +127,7 @@ Rate as:
 - **INVALID** — wrong, irrelevant, already handled, or would make the code worse.
 - **UNCERTAIN** — needs more context or a product decision.
 
-#### Overload-specific technical checks
+#### GainPeak-specific technical checks
 
 **Account isolation — check first**
 
@@ -268,11 +268,11 @@ Classify using the ticket, acceptance criteria, pitch boundaries, PRD, roadmap, 
 ## Step 4: Present the audit
 
 ```markdown
-# PR Review Audit — OVE-123: Ticket Title
+# PR Review Audit — GAIN-123: Ticket Title
 
 ## Context
 
-- **Ticket:** OVE-123 — Ticket Title
+- **Ticket:** GAIN-123 — Ticket Title
 - **PR:** #45 — PR title
 - **Branch:** `feat/ove-123-feature-name`
 - **Pitch / Scope Area:** Pitch N: Pitch Name
@@ -398,9 +398,9 @@ Then a short final judgment naming what belongs in this PR and what does not.
 - Scope is not an excuse to ignore a real regression the PR introduced.
 - Do not let reviewers drag deferred features into current work.
 - Do not let the ticket grow because a comment sounded impressive.
-- Do not accept suggestions that conflict with Overload's approved direction unless the planning docs have changed.
+- Do not accept suggestions that conflict with GainPeak's approved direction unless the planning docs have changed.
 
-## Common Overload review patterns
+## Common GainPeak review patterns
 
 **Implement:** an admin operation without a server-side admin check; a Pro result reaching a Free account; a webhook that is not idempotent or does not verify its signature; card data logged or stored; a model call from the browser; a purchase flow inside an app shell; a `LoggedSet` written outside its module; a new table with no row-level security; a baseline update outside the set's transaction; a stored tag or e1RM column; a hard delete of an `Exercise` or `Gym`; a client-side `fetch()` for application data; a missing empty or error state the design doc requires; a failed save that wipes the entered numbers; the reactive deload check firing during the scheduled deload week.
 

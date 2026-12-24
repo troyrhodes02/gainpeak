@@ -1,5 +1,5 @@
 ---
-name: overload-ui-design
+name: gainpeak-ui-design
 description: >
   Web UI design guidance for GainPeak (internally Overload), a strength
   training tracker, in the current design: Round 3 Balanced (`r3a`) in the
@@ -9,14 +9,14 @@ description: >
   Goals, You (profile, friends, shared), Settings, the Help & Learning Center,
   the desktop sidebar and phone-web tab bar, auth pages, public pages, admin,
   or any empty, loading, locked or error state. Trigger whenever building,
-  restyling, or mocking up an Overload web screen, even for a small component.
-  Also the mandatory UI design stage of the Overload pitch pipeline for every
+  restyling, or mocking up a GainPeak web screen, even for a small component.
+  Also the mandatory UI design stage of the GainPeak pitch pipeline for every
   UI-bearing pitch, where it writes `preview.tsx` into the pitch folder.
 ---
 
-# Overload UI Design (web)
+# GainPeak UI Design (web)
 
-This skill governs how the web screens look and behave. The product's user-facing name is **GainPeak** (OD-18); code, identifiers and this skill keep the Overload name. It applies the shared design system in `overload-design-system`: read that first, and design.md and the references it points to. The iPhone app is designed with `overload-mobile-ui` from the same system. Overload is used by individual lifters, often on a phone browser in a gym, and at a desk for planning.
+This skill governs how the web screens look and behave. The product's user-facing name is **GainPeak** (OD-18); code, identifiers and this skill keep the Overload name. It applies the shared design system in `gainpeak-design-system`: read that first, and design.md and the references it points to. The iPhone app is designed with `gainpeak-mobile-ui` from the same system. GainPeak is used by individual lifters, often on a phone browser in a gym, and at a desk for planning.
 
 ## Design direction: Balanced (GainPeak)
 
@@ -51,7 +51,7 @@ These rules apply when answering in chat. In Pipeline artifact mode (below), the
 - **Components:** use the shared primitives (`apps/web/src/components/ui`, `components/layered`; the folder keeps its name), restyled to Balanced in phase E.
 - **Styling:** only the semantic token utilities (`bg-canvas`, `bg-surface`, `bg-surface-raised`, `text-text-secondary`, `bg-primary`, `text-accent-text`, `text-progress-text` …). Never a literal color. On the web the design-system `accent` (the blue) is the shadcn `primary` utility; shadcn's own `accent` stays the quiet hover surface (A1 spec).
 - **Response:** start with a brief response, then the code, then a brief closing response. Don't mention the implementation format, styling framework or markup language in the response text.
-- **Icons:** `lucide-react`, chosen from the icon map (`overload-design-system`), at 1.75 stroke for 20 px and 2 for 16 px. No filled or multicolor icons, and no emoji as icons.
+- **Icons:** `lucide-react`, chosen from the icon map (`gainpeak-design-system`), at 1.75 stroke for 20 px and 2 for 16 px. No filled or multicolor icons, and no emoji as icons.
 - **Charts:** Recharts only, inside `ResponsiveContainer`, styled from tokens: a `brand` line, a soft `brand` area, a last-point dot.
 - **Motion:** use the shared presets (`tap`, `standard`, `emphasis`, `exit`) through Tailwind transitions and `tw-animate-css`. Every motion has a `motion-reduce:` alternative. Glass uses `backdrop-blur` with a solid fallback under `@supports not (backdrop-filter: blur(1px))` and under reduced transparency.
 - **Mobile-first:** design the 390 px layout first, then 768 (rail) and 1024+ (sidebar, two panes).
@@ -64,7 +64,7 @@ When invoked as the UI design stage of the pitch pipeline (step 3), this skill p
 2. Treat the design doc as the authority on product behaviour and interaction. Do not invent features, flows or states it does not contain.
 3. Produce an implementation-grade, interactive preview of the representative screens and states the pitch needs, at phone and desktop widths. Scale it to the pitch.
 4. Write it to `preview.tsx` in the pitch folder. It default-exports one React component.
-5. **The preview is a downstream contract** that `overload-spec`, `overload-ticket-worker` and `overload-visual-review` consume. It must establish:
+5. **The preview is a downstream contract** that `gainpeak-spec`, `gainpeak-ticket-worker` and `gainpeak-visual-review` consume. It must establish:
    - visual hierarchy and layout;
    - the design-system components and variants used;
    - interaction controls, including one-handed logging controls;
@@ -134,7 +134,7 @@ Each item names its reference.
   - the Highlights · Blocks · Workouts tabs;
   - the owner-only note;
   - the gear opens Settings, and the "?" opens Help.
-- **Friends and friend profile** (`p3s-friends-*`, `p3s-friend-*`, `p3s-states-*`, `p3w-dFriends-*`): follow the social privacy rules in `overload-design-system`, exactly.
+- **Friends and friend profile** (`p3s-friends-*`, `p3s-friend-*`, `p3s-states-*`, `p3w-dFriends-*`): follow the social privacy rules in `gainpeak-design-system`, exactly.
 - **Settings** (`p3s-settings-*`): grouped list (Account, Plan, App, Help, Your data), then Sign out. Appearance lives only here.
 - **Help** (`p3h-*`, `p3w-dHelp-*`): search, suggested questions, guided tours, eight topics, article pages with steps and a deep link, and Still stuck.
 - **Free and Pro** (`p3e-*`): the quiet Pro note (web adds "Explore Pro"), locked tiles, the plan labels, kill-switch states, the fail-closed plan-check state. No countdowns, banners or dark patterns.

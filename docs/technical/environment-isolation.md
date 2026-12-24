@@ -11,10 +11,10 @@ It describes where each environment points, the rules that keep Preview and oper
 | Environment | Runs where | Database and Supabase project | Data it may hold |
 | --- | --- | --- | --- |
 | **Local** | `next dev`, tests, operator dry runs | Supabase CLI stack (`npx supabase start`): `127.0.0.1:54321` (API) and `:54322` (Postgres). Integration tests use a throwaway embedded Postgres. | Synthetic only |
-| **Preview** | Vercel Preview deployments (every PR branch) | The **development** project `overload-dev`, ref **`vdxrmfadikwzodjljbdi`** | Synthetic only: test accounts and the demo fixture |
-| **Production** | Vercel Production | `overload-prod`, ref **`ycxvdiklpefyhdclxyau`** | Real lifters' data. The only copy. |
+| **Preview** | Vercel Preview deployments (every PR branch) | The **development** project `gainpeak-dev`, ref **`vdxrmfadikwzodjljbdi`** | Synthetic only: test accounts and the demo fixture |
+| **Production** | Vercel Production | `gainpeak-prod`, ref **`ycxvdiklpefyhdclxyau`** | Real lifters' data. The only copy. |
 
-There is no separate staging database or tier. `overload-dev` serves every Preview, including the permanent `staging` branch (`docs/technical/staging-environment.md`), and is a sandbox, not a staging copy of Production. Nothing is promoted from it, and no Production data is ever copied into it.
+There is no separate staging database or tier. `gainpeak-dev` serves every Preview, including the permanent `staging` branch (`docs/technical/staging-environment.md`), and is a sandbox, not a staging copy of Production. Nothing is promoted from it, and no Production data is ever copied into it.
 
 ## Rules
 
@@ -59,11 +59,11 @@ There is no separate staging database or tier. `overload-dev` serves every Previ
 
 The production opt-in exists only where an approved runbook already sanctions a deliberate, human production run. It is stricter than the host confirmation it replaces. Every production step still requires a fresh backup immediately before. In PowerShell, npm drops options after `--`, so run the CLIs with `npx tsx …` directly.
 
-## Initializing `overload-dev` (safe procedure)
+## Initializing `gainpeak-dev` (safe procedure)
 
 Nothing here touches Production. Steps marked **(human)** happen in the Supabase or Vercel dashboards. Steps marked **(tool)** run from a shell with the development project's values exported.
 
-1. **(human) Create the project.** Name it `overload-dev`. Use the same region as Production and the same Postgres major version (check Production's in its dashboard; the local config pins 17). Its ref is **`vdxrmfadikwzodjljbdi`**, used in every command below.
+1. **(human) Create the project.** Name it `gainpeak-dev`. Use the same region as Production and the same Postgres major version (check Production's in its dashboard; the local config pins 17). Its ref is **`vdxrmfadikwzodjljbdi`**, used in every command below.
 2. **(human) Auth settings** (Authentication → Sign In / Providers):
    - Email provider **on**.
    - "Allow new users to sign up" **off** (the app creates accounts through the admin API).

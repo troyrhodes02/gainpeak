@@ -1,7 +1,7 @@
 ---
-name: overload-help-content
+name: gainpeak-help-content
 description: >
-  Write and maintain Overload's Help & Learning Center content: the shared,
+  Write and maintain GainPeak's Help & Learning Center content: the shared,
   version-controlled article catalogue, topics, question phrasings and
   synonyms for search, step-by-step how-tos, contextual help entry points,
   deep links into the app, and short replayable guided tours. Use whenever a
@@ -12,9 +12,9 @@ description: >
   center". Never builds a chatbot or AI coach.
 ---
 
-# Overload help content
+# GainPeak help content
 
-Overload 2.0's Help & Learning Center (Phase A5) is code-based content shared by the web and the iPhone. This skill keeps it accurate as the product changes. It works with `overload-onboarding`, which owns tours and release notes.
+Overload 2.0's Help & Learning Center (Phase A5) is code-based content shared by the web and the iPhone. This skill keeps it accurate as the product changes. It works with `gainpeak-onboarding`, which owns tours and release notes.
 
 ## Where content lives
 
@@ -33,7 +33,7 @@ Phase A5 builds the catalogue. Before A5 merges, there is nothing to update; say
   - `audience`: all, Free or Pro, purely informational, since Help is never gated;
   - `lastReviewed`.
 - **Contextual entry points:** they reference article ids (for example the workout's recommendation "?" opens `why-deload`). A test fails if an id or a deep-link route doesn't exist.
-- **Tours:** short, task-based and replayable, defined in the tour registry (`overload-onboarding`). Articles link to them.
+- **Tours:** short, task-based and replayable, defined in the tour registry (`gainpeak-onboarding`). Articles link to them.
 
 ## Writing an article
 
@@ -54,7 +54,7 @@ Phase A5 builds the catalogue. Before A5 merges, there is nothing to update; say
   - Describe Pro features accurately: what they do and that they are part of Pro.
   - No prices on iPhone, no purchase links in the app, never "upgrade now".
   - Describe the free-Pro period only as the shipped plan copy does.
-- **Privacy topics:** describe exactly what friends can see under the current rules (`overload-design-system`, Social surfaces). Update them in the same change as any Phase C visibility change.
+- **Privacy topics:** describe exactly what friends can see under the current rules (`gainpeak-design-system`, Social surfaces). Update them in the same change as any Phase C visibility change.
 
 ## Every guidance ticket
 
@@ -64,7 +64,7 @@ When a pitch ships a visible change:
 2. Update them and bump `lastReviewed`.
 3. Add an article if a new surface needs explaining.
 4. Add or move contextual entry points where lifters will need them.
-5. Update tours and the release note with `overload-onboarding`.
+5. Update tours and the release note with `gainpeak-onboarding`.
 6. Run the help tests:
    - schema;
    - unique ids;

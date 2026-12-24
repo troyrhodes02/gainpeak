@@ -1,8 +1,8 @@
 # API Conventions
 
-Standard patterns for Overload server actions, route handlers, and documented mutation surfaces.
+Standard patterns for GainPeak server actions, route handlers, and documented mutation surfaces.
 
-Overload is a strength training tracker for individual lifters, not a public API product. Every request runs as the authenticated lifter making it and acts only on that account's data; nothing here should imply otherwise. No input or DTO carries a `userId`: the acting account comes from the session. Most reads happen in server components through Prisma, and most writes happen through server actions that call the write modules under `lib/`. These conventions apply when specifying server action contracts, the rare route handler, or any documented mutation surface.
+GainPeak is a strength training tracker for individual lifters, not a public API product. Every request runs as the authenticated lifter making it and acts only on that account's data; nothing here should imply otherwise. No input or DTO carries a `userId`: the acting account comes from the session. Most reads happen in server components through Prisma, and most writes happen through server actions that call the write modules under `lib/`. These conventions apply when specifying server action contracts, the rare route handler, or any documented mutation surface.
 
 For the access model, what infrastructure the project deliberately lacks, and what is deferred, read `CLAUDE.md`. This file covers shape and naming only.
 
@@ -136,7 +136,7 @@ Partial update: include only changed fields. Edits to an `Exercise` or `Gym` nev
 
 ### Delete
 
-Overload has no hard delete for anything the lifter can see. `Exercise` and `Gym` are archived by setting `deletedAt`; `Mesocycle` and `Goal` are archived by setting `status` to `archived`. Archiving needs no confirmation dialog and should return enough for the UI to offer undo. Deleting a `LoggedSet` is not specified in the planning docs; do not build it without a pitch.
+GainPeak has no hard delete for anything the lifter can see. `Exercise` and `Gym` are archived by setting `deletedAt`; `Mesocycle` and `Goal` are archived by setting `status` to `archived`. Archiving needs no confirmation dialog and should return enough for the UI to offer undo. Deleting a `LoggedSet` is not specified in the planning docs; do not build it without a pitch.
 
 ## Domain actions
 
@@ -206,7 +206,7 @@ The mobile app is the one client that calls HTTP endpoints. Everything else here
 
 ## Duplicate and conflict handling
 
-Overload blocks structurally invalid input and allows unusual-but-valid input. A weight far from a gym's baseline is a valid entry that triggers baseline correction, not a warning or an error.
+GainPeak blocks structurally invalid input and allows unusual-but-valid input. A weight far from a gym's baseline is a valid entry that triggers baseline correction, not a warning or an error.
 
 One open case: the PRD requires at most one active `Goal` per exercise but leaves "blocked or replaces" undecided. The Goals spec must choose and record it. Until then, return `duplicate_resource` and do not silently replace the existing goal.
 
@@ -232,7 +232,7 @@ Date ranges:     ?performedAfter={iso}&performedBefore={iso}
 
 ## Idempotency
 
-A flaky gym connection can double-submit a server action. Overload does not use idempotency keys. Instead, a retried `logSet` should collide on a unique constraint over `(loggedExerciseId, setNumber)` and return `conflict`, while a deliberate change goes through `editLoggedSet`. This is a default assumption: the Guided Workout Logging spec must confirm it and list it in Open Questions.
+A flaky gym connection can double-submit a server action. GainPeak does not use idempotency keys. Instead, a retried `logSet` should collide on a unique constraint over `(loggedExerciseId, setNumber)` and return `conflict`, while a deliberate change goes through `editLoggedSet`. This is a default assumption: the Guided Workout Logging spec must confirm it and list it in Open Questions.
 
 ## Aggregates
 
@@ -249,7 +249,7 @@ getGoalProgress(goalId: string): { goalProgressPercent: number }
 
 ## Security and privacy
 
-All operations must preserve Overload's security model. `CLAUDE.md` states the invariants; this section states the shape-level consequences.
+All operations must preserve GainPeak's security model. `CLAUDE.md` states the invariants; this section states the shape-level consequences.
 
 - Require authentication for every read and write except the login screen.
 - Never expose the service-role key or database credentials to clients.
@@ -264,7 +264,7 @@ Use `/api` for any route handler, unversioned. Internal operations may evolve wi
 
 ## Naming summary
 
-Good Overload operations:
+Good GainPeak operations:
 
 ```text
 createMesocycle  cloneMesocycle  archiveMesocycle

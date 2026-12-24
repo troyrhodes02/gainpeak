@@ -1,5 +1,5 @@
 ---
-name: overload-mobile-ui
+name: gainpeak-mobile-ui
 description: >
   Design guidance for the native iPhone app (GainPeak, internally Overload;
   React Native with Expo) in the current design: Round 3 Balanced (`r3a`) in
@@ -13,15 +13,15 @@ description: >
   the chosen libraries and does not guess them.
 ---
 
-# Overload Mobile UI
+# GainPeak Mobile UI
 
-The iPhone app (user-facing name **GainPeak**, OD-18; identifiers keep Overload) is a native interface on the same backend as the web product. It uses the shared design system (`overload-design-system`), now **Round 3 Balanced (`r3a`) in the GainPeak palette** (OD-17, superseding Layered): the same tokens, type, icons (as SF Symbols) and words as the web, through native mechanics.
+The iPhone app (user-facing name **GainPeak**, OD-18; identifiers keep Overload) is a native interface on the same backend as the web product. It uses the shared design system (`gainpeak-design-system`), now **Round 3 Balanced (`r3a`) in the GainPeak palette** (OD-17, superseding Layered): the same tokens, type, icons (as SF Symbols) and words as the web, through native mechanics.
 
 **Design identity:** calm, precise, athletic, focused, native. A polished strength-training instrument, not a set of functional placeholders.
 
 ## Before you start
 
-1. **Read `overload-design-system`**, the contracts it points to (`docs/pitches/overload-2-0/o2-e-gainpeak/design.md` for the Balanced tokens and rules; `o2-00-design-governance/design.md` for structure, navigation, icons, motion and accessibility) and the references for your screen: the Balanced boards in `docs/design/round3/shots/` (`r3a-today-*`, `r3a-workout-*`, `r3a-workoutKb-*`) for Today and the workout, and the historical Layered boards (`o2-00-design-governance/assets/reference/`) for the layout of every other screen.
+1. **Read `gainpeak-design-system`**, the contracts it points to (`docs/pitches/overload-2-0/o2-e-gainpeak/design.md` for the Balanced tokens and rules; `o2-00-design-governance/design.md` for structure, navigation, icons, motion and accessibility) and the references for your screen: the Balanced boards in `docs/design/round3/shots/` (`r3a-today-*`, `r3a-workout-*`, `r3a-workoutKb-*`) for Today and the workout, and the historical Layered boards (`o2-00-design-governance/assets/reference/`) for the layout of every other screen.
 2. **Read the library decisions:** `docs/planning/mobile-roadmap.md`, the Mobile App slice specs (`docs/pitches/mvp-5b-mobile-app/21b`–`21d`, `21i` for the chart), and the Overload 2.0 A1 spec for the shared primitives (`react-native-svg`, Geist; phase E1 adds the Geist Light face for the greeting). Follow them exactly; don't choose libraries here.
 3. **Read the feature's `design.md`** for behaviour and the web screen it maps from. Parity means equivalent capability, not identical screens.
 4. **Read `CLAUDE.md`,** especially the mobile app rules and the plan rules.
@@ -135,7 +135,7 @@ UI-bearing Overload 2.0 slices also include iPhone frames in the slice's `previe
 
 ## Verifying honestly
 
-A run can type-check, lint and unit test mobile code, build a simulator build, launch it and capture screenshots. On this Mac it can't tap or type in the simulator. Use `overload-visual-review`. Report interaction and device checks as unverified, with the exact owner steps:
+A run can type-check, lint and unit test mobile code, build a simulator build, launch it and capture screenshots. On this Mac it can't tap or type in the simulator. Use `gainpeak-visual-review`. Report interaction and device checks as unverified, with the exact owner steps:
 - the build;
 - a fresh disposable account per state;
 - light and dark;

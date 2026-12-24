@@ -1,4 +1,4 @@
-# Overload — Architecture Doc
+# GainPeak (formerly Overload) — Architecture Doc
 
 ## Tech Stack
 
@@ -14,7 +14,7 @@
 
 **Tailwind CSS with shadcn/ui** is the single component and styling system.
 
-**Added for the commercial launch and in use.** **Stripe Billing** with hosted Checkout and the Customer Portal handles all money and card data, so Overload never touches card numbers and its payment-card compliance burden stays minimal. A **custom SMTP provider**, configured in Supabase Auth, carries account email (password recovery and email verification); the application itself sends no email. A **language-model API** (Anthropic), called from the server only, powers plan import.
+**Added for the commercial launch and in use.** **Stripe Billing** with hosted Checkout and the Customer Portal handles all money and card data, so GainPeak never touches card numbers and its payment-card compliance burden stays minimal. A **custom SMTP provider**, configured in Supabase Auth, carries account email (password recovery and email verification); the application itself sends no email. A **language-model API** (Anthropic), called from the server only, powers plan import.
 
 **Planned.** **Expo with React Native** builds the iPhone app in the same repository as the web app, with EAS for builds and over-the-air updates. The planned layout is npm workspaces with `apps/web` (the current app, moved in slice 21a), `apps/mobile` (21d), and `packages/shared` (21b: contracts, pure training rules, validation, content, and tokens, with no dependency on `@prisma/client`, `next`, `react`, `@supabase/*`, or `server-only`). None of it exists yet. The mobile app talks only to a versioned mobile API. Slices 21a to 21l are defined in `docs/planning/mobile-roadmap.md`.
 
@@ -52,7 +52,7 @@ Every reference from the logged chain (LoggedSession, LoggedExercise, LoggedSet,
 
 **Plans and billing**
 
-- **Entitlement** — Overload's own grants of Pro: `source` is `trial` or `comp` only, with `plan`, `startedAt`, `endsAt`, and for a comp the `compReason`, `compNote`, granting admin, and revocation fields. At most one trial and one active comp per account. There is no subscription source here.
+- **Entitlement** — GainPeak's own grants of Pro: `source` is `trial` or `comp` only, with `plan`, `startedAt`, `endsAt`, and for a comp the `compReason`, `compNote`, granting admin, and revocation fields. At most one trial and one active comp per account. There is no subscription source here.
 - **BillingAccount** — per account: the Stripe customer id and a read-only mirror of the subscription (`subscriptionId`, `status`, `interval`, `priceId`, `currentPeriodEnd`, `cancelAtPeriodEnd`, `graceEndsAt`, `promoCode`). Subscription access comes from this mirror.
 - **PromoRedemption** — a promotion code redeemed by an account, written from Stripe events so the admin area can show redemptions.
 - **WebhookEvent** (global) — the id and type of each Stripe event received, so a replay is recognized and changes nothing.
@@ -128,7 +128,7 @@ The spine of the API, organized around the PRD's data objects:
 
 ## External Integrations
 
-**Stripe** (Billing, hosted Checkout, Customer Portal) handles payments. Subscription state enters Overload through its verified webhooks and through the Plan & Billing page's refetch of the account's own subscription. The webhook endpoint is a route handler that verifies the signature and records each event by id, so a replay changes nothing. Deleting an account cancels its live subscriptions first and deletes nothing if that fails.
+**Stripe** (Billing, hosted Checkout, Customer Portal) handles payments. Subscription state enters GainPeak through its verified webhooks and through the Plan & Billing page's refetch of the account's own subscription. The webhook endpoint is a route handler that verifies the signature and records each event by id, so a replay changes nothing. Deleting an account cancels its live subscriptions first and deletes nothing if that fails.
 
 **Custom SMTP**, configured in each Supabase project's Auth settings, carries password recovery and email verification links. The application holds no SMTP credentials and sends no email itself.
 
@@ -144,7 +144,7 @@ No health-data integration (Apple Health/HealthKit or otherwise) exists in this 
 
 ## Environments & Deployment
 
-There are three stages. Production is the `main` branch, deployed on Vercel and connected to the Production Supabase project. Permanent staging is the `staging` branch, connected exclusively to the `overload-dev` Supabase project and served from a stable Vercel Preview URL, and it is where features are developed, tested, and fixed. Feature branches start from `staging` and open PRs into it. Environment identity guards (OVE-111) stop development code from touching Production data. Local development runs against the same development project, with Prisma managing schema migrations across environments.
+There are three stages. Production is the `main` branch, deployed on Vercel and connected to the Production Supabase project. Permanent staging is the `staging` branch, connected exclusively to the `gainpeak-dev` Supabase project and served from a stable Vercel Preview URL, and it is where features are developed, tested, and fixed. Feature branches start from `staging` and open PRs into it. Environment identity guards (OVE-111) stop development code from touching Production data. Local development runs against the same development project, with Prisma managing schema migrations across environments.
 
 A feature reaches Production only through a release branch cut fresh from `main`, containing just the approved feature and its tested fixes, opened as a PR into `main` and never merged automatically. Production schema changes are applied by a human from a runbook with a fresh backup taken immediately before, and risky ones are rehearsed first on a restored copy in the development project. After a release, `main` is synchronized back into `staging`. The full rule is in `docs/pipeline/branching-and-release-workflow.md`.
 
@@ -158,7 +158,7 @@ Going commercial adds requirements. Production must run on hosting and database 
 
 **Offline** — explicitly not required. The user has confirmed that logging later the same day is an acceptable fallback when connectivity is unavailable at a gym.
 
-**Security/compliance** — account data is private: names, emails, and training history are personal data, scoped to their owner, never shown to another account, and never shared. The owner sees account metadata and aggregate counts, never training content. Card data never touches Overload because Stripe's hosted pages handle it. Open signup is protected by a bot challenge, a per-IP throttle, an hourly cap, reserved usernames, and a disposable-email blocklist, and plan import adds input limits, per-account limits, and a spend cap. Deleting an account must remove that account's data completely, and any account, including a suspended one, can export its data and delete itself.
+**Security/compliance** — account data is private: names, emails, and training history are personal data, scoped to their owner, never shown to another account, and never shared. The owner sees account metadata and aggregate counts, never training content. Card data never touches GainPeak because Stripe's hosted pages handle it. Open signup is protected by a bot challenge, a per-IP throttle, an hourly cap, reserved usernames, and a disposable-email blocklist, and plan import adds input limits, per-account limits, and a spend cap. Deleting an account must remove that account's data completely, and any account, including a suspended one, can export its data and delete itself.
 
 ## Biggest Technical Risk
 

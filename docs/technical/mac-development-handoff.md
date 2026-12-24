@@ -9,13 +9,13 @@
 | Thing | Location |
 | --- | --- |
 | Production code | `main` (deploys to Production; **never merge without the owner's explicit approval**) |
-| Persistent integration branch | `staging` (Vercel Preview, database `overload-dev`) |
+| Persistent integration branch | `staging` (Vercel Preview, database `gainpeak-dev`) |
 | Workout Plan Import (Pitch 22), restored | PR **#139**, branch `feature/pitch-22-workout-plan-import`, targets `staging`, **open, do not merge into `main`** |
 | Older local-only work, now published | `chore/dev-scenario-seeding` (dev scenario seeding CLI, 2026-10-12); `handoff/ove-97-local-progress-doc` (a superseded progress-note edit, kept for completeness) |
-| Development database | Supabase `overload-dev`, ref `vdxrmfadikwzodjljbdi` |
-| Production database | Supabase `overload-prod`, ref `ycxvdiklpefyhdclxyau`. **Protected. Never use its credentials for development.** |
+| Development database | Supabase `gainpeak-dev`, ref `vdxrmfadikwzodjljbdi` |
+| Production database | Supabase `gainpeak-prod`, ref `ycxvdiklpefyhdclxyau`. **Protected. Never use its credentials for development.** |
 
-State of `overload-dev` at handoff: the 21 mainline migrations are applied, the exercise library is seeded (876 exercises, 873 images, public `exercise-images` bucket), the identity marker `overload-target:vdxrmfadikwzodjljbdi` is in place, and there are no profiles or Auth users. **The two Pitch 22 migrations (`9l_plan_import`, `9m_plan_import_retention`) are not applied and not yet authorized.**
+State of `gainpeak-dev` at handoff: the 21 mainline migrations are applied, the exercise library is seeded (876 exercises, 873 images, public `exercise-images` bucket), the identity marker `overload-target:vdxrmfadikwzodjljbdi` is in place, and there are no profiles or Auth users. **The two Pitch 22 migrations (`9l_plan_import`, `9m_plan_import_retention`) are not applied and not yet authorized.**
 
 ## 1. Prerequisites (macOS)
 
@@ -70,11 +70,11 @@ npm run db:seed        # exercise library into the local stack (uses the local s
 
 If another Supabase project is running locally, stop it first or its ports will collide.
 
-## 4. Running the app against `overload-dev` without exposing Production
+## 4. Running the app against `gainpeak-dev` without exposing Production
 
-Only when you need hosted behavior. `overload-dev` holds synthetic data only.
+Only when you need hosted behavior. `gainpeak-dev` holds synthetic data only.
 
-1. Get the five `overload-dev` values from its Supabase dashboard (Connect, then API settings): transaction-pooler URL (port 6543), session-pooler URL (port 5432), project URL, anon key, service-role key. See section 7 for what to transfer.
+1. Get the five `gainpeak-dev` values from its Supabase dashboard (Connect, then API settings): transaction-pooler URL (port 6543), session-pooler URL (port 5432), project URL, anon key, service-role key. See section 7 for what to transfer.
 2. Keep them **outside the repository**, for example `~/.config/overload/overload-dev.env` (`chmod 600`), as `NAME=value` lines for `DATABASE_URL`, `DIRECT_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`. **Never create a repo `.env` that holds Production values, and do not copy the Windows machine's `.env`** (it contains commented Production lines).
 3. Export them into **one shell** only. Exported variables beat every `.env*` file, and Next's loader and `dotenv` never override them:
 
@@ -124,7 +124,7 @@ Preview tripwire: `VERCEL_ENV=preview DATABASE_URL=<the dummy production URL abo
 
 Nothing needs to be copied from the Windows machine; everything can be re-issued from the dashboards. You need, on the Mac only:
 
-- The five `overload-dev` values listed in section 4, from the Supabase dashboard. If the database password is lost, resetting it is a dashboard action that also requires updating Vercel's Preview variables; do that deliberately, not as a side effect.
+- The five `gainpeak-dev` values listed in section 4, from the Supabase dashboard. If the database password is lost, resetting it is a dashboard action that also requires updating Vercel's Preview variables; do that deliberately, not as a side effect.
 - The dev-only invite code you chose for staging signups (`OVERLOAD_INVITE_CODE`).
 - A GitHub login (`gh auth login`) and Vercel login.
 - **Do not bring the Production credentials.** They live in Vercel's Production scope and Supabase's dashboard.
@@ -139,9 +139,9 @@ Nothing needs to be copied from the Windows machine; everything can be re-issued
 
 None of these has been confirmed done:
 
-1. **Supabase → `overload-dev` → Authentication → URL Configuration:** Site URL = the staging URL; Redirect URLs = that URL with `/**` only; remove old feature-branch URLs.
+1. **Supabase → `gainpeak-dev` → Authentication → URL Configuration:** Site URL = the staging URL; Redirect URLs = that URL with `/**` only; remove old feature-branch URLs.
 2. **Vercel → Environment Variables (Preview):** `OVERLOAD_SIGNUP_MODE=invite`; `OVERLOAD_INVITE_CODE` (dev-only); `NEXT_PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA` and `TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA` (Cloudflare's published always-pass test keys); confirm every database and Supabase variable names `vdxrmfadikwzodjljbdi`; confirm "Automatically expose System Environment Variables" is on. Redeploy `staging` afterwards.
-3. **Owner approval, then apply the two Pitch 22 migrations to `overload-dev`:** dry run first, then `--execute` with the guarded wrapper (see `staging-environment.md` and PR #139).
+3. **Owner approval, then apply the two Pitch 22 migrations to `gainpeak-dev`:** dry run first, then `--execute` with the guarded wrapper (see `staging-environment.md` and PR #139).
 4. **Then** set `PLAN_IMPORT_ENABLED=true` scoped to the `staging` branch only, redeploy, sign up through the staging form, and run the smoke test in `staging-environment.md`.
 
 ## 9. Outstanding approvals

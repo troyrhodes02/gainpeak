@@ -1,7 +1,7 @@
 ---
-name: overload-visual-review
+name: gainpeak-visual-review
 description: >
-  Verify that an Overload (GainPeak) screen or component matches the current
+  Verify that a GainPeak screen or component matches the current
   design, Round 3 Balanced (`r3a`) in the GainPeak palette: compare rendered screens with the visual acceptance
   references, maintain Playwright screenshot baselines, capture iPhone
   simulator screenshots where possible, and check both themes, breakpoints,
@@ -13,9 +13,9 @@ description: >
   verified on a device honestly.
 ---
 
-# Overload visual review
+# GainPeak visual review
 
-The approved boards are acceptance criteria. Since phase E (OD-17) the current design is Round 3 Balanced (`r3a`) in the GainPeak palette. This skill turns "looks right" into a repeatable check. It applies `overload-design-system` and does not invent design.
+The approved boards are acceptance criteria. Since phase E (OD-17) the current design is Round 3 Balanced (`r3a`) in the GainPeak palette. This skill turns "looks right" into a repeatable check. It applies `gainpeak-design-system` and does not invent design.
 
 ## Inputs
 
@@ -25,7 +25,7 @@ The approved boards are acceptance criteria. Since phase E (OD-17) the current d
    - New phase E surfaces: `docs/pitches/overload-2-0/o2-e-gainpeak/preview.tsx`.
 2. **The design contracts:** `docs/pitches/overload-2-0/o2-e-gainpeak/design.md` (Balanced tokens, type, surfaces and the Today and Workout checkpoints) and `docs/pitches/overload-2-0/o2-00-design-governance/design.md` (structure, navigation, icons, motion, accessibility).
 3. **The running UI:**
-   - Web: a production build pointed at `overload-dev` with a disposable seeded account (see `npm run dev:test-account`, and the browser-verification recipe in the runbooks).
+   - Web: a production build pointed at `gainpeak-dev` with a disposable seeded account (see `npm run dev:test-account`, and the browser-verification recipe in the runbooks).
    - iPhone: a simulator build where available.
 
 ## Web screenshots and baselines
@@ -38,7 +38,7 @@ The approved boards are acceptance criteria. Since phase E (OD-17) the current d
   - masks for anything time-dependent that can't be fixed.
 - **Two kinds of baseline:**
   - **Component gallery:** the non-production design-system page (A1). Every inventory component in every state, in both themes.
-  - **Screens:** each slice adds its screens with a seeded, disposable `overload-dev` account. Never the owner's or a QA account in use.
+  - **Screens:** each slice adds its screens with a seeded, disposable `gainpeak-dev` account. Never the owner's or a QA account in use.
 - **Updating a baseline** is a reviewed change:
   1. Regenerate with `--update-snapshots` for the affected specs only.
   2. Open the new image beside its reference.

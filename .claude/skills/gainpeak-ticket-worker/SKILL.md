@@ -1,21 +1,21 @@
 ---
-name: overload-ticket-worker
+name: gainpeak-ticket-worker
 description: >
-  End-to-end engineering workflow for taking an Overload Linear ticket from
+  End-to-end engineering workflow for taking a GainPeak Linear ticket from
   assignment through implementation, verification, PR creation, and review
   handoff. Reads the Linear ticket, finds the referenced pitch, design, and spec
   docs, follows repo coding conventions, plans the work, writes tests, implements
   against the spec, runs verification, commits, opens a PR, and moves the ticket
   to review when tool access allows. Use this skill whenever the user says things
-  like "work on OVE-123", "pick up this ticket", "implement this Linear issue",
+  like "work on GAIN-123", "pick up this ticket", "implement this Linear issue",
   "build this ticket", "finish this ticket", "start on [ticket ID]", or pastes a
-  Linear URL and wants the ticket implemented. Also use when the user assigns an
-  Overload ticket and expects engineering execution rather than planning.
+  Linear URL and wants the ticket implemented. Also use when the user assigns a
+  GainPeak ticket and expects engineering execution rather than planning.
 ---
 
-# Overload Ticket Worker
+# GainPeak Ticket Worker
 
-Take an Overload Linear ticket end-to-end:
+Take a GainPeak Linear ticket end-to-end:
 
 ```text
 Linear Ticket → Planning Docs → Work Plan → Tests → Implementation → Verification → PR → Review Handoff
@@ -29,7 +29,7 @@ Build exactly what the ticket and upstream docs require.
 
 Do not pull in Post-MVP work, adjacent pitches, architectural rewrites, UI redesigns, or "while I'm in here" cleanup unless the ticket explicitly includes it or the user approves it.
 
-Overload is a strength training tracker for individual lifters, each with a private account, with a free plan and a paid Pro plan. It is not a social fitness app, a program generator, a nutrition tracker, or an AI coach. Two things must never break: no account can see or affect another account's data, and logged sets are the only source of truth. Any change that could expose, lose, rewrite, or detach either is a blocking issue.
+GainPeak is a strength training tracker for individual lifters, each with a private account, with a free plan and a paid Pro plan. It is not a social fitness app, a program generator, a nutrition tracker, or an AI coach. Two things must never break: no account can see or affect another account's data, and logged sets are the only source of truth. Any change that could expose, lose, rewrite, or detach either is a blocking issue.
 
 ## Technical ground truth
 
@@ -68,7 +68,7 @@ Extract the ticket ID from whatever the user provides: direct ID, Linear URL, br
 git branch --show-current
 ```
 
-Example: `feat/ove-42-gym-picker` → `OVE-42`. The team key is `OVE`.
+Example: `feat/gain-42-gym-picker` → `GAIN-42`. The team key is `GAIN` (it was `OVE` until 2026-12; old `OVE-n` identifiers still resolve to the same issues).
 
 If no ticket ID can be found, ask before making scope decisions.
 
@@ -104,7 +104,7 @@ If instructions conflict, prefer the most specific repo-local instruction, then 
 
 Treat as frontend if it touches: components, the Tailwind and shadcn/ui theme, routes, forms, dialogs, the dashboard, the exercise logging card, session summary, week at a glance, the mesocycle and session builders, the exercise library, gyms, goals, progression charts, the cardio log, settings, the missed-day prompt, login, empty, loading, or error states, accessibility, or responsive behavior.
 
-For frontend work, locate the design source: ticket links, spec references, the design doc, the UI preview, existing component patterns, theme files. See `overload-design-doc` for what a design doc contains and `overload-ui-design` for brand and visual language.
+For frontend work, locate the design source: ticket links, spec references, the design doc, the UI preview, existing component patterns, theme files. See `gainpeak-design-doc` for what a design doc contains and `gainpeak-ui-design` for brand and visual language.
 
 For a UI-bearing pitch, the UI preview is the visual contract. Read it before implementing any UI, and preserve its hierarchy, interaction model, responsive behavior, states, and visual system. Do not substitute a different layout because another one would be easier to build. If the preview is missing for a UI-bearing pitch, stop and report it. For a ticket that sits outside a pitch run, continue from the ticket and spec, and do not block on a missing preview unless the ticket requires one.
 
@@ -132,7 +132,7 @@ git checkout -b feat/ove-123-short-description
 Before editing code, produce a short implementation plan.
 
 ```markdown
-# Implementation Plan — OVE-123: Ticket Title
+# Implementation Plan — GAIN-123: Ticket Title
 
 ## Scope
 ## Out of Scope
@@ -161,7 +161,7 @@ Do these first if they unblock the rest: Prisma migrations (each with RLS enable
 
 Base them on the ticket's acceptance criteria, the spec's testing section, the design doc's states, and the PRD's edge cases.
 
-Overload-specific test examples:
+GainPeak-specific test examples:
 
 - Logging a set of 185 × 8 stores exactly that, and no tag or e1RM value is written anywhere.
 - Archiving an `Exercise` sets `deletedAt`, drops it from pickers, and leaves every historical `LoggedExercise` readable.
@@ -188,7 +188,7 @@ Follow existing patterns for server components, server actions, the write module
 Frontend rules:
 
 - Use shadcn/ui and the project theme. Do not introduce Material UI, styled-components, CSS modules, or a second component library.
-- Match the design doc, the UI preview, the visual acceptance references, and `overload-design-system` (with `overload-ui-design` on the web, `overload-mobile-ui` on iPhone). Style only with the current design system's tokens and primitives (Balanced, GainPeak); never a literal color or an icon outside the icon map.
+- Match the design doc, the UI preview, the visual acceptance references, and `gainpeak-design-system` (with `gainpeak-ui-design` on the web, `gainpeak-mobile-ui` on iPhone). Style only with the current design system's tokens and primitives (Balanced, GainPeak); never a literal color or an icon outside the icon map.
 - Include empty, loading, and error states when the design or spec requires them.
 - Keep the logging card fast and one-handed. Never block set entry on a network round trip's visual state, and keep entered numbers on screen when a save fails.
 - Client components are interactive islands only; they call server actions and never hold data access.
@@ -213,11 +213,11 @@ Required categories, every one the repo supports: unit tests, component tests, i
 
 If the repo does not define a command, do not invent success. Report that the command is unavailable.
 
-**Frontend visual verification:** compare against the design doc and the UI preview, checking hierarchy, visible controls, states, and mobile behavior; check a phone-width viewport first, then desktop; check loading, empty, error, and success states; check keyboard navigation and focus behavior in dialogs; check light and dark themes; confirm no competing styling system was introduced. Run `overload-visual-review`: compare with the named references, add or update screenshot baselines in the same PR, check Reduce Motion and Reduce Transparency, and list what could not be captured.
+**Frontend visual verification:** compare against the design doc and the UI preview, checking hierarchy, visible controls, states, and mobile behavior; check a phone-width viewport first, then desktop; check loading, empty, error, and success states; check keyboard navigation and focus behavior in dialogs; check light and dark themes; confirm no competing styling system was introduced. Run `gainpeak-visual-review`: compare with the named references, add or update screenshot baselines in the same PR, check Reduce Motion and Reduce Transparency, and list what could not be captured.
 
-**Data and security verification:** migrations apply cleanly; the Prisma client is regenerated; every new table has row-level security enabled; logged history is untouched by the change; no tag or e1RM column exists; the Supabase client is not used for application data; no secret appears in a `NEXT_PUBLIC_` variable. For any change touching `LoggedSet` writes, archival, or baseline correction, verify it on staging, against the `overload-dev` Supabase project, with realistic data before it is promoted. Routine development migrations and disposable test data on staging proceed without repeated dry runs.
+**Data and security verification:** migrations apply cleanly; the Prisma client is regenerated; every new table has row-level security enabled; logged history is untouched by the change; no tag or e1RM column exists; the Supabase client is not used for application data; no secret appears in a `NEXT_PUBLIC_` variable. For any change touching `LoggedSet` writes, archival, or baseline correction, verify it on staging, against the `gainpeak-dev` Supabase project, with realistic data before it is promoted. Routine development migrations and disposable test data on staging proceed without repeated dry runs.
 
-**Mobile verification:** a run can type-check, lint, and unit test the mobile app, run the API contract and isolation tests, and publish an over-the-air update to the Expo `staging` channel when a staging-only token is configured. It can build a simulator build and capture screenshots of states reachable at launch or by deep link, and create a new staging development build when the program authorizes it (a font, native module, or `app.config.ts` change needs one). It cannot tap in the simulator, use a device, publish to the `production` channel, or build for TestFlight. Report those checks as unverified, never as passed, and list the manual steps for the owner: which build, which screens, which states, in which appearance. See `overload-cross-platform` and `overload-mobile-ui`.
+**Mobile verification:** a run can type-check, lint, and unit test the mobile app, run the API contract and isolation tests, and publish an over-the-air update to the Expo `staging` channel when a staging-only token is configured. It can build a simulator build and capture screenshots of states reachable at launch or by deep link, and create a new staging development build when the program authorizes it (a font, native module, or `app.config.ts` change needs one). It cannot tap in the simulator, use a device, publish to the `production` channel, or build for TestFlight. Report those checks as unverified, never as passed, and list the manual steps for the owner: which build, which screens, which states, in which appearance. See `gainpeak-cross-platform` and `gainpeak-mobile-ui`.
 
 **Do not proceed until green.** Do not commit, push, open a PR, or move the ticket until verification passes. If a check fails: fix straightforward failures, re-run, and if the failure reveals a scope or spec conflict, stop and report it.
 
@@ -230,7 +230,7 @@ git status && git diff
 Confirm: no unrelated files, no secrets, no generated junk, no debug logs, no stray TODOs, tests reflect the acceptance criteria, scope stayed inside the ticket.
 
 ```bash
-git add . && git commit -m "OVE-123 implement set logging with gym baseline correction"
+git add . && git commit -m "GAIN-123 implement set logging with gym baseline correction"
 ```
 
 ## Phase 6: Push and open PR
@@ -241,14 +241,14 @@ git push -u origin feat/ove-123-short-description
 gh pr create \
   --base <base-branch> \
   --head feat/ove-123-short-description \
-  --title "OVE-123: Ticket title" \
+  --title "GAIN-123: Ticket title" \
   --body-file /tmp/pr-body.md
 ```
 
 ```markdown
 ## Summary
 ## Linear
-- OVE-123
+- GAIN-123
 ## Scope
 This PR covers:
 Out of scope:
@@ -295,7 +295,7 @@ For each case, output the specific text rather than a vague apology.
 ## Final response format
 
 ```markdown
-## Done — OVE-123: Ticket Title
+## Done — GAIN-123: Ticket Title
 
 - **PR:** URL
 - **Branch:** `feat/ove-123-short-description`
@@ -324,7 +324,7 @@ If partial: state what was completed, what is blocked, why, and the next manual 
 - Do not pretend unavailable tools worked.
 - Do not let a ticket become a full-product redesign because one acceptance criterion had ambition issues.
 
-## Common Overload ticket patterns
+## Common GainPeak ticket patterns
 
 The patterns below cover the pitches most likely to be touched again. `CLAUDE.md` carries the standing rules for the shipped foundation, library, plan builder, and cardio work.
 
@@ -393,7 +393,7 @@ Watch for:
 - A tour step anchored to a control that does not exist at the current screen size.
 - Showing a new account a backlog of old release notes as unread.
 - Showing the modal more than once for the same entry.
-- For a guidance ticket: inventing a second mechanism, or adding a step for a change that does not need one. Use the `overload-onboarding` skill.
+- For a guidance ticket: inventing a second mechanism, or adding a step for a change that does not need one. Use the `gainpeak-onboarding` skill.
 
 ### Admin Center & Feedback tickets
 
@@ -484,7 +484,7 @@ Watch for:
 - Calling Supabase tables directly, or putting a secret in the app bundle.
 - A second copy of a training rule in the app instead of the shared package.
 - A purchase flow, or any Stripe or store checkout, inside the app.
-- Building a screen from the web layout instead of the Mobile design section and `overload-mobile-ui`.
+- Building a screen from the web layout instead of the Mobile design section and `gainpeak-mobile-ui`.
 - Hover-only or gesture-only actions, and a keyboard that covers the field being edited.
 - Discarding typed numbers when a save fails.
 - Reporting a device check as passed when it was not run.

@@ -103,7 +103,7 @@ export const TOUR_CONTENT = [
     title: "Training resources",
     body: "Exercises and Gyms live here, with your Plan Library of drafts and earlier blocks.",
   },
-  // Workout Plan Import & Review (overload-onboarding, OVE-110). Copy is that
+  // Workout Plan Import & Review (gainpeak-onboarding, OVE-110). Copy is that
   // design doc's "Tour steps added" table, verbatim.
   {
     id: "plan-import",

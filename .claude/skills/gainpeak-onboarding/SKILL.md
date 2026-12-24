@@ -1,20 +1,20 @@
 ---
-name: overload-onboarding
+name: gainpeak-onboarding
 description: >
-  Keep Overload's onboarding tour and release notes current as features ship. Use
+  Keep GainPeak's onboarding tour and release notes current as features ship. Use
   whenever a pitch or ticket adds, changes, or removes something a lifter can see or
   use, and whenever the user says "add this to the tour", "tour step", "onboarding
   step", "release note", "what's new entry", "guidance ticket", or "update the tour".
   Also use when writing the User guidance section of a design doc or spec. Decides
   whether a change warrants a tour step, writes the step and the release-note entry
-  in Overload's voice, applies them through the existing tour and release-notes
+  in GainPeak's voice, applies them through the existing tour and release-notes
   mechanisms, and verifies they work on phone and desktop. Does nothing until the
   onboarding tour and What's New have shipped.
 ---
 
-# Overload Onboarding and Release Notes
+# GainPeak Onboarding and Release Notes
 
-Overload is used by individual lifters, each with a private account. Two things keep a new or returning lifter oriented as the product grows: the onboarding tour, which explains what each part does, and the release notes, which say what changed. This skill keeps both current.
+GainPeak is used by individual lifters, each with a private account. Two things keep a new or returning lifter oriented as the product grows: the onboarding tour, which explains what each part does, and the release notes, which say what changed. This skill keeps both current.
 
 It does not build either mechanism. The Onboarding Tour pitch builds the tour and What's New builds the release notes. This skill extends them, one visible change at a time.
 
@@ -22,14 +22,14 @@ It does not build either mechanism. The Onboarding Tour pitch builds the tour an
 
 - follow the A5 spec for the tour registry shape;
 - link each tour from its help article;
-- keep help articles current with `overload-help-content` in the same guidance ticket;
+- keep help articles current with `gainpeak-help-content` in the same guidance ticket;
 - never show the invitation over an active workout, and never more than once per account per platform.
 
 ## Before you start
 
 1. **Check that the mechanisms exist.** Read `spec.md` in the Onboarding Tour and What's New pitch folders (`docs/pitches/mvp-2-multi-user/11-onboarding-tour/` and `docs/pitches/mvp-2-multi-user/12-whats-new/`). If either feature has not shipped, do nothing for it and say so in your summary. Never build a stand-in.
 2. **Learn the mechanism from its spec, not from guesswork.** Those specs record where the tour's step registry lives, the shape of a step, how a step anchors to a control, how existing lifters learn about new steps, and where release-note entries live and what fields they have. Follow them exactly. Do not invent a second registry, a second modal, or a second format.
-3. **Read `CLAUDE.md`** for the rules that always apply, and `overload-ui-design` for the tour popover and What's New patterns.
+3. **Read `CLAUDE.md`** for the rules that always apply, and `gainpeak-ui-design` for the tour popover and What's New patterns.
 4. **Read the pitch's design doc**, especially its User guidance section. It proposes the steps and the release-note entry. This skill decides, applies, and verifies them.
 
 ## Does the change warrant a tour step?
@@ -65,7 +65,7 @@ Use the fields and location the What's New spec defines. In general an entry has
 
 Make the change as data in the registry and the release-notes content, through the mechanisms' own files. Do not touch the tour component or the modal to add a step or an entry. If you find you have to, stop: the mechanism is missing something, and that is a finding for the report, not a reason to patch it here.
 
-For a guidance ticket inside a pitch run, keep it to its own small ticket at the end of the pitch. It covers the tour, the release note, and the affected help articles (`overload-help-content`). Once the mobile app has the tour and What's New, the steps and release-note entries live in the shared package and render natively on mobile: add each once, and give each step its anchor on each client.
+For a guidance ticket inside a pitch run, keep it to its own small ticket at the end of the pitch. It covers the tour, the release note, and the affected help articles (`gainpeak-help-content`). Once the mobile app has the tour and What's New, the steps and release-note entries live in the shared package and render natively on mobile: add each once, and give each step its anchor on each client.
 
 ## Verifying
 

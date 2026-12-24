@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 /**
  * One sentence naming what's missing and at most one action
- * (overload-ui-design), on a Layered card (Overload 2.0 A4).
+ * (gainpeak-ui-design), on a Layered card (Overload 2.0 A4).
  */
 export function EmptyState({
   title,

@@ -1,5 +1,5 @@
 ---
-name: overload-design-system
+name: gainpeak-design-system
 description: >
   GainPeak's design system (Overload 2.0 phase E: Round 3 Balanced, `r3a`, in
   the GainPeak palette), shared by the web app and the iPhone app: semantic
@@ -10,7 +10,7 @@ description: >
   navigation conventions; Reduce Motion and Reduce Transparency rules;
   accessibility and contrast; social-surface privacy design rules; and the
   native-build implications of token changes. Use whenever you build, restyle,
-  review or specify any GainPeak (Overload) screen or component on either
+  review or specify any GainPeak screen or component on either
   client, add or change a design token, add an icon, add motion, or design a
   profile, friend, sharing or help surface. Also use when the user says "design
   system", "tokens", "Balanced", "GainPeak", "Layered", "component inventory",
@@ -19,7 +19,7 @@ description: >
 
 # GainPeak design system (Balanced)
 
-The product's user-facing name is **GainPeak** (OD-18, 2026-12-16); the repository, packages, identifiers and these `overload-*` skills keep the Overload name. Its visual language is **Round 3 Balanced, Variation A (`r3a`)**, adapted to the current Overload 2.0 implementation and the GainPeak palette (OD-17, which supersedes OD-1's Layered). This skill is the working guide to it. Everything a screen needs comes from here. `overload-ui-design` (web) and `overload-mobile-ui` (iPhone) apply it to each platform.
+The product's user-facing name is **GainPeak** (OD-18, 2026-12-16); the repository, packages, identifiers and these `overload-*` skills keep the Overload name. Its visual language is **Round 3 Balanced, Variation A (`r3a`)**, adapted to the current Overload 2.0 implementation and the GainPeak palette (OD-17, which supersedes OD-1's Layered). This skill is the working guide to it. Everything a screen needs comes from here. `gainpeak-ui-design` (web) and `gainpeak-mobile-ui` (iPhone) apply it to each platform.
 
 ## The sources, in order of authority
 
@@ -174,11 +174,11 @@ Profiles, friends and sharing are designed privacy-first. These rules bind desig
 
 ## Help surfaces
 
-Help uses the shared catalogue (`overload-help-content`). It opens as a sheet over the workout, never navigating away. It has no chatbot and no AI.
+Help uses the shared catalogue (`gainpeak-help-content`). It opens as a sheet over the workout, never navigating away. It has no chatbot and no AI.
 
 ## Verifying
 
-Use `overload-visual-review` for every UI change. It checks:
+Use `gainpeak-visual-review` for every UI change. It checks:
 
 - the reference comparison;
 - both themes, at 390, 768, 1024 and 1440 px on the web;
