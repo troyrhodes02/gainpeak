@@ -50,7 +50,7 @@ describe("where the policy lives", () => {
     expect(PRIVACY_POLICY_URL).toBe(
       `${PUBLIC_SITE_ORIGIN}${PRIVACY_POLICY_PATH}`,
     );
-    expect(PRIVACY_POLICY_URL).toBe("https://www.overloadtraining.app/privacy");
+    expect(PRIVACY_POLICY_URL).toBe("https://gainpeak.app/privacy");
   });
 
   it("names the website by the canonical origin's host (follows the domain cutover)", async () => {

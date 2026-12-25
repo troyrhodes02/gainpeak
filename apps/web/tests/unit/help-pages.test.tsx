@@ -334,7 +334,7 @@ describe("public: /help", () => {
       params({ articleId: "why-deload" }),
     );
     expect(ok.alternates?.canonical).toBe(
-      "https://www.overloadtraining.app/help/why-deload",
+      "https://gainpeak.app/help/why-deload",
     );
     const html = await renderHtml(
       await article.default(params({ articleId: "x-y" })),

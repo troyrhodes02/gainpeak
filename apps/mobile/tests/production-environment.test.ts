@@ -44,7 +44,7 @@ const DEV_KEY = jwt({ ref: STAGING_SUPABASE_REF, role: "anon" });
 describe("the Production constants", () => {
   it("are the canonical Production origin and project", () => {
     // The apex redirects to www; the client refuses a cross-origin redirect.
-    expect(PRODUCTION_API_ORIGIN).toBe("https://www.overloadtraining.app");
+    expect(PRODUCTION_API_ORIGIN).toBe("https://gainpeak.app");
     expect(PRODUCTION_SUPABASE_URL).toBe(
       "https://ycxvdiklpefyhdclxyau.supabase.co",
     );
@@ -456,7 +456,7 @@ describe("About this app and the More footer", () => {
     expect(Object.fromEntries(id.build.map((r) => [r.title, r.value]))).toEqual(
       {
         Environment: "Production",
-        Server: "www.overloadtraining.app",
+        Server: "gainpeak.app",
         "Sign-in project": PRODUCTION_SUPABASE_REF,
         Version: "1.0.0",
         Build: "3",
