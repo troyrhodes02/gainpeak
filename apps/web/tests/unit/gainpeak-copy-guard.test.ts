@@ -218,21 +218,20 @@ describe("no user-visible Overload outside the allow-list (RD-E-50)", () => {
     expect(findings).toEqual([]);
   });
 
-  it("What's New: only the dated history keeps the old name, and the rename has its own entry", () => {
+  it("What's New: only the dated history keeps the old name; the rename entry is held for release B", () => {
     const withOldName = RELEASE_NOTES.filter((e) =>
       namesOverload(`${e.title}\n${e.body}`),
     ).map((e) => e.id);
     expect(withOldName).toEqual([...HISTORICAL_RELEASE_NOTES]);
-    const rename = RELEASE_NOTES.find((e) => e.id.endsWith("-gainpeak-2-0"));
-    expect(rename).toBeDefined();
-    expect(rename!.title).toContain("GainPeak 2.0");
-    // The rename is newer than every entry that keeps the old name; later
-    // entries (E8c-2's kilograms) sit above it and say GainPeak (checked
-    // above: only the dated history names Overload).
-    const at = RELEASE_NOTES.indexOf(rename!);
-    for (const id of HISTORICAL_RELEASE_NOTES) {
-      expect(RELEASE_NOTES.findIndex((e) => e.id === id)).toBeGreaterThan(at);
-    }
+    // GainPeak 2.0 release A (GAIN-375; O2-D runbook §4 step 3): the rename
+    // entry ("…a new icon and a new look on the web and iPhone") is held with
+    // the other iPhone-facing 2.0 notes until the new TestFlight build is in
+    // testers' hands; release B restores it, re-dated, above every entry
+    // that keeps the old name, and the sync restores staging's check of that.
+    // Until then the one-time "GainPeak 2.0 is here" invitation announces it.
+    expect(RELEASE_NOTES.some((e) => e.id.endsWith("-gainpeak-2-0"))).toBe(
+      false,
+    );
   });
 
   it("the shared content a lifter reads says GainPeak, and 2.0 only where a version is meant (RD-E-1)", () => {
