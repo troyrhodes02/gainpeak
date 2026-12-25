@@ -193,7 +193,10 @@ function EditSetForm({
     if (saving.current) return;
     let typed: WeightInput | null = null;
     if (needsWeight) {
-      if (original.weightLbs !== null && weightUntouched(original, weight, unit)) {
+      if (
+        original.weightLbs !== null &&
+        weightUntouched(original, weight, unit)
+      ) {
         // Left as shown: sent back exactly as it was entered (RD-E-104), so
         // the set stays as stored and only reps or RIR change.
         typed = enteredWeight({ ...original, weightLbs: original.weightLbs });
