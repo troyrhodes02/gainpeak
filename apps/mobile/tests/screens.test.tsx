@@ -215,9 +215,7 @@ describe.each(["light", "dark"] as const)("in %s appearance", (scheme) => {
     await fireEvent.press(
       screen.getByRole("button", { name: "Privacy Policy" }),
     );
-    expect(open).toHaveBeenCalledWith(
-      "https://www.overloadtraining.app/privacy",
-    );
+    expect(open).toHaveBeenCalledWith("https://gainpeak.app/privacy");
     open.mockRestore();
   });
 

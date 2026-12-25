@@ -19,13 +19,11 @@ import { publicPageMetadata } from "@/lib/marketing/site";
  */
 
 /**
- * The publication date shown on the page. Move it with every change, except
- * the GainPeak 2.0 rename (O2-E RD-E-50): naming the service "GainPeak
- * (formerly Overload)" changed no term, and the legal name, the effective
- * date and the support address are an owner decision before Production
- * (OQ-E-2), so this date is deliberately unchanged.
+ * The publication date shown on the page. Move it with every change. Set to
+ * the GainPeak 2.0 Production release date (owner decision OQ-E-2, GAIN-375):
+ * the release adds the profile, friends and Shown to friends wording.
  */
-export const PRIVACY_POLICY_UPDATED_ON = "2026-12-15";
+export const PRIVACY_POLICY_UPDATED_ON = "2026-12-24";
 
 export const metadata = publicPageMetadata({
   path: PRIVACY_POLICY_PATH,
@@ -552,9 +550,9 @@ export default function PrivacyPolicyPage() {
             </strong>{" "}
             Export a copy of your account&apos;s records, including your profile
             and all your training, as a JSON file, from Settings on the website
-            or More &rarr; Export your data in the app. It&apos;s free on every
-            plan. The file doesn&apos;t include your email address or screenshot
-            images; ask us if you want those.
+            or You &rarr; Settings &rarr; Export your data in the app. It&apos;s
+            free on every plan. The file doesn&apos;t include your email address
+            or screenshot images; ask us if you want those.
           </li>
           <li>
             <strong className="font-semibold">Correct it.</strong> Change your
@@ -564,8 +562,8 @@ export default function PrivacyPolicyPage() {
           </li>
           <li>
             <strong className="font-semibold">Delete it.</strong> Delete your
-            account from Settings on the website or More &rarr; Delete account
-            in the app, confirmed with your password.
+            account from Settings on the website or You &rarr; Settings &rarr;
+            Delete account in the app, confirmed with your password.
           </li>
           <li>
             <strong className="font-semibold">Withdraw a choice.</strong>{" "}
@@ -643,8 +641,8 @@ export default function PrivacyPolicyPage() {
       <Section id="contact">
         <P>
           Questions or requests about your privacy: {mail}. You can also send a
-          message from GainPeak: Send feedback on the website or More &rarr;
-          Send feedback in the app. More help is on the{" "}
+          message from GainPeak: Send feedback on the website or You &rarr;
+          Settings &rarr; Send feedback in the app. More help is on the{" "}
           <Link
             href="/help"
             className="font-medium text-foreground underline underline-offset-4 hover:text-accent-text"

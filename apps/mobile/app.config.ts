@@ -39,8 +39,14 @@ const VERSION = "0.1.0";
 /** The EAS project (public identifier, not a secret). */
 const EAS_PROJECT_ID: string | null = "3b322e4a-1bf6-422e-9feb-3aa859dffb46";
 
-/** Pitch 21l: the TestFlight app's identity (RD-16–RD-18). */
-const PRODUCTION_VERSION = "1.0.0";
+/**
+ * Pitch 21l: the TestFlight app's identity (RD-16–RD-18). 1.1.0 from the
+ * GainPeak 2.0 build (GAIN-375; O2-D OQ-D-9's default): every earlier build
+ * reports 1.0.0 in `X-Overload-App-Version`, so a new marketing version is
+ * what lets the minimum-version gate later retire them (and the legacy API
+ * origin they embed). The build number stays remote and auto-incremented.
+ */
+const PRODUCTION_VERSION = "1.1.0";
 
 type ProductionModule =
   typeof import("../../packages/shared/src/mobile/production-environment.ts");

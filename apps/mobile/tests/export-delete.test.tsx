@@ -521,9 +521,7 @@ describe("S1 Settings (21j final; Pitch 27C RD-17 moved these from More)", () =>
     await fireEvent.press(
       screen.getByRole("button", { name: "Privacy Policy" }),
     );
-    expect(open).toHaveBeenCalledWith(
-      "https://www.overloadtraining.app/privacy",
-    );
+    expect(open).toHaveBeenCalledWith("https://gainpeak.app/privacy");
     expect(mockRouter.push).not.toHaveBeenCalledWith(
       expect.stringContaining("privacy"),
     );

@@ -177,9 +177,10 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
     // INVITATION'S CUTOVER (spec §5.1, RD-A5-38): `OVERLOAD_2_NOTE_ID` in
     // help/invitation.ts names it, and accounts created before 00:00 UTC on
     // this date are invited.
-    // PROVISIONAL date: written 2026-12-09 at staging delivery; re-date it
-    // (its id, and OVERLOAD_2_NOTE_ID with it) to the day Overload 2.0
-    // reaches Production, which moves the cutover to that day.
+    // PROVISIONAL on staging only. Production published this note on
+    // 2026-12-24 as id "2026-12-24-help-and-guides" (#552, GAIN-375), with
+    // OVERLOAD_2_NOTE_ID set to it. Release B and every later promotion must
+    // keep that published id and date; never ship this staging id to main.
     id: "2026-12-09-help-and-guides",
     date: "2026-12-09",
     title: "Help & guides",
