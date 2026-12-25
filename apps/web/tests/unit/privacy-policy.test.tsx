@@ -150,8 +150,11 @@ describe("the page", () => {
       expect(t).toContain(provider);
     }
     // Export and deletion are described where the lifter finds them.
-    expect(t).toContain("More → Export your data");
-    expect(t).toContain("More → Delete account");
+    expect(t).toContain("You → Settings → Export your data");
+    expect(t).toContain("You → Settings → Delete account");
+    expect(t).toContain("You → Settings → Send feedback");
+    // The fifth iPhone tab has been You since Pitch 27C; More no longer exists.
+    expect(t).not.toContain("More →");
   });
 
   it("makes none of the absolute promises the service can't keep", async () => {
