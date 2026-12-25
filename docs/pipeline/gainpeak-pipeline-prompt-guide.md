@@ -1,4 +1,4 @@
-# GainPeak (formerly Overload) — One-Shot Pipeline Prompt Guide
+# GainPeak — One-Shot Pipeline Prompt Guide
 
 How to turn a finished GainPeak pitch into a single prompt that lets Claude Code take it from pitch document to a reviewed, verified feature branch without anyone supervising. Written so a generator with no other context (ChatGPT, Claude, anything) can produce the prompt from its inputs: the pitch, GainPeak's `CLAUDE.md`, the planning docs, and this guide's GainPeak profile and standing knowledge (Appendices C and D).
 
@@ -363,15 +363,17 @@ Next action: <the first incomplete step>. Work the remaining tickets in order, a
 
 | Slot | GainPeak |
 | ---- | -------- |
-| Linear project | GainPeak V1 (team key `GAIN`, ticket prefix `GAIN-`; the historical project is Overload V1 with former prefix `OVE-`) |
+| Linear project | GainPeak V1 (team key `GAIN`, ticket prefix `GAIN-`). The earlier Overload V1 project and its `OVE-` tickets are kept for history only |
+| Brand | GainPeak, tagline "Reach your potential." Primary `#3B82F6`, accent `#22C55E`, charcoal `#101114`, off-white `#F5F5F5`. Detail lives in `gainpeak-design-system` and `gainpeak-ui-design` |
 | Planning docs | `docs/planning/` |
 | Pitch folder | `docs/pitches/<milestone>/<slug>/`, holding `pitch.md`, `design.md`, `preview.tsx` (UI-bearing pitches), `spec.md`, `runbook.md`, and `sql/` or `assets/` when needed. The milestone folder is listed in the roadmap |
 | Run documents | The runbook only. No progress file and no run report |
-| Skills | `gainpeak-design-doc`, `gainpeak-ui-design`, `gainpeak-spec`, `gainpeak-ticket-worker`, `gainpeak-review-audit`, `gainpeak-onboarding`, `gainpeak-cross-platform` |
+| Skills | `gainpeak-cross-platform`, `gainpeak-design-doc`, `gainpeak-design-system`, `gainpeak-help-content`, `gainpeak-mobile-ui`, `gainpeak-onboarding`, `gainpeak-review-audit`, `gainpeak-spec`, `gainpeak-ticket-worker`, `gainpeak-ui-design`, `gainpeak-visual-review` |
 | What it is | Strength training tracker for individual lifters, each with a private account, with a Free plan and a paid Pro plan. MVP 1 to 4 are shipped, signup is open to everyone, and the next work is a React Native (Expo) iPhone app. Next.js (App Router), Prisma, Supabase, Tailwind with shadcn/ui, Vercel, Stripe, a custom SMTP provider, and a language-model API |
 | Mutations | Server actions that call the write modules under `lib/`. No REST layer for the app's own UI |
 | Core invariants | Account isolation: every owned row is scoped to the acting account by construction. Logged sets are the only source of truth. Derived values are computed on read and never stored. Gym baselines are written atomically with their set and scoped to one gym. Row-level security is deny-all on every table. The admin area never shows training content. A Free account never receives a Pro result. One backend and one training model across web, iOS, and Android |
 | Stop conditions (in `CLAUDE.md`) | Invariant weakened (account isolation, logged history, baselines, RLS, signup gate, admin boundary, plan enforcement, card data); approved doc contradicted; irreplaceable-data or credential scope, including exposing one account's data to another, live Stripe keys, or any real charge; destructive or irreversible operation not named in the pitch |
+| Compatibility-sensitive names | Environment variable names, API headers such as `X-Overload-App-Version`, bundle identifiers, deep-link schemes, Expo identifiers, and the `OVE-` ticket history keep their original names unless an approved pitch renamed them. Never rename them as part of a copy or docs change |
 | Default merge behavior | Merge into `staging` on green. Never into `main`. Production promotion is a separate release workflow (Appendix E) |
 | Standing verification | lint, typecheck, format, unit tests, integration tests, build, the invariant tests in Appendix D4, and for UI-bearing pitches a check that the screens match the preview |
 

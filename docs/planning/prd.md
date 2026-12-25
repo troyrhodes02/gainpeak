@@ -1,4 +1,4 @@
-# GainPeak (formerly Overload) — PRD / Feature Breakdown
+# GainPeak — PRD / Feature Breakdown
 
 ## Overview
 

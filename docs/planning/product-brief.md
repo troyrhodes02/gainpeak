@@ -1,4 +1,4 @@
-# GainPeak (formerly Overload) — Product Brief
+# GainPeak — Product Brief
 
 ## Problem
 

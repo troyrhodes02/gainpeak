@@ -1,4 +1,4 @@
-# GainPeak (formerly Overload) — Method Note
+# GainPeak — Method Note
 
 Durable method decisions that later pitches depend on. Each entry names the pitch that established it. Changing an entry requires a reviewed migration and an update here.
 

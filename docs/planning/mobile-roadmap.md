@@ -1,4 +1,4 @@
-# GainPeak (formerly Overload) — Mobile Roadmap (sub-roadmap for Pitch 21)
+# GainPeak — Mobile Roadmap (sub-roadmap for Pitch 21)
 
 **Status: revised from `docs/planning/mobile-audit.md`.** The main roadmap, `docs/planning/pitch-roadmap.md`, owns Pitch 21's place in the overall plan. This document owns how the mobile app is built, slice by slice. If the audit and this document disagree about a fact in the code, the audit wins and this document should be corrected.
 
@@ -30,7 +30,7 @@ These apply to slices 21c onward.
 - **Token verification uses `getUser(token)`** on a cookie-less anon client, never local JWT checking, because the web profile loader lazily recreates a missing profile and a locally valid token for a deleted account would recreate an orphan.
 - **The proxy must exempt `/api/mobile`**, or every cookie-less request is redirected to the login page.
 - **Never call an ungated progression builder** from a handler (`gatherRows`, `describeScope`, `getExerciseProgression`). Use the gated queries and serialize the gated result as-is, including `locked`.
-- **Errors:** a failed request returns a status code and `{ error: { code, message, details? } }`, reusing the existing error codes. A request below the minimum app version, sent in the `X-Overload-App-Version` header, gets 426 `upgrade_required`.
+- **Errors:** a failed request returns a status code and `{ error: { code, message, details? } }`, reusing the existing error codes. A request below the minimum app version, sent in the `X-Overload-App-Version` header, gets 426 `upgrade_required`. The header name is a technical contract and keeps its original spelling after the rebrand unless an approved pitch renames it.
 - **App config:** a public `GET /app-config` returns the minimum and latest app version and kill switches.
 - **Retry safety:** natural-key writes (logging a set, starting a workout, logging cardio, absolute edits) are retry-safe already. Create endpoints (goals, gyms, custom exercises, mesocycles, feedback) need an `Idempotency-Key`, stored in a new owned table with RLS, scope-layer coverage, and isolation-suite coverage. Never use client-supplied primary keys, because a collision would reveal that another account's row exists.
 - **Extraction before the endpoints:** the Today view and the workout view are composed in pages today, goal reconciliation is duplicated across actions and pages, and a few reads have side effects on GET (billing sync, import retention). Extract these into account-scoped modules in 21c, so every later slice is mostly a route handler plus native UI.
