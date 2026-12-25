@@ -90,6 +90,15 @@ export const BANNED_INFRA = [
   "@vercel/cron",
 ];
 
+/** Files an eas-cli or expo command creates when run from the wrong directory (B10). */
+export const ROOT_EXPO_FILES = [
+  "eas.json",
+  "app.json",
+  "app.config.js",
+  "app.config.ts",
+  "credentials.json",
+];
+
 const DEP_FIELDS = [
   "dependencies",
   "devDependencies",
@@ -167,6 +176,7 @@ export function checkBoundaries(repo) {
     lock,
     sharedSources = [],
     mobileSources = [],
+    rootFiles = [],
   } = repo;
 
   // B1
@@ -304,6 +314,18 @@ export function checkBoundaries(repo) {
           `B6: ${where} declares "${dep}"; Overload has no scheduler or queue (CLAUDE.md, Stack).`,
         );
       }
+    }
+  }
+
+  // B10 (GAIN-381): Expo and EAS configuration lives only in apps/mobile.
+  // An eas-cli command run at the repository root writes its own eas.json and
+  // app.json there, which point at a NEW Expo project and bundle identifier
+  // (it happened on 2026-12-24). Fail fast so they are never committed.
+  for (const name of rootFiles) {
+    if (ROOT_EXPO_FILES.includes(name)) {
+      errors.push(
+        `B10: ${name} exists at the repository root. Expo and EAS config live only in apps/mobile; run eas-cli from apps/mobile (or the root mobile:* scripts) and delete the stray root file.`,
+      );
     }
   }
 
@@ -507,6 +529,7 @@ export function loadRepo(rootDir) {
   return {
     root,
     workspaces,
+    rootFiles: fs.readdirSync(rootDir),
     lock: read("package-lock.json"),
     sharedSources,
     mobileSources,

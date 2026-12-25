@@ -87,6 +87,17 @@ describe("workspace boundaries", () => {
     assert.deepEqual(checkBoundaries(repo()), []);
   });
 
+  it("B10: Expo or EAS config at the repository root fails", () => {
+    for (const name of ["eas.json", "app.json", "app.config.ts"]) {
+      const r = repo();
+      r.rootFiles = ["package.json", name];
+      fails(r, "B10");
+    }
+    const ok = repo();
+    ok.rootFiles = ["package.json", "README.md", "docs"];
+    assert.deepEqual(checkBoundaries(ok), []);
+  });
+
   it("B1: a changed workspace list or a duplicate name fails", () => {
     const a = repo();
     a.root.workspaces = ["apps/*"];
