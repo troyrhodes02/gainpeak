@@ -235,11 +235,9 @@ describe("CTA matrix (design §6.9; RD-5/RD-6)", () => {
 
 describe("site constants (RD-15)", () => {
   it("uses the owner-confirmed canonical host", () => {
-    expect(PUBLIC_SITE_ORIGIN).toBe("https://www.overloadtraining.app");
-    expect(canonicalUrl("/")).toBe("https://www.overloadtraining.app/");
-    expect(canonicalUrl("/pricing")).toBe(
-      "https://www.overloadtraining.app/pricing",
-    );
+    expect(PUBLIC_SITE_ORIGIN).toBe("https://gainpeak.app");
+    expect(canonicalUrl("/")).toBe("https://gainpeak.app/");
+    expect(canonicalUrl("/pricing")).toBe("https://gainpeak.app/pricing");
   });
 
   it("indexes only public pages, never app/auth/admin routes", () => {
@@ -305,7 +303,7 @@ describe("robots.txt (RD-15)", () => {
         /^\/(login|signup|settings|admin|api|plan|history|welcome)/,
       );
     }
-    expect(r.sitemap).toBe("https://www.overloadtraining.app/sitemap.xml");
+    expect(r.sitemap).toBe("https://gainpeak.app/sitemap.xml");
   });
 
   it("sitemap lists the indexable pages on the canonical origin", async () => {
@@ -323,30 +321,20 @@ describe("robots.txt (RD-15)", () => {
     const { articlesFor } = await import("@overload/shared/help/catalog");
     const { HELP_TOPICS } = await import("@overload/shared/help/topics");
     const urls = sitemap().map((e) => e.url);
-    expect(urls).toContain("https://www.overloadtraining.app/help");
+    expect(urls).toContain("https://gainpeak.app/help");
     for (const t of HELP_TOPICS) {
-      expect(urls).toContain(
-        `https://www.overloadtraining.app/help/topic/${t.id}`,
-      );
+      expect(urls).toContain(`https://gainpeak.app/help/topic/${t.id}`);
     }
     for (const a of articlesFor("web")) {
-      expect(urls).toContain(`https://www.overloadtraining.app/help/${a.id}`);
+      expect(urls).toContain(`https://gainpeak.app/help/${a.id}`);
     }
     // The two web-only billing articles are on the web, so they are listed.
-    expect(urls).toContain(
-      "https://www.overloadtraining.app/help/subscribe-on-iphone",
-    );
+    expect(urls).toContain("https://gainpeak.app/help/subscribe-on-iphone");
     // 62 A5 articles plus Overload 2.0 B's `your-profile` (RD-B-135),
     // C's `show-to-friends` (RD-C-31) and GainPeak E8c-2's units article.
-    expect(urls).toContain(
-      "https://www.overloadtraining.app/help/your-profile",
-    );
-    expect(urls).toContain(
-      "https://www.overloadtraining.app/help/show-to-friends",
-    );
-    expect(urls).toContain(
-      "https://www.overloadtraining.app/help/use-kilograms-or-pounds",
-    );
+    expect(urls).toContain("https://gainpeak.app/help/your-profile");
+    expect(urls).toContain("https://gainpeak.app/help/show-to-friends");
+    expect(urls).toContain("https://gainpeak.app/help/use-kilograms-or-pounds");
     expect(urls).toHaveLength(
       INDEXABLE_PUBLIC_PATHS.length + HELP_TOPICS.length + 65,
     );

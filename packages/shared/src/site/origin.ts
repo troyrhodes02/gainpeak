@@ -5,5 +5,11 @@
  * page's canonical URL, the sitemap, the Privacy Policy link the iPhone opens
  * and a shared help link use it, whatever deployment renders them. A constant,
  * not an environment read (rule B3e).
+ *
+ * GainPeak domain cutover (GAIN-375): `https://gainpeak.app`, the canonical
+ * apex (`www.gainpeak.app` redirects to it). It ships with the GainPeak 2.0
+ * release, which merges only once `gainpeak.app` serves Production. The
+ * legacy `www.overloadtraining.app` keeps serving the same deployment (the
+ * installed iPhone builds' API), but is no longer the canonical origin.
  */
-export const PUBLIC_SITE_ORIGIN = "https://www.overloadtraining.app";
+export const PUBLIC_SITE_ORIGIN = "https://gainpeak.app";

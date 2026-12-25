@@ -210,7 +210,7 @@ The GainPeak rename is built on the 2.0 redesign and cannot ship without it. The
    - G13: #460 is still open, so the release branch drops its two notes.
    - E-G3: the privacy wording on staging's `/privacy` is approved.
 5. **Backup, then migrations in name order:** `9x_planned_added_exercises` → `9y_weight_units` → `9z_profile_visibility`.
-   - Use D runbook §4 step 6 and E runbook §7 (the `9y` lock timeout and checks).
+   - Follow §9, which brings together D runbook §4 step 6, the A3b and C runbooks and E runbook §7.
    - Never merge before this step: the new code reads the new columns.
    - The old code keeps working on the migrated database: every migration is additive.
 6. **Merge the release PR.** Check the deployment is Ready and serves `https://gainpeak.app`, `https://www.gainpeak.app` (308 to the apex) and `https://www.overloadtraining.app` (200, no redirect).
@@ -260,3 +260,121 @@ Detaching `gainpeak.app` alone is **not** a rollback: the released code links ca
 - **Legacy compatibility:** `www.overloadtraining.app` serves throughout, so installed builds 1.0.0 (5) and earlier are unaffected by any of the above.
   - Once a TestFlight build that calls `gainpeak.app` is installed, never detach `gainpeak.app`; roll back code instead.
 - **iPhone:** previous TestFlight builds stay installable. Never publish a 2.0 OTA to an older runtime.
+
+## 9. Production backup and migrations `9x` → `9y` → `9z` (GAIN-375)
+
+This is a human step on your own machine. A run never applies it. It takes about 15 minutes, and the database is about 16 MB.
+
+The SQL files are in `sql/`:
+- `production-checks.sql` (read-only checks, A, B and C below);
+- `roll-forward-9x.sql`, `roll-forward-9y.sql` and `roll-forward-9z.sql`.
+
+### 9.1 What changes
+
+Every change adds something. Nothing is dropped, renamed or rewritten, no table is created, and row-level security is unchanged.
+
+| Migration | Database change | Effect on existing rows |
+|---|---|---|
+| `9x_planned_added_exercises` | Adds the nullable `logged_exercises.added_at`. Replaces `logged_sessions_kind_shape_check` with a looser rule: a planned workout may keep its gym. Adds `logged_exercises_added_shape_check`. Replaces the snapshot trigger function and its trigger, adding `added_at` to `UPDATE OF`. Revokes the function from `PUBLIC`, `anon` and `authenticated`. | None. Every row has `added_at` NULL, and the new CHECK accepts every row the old one did. |
+| `9y_weight_units` | Adds the enum `weight_unit`, `profiles.weight_unit` (NOT NULL, default `lb`), the nullable `logged_sets.weight_kg` and `goals.target_weight_kg`, and two CHECKs. | None. Every profile reads `lb`, and both new columns are NULL. |
+| `9z_profile_visibility` | Adds the enum `ProfileVisibility` and three `profiles` columns (NOT NULL, default `only_me`). | None. Every profile shows nothing to friends. |
+
+The current Production code keeps working on the migrated database, because Prisma selects named columns. The new code needs every column, so **migrate first, then merge**.
+
+### 9.2 Ready-state results (read-only, 2026-12-24)
+
+The checks ran in a read-only transaction against `gainpeak-prod`. These are counts only.
+
+- Postgres 17.11, database 16 MB. The last applied migration is `9w_privacy_defaults`, with nothing unfinished.
+- None of `weight_unit`, `ProfileVisibility` or `added_at` exists yet.
+- Row-level security is on for `profiles`.
+- Rows: 15 profiles, 98 logged sessions (7 in progress), 562 logged exercises, 1,149 logged sets, 8 goals, 102 baselines.
+- Demo handles (G12 and E-G7): 0 `overload_demo_*` and 0 `gainpeak_demo_*`, and no username starts with `overload`, `gainpeak` or `admin`.
+- **Do not reuse these numbers as your "before" baseline.** Lifters keep logging, so take section A again right after the backup.
+
+### 9.3 Rehearsal (embedded Postgres, the release branch's migrations)
+
+1. A clean deploy of all 36 migrations passed.
+2. Separately, from `9w`, each migration was forced to fail with its table locked and `lock_timeout` set:
+   - `9x` failed with `P3018` / `55P03`, with nothing applied;
+   - `9y` failed with `profiles.weight_unit` already applied;
+   - `9z` failed with the enum already applied.
+3. Each failure was recovered with its roll-forward script, `prisma migrate resolve --applied` and `migrate deploy`.
+4. The recovered database matched the clean deploy exactly: 890 catalog lines covering columns, constraints, function bodies and grants, triggers, enums and row-level security. `migrate status` was clean.
+5. Each script was run again on the clean deploy. All three changed nothing, so they are safe to repeat.
+6. `production-checks.sql` was run before and after on the rehearsal databases.
+
+### 9.4 Procedure
+
+1. **Window.** Pick a quiet time. Each statement takes a brief exclusive lock on its table, and `lock_timeout` makes a busy table fail fast instead of queueing.
+2. **Tools.** Install a `pg_dump` of version 17 or later:
+   ```
+   brew install libpq
+   "$(brew --prefix libpq)/bin/pg_dump" --version
+   ```
+3. **Connection.** In one terminal, from the repository root on `release/gainpeak-2-0`, set the Production migration connection from your own secure store: the session pooler on port 5432, the same one used for `9u`–`9w`. Never echo it.
+   ```
+   read -rs PROD_DIRECT_URL; export PROD_DIRECT_URL
+   case "$PROD_DIRECT_URL" in *ycxvdiklpefyhdclxyau*) echo "gainpeak-prod ref OK";; *) echo "NOT gainpeak-prod: stop";; esac
+   ```
+4. **Backup.**
+   - Supabase dashboard → `gainpeak-prod` → Database → Backups: note the latest scheduled backup time, and whether point-in-time recovery is on.
+   - Then take your own dump and check that it reads:
+     ```
+     mkdir -p ~/.overload-prod/backups && chmod 700 ~/.overload-prod/backups
+     B=~/.overload-prod/backups/gainpeak-prod-pre-9x-$(date -u +%Y%m%dT%H%MZ).dump
+     "$(brew --prefix libpq)/bin/pg_dump" "$PROD_DIRECT_URL" --format=custom --schema=public --no-owner --no-privileges --file "$B"
+     chmod 600 "$B"; ls -l "$B"
+     "$(brew --prefix libpq)/bin/pg_restore" --list "$B" | grep -c "TABLE DATA"
+     ```
+   - Note the time. The data count should be one per public table, including `_prisma_migrations`.
+5. **Before checks.** In the Supabase SQL editor, run `production-checks.sql` sections A and B, and save the results.
+   - B must show 0, 0, 0, then `9w_privacy_defaults`, then 0 unfinished.
+6. **Status, then apply.** Add the lock timeout to the connection: use `?` if the URL has no query string, otherwise `&`.
+   ```
+   cd apps/web
+   export DIRECT_URL="${PROD_DIRECT_URL}?options=-c%20lock_timeout%3D5s"
+   npx prisma migrate status    # expect 3 pending: 9x, 9y, 9z
+   npx prisma migrate deploy    # expect "All migrations have been successfully applied."
+   npx prisma migrate status    # expect "Database schema is up to date!"
+   unset DIRECT_URL PROD_DIRECT_URL
+   ```
+   - An explicitly exported `DIRECT_URL` takes precedence over any `apps/web/.env`.
+7. **After checks.** Run sections A and C. Expected:
+   - A equals the "before" results;
+   - C1: three rows, all `finished`, 0 unfinished;
+   - C2: `added_at` is nullable `timestamp with time zone`, with 0 rows set. Both constraints are validated, and the kind CHECK no longer has `gym_id IS NULL` on the planned branch. The trigger lists `added_at` in `UPDATE OF`, and both privileges are `false`;
+   - C3: 0, 0, 0, and two validated constraints;
+   - C4: one row `only_me | only_me | only_me | <profiles>`;
+   - C5: no rows.
+   - Optionally, also run E runbook §7.2 step 4, the rounding check. Expect 0 mismatches.
+8. **The current site still works.** Before merging, check that `https://gainpeak.app/api/mobile/v1/app-config` answers 200, and that you can sign in on the web and open Today.
+9. Continue with §8.2 step 6: merge the release PR.
+
+### 9.5 If a migration stops partway
+
+Prisma does not run a migration as one transaction. A lock timeout or a dropped connection can leave a migration recorded as failed, with some of its statements applied.
+
+**Roll forward. Never drop anything, and never run `migrate reset`.**
+
+1. Run `npx prisma migrate status` to see which migration failed.
+2. In the SQL editor, run that migration's `sql/roll-forward-9?.sql`. It finishes the migration in one transaction with `SET LOCAL lock_timeout = '5s'` and skips whatever already exists. If it times out, nothing in it was applied: wait and run it again.
+3. Mark the migration applied, with `DIRECT_URL` set again as in §9.4 step 6:
+   ```
+   npx prisma migrate resolve --applied <9x_planned_added_exercises|9y_weight_units|9z_profile_visibility>
+   ```
+4. Run `npx prisma migrate deploy` for the migrations after it. Then run `migrate status`, followed by section C.
+
+The current Production code works at every intermediate state, so there is no rush. Do not merge until C passes.
+
+### 9.6 Recovery
+
+- **Before the merge.** Leave the migrated schema in place. It is additive, and the current code ignores it.
+- **After the merge, if the release is withdrawn.** Vercel → `gainpeak` → Deployments → promote the previous Production deployment (Instant Rollback). Keep the schema:
+  - **`9x` and `9y`: never drop.** `added_at` and the kilogram columns record what lifters did. The old code accepts every row the new code writes, with one exception: it can't change the weight of a set typed in kilograms. The CHECK refuses that write loudly; it changes nothing silently.
+  - **`9z`:** the C runbook §4 drop script exists. It deletes lifters' privacy choices and no training data, and only applies after the code rollback. Leaving the columns is the default.
+  - Then follow §8.5 for domains and auth.
+- **If data looks wrong** (not expected; nothing rewrites rows):
+  - Do **not** restore the dump over Production. Every workout logged after the backup would be lost.
+  - Restore the dump into a scratch database (a new Supabase project or a local Postgres 17) with `pg_restore --no-owner --dbname <scratch> "$B"`. Compare it with section A, then repair the specific rows.
+  - A full restore (the dashboard backup or point-in-time recovery) is a last resort, and only with the rows logged since the backup accounted for.

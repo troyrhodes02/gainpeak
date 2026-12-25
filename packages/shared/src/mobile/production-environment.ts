@@ -18,8 +18,14 @@
  * APIs (B3).
  */
 
-/** The canonical Production web origin. The apex redirects here, so it must be exact. */
-export const PRODUCTION_API_ORIGIN = "https://www.overloadtraining.app";
+/**
+ * The canonical Production web origin. `www.gainpeak.app` redirects here, so
+ * it must be exact. GainPeak domain cutover (GAIN-375): builds from the
+ * GainPeak 2.0 release on call `https://gainpeak.app`. Builds 1.0.0 (5) and
+ * earlier keep the legacy `https://www.overloadtraining.app` embedded, which
+ * stays attached to Production without a redirect until they are retired.
+ */
+export const PRODUCTION_API_ORIGIN = "https://gainpeak.app";
 
 /** The Production Supabase project. */
 export const PRODUCTION_SUPABASE_REF = "ycxvdiklpefyhdclxyau";

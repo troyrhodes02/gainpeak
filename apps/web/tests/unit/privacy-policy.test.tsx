@@ -50,7 +50,7 @@ describe("where the policy lives", () => {
     expect(PRIVACY_POLICY_URL).toBe(
       `${PUBLIC_SITE_ORIGIN}${PRIVACY_POLICY_PATH}`,
     );
-    expect(PRIVACY_POLICY_URL).toBe("https://www.overloadtraining.app/privacy");
+    expect(PRIVACY_POLICY_URL).toBe("https://gainpeak.app/privacy");
   });
 
   it("names the website by the canonical origin's host (follows the domain cutover)", async () => {
@@ -150,8 +150,11 @@ describe("the page", () => {
       expect(t).toContain(provider);
     }
     // Export and deletion are described where the lifter finds them.
-    expect(t).toContain("More → Export your data");
-    expect(t).toContain("More → Delete account");
+    expect(t).toContain("You → Settings → Export your data");
+    expect(t).toContain("You → Settings → Delete account");
+    expect(t).toContain("You → Settings → Send feedback");
+    // The fifth iPhone tab has been You since Pitch 27C; More no longer exists.
+    expect(t).not.toContain("More →");
   });
 
   it("makes none of the absolute promises the service can't keep", async () => {
@@ -196,7 +199,7 @@ describe("who can see your data matches Overload 2.0 C (RD-C-34, RD-C-122)", () 
 
   it("moved its date with the change", async () => {
     const mod = await import("@/app/(marketing)/privacy/page");
-    expect(mod.PRIVACY_POLICY_UPDATED_ON).toBe("2026-12-15");
+    expect(mod.PRIVACY_POLICY_UPDATED_ON).toBe("2026-12-24");
   });
 });
 
