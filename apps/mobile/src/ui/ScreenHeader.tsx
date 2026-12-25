@@ -6,7 +6,7 @@ import { useTheme } from "./ThemeProvider";
 
 /**
  * The one header every tab's root screen uses (Pitch 21e Checkpoint A,
- * RD-24): a small uppercase context line, the screen's title, and an optional
+ * RD-24): a small context line (sentence case since Balanced), the screen's title, and an optional
  * subtitle. It lives in the content, not the navigation bar: tab roots hide
  * the stack header, and pushed screens keep the system back header, so two
  * headers never compete.
@@ -16,12 +16,18 @@ export function ScreenHeader({
   title,
   subtitle,
   tourAnchor,
+  trailing,
 }: {
   eyebrow?: string;
   title: string;
   subtitle?: string;
   /** The tour points at this title (Pitch 21k). */
   tourAnchor?: string;
+  /**
+   * Header capsules on the title's row, at most two (gainpeak-mobile-ui:
+   * "at most two glass capsules on the right"; A4b RD-19 Edit block).
+   */
+  trailing?: React.ReactNode;
 }) {
   const { spacing } = useTheme();
   const heading = (
@@ -36,15 +42,32 @@ export function ScreenHeader({
       {title}
     </Text>
   );
+  const titled = tourAnchor ? (
+    <TourAnchor name={tourAnchor} style={{ alignSelf: "flex-start" }}>
+      {heading}
+    </TourAnchor>
+  ) : (
+    heading
+  );
   return (
     <View style={{ gap: spacing.xs, paddingHorizontal: spacing.xs }}>
       {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
-      {tourAnchor ? (
-        <TourAnchor name={tourAnchor} style={{ alignSelf: "flex-start" }}>
-          {heading}
-        </TourAnchor>
+      {trailing ? (
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: spacing.sm,
+          }}
+        >
+          <View style={{ flexGrow: 1, flexShrink: 1 }}>{titled}</View>
+          <View style={{ flexDirection: "row", gap: spacing.sm }}>
+            {trailing}
+          </View>
+        </View>
       ) : (
-        heading
+        titled
       )}
       {subtitle ? (
         <Text tone="muted" style={{ fontSize: 15, lineHeight: 20 }}>
@@ -55,7 +78,11 @@ export function ScreenHeader({
   );
 }
 
-/** The small uppercase label: a header's context line, a card's kicker. */
+/**
+ * The small label: a header's context line, a card's kicker. Balanced
+ * (GainPeak design.md §3.2, §4.2): the 12.5 / 500 `label` role in sentence
+ * case; the Layered uppercase tracked form is gone.
+ */
 export function Eyebrow({
   children,
   tone = "muted",
@@ -64,18 +91,16 @@ export function Eyebrow({
   tone?: "muted" | "primary";
 }) {
   return (
-    <Text
-      size="xs"
-      weight="medium"
-      tone={tone}
-      style={{ letterSpacing: 0.7, textTransform: "uppercase" }}
-    >
+    <Text variant="label" tone={tone}>
       {children}
     </Text>
   );
 }
 
-/** A section's heading inside a screen ("Also today", "Earlier blocks"). */
+/**
+ * A section's heading inside a screen ("Also today", "Earlier blocks"): the
+ * Balanced `sectionTitle` (17 / 500, sentence case; design.md §3.2).
+ */
 export function SectionHeader({ title }: { title: string }) {
   const { spacing } = useTheme();
   return (
@@ -84,7 +109,7 @@ export function SectionHeader({ title }: { title: string }) {
       accessible
       accessibilityRole="header"
     >
-      <Eyebrow>{title}</Eyebrow>
+      <Text variant="sectionTitle">{title}</Text>
     </View>
   );
 }

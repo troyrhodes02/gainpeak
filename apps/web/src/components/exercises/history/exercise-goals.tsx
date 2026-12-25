@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { weightValueIn } from "@overload/shared/units/dto";
+import { formatStoredWeight } from "@overload/shared/units/format";
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import { ChevronRight } from "lucide-react";
 import { GoalProgressBar } from "@/components/goals/goal-progress-bar";
 import type { ExerciseGoalsDto } from "@/lib/goals/queries";
@@ -13,8 +16,11 @@ import type { ExerciseGoalsDto } from "@/lib/goals/queries";
 export function ExerciseGoals({
   goals,
   newGoalHref,
+  unit,
 }: {
   goals: ExerciseGoalsDto;
+  /** Weight Units: the account's unit for the best set. */
+  unit: WeightUnit;
   /** The existing goal form for this lift, when one may be set (R19). */
   newGoalHref: string | null;
 }) {
@@ -55,7 +61,7 @@ export function ExerciseGoals({
                 ) : null}
                 <span className="text-xs text-muted-foreground">
                   {goals.active.best
-                    ? `Best ${goals.active.best.weightLbs} × ${goals.active.best.reps} · ${goals.active.best.dateLabel}`
+                    ? `Best ${formatStoredWeight(weightValueIn(goals.active.best, unit))} × ${goals.active.best.reps} · ${goals.active.best.dateLabel}`
                     : "No performance recorded yet"}
                 </span>
               </div>
@@ -70,7 +76,7 @@ export function ExerciseGoals({
               {newGoalHref ? (
                 <>
                   {" "}
-                  <Link href={newGoalHref} className="text-primary">
+                  <Link href={newGoalHref} className="text-accent-text">
                     Set a goal
                   </Link>
                 </>

@@ -362,6 +362,7 @@ describe("checkout and the portal during the period", () => {
       account: {
         userId: UID,
         timeZone: "UTC",
+        weightUnit: "lb" as const,
         db: db as unknown as Account["db"],
       },
       writes,
@@ -442,6 +443,7 @@ describe("trial notices during the period", () => {
       const account = {
         userId: UID,
         timeZone: "UTC",
+        weightUnit: "lb" as const,
         db: db as unknown as Account["db"],
       };
       await expect(

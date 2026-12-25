@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  createContext,
+  use,
   useRef,
   useState,
   useTransition,
@@ -10,7 +12,13 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Check } from "lucide-react";
+import { CalendarSync, Check, SkipForward, Zap } from "lucide-react";
+import { Tag } from "@/components/layered/tag";
+import {
+  blockSegments,
+  blockTitle,
+  deloadLine,
+} from "@overload/shared/today/today";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -24,6 +32,7 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { tourAnchor } from "@/lib/tour/steps";
 import { formatPlanDate } from "@overload/shared/plan/calendar";
 import {
   rescheduleWorkoutAction,
@@ -36,6 +45,90 @@ import type {
 } from "@/lib/logging/this-week";
 
 /**
+ * Overload 2.0 A3: the workout card's schedule actions (Swap day, Skip
+ * workout) open this strip's dialogs through this context, so the actions sit
+ * under Start workout (design.md §5.2 WorkoutCard) while the dialogs, the
+ * selected day and the rules stay here. Null outside a strip.
+ */
+type WeekActions = {
+  /** Today's workout when this week can still change it, else null. */
+  today: { day: ThisWeekDay; workout: ThisWeekWorkout } | null;
+  open: (d: OpenDialog) => void;
+};
+const WeekActionsContext = createContext<WeekActions | null>(null);
+
+/**
+ * The quiet schedule actions under Start workout (design.md §5.2; Swap day ·
+ * Skip workout · Wing-It). Swap and skip appear only while today's workout can
+ * still change this week (the server re-checks); Wing-It is the start link.
+ */
+export function TodayScheduleActions({
+  wingItHref,
+  pills = false,
+}: {
+  wingItHref: string | null;
+  /** Desktop: outlined pills with the "this week only" note (p3w-dToday-*). */
+  pills?: boolean;
+}) {
+  const actions = use(WeekActionsContext);
+  const t = actions?.today ?? null;
+  if (!t && !wingItHref) return null;
+  const item = cn(
+    "inline-flex h-11 items-center gap-1.5 rounded-full text-[14px] transition-colors [&_svg]:size-4",
+    // Balanced (design.md §3.5): quiet 44/14 in textSecondary on phones; the
+    // desktop pills are the secondary shape (an inset edgeStrong ring).
+    pills
+      ? "px-4 font-medium text-foreground inset-ring inset-ring-edge-strong hover:bg-surface-raised [&_svg]:text-text-secondary"
+      : "px-3 font-medium text-text-secondary hover:bg-surface-raised hover:text-foreground",
+  );
+  return (
+    <div
+      className={cn(
+        "flex flex-wrap items-center gap-1",
+        pills ? "gap-2" : "justify-center gap-0",
+      )}
+      {...tourAnchor("today-schedule")}
+    >
+      {t ? (
+        <>
+          <span className="sr-only">
+            Change today&apos;s {t.workout.sessionName}:
+          </span>
+          <button
+            type="button"
+            className={item}
+            onClick={() => actions!.open({ kind: "swap", ...t })}
+          >
+            <CalendarSync aria-hidden strokeWidth={1.75} /> Swap day
+          </button>
+          <button
+            type="button"
+            className={item}
+            onClick={() => actions!.open({ kind: "skip", ...t })}
+          >
+            <SkipForward aria-hidden strokeWidth={1.75} /> Skip workout
+          </button>
+        </>
+      ) : null}
+      {wingItHref ? (
+        <Link
+          href={wingItHref}
+          className={item}
+          aria-label="Start Wing-It workout"
+        >
+          <Zap aria-hidden strokeWidth={1.75} /> Wing-It
+        </Link>
+      ) : null}
+      {pills && t ? (
+        <span className="ml-2 text-[13px] text-text-secondary">
+          Changes this week only; each asks first
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+/**
  * Today's week strip (OVE-240), web only. Seven days of the current block
  * week; today is selected first. Selecting a day only changes what is shown
  * below it: today shows Today as always (passed in as `children`), another
@@ -44,9 +137,15 @@ import type {
  * a later workout today, or swap two days. The plan itself never changes, and
  * next week keeps its normal schedule. Client island; the server re-checks
  * every rule.
+ *
+ * Overload 2.0 A3: drawn as the one block card (design.md §5.2 BlockCard):
+ * the block's name and "Week 4 of 6", the seven day cells (still the tabs
+ * that pick the day shown below), a solid divider (Balanced), the block's week
+ * segments, and the Deload tag with the next deload week's date. Today's
+ * swap and skip moved into the workout card (TodayScheduleActions).
  */
 
-type OpenDialog =
+export type OpenDialog =
   | { kind: "skip"; day: ThisWeekDay; workout: ThisWeekWorkout }
   | { kind: "train-today"; day: ThisWeekDay; workout: ThisWeekWorkout }
   | { kind: "swap"; day: ThisWeekDay; workout: ThisWeekWorkout };
@@ -106,20 +205,34 @@ export function ThisWeekStrip({
     tabs.current[next]?.focus();
   }
 
+  const segments = blockSegments(week);
+  const deload = deloadLine(week);
+  const todayAdjustable =
+    !week.blockedReason && todayDay?.workout?.adjustable
+      ? { day: todayDay, workout: todayDay.workout }
+      : null;
+
   return (
-    <>
-      <section aria-labelledby="this-week-heading" className="space-y-2">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 id="this-week-heading" className="text-sm font-medium">
-            This week{" "}
-            <span className="font-normal text-muted-foreground">
-              · Week {week.weekNumber} of {week.lengthWeeks}
-              {week.scheduledDeloadWeek ? " · Deload week" : ""}
-            </span>
+    <WeekActionsContext value={{ today: todayAdjustable, open: setDialog }}>
+      <section
+        aria-labelledby="this-week-heading"
+        className="layered-card rounded-card px-3.5 pt-[13px] pb-3 md:px-[22px] md:pt-5 md:pb-[18px]"
+        {...tourAnchor("today-block")}
+      >
+        <div className="flex items-baseline justify-between gap-3 px-1 md:px-0.5">
+          <h2
+            id="this-week-heading"
+            className="min-w-0 truncate text-[15px] leading-5 font-medium tracking-[-0.01em] md:text-[17px]"
+          >
+            {blockTitle(week)}
+            <span className="sr-only">, this week</span>
           </h2>
+          <p className="shrink-0 text-[14px] font-medium text-accent-text tabular-nums">
+            Week {week.weekNumber} of {week.lengthWeeks}
+          </p>
         </div>
         <div
-          className="grid grid-cols-7 gap-0.5 sm:gap-1"
+          className="mt-2 -mx-2 grid grid-cols-7 gap-0 md:mx-0 md:mt-3.5 md:gap-2"
           role="tablist"
           aria-labelledby="this-week-heading"
           onKeyDown={onKeyDown}
@@ -136,26 +249,75 @@ export function ThisWeekStrip({
             />
           ))}
         </div>
+        <div aria-hidden className="mt-2.5 border-t border-edge md:mt-4" />
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 px-1 pt-2.5 md:gap-x-3.5 md:px-0.5 md:pt-3.5">
+          <ol
+            aria-label={`Block weeks, week ${week.weekNumber} of ${week.lengthWeeks}`}
+            // The board's 111-pt bar on the phone (at most 112, at least 80),
+            // so the deload tag and its date stay on the same row at 390
+            // (measured on the preview); a narrower phone wraps them below.
+            // The desktop bar fills the row.
+            className="flex max-w-28 min-w-20 flex-1 basis-20 items-start gap-1 md:max-w-none md:min-w-32 md:basis-auto md:gap-1.5"
+          >
+            {segments.map((s) => (
+              <li key={s.week} className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <span
+                  aria-hidden
+                  data-state={s.state}
+                  className={cn(
+                    // Balanced segments (design.md §3.8): future
+                    // surfaceStrong, done brand at 42% (light 34%), current
+                    // brand, deload deloadSegment; no glow (OD-15).
+                    "h-1.5 rounded-full md:h-2",
+                    s.deload
+                      ? "bg-deload-segment"
+                      : s.state === "past"
+                        ? "bg-brand/34 dark:bg-brand/42"
+                        : s.state === "current"
+                          ? "bg-brand"
+                          : "bg-surface-strong",
+                  )}
+                />
+                <span
+                  className={cn(
+                    "hidden text-xs font-medium tabular-nums md:block",
+                    s.state === "current"
+                      ? "font-semibold text-accent-text"
+                      : s.deload
+                        ? "font-semibold text-deload-text"
+                        : "text-text-secondary",
+                  )}
+                >
+                  <span className="sr-only">
+                    {s.state === "past"
+                      ? "Done: "
+                      : s.state === "current"
+                        ? "This week: "
+                        : ""}
+                  </span>
+                  W{s.week}
+                  {s.deload ? <span className="sr-only"> (deload)</span> : null}
+                </span>
+              </li>
+            ))}
+          </ol>
+          {deload ? (
+            <p className="flex items-center gap-2.5 text-[13px] font-medium whitespace-nowrap text-text-secondary tabular-nums">
+              <Tag tone="deload">Deload</Tag>
+              {deload}
+            </p>
+          ) : null}
+        </div>
       </section>
 
       <div
         id="this-week-panel"
         role="tabpanel"
         aria-label={selected.isToday ? "Today" : selected.dayLabel}
-        className="space-y-6"
+        className="space-y-3"
       >
         {selected.isToday ? (
-          <>
-            {selected.workout?.adjustable ? (
-              <TodayActions
-                day={selected}
-                workout={selected.workout}
-                blockedReason={week.blockedReason}
-                onOpen={setDialog}
-              />
-            ) : null}
-            {children}
-          </>
+          children
         ) : (
           <DayPreview
             day={selected}
@@ -192,20 +354,23 @@ export function ThisWeekStrip({
           onClose={() => setDialog(null)}
         />
       ) : null}
-    </>
+    </WeekActionsContext>
   );
 }
 
-function DayCell({
+export function DayCell({
   ref,
   day,
   selected,
   onSelect,
+  panelId = "this-week-panel",
 }: {
   ref: (el: HTMLButtonElement | null) => void;
   day: ThisWeekDay;
   selected: boolean;
   onSelect: () => void;
+  /** The tab panel the cell controls (A4: Plan's sheet has its own). */
+  panelId?: string;
 }) {
   const w = day.workout;
   const label = w ? w.sessionName : day.skipped.length > 0 ? "Skipped" : "Rest";
@@ -216,39 +381,65 @@ function DayCell({
       role="tab"
       onClick={onSelect}
       aria-selected={selected}
-      aria-controls="this-week-panel"
+      aria-controls={panelId}
       tabIndex={selected ? 0 : -1}
       aria-label={dayAriaLabel(day)}
       aria-current={day.isToday ? "date" : undefined}
       data-testid={`week-day-${day.dateIso}`}
       className={cn(
-        "flex min-h-16 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md border px-0.5 py-1.5 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        selected
-          ? "border-primary bg-accent text-accent-foreground"
-          : "border-transparent hover:bg-accent/60",
-        day.isPast && !selected ? "opacity-60" : null,
+        // Balanced (GainPeak design.md §3.2, §3.8): weekday 12/500, date
+        // 18/23 at 500, label 12/500, radius 15; today a flat primary cell
+        // (no glow and no inset highlight, OD-15); a selected day that isn't
+        // today is accentSoft with a 1.5 px full-strength `ring` (3:1 or
+        // more, as the History calendar, RD-E-28; accentEdge is under 3:1,
+        // RD-E-122); desktop draws raised tiles with an inset edge (r3.js
+        // 187). Today keeps its flat cell when selected (the Balanced
+        // reference), so the strip's default look is unchanged.
+        "flex min-h-11 min-w-0 flex-col items-center justify-center rounded-[15px] px-0 pt-1.5 pb-[7px] text-center transition-colors md:min-h-20 md:rounded-panel md:px-0.5 md:pt-2.5 md:pb-[11px] md:ring-1 md:ring-inset",
+        day.isToday
+          ? "bg-primary text-primary-foreground md:ring-transparent"
+          : cn(
+              "md:bg-surface-raised md:ring-edge hover:bg-surface-raised",
+              selected &&
+                "bg-accent-soft ring-[1.5px] ring-ring ring-inset hover:bg-accent-soft md:bg-accent-soft md:ring-[1.5px] md:ring-ring",
+            ),
       )}
     >
-      <span className="text-[11px] text-muted-foreground">{day.weekday}</span>
       <span
         className={cn(
-          "flex size-7 items-center justify-center rounded-full text-sm tabular-nums",
-          day.isToday
-            ? "bg-primary font-semibold text-primary-foreground"
-            : null,
+          "text-[12px] leading-4 font-medium",
+          day.isToday ? "text-primary-foreground" : "text-text-secondary",
+        )}
+      >
+        {day.weekday}
+      </span>
+      <span
+        className={cn(
+          "text-[18px] leading-[23px] tabular-nums md:text-[20px] md:leading-[26px]",
+          day.isToday || w ? "font-medium" : "text-text-secondary",
         )}
       >
         {day.dayOfMonth}
       </span>
       <span
         className={cn(
-          "flex w-full min-w-0 items-center justify-center gap-0.5 text-[11px] leading-tight",
-          w ? "text-foreground" : "text-muted-foreground",
+          "flex w-full min-w-0 items-center justify-center gap-0.5 text-[12px] leading-4 font-medium tracking-[-0.035em] md:text-[13px] md:tracking-[-0.01em]",
+          day.isToday
+            ? "font-semibold text-primary-foreground"
+            : w
+              ? "text-foreground"
+              : "text-text-secondary",
           !w && day.skipped.length > 0 ? "line-through" : null,
         )}
       >
         {w?.state === "complete" ? (
-          <Check aria-hidden className="size-3 shrink-0 text-primary" />
+          <Check
+            aria-hidden
+            className={cn(
+              "size-3 shrink-0",
+              day.isToday ? "text-primary-foreground" : "text-accent-text",
+            )}
+          />
         ) : null}
         <span className="truncate">{label}</span>
       </span>
@@ -256,46 +447,13 @@ function DayCell({
   );
 }
 
-/** Today's own workout: swap or skip it, above Today as always. */
-function TodayActions({
-  day,
-  workout,
-  blockedReason,
-  onOpen,
-}: {
-  day: ThisWeekDay;
-  workout: ThisWeekWorkout;
-  blockedReason: string | null;
-  onOpen: (d: OpenDialog) => void;
-}) {
-  if (blockedReason) return null;
-  return (
-    <div className="flex items-center justify-end gap-1">
-      <span className="sr-only">
-        Change today&apos;s {workout.sessionName}:
-      </span>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="h-11"
-        onClick={() => onOpen({ kind: "swap", day, workout })}
-      >
-        Swap day
-      </Button>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="h-11"
-        onClick={() => onOpen({ kind: "skip", day, workout })}
-      >
-        Skip workout
-      </Button>
-    </div>
-  );
-}
-
-/** Another day of the week: what sits on it, and what can change. */
-function DayPreview({
+/**
+ * A day of the week: what sits on it, and what can change. On Today it shows
+ * another day (today shows Today itself); on Plan's Change this week sheet
+ * (Overload 2.0 A4, RD-A4-12) it shows any day, today included, where Train
+ * today is never offered and there is no Back to today.
+ */
+export function DayPreview({
   day,
   todayDay,
   blockedReason,
@@ -306,16 +464,17 @@ function DayPreview({
   todayDay: ThisWeekDay | null;
   blockedReason: string | null;
   onOpen: (d: OpenDialog) => void;
-  onBackToToday: () => void;
+  onBackToToday?: () => void;
 }) {
   const w = day.workout;
-  const todayTaken = todayDay?.workout ?? null;
+  // Today's own workout never "takes" today from itself.
+  const todayTaken = day.isToday ? null : (todayDay?.workout ?? null);
   return (
     <div
-      className="rounded-lg border border-border bg-card p-6"
+      className="layered-card rounded-card p-5 md:p-6"
       data-testid="week-day-preview"
     >
-      <p className="text-sm text-muted-foreground">
+      <p className="text-sm text-text-secondary">
         {day.dayLabel}
         {day.isPast ? " · earlier this week" : ""}
       </p>
@@ -324,14 +483,14 @@ function DayPreview({
           <p className="mt-1 font-medium">
             {w.sessionName}
             {w.state !== "upcoming" ? (
-              <span className="font-normal text-muted-foreground">
+              <span className="font-normal text-text-secondary">
                 {" "}
                 · {STATE_WORDS[w.state]}
               </span>
             ) : null}
           </p>
           {w.movedFrom ? (
-            <p className="mt-0.5 text-sm text-muted-foreground">
+            <p className="mt-0.5 text-sm text-text-secondary">
               Moved this week from {formatPlanDate(w.movedFrom)}.
             </p>
           ) : null}
@@ -340,7 +499,7 @@ function DayPreview({
               {w.exercises.map((e, i) => (
                 <li key={i} className="flex justify-between gap-3">
                   <span className="min-w-0">{e.name}</span>
-                  <span className="shrink-0 tabular-nums text-muted-foreground">
+                  <span className="shrink-0 tabular-nums text-text-secondary">
                     {e.scheme}
                   </span>
                 </li>
@@ -360,7 +519,7 @@ function DayPreview({
             ) : null}
             {w.adjustable && !blockedReason ? (
               <>
-                {todayTaken === null ? (
+                {todayTaken === null && !day.isToday ? (
                   <Button
                     className="h-11"
                     onClick={() =>
@@ -388,7 +547,7 @@ function DayPreview({
             ) : null}
           </div>
           {w.adjustable && !blockedReason && todayTaken !== null ? (
-            <p className="mt-3 text-sm text-muted-foreground">
+            <p className="mt-3 text-sm text-text-secondary">
               {todayTaken.adjustable
                 ? `Today already has ${todayTaken.sessionName}. To train ${w.sessionName} today, swap the two days.`
                 : `Today already has ${todayTaken.sessionName}, so ${w.sessionName} stays on another day.`}
@@ -399,20 +558,22 @@ function DayPreview({
         <p className="mt-1 font-medium">Rest day</p>
       )}
       {day.skipped.map((s) => (
-        <p key={s.sessionId} className="mt-2 text-sm text-muted-foreground">
+        <p key={s.sessionId} className="mt-2 text-sm text-text-secondary">
           {s.sessionName} is skipped this week.
         </p>
       ))}
       {w?.adjustable && blockedReason ? (
-        <p className="mt-3 text-sm text-muted-foreground">{blockedReason}</p>
+        <p className="mt-3 text-sm text-text-secondary">{blockedReason}</p>
       ) : null}
-      <button
-        type="button"
-        onClick={onBackToToday}
-        className="mt-4 text-sm text-primary underline-offset-4 hover:underline"
-      >
-        Back to today
-      </button>
+      {onBackToToday ? (
+        <button
+          type="button"
+          onClick={onBackToToday}
+          className="mt-4 text-sm text-accent-text underline-offset-4 hover:underline"
+        >
+          Back to today
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -452,7 +613,7 @@ function ErrorNote({
   );
 }
 
-function SkipDialog({
+export function SkipDialog({
   mesocycleId,
   day,
   workout,
@@ -509,7 +670,7 @@ function SkipDialog({
   );
 }
 
-function TrainTodayDialog({
+export function TrainTodayDialog({
   mesocycleId,
   today,
   day,
@@ -575,7 +736,7 @@ function TrainTodayDialog({
   );
 }
 
-function SwapDialog({
+export function SwapDialog({
   week,
   day,
   workout,
@@ -679,7 +840,7 @@ function SwapDialog({
         </RadioGroup>
         {chosen ? (
           <div
-            className="rounded-md bg-muted/50 p-3 text-sm"
+            className="layered-panel rounded-panel p-3 text-sm"
             aria-live="polite"
           >
             <p className="font-medium">This week after the swap</p>

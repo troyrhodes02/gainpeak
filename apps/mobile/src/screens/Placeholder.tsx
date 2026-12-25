@@ -44,7 +44,7 @@ export function Placeholder({
       <View style={{ gap: spacing.md }}>
         <Surface style={{ gap: spacing.lg }}>
           <View style={{ flexDirection: "row", gap: spacing.md }}>
-            <Symbol name={icon} size={24} color={colors.primary} />
+            <Symbol name={icon} size={24} color={colors.primaryText} />
             <View style={{ flex: 1, gap: spacing.xs }}>
               <Text size="lg" weight="semibold" accessibilityRole="header">
                 {heading}
@@ -57,9 +57,12 @@ export function Placeholder({
           <View
             accessible
             accessibilityLabel={`On the web: ${webItems.join(", ")}`}
+            // The Balanced inner panel (GainPeak design.md §7 rule 1).
             style={{
-              backgroundColor: colors.secondary,
-              borderRadius: radius.lg,
+              backgroundColor: colors.surfaceRaised,
+              borderRadius: radius.panel,
+              borderWidth: 1,
+              borderColor: colors.edge,
             }}
           >
             {webItems.map((item, i) => (
@@ -69,7 +72,7 @@ export function Placeholder({
                     style={{
                       height: 1,
                       marginLeft: spacing.md,
-                      backgroundColor: colors.border,
+                      backgroundColor: colors.edge,
                     }}
                   />
                 ) : null}

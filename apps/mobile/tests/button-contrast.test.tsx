@@ -8,8 +8,15 @@
 import fs from "node:fs";
 import path from "node:path";
 import { useEffect } from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { colors as tokens } from "@overload/shared/design/tokens";
+import { StyleSheet } from "react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react-native";
+import { colors as tokens, elevation } from "@overload/shared/design/tokens";
 import { Button, buttonAppearance, type ButtonVariant } from "../src/ui/Button";
 import { SegmentedControl } from "../src/ui/SegmentedControl";
 import { headerActions, stackScreenOptions } from "../src/ui/stackOptions";
@@ -73,6 +80,7 @@ function surfaces(scheme: Scheme) {
 const VARIANTS: ButtonVariant[] = [
   "primary",
   "secondary",
+  "destructive",
   "text",
   "destructive-text",
 ];
@@ -80,23 +88,27 @@ const VARIANTS: ButtonVariant[] = [
 /* ---------------------------------------------------------------- tests */
 
 describe("derived control colors", () => {
-  it("light mode keeps the shipped tokens for every text color", () => {
-    const c = buildTheme("light").colors;
-    expect(c.primaryText).toBe(tokens.light.primary);
-    expect(c.destructiveText).toBe(tokens.light.destructive);
-    expect(c.segmentSelected).toBe(tokens.light.card);
+  it("text colors are the Layered AA text tokens (Overload 2.0 A1)", () => {
+    for (const scheme of SCHEMES) {
+      const c = buildTheme(scheme).colors;
+      expect(c.primaryText).toBe(tokens[scheme].accentText);
+      expect(c.destructiveText).toBe(tokens[scheme].destructiveText);
+    }
+    // Balanced (GainPeak design.md §7 rule 4): the selected segment is the
+    // accentSoft selection in both appearances (Layered raised it instead).
+    expect(buildTheme("light").colors.segmentSelected).toBe(
+      tokens.light.accentSoft,
+    );
+    expect(buildTheme("dark").colors.segmentSelected).toBe(
+      tokens.dark.accentSoft,
+    );
   });
 
-  it("dark mode lifts the accent and destructive only as text, from tokens", () => {
+  it("dark mode keeps the fills and lifts the accent and destructive only as text", () => {
     const c = buildTheme("dark").colors;
     expect(c.primary).toBe(tokens.dark.primary); // fills unchanged
-    expect(c.primaryText).toBe(
-      mix(tokens.dark.primary, tokens.dark.foreground, 0.25),
-    );
-    expect(c.destructiveText).toBe(
-      mix(tokens.dark.destructive, tokens.dark.foreground, 0.15),
-    );
     expect(c.primaryText).not.toBe(c.primary);
+    expect(c.destructiveText).not.toBe(c.destructive);
   });
 
   it("mix blends two token hexes and refuses anything else", () => {
@@ -104,6 +116,21 @@ describe("derived control colors", () => {
     expect(mix("#000000", "#ffffff", 0)).toBe("#000000");
     expect(mix("#000000", "#ffffff", 2)).toBe("#ffffff");
     expect(mix("nope", "#ffffff", 0.5)).toBe("nope");
+  });
+
+  it("dark pressed: 3:1 on the card and canvas; on raised it dips while held, as the comment says", () => {
+    const c = buildTheme("dark").colors;
+    const d = tokens.dark;
+    expect(ratio(c.primaryPressed, d.card)).toBeGreaterThanOrEqual(3.1);
+    expect(ratio(c.primaryPressed, d.background)).toBeGreaterThanOrEqual(3.4);
+    expect(ratio(c.primaryForeground, c.primaryPressed)).toBeGreaterThan(5.5);
+    // Primary at rest is 3.08:1 on raised, so no visible deepening holds 3:1
+    // there; the pressed fill reads 2.87:1 while the finger is down.
+    expect(ratio(d.primary, d.surfaceRaised)).toBeCloseTo(3.08, 2);
+    expect(ratio(c.primaryPressed, d.surfaceRaised)).toBeCloseTo(2.87, 2);
+    expect(
+      ratio(mix(d.primary, d.background, 0.02), d.surfaceRaised),
+    ).toBeLessThan(3);
   });
 
   it("the old dark accent really failed as text (the defect this fixes)", () => {
@@ -155,11 +182,28 @@ describe.each(SCHEMES)("button contrast (%s)", (scheme) => {
     }
   });
 
-  it("disabled is a clear 50% fade and ignores the pressed look", () => {
+  it("disabled is the Layered inactive look (A1-16), never a fade, and ignores the pressed look", () => {
     for (const v of VARIANTS) {
       const off = buttonAppearance(theme, v, { disabled: true, pressed: true });
-      expect(off.opacity).toBe(0.5);
-      expect(off.background).toBe(buttonAppearance(theme, v).background);
+      expect(off.opacity).toBe(1);
+      expect(off.label).toBe(c.textSecondary);
+      expect(off.background).toBe(
+        v === "primary" || v === "secondary" || v === "destructive"
+          ? c.surfaceInset
+          : "transparent",
+      );
+      expect(off).toEqual(buttonAppearance(theme, v, { disabled: true }));
+    }
+  });
+
+  it("a disabled label stays legible (3:1) where it sits", () => {
+    for (const v of VARIANTS) {
+      const off = buttonAppearance(theme, v, { disabled: true });
+      for (const surface of [c.background, c.card]) {
+        expect(
+          ratio(off.label, over(off.background, surface)),
+        ).toBeGreaterThanOrEqual(3);
+      }
     }
   });
 
@@ -190,12 +234,13 @@ describe.each(SCHEMES)("button contrast (%s)", (scheme) => {
     expect(ratio(c.foreground, c.secondaryPressed)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("the selected segment is raised off its track and its label reads", () => {
-    // Dark mode used to paint the selection with card, DARKER than the track.
-    expect(luminance(c.segmentSelected)).toBeGreaterThan(
-      luminance(c.secondary),
-    );
-    expect(ratio(c.foreground, c.segmentSelected)).toBeGreaterThanOrEqual(4.5);
+  it("the selected segment stands off its track and its label reads", () => {
+    // Balanced (GainPeak design.md §7 rule 4): the accentSoft selection,
+    // composited over the raised track, differs from the track, and its
+    // accentText label reads at AA on it.
+    const selected = over(c.segmentSelected, c.secondary);
+    expect(selected).not.toBe(c.secondary);
+    expect(ratio(c.primaryText, selected)).toBeGreaterThanOrEqual(4.5);
     expect(ratio(c.mutedForeground, c.secondary)).toBeGreaterThanOrEqual(4.5);
   });
 
@@ -288,6 +333,40 @@ describe("rendered buttons in dark mode", () => {
     await act(async () => {});
   }
 
+  it("no button casts a glow or shadow, in any state (OD-15, OVE-347)", async () => {
+    await renderDark(
+      <>
+        <Button label="New goal" />
+        <Button label="Saving" loading />
+        <Button label="Off" disabled />
+        <Button label="Edit profile" variant="secondary" />
+        <Button label="Share" variant="text" />
+      </>,
+    );
+    for (const name of ["New goal", "Saving", "Off", "Edit profile", "Share"]) {
+      const style = StyleSheet.flatten(
+        screen.getByRole("button", { name }).props.style,
+      ) as Record<string, unknown>;
+      expect(style.shadowColor).toBeUndefined();
+      expect(style.shadowOpacity).toBeUndefined();
+      expect(style.shadowRadius).toBeUndefined();
+      expect(style.opacity).toBe(1);
+    }
+  });
+
+  it("the shared elevation has neutral levels only: no glow token can return", () => {
+    for (const scheme of SCHEMES) {
+      expect(Object.keys(elevation[scheme]).sort()).toEqual(["card", "float"]);
+      for (const list of Object.values(elevation[scheme])) {
+        for (const shadow of list) {
+          const [r, g, b] = rgba(shadow.color);
+          // Neutral: no channel stands far from the others (no blue light).
+          expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThanOrEqual(24);
+        }
+      }
+    }
+  });
+
   it("a text button's label uses the AA accent; VoiceOver reads a button", async () => {
     const onPress = jest.fn();
     await renderDark(<Button label="Share" variant="text" onPress={onPress} />);
@@ -355,7 +434,8 @@ describe("rendered buttons in dark mode", () => {
     );
     const all = screen.getByRole("button", { name: "All" });
     expect(all.props.accessibilityState).toMatchObject({ selected: true });
-    const bg = [all.props.style]
+    // The raised face is drawn inside the segment's 44-point touch area.
+    const bg = [within(all).getByTestId("segment-face-all").props.style]
       .flat()
       .reduce((a, s) => ({ ...a, ...(s ?? {}) }), {}).backgroundColor;
     expect(bg).toBe(buildTheme("dark").colors.segmentSelected);

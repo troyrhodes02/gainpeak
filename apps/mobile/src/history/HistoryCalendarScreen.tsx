@@ -50,14 +50,36 @@ const NUMERAL_MAX_SCALE = 1.4;
  * inferred here: every entry, word, and id is the server's. ‹ and › stop
  * where the server says; a date cell is the whole target; a logged workout
  * opens H2 on the History stack, and back returns with the month and date.
+ * `openLink` is a link to a month (Overload 2.0 B: your profile's Calendar,
+ * RD-B-12, RD-B-117): its month (null is this month) and its key. The
+ * calendar opens at the month and moves there again on every new link,
+ * even one naming the month it already left.
  */
+/** The selected day's ring (RD-E-28): 1.5 pt, as the focused field. */
+const SELECTED_RING = 1.5;
+/**
+ * Where today's outer selection ring sits, measured inward from the cell's
+ * border (absolute children start inside it): the cell's own border, a 2 pt
+ * gap, then the ring itself, so the ring is 2 pt outside the primary cell.
+ */
+const OUTER_RING_INSET = SELECTED_RING + 2 + SELECTED_RING;
+
 export function HistoryCalendarScreen({
   viewSwitch,
+  openLink,
 }: {
   viewSwitch: React.ReactNode;
+  openLink?: { month: string | null; key: string };
 }) {
   const { spacing } = useTheme();
-  const [month, setMonth] = useState<string | null>(null);
+  const [month, setMonth] = useState<string | null>(openLink?.month ?? null);
+  // A new link moves the calendar (adjusting state while rendering, so the
+  // month read is never the old one first).
+  const [linked, setLinked] = useState(openLink?.key);
+  if (openLink && openLink.key !== linked) {
+    setLinked(openLink.key);
+    setMonth(openLink.month);
+  }
   const query = useHistoryMonth(month);
   useRefetchWhenFocused(TRAINING_KEYS.historyMonth(month));
   const data = query.data;
@@ -129,11 +151,7 @@ export function HistoryCalendarScreen({
   })();
 
   return (
-    <HistoryFrame
-      viewSwitch={viewSwitch}
-      refreshing={query.isRefetching && !query.isPlaceholderData}
-      onRefresh={() => void query.refetch()}
-    >
+    <HistoryFrame viewSwitch={viewSwitch} onRefresh={() => query.refetch()}>
       {body}
     </HistoryFrame>
   );
@@ -347,14 +365,41 @@ function DayCell({
           borderRadius: 17,
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: selected ? colors.primary : "transparent",
-          borderWidth: today && !selected ? 1 : 0,
-          borderColor: colors.border,
+          // Balanced (RD-E-28; GainPeak design.md §3.8, §7 rule 4): today is
+          // a flat `primary` fill with white text (no glow, OD-15). A
+          // selected day is marked by a 1.5 pt full-strength `ring` (brand,
+          // 3:1 or more on the card, as the focused field): over the
+          // `accentSoft` fill on another day, and 2 pt outside the primary
+          // cell when today is the one selected. The border is always 1.5,
+          // so nothing moves when the selection does.
+          backgroundColor: today
+            ? colors.primary
+            : selected
+              ? colors.accentSoft
+              : "transparent",
+          borderWidth: SELECTED_RING,
+          borderColor: selected && !today ? colors.ring : "transparent",
         }}
       >
+        {selected && today ? (
+          <View
+            testID="selected-today-ring"
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              top: -OUTER_RING_INSET,
+              bottom: -OUTER_RING_INSET,
+              left: -OUTER_RING_INSET,
+              right: -OUTER_RING_INSET,
+              borderRadius: 17 + 2 + SELECTED_RING,
+              borderWidth: SELECTED_RING,
+              borderColor: colors.ring,
+            }}
+          />
+        ) : null}
         <Text
           weight={selected || today ? "semibold" : "regular"}
-          tone={selected ? "inverse" : "default"}
+          tone={today ? "inverse" : "default"}
           maxFontSizeMultiplier={NUMERAL_MAX_SCALE}
         >
           {String(Number(iso.slice(8)))}
@@ -440,7 +485,7 @@ function DayPanel({
                   paddingHorizontal: spacing.md,
                   paddingVertical: spacing.sm,
                   borderTopWidth: i === 0 ? 0 : 1,
-                  borderTopColor: colors.border,
+                  borderTopColor: colors.edge,
                 }}
               >
                 <View

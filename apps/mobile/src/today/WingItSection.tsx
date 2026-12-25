@@ -75,7 +75,7 @@ export function WingItSection({
   return (
     <Surface style={{ gap: spacing.md }}>
       <View style={{ gap: spacing.xxs }}>
-        <Text size="lg" weight="semibold" accessibilityRole="header">
+        <Text size="lg" weight="medium" accessibilityRole="header">
           {WING_IT_COPY.heading}
         </Text>
         {model.openLine ? (

@@ -7,8 +7,22 @@ import type {
 } from "@overload/shared/enums";
 import { PEOPLE_RESULTS_MAX } from "@overload/shared/social/limits";
 import type { RelationshipValue } from "@overload/shared/social/copy";
+import type { ShowcaseDto } from "@overload/shared/contracts/visibility";
+import {
+  projectShowcase,
+  SHOWCASE_CATEGORIES,
+  type ShowcaseCategory,
+} from "@overload/shared/profile/showcase";
+import { usernameParam } from "@overload/shared/social/validate";
+import {
+  pageMeta,
+  pageOffset,
+  type PageMeta,
+} from "@overload/shared/pagination/pager";
+import { showcaseFacts } from "@/lib/profile/showcase";
 import type { Account } from "./account";
 import type { AccountDb } from "./account-db";
+import { ownerReadScope } from "./owner-read-scope";
 
 /**
  * Pitch 27B — the ONLY code that reads another account's profile fields or
@@ -149,11 +163,26 @@ export async function resolvePerson(
       policyRefuses: false,
     };
   }
+  // Overload 2.0 C (RD-C-22, B RD-B-95): the actor's own block is answered
+  // first, whatever the other account's status, blocks or search setting, so
+  // Blocked accounts and the profile always agree. No bio in this state, so
+  // nothing differs between "they did nothing" and "they blocked back" or
+  // "they were suspended".
+  if (row.iBlocked) {
+    return {
+      personId: row.userId,
+      username: row.username,
+      displayName: row.displayName,
+      bio: null,
+      relationship: "blocked",
+      canSend: false,
+      policyRefuses: false,
+    };
+  }
   if (!row.active || row.blockedMe) return null;
-  // Someone the actor blocked stays openable by the actor (to unblock).
-  // Someone who already sent the actor something is related too (review B1):
+  // Someone who already sent the actor something is related (review B1):
   // their invitation named them, so the actor can always open and block them.
-  const related = row.fstatus !== null || row.iBlocked || row.sentMe;
+  const related = row.fstatus !== null || row.sentMe;
   if (!row.discoverable && !related) return null;
   const { allowed } = eligibleToSend({
     toActive: row.active,
@@ -172,6 +201,112 @@ export async function resolvePerson(
     canSend: allowed,
     policyRefuses: !allowed && !row.iBlocked,
   };
+}
+
+/* ------------------------------------------------------------ showcase */
+
+type GrantRow = {
+  recentBests: string;
+  workoutCount: string;
+  currentBlock: string;
+  timeZone: string;
+};
+
+/**
+ * Overload 2.0 C (spec §8.4 step 3): the showcase grant for one viewer and
+ * one owner, from `profiles`, `friendships` and `user_blocks` only. A row
+ * exists exactly when the owner is active with a username, the viewer is
+ * active, an ACCEPTED friendship joins them, and no block stands either way;
+ * it carries the owner's three visibility choices and time zone, nothing else.
+ */
+async function grantRow(
+  db: AccountDb,
+  me: string,
+  owner: string,
+): Promise<GrantRow | null> {
+  const rows = await db.$queryRaw<GrantRow[]>`
+    SELECT o."recent_bests_visibility"::text AS "recentBests",
+      o."workout_count_visibility"::text AS "workoutCount",
+      o."current_block_visibility"::text AS "currentBlock",
+      o."time_zone" AS "timeZone"
+    FROM "profiles" o
+    JOIN "profiles" v ON v."user_id" = ${me}::uuid
+    JOIN "friendships" f
+      ON f."user_low" = LEAST(o."user_id", v."user_id") AND f."user_high" = GREATEST(o."user_id", v."user_id")
+    WHERE o."user_id" = ${owner}::uuid AND o."user_id" <> v."user_id"
+      AND o."status"::text = 'active' AND o."username" IS NOT NULL
+      AND v."status"::text = 'active' AND v."username" IS NOT NULL
+      AND f."status"::text = 'accepted'
+      AND NOT EXISTS (
+        SELECT 1 FROM "user_blocks" b
+        WHERE (b."user_id" = v."user_id" AND b."blocked_user_id" = o."user_id")
+           OR (b."user_id" = o."user_id" AND b."blocked_user_id" = v."user_id"))`;
+  return rows[0] ?? null;
+}
+
+/** The viewer's own row is active (not suspended). */
+async function viewerIsActive(db: AccountDb, me: string): Promise<boolean> {
+  const rows = await db.$queryRaw<{ ok: boolean }[]>`
+    SELECT (v."status"::text = 'active') AS "ok"
+    FROM "profiles" v WHERE v."user_id" = ${me}::uuid`;
+  return rows[0]?.ok === true;
+}
+
+/** The categories a grant row shows to friends. */
+function grantedCategories(row: GrantRow | null): Set<ShowcaseCategory> {
+  if (!row) return new Set();
+  const value: Record<ShowcaseCategory, string> = {
+    recent_bests: row.recentBests,
+    workout_count: row.workoutCount,
+    current_block: row.currentBlock,
+  };
+  return new Set(SHOWCASE_CATEGORIES.filter((c) => value[c] === "friends"));
+}
+
+/**
+ * Overload 2.0 C (spec §8.4; README OD-16, RD-9; RD-C-17, RD-C-53, RD-C-59):
+ * what `username` shows the actor, or null when the actor may not see that
+ * person at all (null exactly when `resolvePerson` is null, so a caller
+ * answers not_found identically). `{}` for every relationship but accepted
+ * friends, and for a friend who shows nothing.
+ *
+ * The ONLY code that decides whether one account may receive another's
+ * showcase. The grant is checked before the owner's facts are read and again
+ * after; the facts are read only by `showcaseFacts`, through a read-only
+ * scope for the owner (`ownerReadScope`), and projected through a key
+ * allowlist. No path that answers null or `{}` here builds a scope or reads a
+ * training table (RD-C-52). No plan is resolved for either account (RD-C-18).
+ */
+export async function friendShowcase(
+  account: Account,
+  username: string,
+): Promise<ShowcaseDto | null> {
+  // The same normalization getProfile applies, so the two agree on every
+  // username, malformed ones included.
+  const name = usernameParam(username);
+  if (!name) return null;
+  // A suspended viewer is refused before anything is resolved (review N5):
+  // every route already refuses it (403); the library answers not found.
+  // (A viewer without a username still resolves people as GET /people does,
+  // so the two 404s stay identical; the grant below requires a username.)
+  if (!(await viewerIsActive(account.db, account.userId))) return null;
+  const person = await resolvePerson(account, name);
+  if (!person) return null;
+  if (person.relationship !== "friends") return {};
+  const me = account.userId;
+  const before = await grantRow(account.db, me, person.personId);
+  const shown = grantedCategories(before);
+  if (!before || shown.size === 0) return {};
+  const facts = await showcaseFacts(
+    ownerReadScope(person.personId, before.timeZone),
+    shown,
+  );
+  // RD-C-59: the grant must still hold, for every category read.
+  const still = grantedCategories(
+    await grantRow(account.db, me, person.personId),
+  );
+  if ([...shown].some((c) => !still.has(c))) return {};
+  return projectShowcase(facts, shown);
 }
 
 /* ------------------------------------------------------------- search */
@@ -415,6 +550,169 @@ export async function listRelationships(
   return out;
 }
 
+/** One of the Friends screen's three lists (RD-E-79). */
+export type RelationshipGroup = "friends" | "incoming" | "outgoing";
+
+/** A list's page request: its 1-based page and the shared page size. */
+export type GroupPage = { page: number | null; pageSize: number };
+
+/**
+ * A friends search term as a LIKE pattern, or null for none (GainPeak 2.0
+ * E5b; RD-E-79): trimmed, a leading "@" dropped, at most 64 characters, and
+ * every LIKE wildcard escaped, so a "%" or "_" a lifter types matches itself.
+ * The device's old in-memory filter matched the same way (substring of the
+ * username or the display name, ignoring case).
+ */
+export function friendsSearchPattern(
+  raw: string | null | undefined,
+): string | null {
+  const q = (raw ?? "").trim().replace(/^@/, "").slice(0, 64);
+  if (q === "") return null;
+  return `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+}
+
+/**
+ * The Friends screen's lists, paged (GainPeak 2.0 E5b; RD-E-70, RD-E-79):
+ * friends, requests to the actor, and the actor's sent requests, each its own
+ * numbered list of `pageSize` (20), with the same predicates and order as
+ * `listRelationships` (the other person active with a username, no block
+ * either way; by display name or username, then username, which is unique),
+ * optionally narrowed by `pattern` (`friendsSearchPattern`) on the username or
+ * display name. Bounded: one COUNT statement for all three totals and the
+ * blocked count, then one `LIMIT`/`OFFSET` read per list. Public fields and
+ * the relationship only; no training table is read.
+ */
+export async function listRelationshipPages(
+  account: Account,
+  query: {
+    pattern: string | null;
+    pages: Record<RelationshipGroup, GroupPage>;
+  },
+): Promise<{
+  lists: Record<RelationshipGroup, { meta: PageMeta; items: PersonRow[] }>;
+  blockedCount: number;
+}> {
+  const me = account.userId;
+  const pattern = query.pattern;
+  const counts = await account.db.$queryRaw<
+    { friends: number; incoming: number; outgoing: number; blocked: number }[]
+  >`
+    SELECT
+      count(*) FILTER (WHERE f."status"::text = 'accepted')::int AS "friends",
+      count(*) FILTER (WHERE f."status"::text = 'pending' AND f."requested_by" <> ${me}::uuid)::int AS "incoming",
+      count(*) FILTER (WHERE f."status"::text = 'pending' AND f."requested_by" = ${me}::uuid)::int AS "outgoing",
+      (SELECT count(*)::int FROM "user_blocks" b2 JOIN "profiles" p2 ON p2."user_id" = b2."blocked_user_id"
+        WHERE b2."user_id" = ${me}::uuid AND p2."username" IS NOT NULL) AS "blocked"
+    FROM "friendships" f
+    JOIN "profiles" p ON p."user_id" = CASE WHEN f."user_low" = ${me}::uuid THEN f."user_high" ELSE f."user_low" END
+    WHERE (f."user_low" = ${me}::uuid OR f."user_high" = ${me}::uuid)
+      AND p."status"::text = 'active' AND p."username" IS NOT NULL
+      AND NOT EXISTS (
+        SELECT 1 FROM "user_blocks" b
+        WHERE (b."user_id" = ${me}::uuid AND b."blocked_user_id" = p."user_id")
+           OR (b."user_id" = p."user_id" AND b."blocked_user_id" = ${me}::uuid))
+      AND (${pattern}::text IS NULL OR p."username" ILIKE ${pattern}::text OR p."display_name" ILIKE ${pattern}::text)`;
+  const totals = counts[0] ?? {
+    friends: 0,
+    incoming: 0,
+    outgoing: 0,
+    blocked: 0,
+  };
+  const groups: RelationshipGroup[] = ["friends", "incoming", "outgoing"];
+  const read = async (group: RelationshipGroup) => {
+    const meta = pageMeta(
+      totals[group],
+      query.pages[group].page,
+      query.pages[group].pageSize,
+    );
+    if (totals[group] === 0) return { meta, items: [] as PersonRow[] };
+    const status = group === "friends" ? "accepted" : "pending";
+    // null: either side asked (friends); true: the actor asked (sent).
+    const mine = group === "friends" ? null : group === "outgoing";
+    const rows = await account.db.$queryRaw<
+      { username: string; displayName: string | null }[]
+    >`
+      SELECT p."username", p."display_name" AS "displayName"
+      FROM "friendships" f
+      JOIN "profiles" p ON p."user_id" = CASE WHEN f."user_low" = ${me}::uuid THEN f."user_high" ELSE f."user_low" END
+      WHERE (f."user_low" = ${me}::uuid OR f."user_high" = ${me}::uuid)
+        AND p."status"::text = 'active' AND p."username" IS NOT NULL
+        AND NOT EXISTS (
+          SELECT 1 FROM "user_blocks" b
+          WHERE (b."user_id" = ${me}::uuid AND b."blocked_user_id" = p."user_id")
+             OR (b."user_id" = p."user_id" AND b."blocked_user_id" = ${me}::uuid))
+        AND f."status"::text = ${status}
+        AND (${mine}::boolean IS NULL OR (f."requested_by" = ${me}::uuid) = ${mine}::boolean)
+        AND (${pattern}::text IS NULL OR p."username" ILIKE ${pattern}::text OR p."display_name" ILIKE ${pattern}::text)
+      ORDER BY lower(coalesce(p."display_name", p."username")), p."username"
+      LIMIT ${meta.pageSize} OFFSET ${pageOffset(meta)}`;
+    const relationship: RelationshipValue = group;
+    return {
+      meta,
+      items: rows.map((r) => ({ ...r, relationship })),
+    };
+  };
+  const [friends, incoming, outgoing] = await Promise.all(groups.map(read));
+  return {
+    lists: { friends, incoming, outgoing },
+    blockedCount: totals.blocked,
+  };
+}
+
+/**
+ * Blocked accounts, paged (GainPeak 2.0 E5b; RD-E-70, RD-E-79): the actor's
+ * own blocks, newest first (then username), 20 a page; bounded by one COUNT
+ * and one `LIMIT`/`OFFSET` read. Only the blocked person's public fields.
+ */
+export async function listBlockedPage(
+  account: Account,
+  query: GroupPage,
+): Promise<{ meta: PageMeta; items: PersonRow[] }> {
+  const me = account.userId;
+  const count = await account.db.$queryRaw<{ n: number }[]>`
+    SELECT count(*)::int AS "n"
+    FROM "user_blocks" b JOIN "profiles" p ON p."user_id" = b."blocked_user_id"
+    WHERE b."user_id" = ${me}::uuid AND p."username" IS NOT NULL`;
+  const meta = pageMeta(count[0]?.n ?? 0, query.page, query.pageSize);
+  if (meta.total === 0) return { meta, items: [] };
+  const rows = await account.db.$queryRaw<
+    { username: string; displayName: string | null }[]
+  >`
+    SELECT p."username", p."display_name" AS "displayName"
+    FROM "user_blocks" b JOIN "profiles" p ON p."user_id" = b."blocked_user_id"
+    WHERE b."user_id" = ${me}::uuid AND p."username" IS NOT NULL
+    ORDER BY b."created_at" DESC, p."username"
+    LIMIT ${meta.pageSize} OFFSET ${pageOffset(meta)}`;
+  return {
+    meta,
+    items: rows.map((r) => ({ ...r, relationship: "blocked" })),
+  };
+}
+
+/**
+ * Overload 2.0 B (spec §8.2, RD-B-5): how many accepted friends the actor
+ * has, counted with exactly the predicates `listRelationships` uses for its
+ * `friends` list (accepted, the other person active with a username, no
+ * block either way), so the profile's Friends count always equals the
+ * Friends list. It reads no profile field and no training table, and
+ * returns a number only.
+ */
+export async function countFriends(account: Account): Promise<number> {
+  const me = account.userId;
+  const rows = await account.db.$queryRaw<{ n: number }[]>`
+    SELECT count(*)::int AS "n"
+    FROM "friendships" f
+    JOIN "profiles" p ON p."user_id" = CASE WHEN f."user_low" = ${me}::uuid THEN f."user_high" ELSE f."user_low" END
+    WHERE (f."user_low" = ${me}::uuid OR f."user_high" = ${me}::uuid)
+      AND f."status"::text = 'accepted'
+      AND p."status"::text = 'active' AND p."username" IS NOT NULL
+      AND NOT EXISTS (
+        SELECT 1 FROM "user_blocks" b
+        WHERE (b."user_id" = ${me}::uuid AND b."blocked_user_id" = p."user_id")
+           OR (b."user_id" = p."user_id" AND b."blocked_user_id" = ${me}::uuid))`;
+  return rows[0]?.n ?? 0;
+}
+
 /* --------------------------------------------------------------- blocks */
 
 /**
@@ -608,6 +906,113 @@ export async function listInvitations(
     .map((r) => toInvitation(me, r))
     .filter((r): r is InvitationRow => r !== null);
   return { incoming, outgoing };
+}
+
+/**
+ * Shared with me and Shared by me, paged (GainPeak 2.0 E5b; RD-E-70,
+ * RD-E-81): each direction its own numbered list of `pageSize` (20), so
+ * nothing is silently cut at 50 any more. The rows and their order are
+ * `listInvitations`' (incoming: pending first, then newest; outgoing: newest;
+ * then id), with its filters moved into SQL so a page is never short: the
+ * other person has a username, and an incoming PENDING invitation shows only
+ * while its sender may still send it (RD-31: the sender active, the actor
+ * active, no block either way, the actor visible to them, and the actor's
+ * incoming-shares setting allowing them — `eligibleToSend`'s rule, written
+ * once more here and pinned equal to it by the integration suite). Also
+ * counts the pending incoming ones (the tab badge). Bounded: one COUNT
+ * statement, then one `LIMIT`/`OFFSET` read per direction.
+ */
+export async function listInvitationPages(
+  account: Account,
+  pages: { incoming: GroupPage; outgoing: GroupPage },
+): Promise<{
+  incoming: { meta: PageMeta; items: InvitationRow[] };
+  outgoing: { meta: PageMeta; items: InvitationRow[] };
+  pendingIncoming: number;
+}> {
+  const me = account.userId;
+  const db = account.db;
+  const counts = await db.$queryRaw<
+    { incoming: number; pending: number; outgoing: number }[]
+  >`
+    SELECT
+      count(*) FILTER (WHERE i."recipient_id" = ${me}::uuid)::int AS "incoming",
+      count(*) FILTER (WHERE i."recipient_id" = ${me}::uuid AND i."status"::text = 'pending')::int AS "pending",
+      count(*) FILTER (WHERE i."user_id" = ${me}::uuid)::int AS "outgoing"
+    FROM "share_invitations" i
+    JOIN "profiles" s ON s."user_id" = i."user_id"
+    JOIN "profiles" r ON r."user_id" = i."recipient_id"
+    LEFT JOIN "friendships" f ON f."user_low" = LEAST(i."user_id", i."recipient_id") AND f."user_high" = GREATEST(i."user_id", i."recipient_id")
+    WHERE (
+        i."recipient_id" = ${me}::uuid AND s."username" IS NOT NULL
+        AND (i."status"::text <> 'pending' OR (
+          s."status"::text = 'active' AND r."status"::text = 'active'
+          AND NOT EXISTS (SELECT 1 FROM "user_blocks" b WHERE (b."user_id" = i."user_id" AND b."blocked_user_id" = i."recipient_id") OR (b."user_id" = i."recipient_id" AND b."blocked_user_id" = i."user_id"))
+          AND (r."discoverable" OR f."status" IS NOT NULL)
+          AND (r."incoming_shares"::text = 'anyone' OR (r."incoming_shares"::text = 'friends' AND f."status"::text = 'accepted'))
+        ))
+      ) OR (i."user_id" = ${me}::uuid AND r."username" IS NOT NULL)`;
+  const totals = counts[0] ?? { incoming: 0, pending: 0, outgoing: 0 };
+  const inMeta = pageMeta(
+    totals.incoming,
+    pages.incoming.page,
+    pages.incoming.pageSize,
+  );
+  const outMeta = pageMeta(
+    totals.outgoing,
+    pages.outgoing.page,
+    pages.outgoing.pageSize,
+  );
+  const [inRows, outRows] = await Promise.all([
+    totals.incoming === 0
+      ? Promise.resolve([] as RawInvitation[])
+      : db.$queryRaw<RawInvitation[]>`
+        SELECT i."id"::text AS "id", i."kind"::text AS "kind", i."title", i."snapshot",
+          i."status"::text AS "status", i."created_at" AS "createdAt", i."responded_at" AS "respondedAt",
+          i."user_id"::text AS "senderId", o."username", o."display_name" AS "displayName",
+          (o."status"::text = 'active') AS "otherActive",
+          EXISTS (SELECT 1 FROM "user_blocks" b WHERE (b."user_id" = i."user_id" AND b."blocked_user_id" = i."recipient_id") OR (b."user_id" = i."recipient_id" AND b."blocked_user_id" = i."user_id")) AS "blockedEither",
+          f."status"::text AS "fstatus", f."requested_by"::text AS "requestedBy",
+          r."discoverable" AS "toDiscoverable", r."incoming_shares"::text AS "toPolicy", (r."status"::text = 'active') AS "toActive"
+        FROM "share_invitations" i
+        JOIN "profiles" o ON o."user_id" = i."user_id"
+        JOIN "profiles" r ON r."user_id" = i."recipient_id"
+        LEFT JOIN "friendships" f ON f."user_low" = LEAST(i."user_id", i."recipient_id") AND f."user_high" = GREATEST(i."user_id", i."recipient_id")
+        WHERE i."recipient_id" = ${me}::uuid AND o."username" IS NOT NULL
+          AND (i."status"::text <> 'pending' OR (
+            o."status"::text = 'active' AND r."status"::text = 'active'
+            AND NOT EXISTS (SELECT 1 FROM "user_blocks" b WHERE (b."user_id" = i."user_id" AND b."blocked_user_id" = i."recipient_id") OR (b."user_id" = i."recipient_id" AND b."blocked_user_id" = i."user_id"))
+            AND (r."discoverable" OR f."status" IS NOT NULL)
+            AND (r."incoming_shares"::text = 'anyone' OR (r."incoming_shares"::text = 'friends' AND f."status"::text = 'accepted'))
+          ))
+        ORDER BY (i."status" = 'pending') DESC, i."created_at" DESC, i."id" DESC
+        LIMIT ${inMeta.pageSize} OFFSET ${pageOffset(inMeta)}`,
+    totals.outgoing === 0
+      ? Promise.resolve([] as RawInvitation[])
+      : db.$queryRaw<RawInvitation[]>`
+        SELECT i."id"::text AS "id", i."kind"::text AS "kind", i."title", i."snapshot",
+          i."status"::text AS "status", i."created_at" AS "createdAt", i."responded_at" AS "respondedAt",
+          i."user_id"::text AS "senderId", o."username", o."display_name" AS "displayName",
+          (o."status"::text = 'active') AS "otherActive",
+          EXISTS (SELECT 1 FROM "user_blocks" b WHERE (b."user_id" = i."user_id" AND b."blocked_user_id" = i."recipient_id") OR (b."user_id" = i."recipient_id" AND b."blocked_user_id" = i."user_id")) AS "blockedEither",
+          f."status"::text AS "fstatus", f."requested_by"::text AS "requestedBy",
+          o."discoverable" AS "toDiscoverable", o."incoming_shares"::text AS "toPolicy", (o."status"::text = 'active') AS "toActive"
+        FROM "share_invitations" i
+        JOIN "profiles" o ON o."user_id" = i."recipient_id"
+        LEFT JOIN "friendships" f ON f."user_low" = LEAST(i."user_id", i."recipient_id") AND f."user_high" = GREATEST(i."user_id", i."recipient_id")
+        WHERE i."user_id" = ${me}::uuid AND o."username" IS NOT NULL
+        ORDER BY i."created_at" DESC, i."id" DESC
+        LIMIT ${outMeta.pageSize} OFFSET ${pageOffset(outMeta)}`,
+  ]);
+  const map = (rows: RawInvitation[]) =>
+    rows
+      .map((r) => toInvitation(me, r))
+      .filter((r): r is InvitationRow => r !== null);
+  return {
+    incoming: { meta: inMeta, items: map(inRows) },
+    outgoing: { meta: outMeta, items: map(outRows) },
+    pendingIncoming: totals.pending,
+  };
 }
 
 /** One invitation addressed to the actor (optionally locked FOR UPDATE). */

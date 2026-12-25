@@ -1,0 +1,23 @@
+/* Shared artboard frame rules. Concept CSS is scoped under its own class (.c01 …). */
+.ov-ab{position:relative;overflow:hidden;box-sizing:border-box;font:400 16px/normal system-ui,sans-serif;letter-spacing:normal;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;isolation:isolate;text-align:left}
+.ov-ab *,.ov-ab *::before,.ov-ab *::after{box-sizing:border-box;min-width:0}
+.ov-ab button,.ov-ab input{font:inherit;color:inherit}
+.ov-ab .ov-i{display:block;flex:none}
+.ov-sb{position:absolute;z-index:50;top:0;left:0;right:0;height:54px;display:flex;align-items:center;padding:0 0 0 0;font:600 17px/1 -apple-system,"SF Pro Text",system-ui,sans-serif;letter-spacing:-.01em;pointer-events:none}
+.ov-sb-time{flex:1;text-align:center;padding-left:6px;padding-top:4px}
+.ov-sb-island{width:124px;height:36px;border-radius:20px;background:#000;flex:none;margin-top:0}
+.ov-sb-right{flex:1;display:flex;gap:6px;justify-content:center;align-items:center;padding-top:4px}
+.ov-home{position:absolute;z-index:50;left:0;right:0;bottom:0;height:34px;display:flex;justify-content:center;align-items:flex-end;padding-bottom:8px;pointer-events:none}
+.ov-home span{width:139px;height:5px;border-radius:3px;background:currentColor;opacity:.92}
+
+/* iOS number pad (OV.keyboard) */
+.ov-kb{position:absolute;z-index:45;left:0;right:0;bottom:0;height:294px;background:#d2d5db;color:#000;font:400 25px/1 -apple-system,"SF Pro Display",system-ui,sans-serif}
+.ov-ab[data-t=dark] .ov-kb{background:#2b2b2d;color:#fff}
+.ov-kb-acc{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#f3f3f5;border-bottom:1px solid #b9bcc2;font:600 17px/1 -apple-system,system-ui,sans-serif;color:#0159fd}
+.ov-ab[data-t=dark] .ov-kb-acc{background:#3a3a3c;border-color:#1c1c1e;color:#6a9bff}
+.ov-kb-arrows{display:flex;gap:18px;align-items:center;color:#8e8e93}
+.ov-kb-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:7px 6px;padding:6px 6px 0}
+.ov-kb-k{height:46px;border-radius:7px;background:#fff;box-shadow:0 1px 0 #898a8d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.ov-ab[data-t=dark] .ov-kb-k{background:#6b6b6e;box-shadow:0 1px 0 #1a1a1a}
+.ov-kb-k b{font-weight:400;font-size:25px;line-height:1}.ov-kb-k i{font-style:normal;font-size:10px;font-weight:600;letter-spacing:.12em;line-height:1;height:10px}
+.ov-kb-fn{background:transparent!important;box-shadow:none!important}

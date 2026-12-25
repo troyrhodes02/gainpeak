@@ -82,7 +82,7 @@ export function DeleteAccountForm({
     <form onSubmit={onSubmit} noValidate className="space-y-6">
       <div className="space-y-2">
         {rows.length > 0 ? (
-          <ul className="divide-y divide-border rounded-lg border border-border bg-card px-4">
+          <ul className="layered-card divide-y divide-edge overflow-hidden rounded-card px-4">
             {rows.map((r) => (
               <li
                 key={r.key}
@@ -96,7 +96,7 @@ export function DeleteAccountForm({
             ))}
           </ul>
         ) : (
-          <div className="rounded-lg border border-border bg-card p-4 text-sm">
+          <div className="layered-card rounded-card p-4 text-sm">
             Your account has no training data yet.
           </div>
         )}
@@ -179,7 +179,7 @@ export function DeleteAccountBillingNote() {
     <p className="text-sm text-muted-foreground">
       If you have a Pro subscription, it&apos;s canceled immediately and you
       won&apos;t be charged again. For questions about a refund,{" "}
-      <Link href="/support" className="underline underline-offset-4">
+      <Link href="/help" className="underline underline-offset-4">
         contact support
       </Link>
       .

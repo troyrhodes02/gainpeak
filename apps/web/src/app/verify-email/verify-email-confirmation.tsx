@@ -31,7 +31,9 @@ export function VerifyEmailConfirmation({
     return (
       <div className="space-y-4">
         <div className="space-y-1">
-          <h1 className="text-lg font-semibold">Email verified</h1>
+          <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
+            Email verified
+          </h1>
           <p className="text-sm text-muted-foreground">
             {email ? `${email} is verified.` : "Your email is verified."}
           </p>
@@ -49,7 +51,7 @@ export function VerifyEmailConfirmation({
     return (
       <div className="space-y-4">
         <div className="space-y-1">
-          <h1 className="text-lg font-semibold">
+          <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
             Your email isn&apos;t verified yet
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -58,7 +60,7 @@ export function VerifyEmailConfirmation({
           </p>
         </div>
         <Button asChild variant="outline" className="h-11 w-full">
-          <Link href="/settings">Open Settings</Link>
+          <Link href="/settings/account">Open Settings</Link>
         </Button>
       </div>
     );
@@ -68,7 +70,9 @@ export function VerifyEmailConfirmation({
     return (
       <div className="space-y-4">
         <div className="space-y-1">
-          <h1 className="text-lg font-semibold">Sign in to continue</h1>
+          <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
+            Sign in to continue
+          </h1>
           <p className="text-sm text-muted-foreground">
             Sign in to see whether your email is verified.
           </p>
@@ -83,7 +87,7 @@ export function VerifyEmailConfirmation({
   return (
     <div className="space-y-4">
       <div className="space-y-1">
-        <h1 className="text-lg font-semibold">
+        <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
           This verification link has expired
         </h1>
         <p className="text-sm text-muted-foreground">
@@ -91,7 +95,7 @@ export function VerifyEmailConfirmation({
         </p>
       </div>
       <Button asChild variant="outline" className="h-11 w-full">
-        <Link href={signedIn ? "/settings" : "/login"}>
+        <Link href={signedIn ? "/settings/account" : "/login"}>
           {signedIn ? "Open Settings" : "Sign in"}
         </Link>
       </Button>

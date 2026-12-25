@@ -2,7 +2,10 @@ import Link from "next/link";
 import { Lock, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { requireAccount } from "@/lib/data/account";
-import { resolveEntitlement, can } from "@/lib/entitlements/resolve";
+import { can } from "@/lib/entitlements/resolve";
+import { checkPlan } from "@/lib/entitlements/plan-check";
+import { LOCK_COPY } from "@overload/shared/entitlements/copy";
+import { PlanCheckFailed } from "@/components/billing/plan-check-failed";
 import { isPlanImportEnabled } from "@/lib/import/config";
 import { UPGRADE_HREF } from "@/lib/billing/config";
 import { SourceIntake } from "@/components/plan/import/source-intake";
@@ -17,7 +20,7 @@ import { readImportUsage } from "@/lib/import/usage";
 import { importDayKey } from "@/lib/import/sessions";
 import type { ImportDraftDto } from "@/lib/import/draft/types";
 
-export const metadata = { title: "Import plan · Overload" };
+export const metadata = { title: "Import plan · GainPeak" };
 
 // Extraction runs inside the server action that starts or retries it, bounded
 // at 240 s (src/lib/import/extract.ts) so a long plan has time to finish. The route must be allowed to run longer
@@ -38,7 +41,11 @@ export default async function PlanImportPage({
   searchParams: Promise<{ session?: string }>;
 }) {
   const account = await requireAccount();
-  const resolved = await resolveEntitlement(account);
+  // Overload 2.0 A6 (spec §8.2): when the plan can't be checked, neither the
+  // gate card nor the form: one plan-check line, and nothing is processed.
+  const plan = await checkPlan(account, { route: "plan-import" });
+  if (plan.status === "unknown") return <ImportPlanUnknown />;
+  const resolved = plan.entitlement.resolved;
   const { session: sessionId } = await searchParams;
 
   if (!can(resolved, "plan_import")) {
@@ -48,7 +55,7 @@ export default async function PlanImportPage({
     return (
       <GateCard
         icon="lock"
-        title="Importing a plan is part of Pro"
+        title={LOCK_COPY.planImport}
         body="You can still build and edit plans by hand, log, see history, and export — all on Free."
         action={
           <Button asChild variant="outline">
@@ -137,14 +144,34 @@ function GateCard({
   const Icon = icon === "lock" ? Lock : Info;
   return (
     <div className="mx-auto max-w-md py-12">
-      <div className="space-y-4 rounded-lg border border-border bg-card p-6 text-center">
-        <Icon aria-hidden className="mx-auto size-7 text-muted-foreground" />
+      <div className="space-y-4 layered-card rounded-card p-6 text-center">
+        <Icon aria-hidden className="mx-auto size-7 text-text-secondary" />
         <div className="space-y-1">
-          <h1 className="text-lg font-semibold">{title}</h1>
-          <p className="text-sm text-muted-foreground">{body}</p>
+          <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
+            {title}
+          </h1>
+          <p className="text-sm text-text-secondary">{body}</p>
         </div>
         {action}
       </div>
+    </div>
+  );
+}
+
+/**
+ * A6: the plan couldn't be checked. The line stands where the gate card or
+ * the form would be, under the page's own heading.
+ */
+function ImportPlanUnknown() {
+  return (
+    <div className="mx-auto max-w-md space-y-4 py-12">
+      <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
+        Import a plan
+      </h1>
+      <PlanCheckFailed />
+      <Button asChild variant="ghost">
+        <Link href="/plan">Back to Plan</Link>
+      </Button>
     </div>
   );
 }

@@ -27,6 +27,8 @@ import {
   loadedSets,
   sessionE1rm,
 } from "./e1rm";
+import { isScheduledDeloadWeek } from "./deload";
+import { mesocycleWeekForDate } from "../plan/calendar";
 import { RIR_MAX } from "../logging/rir";
 
 /** Rows shown in Sessions before "View all" (R16). Display constant, Bucket C. */
@@ -59,6 +61,8 @@ export type HistoryRow = {
 /** A working set that may hold a record, with when it was lifted. */
 export type RecordSet = {
   weightLbs: number | null;
+  /** Weight Units (A4c): the typed kilograms, or null; display only. */
+  weightKg?: number | null;
   reps: number;
   dateIso: string;
   loggedExerciseId: string;
@@ -92,6 +96,12 @@ export type TrendPoint = {
   loggedExerciseId: string;
   dateIso: string;
   value: number;
+  /**
+   * Weight Units (A4c §11.3): `value` before its display rounding (the exact
+   * session e1RM, the heaviest load, the reps), so a kilogram value is
+   * rounded once from the exact canonical number, never from a rounded one.
+   */
+  exact: number;
   scheduledDeload: boolean;
   workingSets: WorkingSet[];
 };
@@ -111,6 +121,53 @@ function chronological<
 
 const bySetNumber = (a: WorkingSet, b: WorkingSet) => a.setNumber - b.setNumber;
 
+/** The block a performance's workout belongs to (none for a Wing-It workout). */
+export type PerformanceBlock = {
+  startDateIso: string | null;
+  deloadEveryWeeks: number;
+} | null;
+
+/**
+ * A performance's effective mesocycle week and whether it falls in a
+ * scheduled-deload week — the one rule every strength read uses (the
+ * engine's rows, the open-ended rows, and the Spotlight's new-best flags).
+ * A planned performance in a block with no start date reads as week 1; an
+ * open-ended one (a Wing-It workout's, or one added to a planned workout) is
+ * then never a deload week, and a Wing-It workout has no block at all.
+ */
+export function performanceWeek(
+  block: PerformanceBlock,
+  dateIso: string,
+  opts: { openEnded: boolean },
+): { week: number; scheduledDeload: boolean } {
+  const start = block?.startDateIso ?? null;
+  const week = start ? (mesocycleWeekForDate(start, dateIso) ?? 1) : 1;
+  const scheduledDeload =
+    start || !opts.openEnded
+      ? isScheduledDeloadWeek(week, block?.deloadEveryWeeks ?? 0)
+      : false;
+  return { week, scheduledDeload };
+}
+
+/**
+ * A performance's sets as working and extra sets (R7, R21): with a plan,
+ * sets 1 to `plannedSets` are working sets and later ones are extras (shown,
+ * never judged or a record); an open-ended performance (`plannedSets` null)
+ * has no plan, so every set is a working set. Order is kept.
+ */
+export function splitWorkingSets<S extends { setNumber: number }>(
+  sets: S[],
+  plannedSets: number | null,
+): { workingSets: S[]; extraSets: S[] } {
+  if (plannedSets === null) return { workingSets: sets.slice(), extraSets: [] };
+  return {
+    workingSets: sets.filter(
+      (s) => s.setNumber >= 1 && s.setNumber <= plannedSets,
+    ),
+    extraSets: sets.filter((s) => s.setNumber > plannedSets),
+  };
+}
+
 /**
  * The sets that can hold a record (R7, R21, R22): the planned working sets of
  * FINISHED workouts outside scheduled-deload weeks — the same population Goals
@@ -126,6 +183,7 @@ export function recordPopulation(rows: HistoryRow[]): RecordSet[] {
       .sort(bySetNumber)
       .map((s) => ({
         weightLbs: s.weightLbs,
+        weightKg: s.weightKg,
         reps: s.reps,
         dateIso: r.perf.dateIso,
         loggedExerciseId: r.perf.loggedExerciseId,
@@ -164,6 +222,31 @@ export function repRecordFrontier(
 }
 
 /**
+ * The best set of a record population (R8, R11), the one rule the records,
+ * every goal and the Spotlight's new best set share: loaded, `bestWorkingSet`
+ * (highest e1RM, earliest on a tie; bodyweight sets never count); bodyweight,
+ * the most reps in one set (earliest on a tie). `sets` must be chronological
+ * (as recordPopulation returns them).
+ */
+export function bestRecordSet<T extends RecordSet>(
+  sets: T[],
+  externalLoad: true,
+): (T & { weightLbs: number }) | null;
+export function bestRecordSet<T extends RecordSet>(
+  sets: T[],
+  externalLoad: boolean,
+): T | null;
+export function bestRecordSet<T extends RecordSet>(
+  sets: T[],
+  externalLoad: boolean,
+): T | null {
+  if (externalLoad) return bestWorkingSet(loadedSets(sets));
+  let most: T | null = null;
+  for (const s of sets) if (!most || s.reps > most.reps) most = s;
+  return most;
+}
+
+/**
  * The records of one scope (spec §4), or null when no set can hold one.
  * Loaded: Best set = `bestWorkingSet` (highest e1RM, earliest tie — the same
  * "best set" every session e1RM and every goal uses, R8); Best e1RM = its
@@ -176,12 +259,11 @@ export function computeRecords(
 ): ExerciseRecords | null {
   const population = recordPopulation(rows);
   if (!externalLoad) {
-    let most: RecordSet | null = null;
-    for (const s of population) if (!most || s.reps > most.reps) most = s;
+    const most = bestRecordSet(population, false);
     return most ? { kind: "bodyweight", mostReps: most } : null;
   }
   const loaded = loadedSets(population);
-  const bestSet = bestWorkingSet(loaded);
+  const bestSet = bestRecordSet(loaded, true);
   if (!bestSet) return null;
   let heaviest = loaded[0];
   for (const s of loaded) {
@@ -258,19 +340,24 @@ export function callsBySession(
   return calls;
 }
 
-/** One point per finished performance with a qualifying set, chronological. */
+/**
+ * One point per finished performance with a qualifying set, chronological.
+ * `measure` gives the exact value; `round` (if any) the displayed one.
+ */
 function points(
   rows: HistoryRow[],
-  value: (sets: WorkingSet[]) => number | null,
+  measure: (sets: WorkingSet[]) => number | null,
+  round?: (n: number) => number,
 ): TrendPoint[] {
   const out: TrendPoint[] = [];
   for (const r of chronological(rows.filter((x) => x.finished))) {
-    const v = value(r.perf.workingSets);
+    const v = measure(r.perf.workingSets);
     if (v === null) continue;
     out.push({
       loggedExerciseId: r.perf.loggedExerciseId,
       dateIso: r.perf.dateIso,
-      value: v,
+      value: round ? round(v) : v,
+      exact: v,
       scheduledDeload: r.perf.scheduledDeload,
       workingSets: r.perf.workingSets.slice().sort(bySetNumber),
     });
@@ -280,10 +367,14 @@ function points(
 
 /** e1RM view: the session e1RM (best working set's estimate), rounded — as the existing chart. */
 export function e1rmPoints(rows: HistoryRow[]): TrendPoint[] {
-  return points(rows, (sets) => {
-    const loaded = loadedSets(sets);
-    return loaded.length > 0 ? Math.round(sessionE1rm(loaded)) : null;
-  });
+  return points(
+    rows,
+    (sets) => {
+      const loaded = loadedSets(sets);
+      return loaded.length > 0 ? sessionE1rm(loaded) : null;
+    },
+    Math.round,
+  );
 }
 
 /** Weight view (R14): the heaviest working-set load — a load that was on the bar. */
@@ -301,6 +392,16 @@ export function repsPoints(rows: HistoryRow[]): TrendPoint[] {
   return points(rows, (sets) =>
     sets.length > 0 ? Math.max(...sets.map((s) => s.reps)) : null,
   );
+}
+
+/**
+ * Reps view of a loaded lift (Overload 2.0 A4, RD-A4-9): the reps of each
+ * session's best set (`bestWorkingSet`: highest e1RM, earliest on a tie), so
+ * the line follows the same set the records and the e1RM view read. Free
+ * (no estimate, no load): the lifter's own logged reps.
+ */
+export function bestSetRepsPoints(rows: HistoryRow[]): TrendPoint[] {
+  return points(rows, (sets) => bestWorkingSet(loadedSets(sets))?.reps ?? null);
 }
 
 /**
@@ -324,26 +425,33 @@ export function repsPoints(rows: HistoryRow[]): TrendPoint[] {
  * concrete one by design.
  */
 export function projectedE1rmPoints(rows: HistoryRow[]): TrendPoint[] {
-  return points(rows, (sets) => {
-    const projectable = loadedSets(sets).filter(
-      (s) => s.rir !== null && s.rir < RIR_MAX,
-    );
-    if (projectable.length === 0) return null;
-    return Math.round(
-      Math.max(
+  return points(
+    rows,
+    (sets) => {
+      const projectable = loadedSets(sets).filter(
+        (s) => s.rir !== null && s.rir < RIR_MAX,
+      );
+      if (projectable.length === 0) return null;
+      return Math.max(
         ...projectable.map((s) =>
           // reps-to-failure-ok (R16/OVE-80): sanctioned only for this overlay.
           estimateOneRepMax(s.weightLbs, s.reps + (s.rir as number)),
         ),
-      ),
-    );
-  });
+      );
+    },
+    Math.round,
+  );
 }
 
 /** The latest point outside a scheduled-deload week (R29), or null. */
 export function latestValue(pts: TrendPoint[]): number | null {
+  return latestPoint(pts)?.value ?? null;
+}
+
+/** The point `latestValue` reads (its exact value feeds the kilogram figure). */
+export function latestPoint(pts: TrendPoint[]): TrendPoint | null {
   for (let i = pts.length - 1; i >= 0; i--) {
-    if (!pts[i].scheduledDeload) return pts[i].value;
+    if (!pts[i].scheduledDeload) return pts[i];
   }
   return null;
 }

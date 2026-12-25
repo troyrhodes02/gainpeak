@@ -43,10 +43,11 @@ export function BotChallenge({
       accessibilityLabel="Verification that you're human"
       style={{
         minHeight: 72,
-        borderRadius: radius.lg,
+        // The Balanced inner panel (GainPeak design.md §7 rule 1).
+        borderRadius: radius.panel,
         borderWidth: 1,
-        borderColor: colors.border,
-        backgroundColor: colors.card,
+        borderColor: colors.edge,
+        backgroundColor: colors.surfaceRaised,
         overflow: "hidden",
         justifyContent: "center",
       }}

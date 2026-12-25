@@ -18,11 +18,19 @@ import {
   ImageIcon,
   RefreshCw,
   Scissors,
-  Share,
+  Share2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { LayeredCard } from "@/components/layered/card";
+import {
+  ACTION_CHIP,
+  BACK_LINK,
+  CHIP,
+  CONTROL_LABEL,
+  TITLE,
+} from "./card-classes";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Toggle } from "@/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -52,6 +60,7 @@ import {
   describeCardFraming,
   resetCardFraming,
 } from "@overload/shared/cards/framing";
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import { CARD_COPY } from "@overload/shared/cards/copy";
 import {
   CARD_HEIGHT,
@@ -104,7 +113,7 @@ type Media =
   | { kind: "photo"; bitmap: ImageBitmap }
   | { kind: "video"; video: CardVideoSource };
 
-const MARK_SRC = "/brand/overload-mark.png";
+const MARK_SRC = "/brand/gainpeak-mark.png";
 const TILE = { width: 270, height: 480 };
 
 function loadMark(): Promise<HTMLImageElement | null> {
@@ -116,10 +125,10 @@ function loadMark(): Promise<HTMLImageElement | null> {
   });
 }
 
-/** next/font's Inter family, loaded in the three weights the card uses. */
-async function loadInter(): Promise<string | undefined> {
+/** next/font's Geist family (RD-2), loaded in the three weights the card uses. */
+async function loadCardFont(): Promise<string | undefined> {
   const family = getComputedStyle(document.body)
-    .getPropertyValue("--font-inter")
+    .getPropertyValue("--font-geist")
     .trim();
   if (!family || !document.fonts) return family || undefined;
   try {
@@ -232,21 +241,21 @@ function TemplateTile({
       disabled={disabled}
       onClick={onSelect}
       onKeyDown={onKeyDown}
-      className="group flex min-w-0 flex-col items-center gap-1.5 rounded-lg p-1 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
+      className="group flex min-w-0 flex-col items-center gap-1.5 rounded-control p-1 disabled:cursor-default"
     >
       <canvas
         ref={canvasRef}
         width={TILE.width}
         height={TILE.height}
         aria-hidden
-        className={`block aspect-[9/16] w-full rounded-md border bg-muted ${
+        className={`block aspect-[9/16] w-full rounded-[10px] bg-surface-raised ${
           selected
-            ? "border-primary ring-2 ring-primary"
-            : "border-border group-hover:border-foreground/40"
+            ? "ring-2 ring-primary"
+            : "ring-1 ring-edge group-hover:ring-edge-strong"
         }`}
       />
       <span
-        className={`text-xs ${selected ? "font-medium text-foreground" : "text-muted-foreground"}`}
+        className={`text-[13px] leading-[18px] ${selected ? "font-semibold text-accent-text" : "font-medium text-text-secondary"}`}
       >
         {CARD_COPY.templates[template]}
       </span>
@@ -267,11 +276,10 @@ function DetailToggle({
 }) {
   return (
     <Toggle
-      variant="outline"
       pressed={pressed}
       onPressedChange={onChange}
       disabled={disabled}
-      className="h-11 rounded-full px-4"
+      className={CHIP}
     >
       {pressed ? <Check aria-hidden className="size-4" /> : null}
       {label}
@@ -283,10 +291,16 @@ export function ProgressCardComposer({
   initialSource,
   backHref,
   backLabel,
+  unit,
 }: {
   initialSource: CardSourceDto;
   backHref: string;
   backLabel: string;
+  /**
+   * Weight Units (A4c design Screen 7): the account's unit. The card draws
+   * its weights in it; the card file is drawn once, in the unit of the day.
+   */
+  unit: WeightUnit;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -343,8 +357,8 @@ export function ProgressCardComposer({
   const [webShare, setWebShare] = useState(false);
 
   const lines = useMemo(
-    () => cardLines(source, selection),
-    [source, selection],
+    () => cardLines(source, selection, unit),
+    [source, selection, unit],
   );
   const id = source.kind === "goal" ? source.goalId : source.loggedSetId;
   const isVideo = background === "video" && media?.kind === "video";
@@ -388,7 +402,7 @@ export function ProgressCardComposer({
   // Fonts and the mark, once; the share and recorder probes.
   useEffect(() => {
     let live = true;
-    void Promise.all([loadMark(), loadInter()]).then(([mark, family]) => {
+    void Promise.all([loadMark(), loadCardFont()]).then(([mark, family]) => {
       if (!live) return;
       setAssets({ mark, family });
       setWebShare(
@@ -707,7 +721,7 @@ export function ProgressCardComposer({
       }
       return false;
     }
-    if (!sameCardContent(source, fresh.data)) {
+    if (!sameCardContent(source, fresh.data, unit)) {
       setSource(fresh.data);
       setStatus("changed");
       return false;
@@ -856,15 +870,16 @@ export function ProgressCardComposer({
 
   if (gone) {
     return (
-      <section className="space-y-4">
-        <Link
-          href={backHref}
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground"
-        >
+      <section className="grid gap-3">
+        <Link href={backHref} className={BACK_LINK}>
           <ChevronLeft aria-hidden className="size-4" /> {backLabel}
         </Link>
-        <h1 className="text-lg font-semibold">{CARD_COPY.composerTitle}</h1>
-        <p className="text-sm text-muted-foreground">{gone}</p>
+        <h1 className={TITLE}>{CARD_COPY.composerTitle}</h1>
+        <LayeredCard>
+          <p className="text-[15px] leading-[21px] text-text-secondary">
+            {gone}
+          </p>
+        </LayeredCard>
       </section>
     );
   }
@@ -882,14 +897,13 @@ export function ProgressCardComposer({
   const percent = Math.round(progress * 100);
 
   return (
-    <section className="space-y-5 pb-24 md:pb-0">
-      <Link
-        href={backHref}
-        className="inline-flex items-center gap-1 text-sm text-muted-foreground"
-      >
-        <ChevronLeft aria-hidden className="size-4" /> {backLabel}
-      </Link>
-      <h1 className="text-lg font-semibold">{CARD_COPY.composerTitle}</h1>
+    <section className="grid gap-4 pb-24 md:pb-0">
+      <div className="grid gap-1">
+        <Link href={backHref} className={BACK_LINK}>
+          <ChevronLeft aria-hidden className="size-4" /> {backLabel}
+        </Link>
+        <h1 className={TITLE}>{CARD_COPY.composerTitle}</h1>
+      </div>
 
       <div className="grid gap-6 md:grid-cols-[minmax(0,320px)_1fr] md:items-start">
         <div className="relative mx-auto w-[240px] md:sticky md:top-6 md:w-[320px]">
@@ -908,16 +922,18 @@ export function ProgressCardComposer({
             aria-describedby={inAdjust ? "card-adjust-hint" : undefined}
             tabIndex={inAdjust ? 0 : undefined}
             data-testid="card-preview"
-            className={`block aspect-[9/16] w-full rounded-xl border border-border bg-black shadow-sm ${
+            className={`block aspect-[9/16] w-full rounded-[18px] bg-black ring-1 ring-card-ring ${
               assets ? "" : "invisible"
             } ${
               inAdjust
-                ? "cursor-grab touch-none ring-2 ring-primary ring-offset-2 ring-offset-background outline-none active:cursor-grabbing"
+                ? "cursor-grab touch-none ring-2 ring-primary ring-offset-2 ring-offset-background active:cursor-grabbing"
                 : ""
             }`}
             {...gestures}
           />
-          {assets ? null : <Skeleton className="absolute inset-0 rounded-xl" />}
+          {assets ? null : (
+            <Skeleton className="absolute inset-0 rounded-[18px]" />
+          )}
         </div>
 
         <div className="min-w-0 space-y-5">
@@ -960,7 +976,7 @@ export function ProgressCardComposer({
           ) : null}
 
           <div className="space-y-2">
-            <p id="card-template-label" className="text-sm font-medium">
+            <p id="card-template-label" className={CONTROL_LABEL}>
               {CARD_COPY.templateLabel}
             </p>
             <div
@@ -987,7 +1003,7 @@ export function ProgressCardComposer({
           </div>
 
           <div className="space-y-2">
-            <p id="card-background-label" className="text-sm font-medium">
+            <p id="card-background-label" className={CONTROL_LABEL}>
               {CARD_COPY.backgroundLabel}
             </p>
             <div className="flex flex-wrap items-center gap-2">
@@ -995,18 +1011,18 @@ export function ProgressCardComposer({
                 type="single"
                 value={backgroundValue}
                 onValueChange={chooseBackground}
-                variant="outline"
                 disabled={busy}
                 aria-labelledby="card-background-label"
+                className="flex-wrap gap-2"
               >
-                <ToggleGroupItem value="dark" className="h-11 px-3">
+                <ToggleGroupItem value="dark" className={CHIP}>
                   {CARD_COPY.backgrounds.dark}
                 </ToggleGroupItem>
-                <ToggleGroupItem value="light" className="h-11 px-3">
+                <ToggleGroupItem value="light" className={CHIP}>
                   {CARD_COPY.backgrounds.light}
                 </ToggleGroupItem>
                 {media ? (
-                  <ToggleGroupItem value="media" className="h-11 px-3">
+                  <ToggleGroupItem value="media" className={CHIP}>
                     {media.kind === "video" ? (
                       <Film aria-hidden className="size-4" />
                     ) : (
@@ -1018,7 +1034,7 @@ export function ProgressCardComposer({
               </ToggleGroup>
               <Button
                 variant="outline"
-                className="h-11"
+                className={ACTION_CHIP}
                 disabled={busy}
                 aria-label={media ? CARD_COPY.changeLabel : undefined}
                 title={media ? CARD_COPY.changeHint : undefined}
@@ -1036,7 +1052,7 @@ export function ProgressCardComposer({
               {media ? (
                 <Button
                   variant="outline"
-                  className="h-11"
+                  className={ACTION_CHIP}
                   disabled={busy}
                   aria-label={CARD_COPY.removeLabel}
                   onClick={removeMedia}
@@ -1047,7 +1063,7 @@ export function ProgressCardComposer({
               {framed && mediaSize ? (
                 <Button
                   variant="outline"
-                  className="h-11"
+                  className={ACTION_CHIP}
                   disabled={busy}
                   aria-expanded={inAdjust}
                   aria-controls="card-adjust-panel"
@@ -1064,7 +1080,7 @@ export function ProgressCardComposer({
               {isVideo ? (
                 <Button
                   variant="outline"
-                  className="h-11"
+                  className={ACTION_CHIP}
                   disabled={busy}
                   aria-expanded={inTrim}
                   aria-controls="card-trim-panel"
@@ -1118,14 +1134,17 @@ export function ProgressCardComposer({
             />
             {isVideo && media?.kind === "video" && videoClip ? (
               <p
-                className="text-sm tabular-nums text-muted-foreground"
+                className="text-[13.5px] leading-[18px] text-text-secondary tabular-nums"
                 data-testid="card-export-line"
               >
                 {cardExportLine(videoClip, media.video.seconds, CARD_COPY)}
               </p>
             ) : null}
             {mediaError ? (
-              <p role="alert" className="text-sm text-destructive">
+              <p
+                role="alert"
+                className="text-[13px] leading-[18px] text-destructive-text"
+              >
                 {mediaError}
               </p>
             ) : null}
@@ -1140,7 +1159,7 @@ export function ProgressCardComposer({
           )}
 
           <div className="space-y-2">
-            <p className="text-sm font-medium">{CARD_COPY.detailsLabel}</p>
+            <p className={CONTROL_LABEL}>{CARD_COPY.detailsLabel}</p>
             <div className="flex flex-wrap gap-2">
               <DetailToggle
                 label={CARD_COPY.details.date}
@@ -1174,18 +1193,18 @@ export function ProgressCardComposer({
               ) : null}
             </div>
             {!hasDisplayName && !hasUsername ? (
-              <p className="text-sm text-muted-foreground">
+              <p className="text-[13.5px] leading-[18px] text-text-secondary">
                 {CARD_COPY.identityMissing}
               </p>
             ) : null}
           </div>
 
-          <p className="text-xs text-muted-foreground">
+          <p className="px-1 text-[13.5px] leading-[18px] text-text-secondary">
             {isVideo ? CARD_COPY.exportNoteVideo : CARD_COPY.exportNote}
           </p>
 
           {/* Actions: fixed thumb bar on phones, inline at md+. */}
-          <div className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-background/95 px-4 py-3 backdrop-blur md:static md:border-0 md:bg-transparent md:p-0">
+          <div className="fixed inset-x-0 bottom-(--tabbar-space) z-10 border-t border-glass-edge bg-glass-solid px-4 py-3 md:static md:border-0 md:bg-transparent md:p-0">
             {recording ? (
               <div className="flex items-center gap-3">
                 <div className="min-w-0 flex-1 space-y-1">
@@ -1195,7 +1214,7 @@ export function ProgressCardComposer({
                     aria-valuemax={100}
                     aria-valuenow={percent}
                     aria-label={CARD_COPY.making(percent)}
-                    className="h-2 overflow-hidden rounded-full bg-muted"
+                    className="h-2 overflow-hidden rounded-full bg-surface-raised"
                   >
                     <div
                       className="h-full bg-primary transition-[width]"
@@ -1203,7 +1222,7 @@ export function ProgressCardComposer({
                     />
                   </div>
                   <p
-                    className="text-xs text-muted-foreground"
+                    className="text-[13.5px] leading-[18px] text-text-secondary"
                     aria-live="polite"
                   >
                     {CARD_COPY.making(percent)} {CARD_COPY.keepOpen}
@@ -1211,7 +1230,7 @@ export function ProgressCardComposer({
                 </div>
                 <Button
                   variant="outline"
-                  className="h-11"
+                  className="h-11 rounded-full"
                   onClick={() => abortRef.current?.abort()}
                 >
                   {CARD_COPY.cancelExport}
@@ -1221,17 +1240,17 @@ export function ProgressCardComposer({
               <div className="flex gap-2">
                 {webShare ? (
                   <Button
-                    className="h-11 flex-1 md:flex-none"
+                    className="h-12 flex-1 rounded-full md:flex-none"
                     disabled={busy || inTrim}
                     onClick={() => void share()}
                   >
-                    <Share aria-hidden className="size-4" />
+                    <Share2 aria-hidden className="size-4" />
                     {isVideo ? CARD_COPY.shareVideo : CARD_COPY.webShare}
                   </Button>
                 ) : null}
                 <Button
                   variant={webShare ? "outline" : "default"}
-                  className="h-11 flex-1 md:flex-none"
+                  className="h-12 flex-1 rounded-full md:flex-none"
                   disabled={busy || inTrim}
                   onClick={() => void download()}
                 >

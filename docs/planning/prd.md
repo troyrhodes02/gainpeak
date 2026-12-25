@@ -1,8 +1,8 @@
-# Overload — PRD / Feature Breakdown
+# GainPeak — PRD / Feature Breakdown
 
 ## Overview
 
-Overload is a strength training tracker for individual lifters, each with a private account, offered as a free plan and a paid Pro plan. It began with a small group of friends, and signup is now open to everyone. Its core job is to tell the lifter, per lift and per session, whether to progress, hold, or deload — based on logged performance against their own self-built plan — so they never have to eyeball their own numbers to make that call. It layers a rule-based progression engine and gym-specific weight tracking on top of a conventional split/session logging structure, and defers everything outside training (nutrition, body composition, a social network, auto-generated programming) to later or never.
+GainPeak is a strength training tracker for individual lifters, each with a private account, offered as a free plan and a paid Pro plan. It began with a small group of friends, and signup is now open to everyone. Its core job is to tell the lifter, per lift and per session, whether to progress, hold, or deload — based on logged performance against their own self-built plan — so they never have to eyeball their own numbers to make that call. It layers a rule-based progression engine and gym-specific weight tracking on top of a conventional split/session logging structure, and defers everything outside training (nutrition, body composition, a social network, auto-generated programming) to later or never.
 
 ## Core User Journeys
 
@@ -88,7 +88,7 @@ A new account starts a 14-day Pro trial with no card. When it ends, the account 
 
 ### Journey: Importing an existing plan
 
-A lifter pastes the plan they already keep in a notes app. Overload proposes a structured plan, matching each exercise to the library, flagging ambiguous matches, and offering custom exercises for the ones it does not know. The lifter reviews and edits everything, and nothing is saved until they confirm.
+A lifter pastes the plan they already keep in a notes app. GainPeak proposes a structured plan, matching each exercise to the library, flagging ambiguous matches, and offering custom exercises for the ones it does not know. The lifter reviews and edits everything, and nothing is saved until they confirm.
 
 ### Journey: Exporting your data
 
@@ -295,7 +295,7 @@ The admin center, public accounts, plans and billing, the landing page, and plan
 
 #### Plans, Billing & Promo Codes
 - **What it does:** A Free plan (no ads, ever) and a Pro plan with a 14-day trial and no card, hosted checkout and a customer portal, promo codes such as BLIZZY, and owner-granted free access. Capture, history, and export stay free. Pro adds progression recommendations and their evidence, e1RM trends and stall detection, reps-in-reserve in recommendations, exercise history and PR intelligence, and plan import.
-- **Why:** It makes Overload a business without ever holding a lifter's data hostage.
+- **Why:** It makes GainPeak a business without ever holding a lifter's data hostage.
 - **Acceptance criteria:**
   - A new account has Pro for 14 days and then Free, with nothing lost.
   - A Free account never receives a Pro result, even by calling a server action directly.
@@ -326,7 +326,7 @@ The admin center, public accounts, plans and billing, the landing page, and plan
   - It never invents an exercise, set, or load.
 
 #### Mobile App (iPhone, React Native)
-- **What it does:** A native iPhone app built with React Native and Expo on the existing backend, rebuilt feature by feature to equivalent capability, with native navigation, keyboards, sheets, and haptics. It signs in with existing accounts, and offers native sign-up (no invite code) and the password-reset request; the reset itself completes on the web through the email link. It calls a secure, versioned mobile API and receives Pro recommendations from it rather than computing them. It is installed first through an invite-only TestFlight beta by the existing friends. A development build connects to staging, and the friends' build connects to Production. The admin area, billing and checkout, public pages, the plan builder, and plan import stay web-only for now. It is built in slices 21a to 21l (see `docs/planning/mobile-roadmap.md`). The app is online-only, and no purchase flow is added inside it until the store billing path is decided. Android follows later.
+- **What it does:** A native iPhone app built with React Native and Expo on the existing backend, rebuilt feature by feature to equivalent capability, with native navigation, keyboards, sheets, and haptics. It signs in with existing accounts, and offers native sign-up (no invite code) and the password-reset request; the reset itself completes on the web through the email link. It calls a secure, versioned mobile API and receives Pro recommendations from it rather than computing them. It is installed first through an invite-only TestFlight beta by the existing friends. A development build connects to staging, and the friends' build connects to Production. The admin area, billing and checkout, public pages, and plan import stay web-only for now. The plan builder comes to the iPhone with Overload 2.0 (slice A4b, planned). It is built in slices 21a to 21l (see `docs/planning/mobile-roadmap.md`). The app is online-only, and no purchase flow is added inside it until the store billing path is decided. Android follows later.
 - **Why:** Lifters use a phone in the gym, and a native app feels better and opens the native features planned later.
 - **Acceptance criteria:**
   - The app installs on a real iPhone, signs in with an existing account, and completes a full workout.
@@ -421,7 +421,7 @@ Every object below belongs to exactly one account, except library exercises, whi
 
 **Release Seen** — per account: the latest release-notes entry the lifter has been shown. The release notes themselves are repository content, not account data.
 
-**Entitlement** — per account: Overload's own grants of Pro, a trial or a comp, when each began and ends, and for a comp the reason and who granted it. Subscription access comes from the Billing Account, not from an entitlement record.
+**Entitlement** — per account: GainPeak's own grants of Pro, a trial or a comp, when each began and ends, and for a comp the reason and who granted it. Subscription access comes from the Billing Account, not from an entitlement record.
 
 **Billing Account** — per account: the payment provider's customer reference and a read-only mirror of its subscription state, written only from verified provider events.
 

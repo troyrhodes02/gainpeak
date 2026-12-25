@@ -1,4 +1,5 @@
-import { RefreshControl, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
+import { PullRefresh } from "../ui/PullRefresh";
 import { Stack, router } from "expo-router";
 import { useExercise } from "../api/resources";
 import { ApiError } from "../api/errors";
@@ -87,9 +88,9 @@ export function ExerciseScreen({
             testID="exercise-hero"
             style={{
               height: 220,
-              borderRadius: radius.xl,
+              borderRadius: radius.card,
               borderWidth: 1,
-              borderColor: colors.border,
+              borderColor: colors.cardRing,
               overflow: "hidden",
             }}
           >
@@ -98,14 +99,15 @@ export function ExerciseScreen({
         ) : null}
         <View style={{ gap: spacing.xs }}>
           <Text
-            size="xl"
-            weight="semibold"
+            variant="title2"
             tone={e.isArchived ? "muted" : "default"}
             accessibilityRole="header"
           >
             {e.name}
           </Text>
-          <Text tone="muted">{classificationLine(e)}</Text>
+          <Text variant="callout" tone="muted">
+            {classificationLine(e)}
+          </Text>
           {e.isCustom || e.isArchived ? (
             <View style={{ flexDirection: "row", gap: spacing.sm }}>
               {e.isCustom ? <Chip label="Custom" /> : null}
@@ -149,14 +151,8 @@ export function ExerciseScreen({
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: colors.background }}
-        contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}
-        refreshControl={
-          <RefreshControl
-            refreshing={query.isRefetching}
-            onRefresh={() => void query.refetch()}
-            tintColor={colors.mutedForeground}
-          />
-        }
+        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
+        refreshControl={<PullRefresh onRefresh={() => query.refetch()} />}
       >
         {body}
       </ScrollView>

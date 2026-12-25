@@ -1,5 +1,4 @@
 import "server-only";
-import { Prisma } from "@prisma/client";
 import { DomainError, isUniqueViolation, isUuid } from "@/lib/actions/result";
 import type { Account } from "@/lib/data/account";
 import type { AccountTx } from "@/lib/data/account-db";
@@ -10,6 +9,8 @@ import {
 } from "@overload/shared/logging/corrections";
 import type { WorkoutEdit } from "@overload/shared/contracts/requests";
 import type { SaveWorkoutEditsResponseDto } from "@overload/shared/contracts/logging";
+import { typedWeightOf } from "@overload/shared/units/input";
+import { isUnchangedWeight } from "@overload/shared/units/unchanged";
 import { correctLoggedExercise, isShown } from "./corrections";
 import { addSetToFinishedWorkout, editLoggedSet } from "./logged-sets";
 import { addOpenEndedExerciseInTx, isShownOpenEnded } from "./wing-it";
@@ -35,7 +36,7 @@ type Kind<K extends WorkoutEdit["kind"]> = Extract<WorkoutEdit, { kind: K }>;
  * - Every row an edit names must be this workout's (and so the acting
  *   account's): anything else reads as not found.
  * - Edits apply in a fixed order whatever order they arrive in (RD-15):
- *   change exercise → add exercise (Wing-It only) → edit set → add set (by
+ *   change exercise → add exercise → edit set → add set (by
  *   exercise, then set number).
  * - No set is deleted, no existing set's number or time changes, and no gym
  *   baseline is written (RD-4, RD-6). Sets are written only by logged-sets.ts.
@@ -89,7 +90,13 @@ async function applyEdits(
         select: {
           id: true,
           sets: {
-            select: { id: true, weightLbs: true, reps: true, rir: true },
+            select: {
+              id: true,
+              weightLbs: true,
+              weightKg: true,
+              reps: true,
+              rir: true,
+            },
           },
         },
       },
@@ -130,12 +137,8 @@ async function applyEdits(
       throw new DomainError("not_found", SET_NOT_HERE);
     }
   }
-  if (adds.length > 0 && ls.kind !== "wing_it") {
-    throw new DomainError(
-      "invalid_state_transition",
-      "Exercises can be added only to a Wing-It workout.",
-    );
-  }
+  // Adds (OVE-320) on a Wing-It workout, and since A3b on a planned one,
+  // where the exercise is added to this workout only, never to the plan.
 
   let changed = false;
 
@@ -180,22 +183,36 @@ async function applyEdits(
     }
   }
 
-  // 2. Add exercise (Wing-It): an exercise already shown returns its card.
+  // 2. Add exercise (Wing-It, or since A3b a planned workout, where it is
+  //    marked added): an exercise already shown returns its card.
   for (const e of adds) {
     const r = await addOpenEndedExerciseInTx(account, tx, ls, e.exerciseId);
     changed ||= r.added;
   }
 
   // 3. Edit set: values only, and only when they differ from what is stored
-  //    (an identical value is a replay and leaves the row untouched).
+  //    (an identical value is a replay and leaves the row untouched). A
+  //    weight is the same when it equals the stored weight shown in the unit
+  //    it was sent in (A4c §10.3), so an untouched prefilled weight in either
+  //    unit is never rewritten. editLoggedSet applies the same rule itself.
   for (const e of setEdits) {
     const stored = setsBefore.get(e.loggedSetId)!;
-    const weight = e.weightLbs ?? null;
-    const same =
+    const typed = typedWeightOf(e);
+    const sameWeight =
+      typed.ok &&
       (stored.weightLbs === null
-        ? weight === null
-        : weight !== null &&
-          stored.weightLbs.equals(new Prisma.Decimal(weight))) &&
+        ? typed.typed === null
+        : typed.typed !== null &&
+          typeof typed.typed.value === "number" &&
+          isUnchangedWeight(
+            {
+              lbs: Number(stored.weightLbs),
+              kg: stored.weightKg === null ? null : Number(stored.weightKg),
+            },
+            { value: typed.typed.value, unit: typed.typed.unit },
+          ));
+    const same =
+      sameWeight &&
       stored.reps === e.reps &&
       (e.rir === undefined || stored.rir === e.rir);
     if (same) continue;
@@ -203,7 +220,8 @@ async function applyEdits(
       account,
       {
         loggedSetId: e.loggedSetId,
-        weightLbs: weight,
+        weightLbs: e.weightLbs ?? null,
+        ...(e.weight !== undefined ? { weight: e.weight } : {}),
         reps: e.reps,
         ...(e.rir !== undefined ? { rir: e.rir } : {}),
       },
@@ -215,8 +233,11 @@ async function applyEdits(
   // 4. Add set: to a row, or to the card an exercise now has in this workout
   //    (one added above, or one corrected to it). Ordered so set numbers
   //    arrive in sequence.
+  // Position order, so an exercise with two cards (a swap) answers with the
+  // same card the add answered with (RD-A3b-9).
   const current = await tx.loggedExercise.findMany({
     where: { loggedSessionId: ls.id },
+    orderBy: { position: "asc" },
     select: {
       id: true,
       exerciseId: true,
@@ -251,6 +272,7 @@ async function applyEdits(
         loggedExerciseId: target,
         setNumber: e.setNumber,
         weightLbs: e.weightLbs ?? null,
+        ...(e.weight !== undefined ? { weight: e.weight } : {}),
         reps: e.reps,
         rir: e.rir ?? null,
       },

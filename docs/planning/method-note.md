@@ -1,4 +1,4 @@
-# Overload — Method Note
+# GainPeak — Method Note
 
 Durable method decisions that later pitches depend on. Each entry names the pitch that established it. Changing an entry requires a reviewed migration and an update here.
 
@@ -96,7 +96,7 @@ Source: `docs/pitches/mvp-1-core-training/04-guided-workout-logging/spec.md` §8
 
 ## Release-note content contract (established by What's New)
 
-Source: `docs/pitches/mvp-2-multi-user/12-whats-new/spec.md` §8 "Release-note content contract" (Resolved Decisions R5–R12). Code: `src/lib/release-notes/entries.ts` (the only place entries live), `types.ts` (`ReleaseNoteEntry`), `catalog.ts` (validation, order, formatting, selection), `seen.ts` (per-account `ReleaseSeen`, server-only). Consumed by `overload-onboarding` from Faster Logging UX (Pitch 13) onward.
+Source: `docs/pitches/mvp-2-multi-user/12-whats-new/spec.md` §8 "Release-note content contract" (Resolved Decisions R5–R12). Code: `src/lib/release-notes/entries.ts` (the only place entries live), `types.ts` (`ReleaseNoteEntry`), `catalog.ts` (validation, order, formatting, selection), `seen.ts` (per-account `ReleaseSeen`, server-only). Consumed by `gainpeak-onboarding` from Faster Logging UX (Pitch 13) onward.
 
 - **Entry fields:** `id` (permanent kebab-case slug that starts with its own date, `YYYY-MM-DD-short-name`, ≤ 64, unique, never reused or changed), `date` (shipping date `YYYY-MM-DD`, never planned or backdated), `title` (1–80 chars, one line), `body` (1–400 chars, one to three plain sentences, no HTML or Markdown links), `significant` (boolean: may open the What's New dialog).
 - **Adding one:** put a new object at the **top** of `RELEASE_NOTES`, dated the day it reaches production. Nothing else changes (no component, page, action, migration, or test edit). CI validates the file.
@@ -233,3 +233,28 @@ Source: `docs/pitches/mvp-5c-native-and-sharing/prescription-aware-intelligence/
 - **Every reader uses the segment**: the card's offer and Last time (before the occurrence, same deload status), the occurrence call and the finish summary (the run ending at that occurrence, RD-20), Today's planned call (a started workout's copied range, else the plan's), the scheduled-deload 90% (base = the segment's last finished normal week, so it never compounds), and each exercise-page call (`nextByWorkout`, and every session row's call judged on the run ending at it; segments cut over every gathered row in scope). The engine is unchanged.
 - **Exercise-wide, unchanged:** records, PRs, the e1RM and weight trends, goals.
 - **Gym baselines** are still established and corrected exactly as above, but no surface reads them except the account's export (guard: `tests/unit/baseline-read-guard.test.ts`).
+
+## Weight units and the kilogram constants (established by Weight Units, A4c)
+
+Source: `docs/pitches/overload-2-0/o2-a4c-weight-units/spec.md` §5, §10–§12 (RD-U1 to RD-U16), built in GainPeak 2.0 E8 (`docs/pitches/overload-2-0/o2-e-gainpeak/spec.md` RD-E-90 to RD-E-113). Code: `packages/shared/src/units/` (conversion and words), `packages/shared/src/progression/config.ts` (engine steps), `packages/shared/src/logging/weight.ts` (limits), `packages/shared/src/logging/increments.ts` (stepper steps).
+
+- **Pounds stay canonical.** Every stored weight keeps its canonical pounds in `weight_lbs` / `target_weight_lbs` (`Decimal(6,2)`), and the engine, e1RM, goals, records, the Spotlight and gym baselines read only that. A weight typed in kilograms is also stored exactly as typed in `weight_kg` / `target_weight_kg` (migration `9y`), and a CHECK pins `weight_lbs = round(weight_kg / 0.45359237, 2)`. The entered unit is `weight_kg IS NOT NULL`; there is no unit column. `Profile.weightUnit` (`lb` by default) is a view only: it picks the unit numbers print and new entries are typed in, and never interprets a number a client sends (every typed weight travels as `{ value, unit }`). Changing it writes only `profiles.weight_unit`.
+- **`KG_PER_LB = 0.45359237`**, exact by international definition, lives only in `packages/shared/src/units/convert.ts` (a guard test keeps it out of every other file). `kgToLbs` and `lbsToKg` work in integer hundredths and round half up, so they agree with Postgres's `round(…, 2)` for every kilogram value (an integration test compares all 453,592). kg → lb → kg is exact; lb → kg → lb is not (100.01 lb → 45.36 kg → 100.00 lb), so a pound entry is never re-derived from kilograms. kg → lb has no rounding ties (45,359,237 is odd).
+- **Cross-unit tolerance.** The same physical load typed in the two units can differ by up to 0.005 lb (about 2.3 g) in canonical pounds. Same-unit comparisons are exact. A weight left as shown (a pre-fill or a saved set) is sent back exactly as it was entered, in its own unit, so it is never rewritten by a conversion (RD-E-104, RD-E-112).
+- **Limits.** `WEIGHT_LBS_MAX = 9999.99`; `WEIGHT_KG_MAX = 4535.92`, the largest kilogram value whose canonical pounds fit `Decimal(6,2)` (4,535.92 kg is 9,999.99 lb). Both units allow at most two decimal places; a value with more is refused, never rounded.
+- **Engine suggestion steps** (suggestions only; the call itself is computed once, on canonical pounds, and is the same in either unit):
+  - `PROGRESS_INCREMENT_LBS = 5`, `PROGRESS_INCREMENT_KG = 2.5` (the smallest common bar jump with 1.25 kg plates).
+  - `LOAD_STEP_LBS = 5`, `LOAD_STEP_KG = 2.5`: the scheduled deload's 90% (`SCHEDULED_DELOAD_FACTOR`) rounds down to this step in the reader's unit.
+  - `CONVERTED_LOAD_RESOLUTION = 0.5`: a suggestion built on a working weight typed in the other unit rounds half up to 0.5 so it shows no false precision (225 lb in kilograms is 102.06 + 2.5 = 104.56 → 104.5 kg). A pound history read in pounds keeps the shipped arithmetic exactly.
+- **Stepper steps** (display only, not training rules; the owner may tune them, A4c Open Question 4). Pounds are unchanged; kilograms are the unit's own plates, never converted pounds:
+
+  | Equipment | lb (suggested) | kg (suggested) |
+  |---|---|---|
+  | Barbell, EZ bar, cable, bodyweight | 2.5 · 5 · 10 (5) | 1.25 · 2.5 · 5 (2.5) |
+  | Dumbbell | 2.5 · 5 · 10 (5) | 1 · 2 · 2.5 · 5 (2.5) |
+  | Kettlebell | 5 · 10 (5) | 2 · 4 (4) |
+  | Machine (pin-loaded) | 5 · 10 · 15 · 20 (10) | 2.5 · 5 · 7.5 · 10 (5) |
+  | Plate-loaded | 5 · 10 · 25 (10) | 2.5 · 5 · 10 (5) |
+  | Band, balls, foam roller, other | 1 · 2.5 · 5 · 10 (5) | 0.5 · 1 · 2.5 · 5 (2.5) |
+
+- **Derived loads in both units** (e1RM, trend points, a goal's target e1RM) are rounded once from the exact canonical pounds, never converted from a rounded pound figure (RD-E-100). Help prints every step and increment from these constants (`packages/shared/src/help/values.ts`), in both units.

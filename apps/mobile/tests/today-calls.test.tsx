@@ -8,11 +8,13 @@ import { render, screen } from "@testing-library/react-native";
 import type { DashboardTodayDto } from "@overload/shared/contracts/logging";
 import type { PlannedProgressionDto } from "@overload/shared/contracts/progression";
 import type { TodayDto } from "@overload/shared/contracts/views";
+import { assertIphoneWords } from "@overload/shared/billing/iphone-words";
 import { ApiError } from "../src/api/errors";
 import { resetProNotes } from "../src/insights/pro-note-store";
 import { plannedCalls } from "../src/today/today-calls";
 import { TodayView } from "../src/today/TodayView";
 import { Providers } from "./harness";
+import { renderedText } from "./support/rendered-text";
 
 const mockApi = { request: jest.fn() };
 jest.mock("../src/api/ApiProvider", () => ({ useApi: () => mockApi }));
@@ -141,17 +143,20 @@ beforeEach(() => {
 });
 
 describe("Today's calls on the iPhone", () => {
-  it("Pro: the web's planned-list facts — load, chip, a tagged lift's evidence, and a machine waiting for the gym", async () => {
+  it("Pro: each lift's call in the engine's words, a hold's plain words, and a machine waiting for the gym", async () => {
     await show(today(day()), today(day(), pro));
-    expect(await screen.findByText("Try 185 lb (+5)")).toBeTruthy();
+    // Overload 2.0 A3 (r3c-today-*): the tag and the action on one line;
+    // the evidence is the workout's recommendation panel, not Today's.
+    expect(await screen.findByText("Try 185 lb today (+5 lb)")).toBeTruthy();
     expect(screen.getByText("Progress")).toBeTruthy();
     expect(
-      screen.getByText("8 reps on every set, 2 sessions running"),
-    ).toBeTruthy();
-    // A hold: the scheme, no chip, no evidence line (as on the web).
+      screen.queryByText("8 reps on every set, 2 sessions running"),
+    ).toBeNull();
+    // A hold: no chip, its own words, no evidence line (as on the web).
     expect(screen.getByText("3 × 8–12")).toBeTruthy();
+    expect(screen.getByText("Stay at 60 lb today")).toBeTruthy();
     expect(screen.queryByText("Last time: 12, 11, 10 of 8–12")).toBeNull();
-    expect(screen.getByText("once gym is set")).toBeTruthy();
+    expect(screen.getByText("Weight set once the gym is chosen")).toBeTruthy();
   });
 
   it("Free: the plain list and the quiet note with no link", async () => {
@@ -170,10 +175,14 @@ describe("Today's calls on the iPhone", () => {
     expect(screen.getByText("3 × 6–8")).toBeTruthy();
   });
 
-  it("a failed calls read leaves the plain list (Today itself is fine)", async () => {
+  it("a failed calls read leaves the plain list and says so (Today itself is fine; A6 RD-A6-13)", async () => {
     await show(today(day()), new ApiError("network", "offline", 0));
     expect(screen.getByText("3 × 6–8")).toBeTruthy();
     expect(screen.queryByText("Progress")).toBeNull();
+    expect(
+      await screen.findByText("Couldn't load today's calls."),
+    ).toBeTruthy();
+    assertIphoneWords(renderedText());
   });
 });
 

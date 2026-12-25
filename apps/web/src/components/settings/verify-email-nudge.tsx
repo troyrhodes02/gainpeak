@@ -120,7 +120,7 @@ export function VerifyEmailNudge({
               <Button
                 type="button"
                 variant="link"
-                className="h-auto p-0 text-primary"
+                className="h-auto p-0 text-accent-text"
                 onClick={send}
               >
                 Send verification email

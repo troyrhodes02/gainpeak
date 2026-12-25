@@ -16,6 +16,19 @@ import type {
  * `staging` copy of render.ts at 8ac6937), call for call and property for
  * property, on a canvas that measures text by a fixed rule. A change to any
  * default drawing changes its hash.
+ *
+ * Re-recorded once, deliberately, for GainPeak 2.0 E1 (RD-E-23): the lockup
+ * draws the GainPeak mark by height and the word "GainPeak". Before the
+ * re-record, every one of the 36 drawings was logged with the E0 renderer
+ * and the E1 renderer side by side: the logs had the same length and
+ * differed only in the lockup's mark `drawImage`, its `fillText` and the
+ * word's `measureText` — no other call, property or order changed.
+ *
+ * Re-recorded a second time in the E1 review for the card palette (RD-E-24:
+ * the GainPeak tokens). The same side-by-side log over all 36 drawings had
+ * the same length and differed only in colour values (`fillStyle` and the
+ * glow gradient's stops), old Overload colour to its GainPeak token, one to
+ * one.
  */
 
 type Log = string[];
@@ -143,42 +156,42 @@ function currentHashes(): Record<string, string> {
 }
 
 const R3: Record<string, string> = {
-  "goal/classic/dark": "bcb4b7124bd509e8",
-  "goal/classic/light": "6d34870a92d72e8d",
-  "goal/classic/photo": "3bf3ed3dde10ab4a",
-  "goal/classic/video": "7620f1137496a4e4",
-  "goal/spotlight/dark": "8e98c2321ae941f7",
-  "goal/spotlight/light": "1cb624f792f97f2f",
-  "goal/spotlight/photo": "ab0f5b06b8df7d71",
-  "goal/spotlight/video": "83969950a42cf5c8",
-  "goal/panel/dark": "11fb2aed3fd1abee",
-  "goal/panel/light": "bf8d8ad5cf74bcaf",
-  "goal/panel/photo": "39d5c929ed400c63",
-  "goal/panel/video": "88998f08d6d58a80",
-  "bodyweight/classic/dark": "ec9ebe03278fbae7",
-  "bodyweight/classic/light": "62dc61ff7110b98b",
-  "bodyweight/classic/photo": "6c516ae6c00a97ad",
-  "bodyweight/classic/video": "abcaf2536a18bc5c",
-  "bodyweight/spotlight/dark": "8a7f69ea4df35fe2",
-  "bodyweight/spotlight/light": "46cbd08166fab5e7",
-  "bodyweight/spotlight/photo": "2d015b461a0fb549",
-  "bodyweight/spotlight/video": "a166e9d7e90fce81",
-  "bodyweight/panel/dark": "9a50b98eb713343c",
-  "bodyweight/panel/light": "1ad322ba40c8fcfb",
-  "bodyweight/panel/photo": "1ac30244a8b73f1d",
-  "bodyweight/panel/video": "c5a32ba84c8ed860",
-  "longName/classic/dark": "30155a9f301dfaf2",
-  "longName/classic/light": "7ee543a1848d9bf1",
-  "longName/classic/photo": "e26968ad1332dab0",
-  "longName/classic/video": "0f71647a5a648e79",
-  "longName/spotlight/dark": "44226e8309c82dc6",
-  "longName/spotlight/light": "732bbd46d348bc70",
-  "longName/spotlight/photo": "92a242d08942b2ac",
-  "longName/spotlight/video": "6d2bfd12859b736d",
-  "longName/panel/dark": "cd1de22e9e1e10aa",
-  "longName/panel/light": "ebcf64f44d07f27b",
-  "longName/panel/photo": "b913faa35330fced",
-  "longName/panel/video": "b44f122fb1386871",
+  "goal/classic/dark": "bac1fdc0658c075b",
+  "goal/classic/light": "34864c548a670f96",
+  "goal/classic/photo": "6cdd6e5dc3de6f2c",
+  "goal/classic/video": "a017e04641b278ad",
+  "goal/spotlight/dark": "904dd0768ab4776e",
+  "goal/spotlight/light": "53cf23ebb748a27c",
+  "goal/spotlight/photo": "5024ce1dfb8d3aa9",
+  "goal/spotlight/video": "8ebaaaa164b30951",
+  "goal/panel/dark": "e0f10914d44ab0ba",
+  "goal/panel/light": "29b256cb8bddec77",
+  "goal/panel/photo": "4907fba3ad2efca3",
+  "goal/panel/video": "880baf0fcbb89431",
+  "bodyweight/classic/dark": "bca8d640b407cd69",
+  "bodyweight/classic/light": "e238d147a732ad33",
+  "bodyweight/classic/photo": "40e8caf52f8745bd",
+  "bodyweight/classic/video": "ab0dd2ea9ce16238",
+  "bodyweight/spotlight/dark": "3dd96c993cf38b2c",
+  "bodyweight/spotlight/light": "0c78eea2004246d1",
+  "bodyweight/spotlight/photo": "3a51155c90184345",
+  "bodyweight/spotlight/video": "e63c4f6f811e1322",
+  "bodyweight/panel/dark": "75ce6cdf59561b4d",
+  "bodyweight/panel/light": "9072b5cd61519117",
+  "bodyweight/panel/photo": "a4666242b505abad",
+  "bodyweight/panel/video": "3c34a6b0047e6e33",
+  "longName/classic/dark": "50355fb5959c55e9",
+  "longName/classic/light": "8ff45482871cddea",
+  "longName/classic/photo": "03633dbc57b82c12",
+  "longName/classic/video": "ea2e0f9855b69b8b",
+  "longName/spotlight/dark": "af58902f0566db6c",
+  "longName/spotlight/light": "3379756a78ced0d0",
+  "longName/spotlight/photo": "f4bfa4563f73f881",
+  "longName/spotlight/video": "2d82f119603aa52c",
+  "longName/panel/dark": "05adc29db82af874",
+  "longName/panel/light": "93cc54efd7741bc1",
+  "longName/panel/photo": "3a68b419b015018b",
+  "longName/panel/video": "44980d1ffe4477c2",
 };
 
 describe("R4 leaves R3's cards alone", () => {

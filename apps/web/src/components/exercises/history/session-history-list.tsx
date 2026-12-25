@@ -1,10 +1,13 @@
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import Link from "next/link";
 import { ProgressTag } from "@/components/progression/progress-tag";
 import type {
   SessionCallKind,
   SessionRowDto,
 } from "@overload/shared/progression/history-types";
-import { RECENT_SESSIONS } from "@overload/shared/progression/history";
+import type { PageMeta } from "@overload/shared/pagination/pager";
+import { Pagination } from "@/components/layered/pagination";
+import { PageFocus } from "@/components/layered/page-focus";
 import {
   formatRirLine,
   formatSetLine,
@@ -26,30 +29,39 @@ const MUTED_CALL: Partial<Record<SessionCallKind, string>> = {
  * right the call that session led to — the engine's tag, or a muted word.
  * An ordinary hold is the word "Hold", never a badge (R13). A list, not a
  * table, so it reads on a phone without sideways scrolling.
+ *
+ * GainPeak 2.0 E5a (RD-E-70, RD-E-74): ten sessions a page with the numbered
+ * pager (`?sessionsPage=`), replacing "View all N sessions". The calls were
+ * judged over every session, so a page shows each session's own call.
  */
 export function SessionHistoryList({
   rows,
-  total,
-  showingAll,
+  page,
+  hrefFor,
   externalLoad,
   noGymScope,
-  viewAllHref,
-  recentOnlyHref,
   scopeName,
+  unit,
 }: {
   rows: SessionRowDto[];
-  total: number;
-  showingAll: boolean;
+  /** Weight Units: the account's unit for the set lines. */
+  unit: WeightUnit;
+  /** The page shown (from the paged read). */
+  page: PageMeta | undefined;
+  /** The URL of a sessions page (keeps the page's other parameters). */
+  hrefFor: (page: number) => string;
   externalLoad: boolean;
   noGymScope: boolean;
-  viewAllHref: string;
-  recentOnlyHref: string;
   /** The gym, for a machine or cable; null otherwise. */
   scopeName: string | null;
 }) {
   return (
     <section aria-labelledby="sessions-heading" className="space-y-2">
-      <h2 id="sessions-heading" className="text-base font-medium">
+      <h2
+        id="sessions-heading"
+        tabIndex={-1}
+        className="scroll-mt-4 text-base font-medium focus:outline-none"
+      >
         Sessions
         {scopeName ? (
           <span className="font-normal text-muted-foreground">
@@ -75,7 +87,7 @@ export function SessionHistoryList({
                 <span>
                   <Link
                     href={`/history/${r.loggedSessionId}`}
-                    className="text-primary underline-offset-4 hover:underline"
+                    className="text-accent-text underline-offset-4 hover:underline"
                   >
                     {r.dateLabel}
                   </Link>
@@ -96,7 +108,7 @@ export function SessionHistoryList({
                 <Call row={r} />
               </div>
               <span className="text-sm tabular-nums">
-                {formatSetLine(r, externalLoad)}
+                {formatSetLine(printed(r), externalLoad, unit)}
               </span>
               {rir ? (
                 <span className="text-xs tabular-nums text-muted-foreground">
@@ -117,23 +129,27 @@ export function SessionHistoryList({
           );
         })}
       </ul>
-      {total > rows.length ? (
-        <Link
-          href={viewAllHref}
-          className="inline-flex min-h-11 items-center text-sm text-primary"
-        >
-          View all {total} sessions
-        </Link>
-      ) : showingAll && total > RECENT_SESSIONS ? (
-        <Link
-          href={recentOnlyHref}
-          className="inline-flex min-h-11 items-center text-sm text-primary"
-        >
-          Show recent only
-        </Link>
+      {page ? (
+        <>
+          <PageFocus targetId="sessions-heading" page={page.page} />
+          <Pagination meta={page} label="Session pages" hrefFor={hrefFor} />
+        </>
       ) : null}
     </section>
   );
+}
+
+/** A row's sets as the shared printer takes them: typed kilograms kept. */
+function printed(row: SessionRowDto) {
+  const set = (s: SessionRowDto["extraSets"][number]) => ({
+    weightLbs: s.weightLbs,
+    weightKg: s.weight?.unit === "kg" ? s.weight.kg : null,
+    reps: s.reps,
+  });
+  return {
+    workingSets: row.workingSets.map(set),
+    extraSets: row.extraSets.map(set),
+  };
 }
 
 function Call({ row }: { row: SessionRowDto }) {

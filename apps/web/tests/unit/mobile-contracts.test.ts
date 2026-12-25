@@ -18,10 +18,13 @@ import type * as gyms from "@overload/shared/contracts/gyms";
 import type * as history from "@overload/shared/contracts/history";
 import type * as logging from "@overload/shared/contracts/logging";
 import type * as plan from "@overload/shared/contracts/plan";
+import type * as profile from "@overload/shared/contracts/profile";
 import type * as progression from "@overload/shared/contracts/progression";
 import type * as releaseNotes from "@overload/shared/contracts/release-notes";
 import type * as requests from "@overload/shared/contracts/requests";
+import type * as units from "@overload/shared/contracts/units";
 import type * as views from "@overload/shared/contracts/views";
+import type * as visibility from "@overload/shared/contracts/visibility";
 
 /**
  * Pitch 21b: the mobile API contracts (types only; 21c serves them). Every
@@ -158,6 +161,48 @@ const CONTRACTS = [
   jsonSafe<requests.TourOutcomeRequest>("requests.TourOutcomeRequest"),
   jsonSafe<requests.FeedbackRequest>("requests.FeedbackRequest"),
   jsonSafe<requests.DeleteAccountRequest>("requests.DeleteAccountRequest"),
+  // Overload 2.0 A4b: the plan builder (spec §10).
+  jsonSafe<requests.CreateBlockRequest>("requests.CreateBlockRequest"),
+  jsonSafe<requests.UpdateBlockDetailsRequest>(
+    "requests.UpdateBlockDetailsRequest",
+  ),
+  jsonSafe<requests.AddSessionRequest>("requests.AddSessionRequest"),
+  jsonSafe<requests.RenameSessionRequest>("requests.RenameSessionRequest"),
+  jsonSafe<requests.SetSessionDayRequest>("requests.SetSessionDayRequest"),
+  jsonSafe<requests.DuplicateSessionRequest>(
+    "requests.DuplicateSessionRequest",
+  ),
+  jsonSafe<requests.AddPlannedExerciseRequest>(
+    "requests.AddPlannedExerciseRequest",
+  ),
+  jsonSafe<requests.ReorderPlannedExercisesRequest>(
+    "requests.ReorderPlannedExercisesRequest",
+  ),
+  jsonSafe<requests.UpdatePlannedExerciseRequest>(
+    "requests.UpdatePlannedExerciseRequest",
+  ),
+  jsonSafe<requests.ReplacePlannedExerciseRequest>(
+    "requests.ReplacePlannedExerciseRequest",
+  ),
+  jsonSafe<requests.PlannedCardioRequest>("requests.PlannedCardioRequest"),
+  jsonSafe<plan.PlanWriteResponseDto>("plan.PlanWriteResponseDto"),
+  jsonSafe<plan.SetSessionDayResponseDto>("plan.SetSessionDayResponseDto"),
+  jsonSafe<plan.RemoveSessionResponseDto>("plan.RemoveSessionResponseDto"),
+  jsonSafe<plan.ReorderPlannedExercisesResponseDto>(
+    "plan.ReorderPlannedExercisesResponseDto",
+  ),
+  jsonSafe<plan.RemovePlannedExerciseResponseDto>(
+    "plan.RemovePlannedExerciseResponseDto",
+  ),
+  jsonSafe<plan.RemovePlannedCardioResponseDto>(
+    "plan.RemovePlannedCardioResponseDto",
+  ),
+  // Overload 2.0 B (spec §7.6, §7.7).
+  jsonSafe<profile.ProfileCountsDto>("profile.ProfileCountsDto"),
+  jsonSafe<profile.AchievementDto>("profile.AchievementDto"),
+  jsonSafe<profile.ProfileSummaryDto>("profile.ProfileSummaryDto"),
+  jsonSafe<history.CalendarEntryDto>("history.CalendarEntryDto"),
+  jsonSafe<history.HistoryMonthDto>("history.HistoryMonthDto"),
   jsonSafe<views.TodayDto>("views.TodayDto"),
   jsonSafe<views.TodayGoalsDto>("views.TodayGoalsDto"),
   jsonSafe<views.WorkoutViewDto>("views.WorkoutViewDto"),
@@ -166,6 +211,22 @@ const CONTRACTS = [
   ),
   jsonSafe<views.LoggedSetDto>("views.LoggedSetDto"),
   jsonSafe<errors.ActionResult<{ id: string }>>("errors.ActionResult"),
+  // Overload 2.0 C
+  jsonSafe<visibility.VisibilitySettingsDto>(
+    "visibility.VisibilitySettingsDto",
+  ),
+  jsonSafe<visibility.SetVisibilityRequestDto>(
+    "visibility.SetVisibilityRequestDto",
+  ),
+  jsonSafe<visibility.ShowcaseDto>("visibility.ShowcaseDto"),
+  // A4c Weight Units (GainPeak 2.0 E8a)
+  jsonSafe<units.WeightDto>("units.WeightDto"),
+  jsonSafe<units.LoadByUnitDto>("units.LoadByUnitDto"),
+  jsonSafe<units.WeightInput>("units.WeightInput"),
+  jsonSafe<units.UpdateWeightUnitRequest>("units.UpdateWeightUnitRequest"),
+  jsonSafe<units.UpdateWeightUnitResponseDto>(
+    "units.UpdateWeightUnitResponseDto",
+  ),
 ];
 
 type Equal<A, B> =
@@ -175,7 +236,7 @@ type Equal<A, B> =
 
 describe("mobile API contracts (Pitch 21b)", () => {
   it("every contract is JSON-safe", () => {
-    expect(CONTRACTS).toHaveLength(104);
+    expect(CONTRACTS).toHaveLength(134);
   });
 
   it("the JSON-safety check refuses what JSON cannot carry", () => {
@@ -246,6 +307,20 @@ describe("mobile API contracts (Pitch 21b)", () => {
       (typeof ERROR_CODES)[number]
     > = true;
     expect(shape).toBe(true);
+  });
+
+  it("Overload 2.0 B's calendar fields are optional, so an older server's answer still fits (spec §7.7)", () => {
+    type Workout = Extract<history.CalendarEntryDto, { type: "workout" }>;
+    type Added = Pick<Workout, "workingSetCount" | "plannedSetCount">;
+    // eslint-disable-next-line @typescript-eslint/no-empty-object-type
+    const optional: {} extends Added ? true : false = true;
+    const planned: Equal<Added["plannedSetCount"], number | null | undefined> =
+      true;
+    const summary: Equal<
+      keyof profile.ProfileSummaryDto,
+      "counts" | "achievements" | "blockWorkouts" | "highlights"
+    > = true;
+    expect([optional, planned, summary]).toEqual([true, true, true]);
   });
 
   it("app config never carries the invite mode or a code", () => {

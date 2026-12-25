@@ -1,21 +1,25 @@
 import {
   colors as tokenColors,
   controlHeight,
+  elevation,
   font,
   radius,
+  typeScale,
   type ColorTokens,
+  type TypeRoleName,
 } from "@overload/shared/design/tokens";
 import {
   statusColors,
   type StatusColorTokens,
 } from "@overload/shared/design/status-colors";
+import { increasedContrast } from "@overload/shared/design/contrast-mode";
 import type { Appearance } from "@overload/shared/appearance/appearance";
 
 /**
  * The native theme (Pitch 21d spec §8, RD-2): a pure mapping of the shared
  * design tokens (Pitch 21b), which are the single visual authority for the
  * web and the app. The only native-only values are the 4-point spacing scale
- * and the font family names of the bundled Inter weights. No color literal
+ * and the font family names of the bundled Geist weights. No color literal
  * lives anywhere else in src/ (a guard test enforces it).
  */
 
@@ -32,11 +36,16 @@ export const spacing = {
   xxxl: 48,
 } as const;
 
-/** Inter, bundled with the app (no network): weight → family. */
+/**
+ * Geist (Overload 2.0 RD-2), bundled with the app (no network): weight →
+ * family. Light (300) is the Balanced Today greeting only (GainPeak design.md
+ * §3.2).
+ */
 export const fontFamily = {
-  regular: "Inter_400Regular",
-  medium: "Inter_500Medium",
-  semibold: "Inter_600SemiBold",
+  light: "Geist_300Light",
+  regular: "Geist_400Regular",
+  medium: "Geist_500Medium",
+  semibold: "Geist_600SemiBold",
 } as const;
 export type FontWeight = keyof typeof fontFamily;
 
@@ -111,13 +120,11 @@ export function mix(from: string, to: string, t: number): string {
 
 /**
  * Colors the native controls derive from the tokens (dark-mode button
- * contrast chore, 2026-11-28). The shared tokens stay the visual authority
- * and tokens.ts is not edited (it is a native fingerprint input, OVE-209).
- *
- * Dark mode's primary (#1a66ff) is right as a fill under white text (4.8:1)
- * but measures 3.6–4.1:1 as TEXT on the dark surfaces, under the 4.5:1 a
- * label needs; destructive measures 4.3:1 on a gray surface. Light mode
- * already passes, so its values are the tokens unchanged.
+ * contrast chore, 2026-11-28; Overload 2.0 A1). The shared tokens stay the
+ * visual authority: since Layered, the AA text versions of the accent and of
+ * destructive are tokens themselves (`accentText`, `destructiveText`), so
+ * only the pressed fills are blended here; the selected segment names the
+ * Balanced selection token.
  */
 export type DerivedColors = {
   /** The accent as text: text buttons, links, header actions, the tab tint. */
@@ -128,7 +135,7 @@ export type DerivedColors = {
   primaryPressed: string;
   /** A secondary button while pressed. */
   secondaryPressed: string;
-  /** The selected segment's fill, raised off the segmented control's track. */
+  /** The selected segment's fill: the Balanced selection (`accentSoft`). */
   segmentSelected: string;
 };
 
@@ -137,34 +144,48 @@ export type DerivedColors = {
 export type ThemeColors = ColorTokens & StatusColorTokens & DerivedColors;
 
 function derive(scheme: Scheme, c: ColorTokens): DerivedColors {
-  if (scheme === "light") {
-    return {
-      primaryText: c.primary,
-      destructiveText: c.destructive,
-      primaryPressed: mix(c.primary, c.foreground, 0.15),
-      secondaryPressed: mix(c.secondary, c.foreground, 0.08),
-      segmentSelected: c.card,
-    };
-  }
   return {
-    primaryText: mix(c.primary, c.foreground, 0.25),
-    destructiveText: mix(c.destructive, c.foreground, 0.15),
-    primaryPressed: mix(c.primary, c.background, 0.15),
-    secondaryPressed: mix(c.secondary, c.foreground, 0.08),
-    segmentSelected: mix(c.secondary, c.foreground, 0.2),
+    primaryText: c.accentText,
+    destructiveText: c.destructiveText,
+    primaryPressed:
+      scheme === "light"
+        ? mix(c.primary, c.foreground, 0.15)
+        : // Deeper (design.md: "pressed deepens the fill"), 5% toward the
+          // canvas: 3.14:1 on the card and 3.41:1 on the canvas, the label
+          // 5.54:1. On surfaceRaised it is 2.87:1 while held; primary at
+          // rest is only 3.08:1 there, so any visible deepening drops below
+          // 3:1 on raised (2% already reads 2.99:1). Pinned in
+          // tests/button-contrast.test.tsx.
+          mix(c.primary, c.canvas, 0.05),
+    secondaryPressed: c.surfaceInset,
+    // Balanced (GainPeak design.md §7 rule 4): the selected segment is the
+    // `accentSoft` fill with its label in `accentText`, no ring, in both
+    // appearances (Layered raised it to white / surfaceStrong).
+    segmentSelected: c.accentSoft,
   };
 }
 
-const THEME_COLORS: Record<Scheme, ThemeColors> = {
+function themeColors(scheme: Scheme, contrast: boolean): ThemeColors {
+  // Increase Contrast (A6 §7.4, §10.2 item 3; RD-A6-23, RD-A6-54): the
+  // palette derived from the same tokens, so no token value changes. The
+  // control colors are derived from whichever palette is in use.
+  const base = contrast
+    ? increasedContrast(tokenColors[scheme])
+    : tokenColors[scheme];
+  return { ...base, ...statusColors[scheme], ...derive(scheme, base) };
+}
+
+const THEME_COLORS: Record<
+  Scheme,
+  Record<"standard" | "increased", ThemeColors>
+> = {
   light: {
-    ...tokenColors.light,
-    ...statusColors.light,
-    ...derive("light", tokenColors.light),
+    standard: themeColors("light", false),
+    increased: themeColors("light", true),
   },
   dark: {
-    ...tokenColors.dark,
-    ...statusColors.dark,
-    ...derive("dark", tokenColors.dark),
+    standard: themeColors("dark", false),
+    increased: themeColors("dark", true),
   },
 };
 
@@ -174,22 +195,51 @@ export type Theme = {
   radius: typeof radius;
   spacing: typeof spacing;
   controlHeight: typeof controlHeight;
-  /** Primary buttons on account screens: 44 + 4 for thumb reach (design §3). */
+  /** The Layered primary button height (design.md §4): 52. */
   primaryButtonHeight: number;
-  /** The token overlay (rgba black at 50%). */
+  /** The scrim behind sheets and dialogs (Layered `scrim`). */
   overlay: string;
+  /** iOS Increase Contrast is on: `colors` is the derived palette (A6). */
+  increasedContrast: boolean;
+  /** iOS Bold Text is on: `Text` raises its weight one step (A6). */
+  boldText: boolean;
 };
 
-export function buildTheme(scheme: Scheme): Theme {
+/** The device accessibility settings a theme follows (A6 §10.2). */
+export type ThemeAccessibility = {
+  increasedContrast?: boolean;
+  boldText?: boolean;
+};
+
+export function buildTheme(
+  scheme: Scheme,
+  a11y: ThemeAccessibility = {},
+): Theme {
+  const increased = a11y.increasedContrast === true;
+  const colors = THEME_COLORS[scheme][increased ? "increased" : "standard"];
   return {
     scheme,
-    colors: THEME_COLORS[scheme],
+    colors,
     radius,
     spacing,
     controlHeight,
-    primaryButtonHeight: controlHeight.lg + 4,
-    overlay: "rgba(0, 0, 0, 0.5)",
+    primaryButtonHeight: controlHeight.xl,
+    overlay: colors.scrim,
+    increasedContrast: increased,
+    boldText: a11y.boldText === true,
   };
+}
+
+/**
+ * Bold Text (A6 §10.2 item 8): one step heavier. The bundled Geist stops at
+ * semibold, so semibold stays semibold. iOS never synthesizes a bold for a
+ * custom font, which is why the app does it here.
+ */
+export function bolderFamily(family: string): string {
+  if (family === fontFamily.light) return fontFamily.regular;
+  if (family === fontFamily.regular) return fontFamily.medium;
+  if (family === fontFamily.medium) return fontFamily.semibold;
+  return family;
 }
 
 /** The account preference over the device setting (design §3, RD-10). */
@@ -199,4 +249,67 @@ export function resolveScheme(
 ): Scheme {
   if (preference === "light" || preference === "dark") return preference;
   return system === "dark" ? "dark" : "light";
+}
+
+/**
+ * A Balanced elevation as iOS shadow props (GainPeak design.md §3.4): the
+ * largest shadow of the token's list, since a native view casts one shadow.
+ * Spread has no native equivalent: the web's negative spread tucks the shadow
+ * under the card so only a soft edge shows below it, while iOS casts it at
+ * the card's full size. So a negative spread shortens the radius, lifts the
+ * offset by half the spread and fades the opacity by the share of the blur
+ * the spread hides (light card: 14 → 4 pt, 0.30 → 0.11; PR #533 review).
+ */
+export function elevationStyle(
+  theme: Theme,
+  level: keyof (typeof elevation)["light"],
+): {
+  shadowColor: string;
+  shadowOpacity: number;
+  shadowRadius: number;
+  shadowOffset: { width: number; height: number };
+} {
+  const list = elevation[theme.scheme][level];
+  const s = list[list.length - 1];
+  const hex = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(s.color);
+  const tuck = Math.min(0, s.spread);
+  const alpha = hex?.[2] ? parseInt(hex[2], 16) / 255 : 1;
+  const hidden = s.blur > 0 ? Math.min(1, -tuck / s.blur) : 0;
+  return {
+    shadowColor: hex ? `#${hex[1]}` : s.color,
+    shadowOpacity: Math.round(alpha * (1 - hidden) * 1000) / 1000,
+    shadowRadius: Math.max(1, (s.blur + tuck) / 2),
+    shadowOffset: { width: s.x, height: Math.max(0, s.y + tuck / 2) },
+  };
+}
+
+/** A Balanced type role as native text style (GainPeak design.md §4.2). */
+export function roleStyle(role: TypeRoleName): {
+  fontSize: number;
+  lineHeight: number;
+  fontFamily: string;
+  letterSpacing: number;
+  textTransform?: "uppercase";
+} {
+  const r: {
+    size: number;
+    lineHeight: number;
+    weight: 300 | 400 | 500 | 600;
+    tracking: number;
+    uppercase?: true;
+  } = typeScale[role];
+  return {
+    fontSize: r.size,
+    lineHeight: r.lineHeight,
+    fontFamily:
+      r.weight === 600
+        ? fontFamily.semibold
+        : r.weight === 500
+          ? fontFamily.medium
+          : r.weight === 300
+            ? fontFamily.light
+            : fontFamily.regular,
+    letterSpacing: Math.round(r.tracking * r.size * 100) / 100,
+    ...(r.uppercase ? { textTransform: "uppercase" as const } : null),
+  };
 }

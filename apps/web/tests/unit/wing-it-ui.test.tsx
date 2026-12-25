@@ -198,6 +198,19 @@ describe("the Add exercise picker", () => {
     expect(names).toEqual(["Cable Fly"]);
   });
 
+  it("on a planned workout it says the exercise is for this workout only (A3b)", () => {
+    act(() => root.render(<AddExercisePicker context={context} />));
+    expect(host.textContent).not.toContain("Your plan stays the same.");
+    act(() =>
+      root.render(
+        <AddExercisePicker context={{ ...context, planned: true }} />,
+      ),
+    );
+    expect(host.textContent).toContain(
+      "Added to this workout only. Your plan stays the same.",
+    );
+  });
+
   it("choosing adds once and opens that card", async () => {
     mockAdd.mockResolvedValue({
       ok: true,
@@ -270,6 +283,7 @@ describe("the open-ended card", () => {
   const render = (c: ExerciseCardDto) =>
     renderToStaticMarkup(
       <ExerciseCard
+        unit="lb"
         exercise={c}
         gymLocked
         progression={undefined}
@@ -305,7 +319,8 @@ describe("the open-ended card", () => {
       }),
     );
     expect(h).toContain("Logged as you go");
-    expect(h).toContain("Remove from workout");
-    expect(h).not.toContain("Didn't do");
+    // A3 workout §9.5: the third soft action, captioned "Remove".
+    expect(h).toContain('aria-label="Remove from workout"');
+    expect(h).not.toContain("Didn&#x27;t do");
   });
 });

@@ -3,6 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Star } from "lucide-react";
+import { HelpButton } from "@/components/help/help-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -110,14 +111,18 @@ export function ChangeExercisePicker({
 
   return (
     <section className="space-y-3">
-      <div>
-        <p className="font-medium">{CORRECTION_COPY.pickerTitle}</p>
-        <p className="text-sm text-muted-foreground">
-          {CORRECTION_COPY.instead(context.currentExerciseName)}
-          {context.loggedSetCount > 0
-            ? ` · ${CORRECTION_COPY.moves(context.loggedSetCount)}`
-            : ""}
-        </p>
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <h1 className="font-medium">{CORRECTION_COPY.pickerTitle}</h1>
+          <p className="text-sm text-muted-foreground">
+            {CORRECTION_COPY.instead(context.currentExerciseName)}
+            {context.loggedSetCount > 0
+              ? ` · ${CORRECTION_COPY.moves(context.loggedSetCount)}`
+              : ""}
+          </p>
+        </div>
+        {/* A5 CX3: what Correct does to the sets already logged. */}
+        <HelpButton context="workout.correct" className="-mt-2 -mr-2" />
       </div>
 
       <div className="space-y-1.5">
@@ -151,7 +156,7 @@ export function ChangeExercisePicker({
         aria-busy={loading}
       >
         {context.candidates.length === 0 ? (
-          <div className="rounded-lg border border-border bg-card p-4">
+          <div className="layered-card rounded-card p-4">
             <p className="text-sm">{CORRECTION_COPY.noMatches}</p>
           </div>
         ) : (
@@ -163,14 +168,14 @@ export function ChangeExercisePicker({
               onChange={(e) => setQuery(e.target.value)}
               className="h-11"
             />
-            <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+            <ul className="layered-card divide-y divide-edge overflow-hidden rounded-card">
               {filtered.map((c) => (
                 <li key={c.id}>
                   <button
                     type="button"
                     disabled={pending || loading}
                     onClick={() => choose(c)}
-                    className="flex min-h-14 w-full items-center gap-2 px-4 text-left text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    className="flex min-h-14 w-full items-center gap-2 px-4 text-left text-sm focus-visible:-outline-offset-2"
                   >
                     <span className="w-4 text-muted-foreground">
                       {c.isFavorite ? (

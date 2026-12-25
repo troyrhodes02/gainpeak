@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ShareWorkoutButton } from "@/components/sharing/share-workout-button";
 import { notFound } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { Button, HIT_AREA_44 } from "@/components/ui/button";
 import { CreatedToast } from "@/components/feedback/created-toast";
 import {
   ActivateButton,
@@ -41,7 +41,7 @@ import {
 } from "@/lib/plan/queries";
 import { requireAccount } from "@/lib/data/account";
 
-export const metadata = { title: "Mesocycle · Overload" };
+export const metadata = { title: "Mesocycle · GainPeak" };
 
 type PageProps = {
   params: Promise<{ mesocycleId: string }>;
@@ -71,6 +71,7 @@ export default async function MesocyclePage({
           session={s}
           occupancy={occupancy}
           variant="row"
+          active={m.status === "active"}
         />
       );
   const cardioDays: CardioDayDto[] = m.week.map((s, i) => ({
@@ -114,7 +115,7 @@ export default async function MesocyclePage({
             blockerCount={blockerCount}
             activeOther={m.activeOther}
             label={PLAN_LIBRARY_COPY.activateNow}
-            className="h-9"
+            className={`h-9 ${HIT_AREA_44}`}
           />
         </ImportedBanner>
       )}
@@ -125,11 +126,9 @@ export default async function MesocyclePage({
           <MesocycleMenu mesocycleId={m.id} status={m.status} canClone />
         </div>
         <div className="space-y-1">
-          <h1 className="flex items-center gap-2 text-lg font-semibold">
+          <h1 className="flex items-center gap-2 text-[23px] leading-7 font-medium tracking-[-0.022em]">
             <span
-              className={
-                archived ? "truncate text-muted-foreground" : "truncate"
-              }
+              className={archived ? "truncate text-text-secondary" : "truncate"}
             >
               {m.name}
             </span>
@@ -140,7 +139,7 @@ export default async function MesocyclePage({
             {m.lengthWeeks} {m.lengthWeeks === 1 ? "week" : "weeks"} · deload
             every {m.deloadEveryWeeks} weeks · {m.splitLabel}
           </MetaLine>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-text-secondary">
             {PLAN_LIBRARY_COPY.stateNote[m.status]}
           </p>
         </div>
@@ -176,7 +175,13 @@ export default async function MesocyclePage({
           renderRestAction={
             archived
               ? undefined
-              : (d) => <AddSessionButton mesocycleId={m.id} dayOfWeek={d.day} />
+              : (d) => (
+                  <AddSessionButton
+                    mesocycleId={m.id}
+                    dayOfWeek={d.day}
+                    active={m.status === "active"}
+                  />
+                )
           }
           renderCardio={
             archived

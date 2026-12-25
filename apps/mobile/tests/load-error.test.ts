@@ -30,12 +30,12 @@ describe("describeLoadError", () => {
   it("names each kind of failure", () => {
     const title = (e: ApiError, byId = false) =>
       describeLoadError(e, { ...history, byId }, false).title;
-    expect(title(new ApiError("network", "x"))).toBe("Can't reach Overload");
+    expect(title(new ApiError("network", "x"))).toBe("Can't reach GainPeak");
     expect(title(new ApiError("unavailable", "x", 502))).toBe(
-      "Overload isn't responding",
+      "GainPeak isn't responding",
     );
     expect(title(new ApiError("staging_protected", "x", 401))).toBe(
-      "Overload isn't responding",
+      "GainPeak isn't responding",
     );
     expect(title(new ApiError("signed_out", "x"))).toBe("You're signed out");
     expect(title(new ApiError("unauthorized", "x", 401))).toBe(
@@ -45,7 +45,7 @@ describe("describeLoadError", () => {
       "This workout isn't available.",
     );
     expect(title(new ApiError("internal_error", "x", 500))).toBe(
-      "Overload isn't responding",
+      "GainPeak isn't responding",
     );
     const other = describeLoadError(
       new ApiError("validation_error", "Invalid week.", 400),

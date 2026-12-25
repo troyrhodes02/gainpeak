@@ -34,7 +34,14 @@ jest.mock("../src/config/env", () => ({
   APP_VERSION: "0.1.0",
   webOrigin: () => "https://staging.test",
 }));
-const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };
+const mockSetParams = jest.fn();
+const mockRouter = {
+  push: jest.fn(),
+  replace: jest.fn(),
+  back: jest.fn(),
+  dismissTo: jest.fn(),
+  setParams: (p: unknown) => mockSetParams(p),
+};
 jest.mock("expo-router", () => ({
   Stack: { Screen: () => null },
   get router() {
@@ -178,7 +185,15 @@ async function pressAlert(text: string) {
 
 describe("L1 Plan Library", () => {
   it("groups Active, Drafts, and Archived; a row opens its block; nothing is written", async () => {
-    serve({ "GET /mesocycles": LIBRARY });
+    // GainPeak 2.0 E5b (RD-E-77): the paged read, `?page=`.
+    serve({
+      "GET /mesocycles?page=1": {
+        ...LIBRARY,
+        libraryPage: { page: 1, pageSize: 10, total: 3, totalPages: 1 },
+        draftCount: 2,
+        archivedCount: 1,
+      },
+    });
     await render(
       <Providers>
         <PlanLibraryScreen />
@@ -195,7 +210,7 @@ describe("L1 Plan Library", () => {
     ).toBeTruthy();
     expect(
       screen.getByRole("button", {
-        name: "Summer Hypertrophy, draft, 2 items to finish on the web",
+        name: "Summer Hypertrophy, draft, 2 items to finish",
       }),
     ).toBeTruthy();
     await fireEvent.press(
@@ -207,11 +222,14 @@ describe("L1 Plan Library", () => {
 
   it("an empty library says how to get a block", async () => {
     serve({
-      "GET /mesocycles": {
+      "GET /mesocycles?page=1": {
         today: TODAY,
         active: null,
         drafts: [],
         archived: [],
+        libraryPage: { page: 1, pageSize: 10, total: 0, totalPages: 1 },
+        draftCount: 0,
+        archivedCount: 0,
       },
     });
     await render(
@@ -220,6 +238,55 @@ describe("L1 Plan Library", () => {
       </Providers>,
     );
     expect(await screen.findByText("No blocks yet")).toBeTruthy();
+  });
+
+  it("drafts then archived page 10 at a time; the active block stays on every page (E5b)", async () => {
+    const drafts = Array.from({ length: 10 }, (_, i) =>
+      summary({ id: `d${i}`, name: `Draft ${i + 1}`, status: "draft" }),
+    );
+    const archived = [
+      summary({ id: "x9", name: "Old Block", status: "archived" }),
+    ];
+    const meta = (page: number) => ({
+      page,
+      pageSize: 10,
+      total: 11,
+      totalPages: 2,
+    });
+    serve({
+      "GET /mesocycles?page=1": {
+        today: TODAY,
+        active: LIBRARY.active,
+        drafts,
+        archived: [],
+        libraryPage: meta(1),
+        draftCount: 10,
+        archivedCount: 1,
+      },
+      "GET /mesocycles?page=2": {
+        today: TODAY,
+        active: LIBRARY.active,
+        drafts: [],
+        archived,
+        libraryPage: meta(2),
+        draftCount: 10,
+        archivedCount: 1,
+      },
+    });
+    await render(
+      <Providers>
+        <PlanLibraryScreen />
+      </Providers>,
+    );
+    expect(await screen.findByTestId("library-pager")).toBeTruthy();
+    expect(screen.getByText("Draft 10")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("library-pager-next"));
+    expect(await screen.findByText("Old Block")).toBeTruthy();
+    expect(screen.queryByText("Draft 10")).toBeNull();
+    // The active block is still there; the page is in the route.
+    expect(screen.getByText("Strength Block 2")).toBeTruthy();
+    expect(mockSetParams).toHaveBeenLastCalledWith({ page: "2" });
+    expect(writes()).toEqual([]);
   });
 });
 
@@ -231,10 +298,10 @@ function blockRoutes(
   return { [`GET /mesocycles/${b.id}`]: body, ...extra };
 }
 
-async function renderBlock(id: string) {
+async function renderBlock(id: string, stack?: "plan" | "more") {
   await render(
     <Providers>
-      <BlockScreen mesocycleId={id} />
+      <BlockScreen mesocycleId={id} stack={stack} />
     </Providers>,
   );
   await screen.findByRole("button", { name: /^Share block/ });
@@ -269,7 +336,7 @@ describe("L2 activation (RD-7)", () => {
     );
     await renderBlock("d1");
     // Today is chosen by default; pick tomorrow instead.
-    await fireEvent.press(screen.getByRole("button", { name: "Tomorrow" }));
+    await fireEvent.press(screen.getByRole("radio", { name: "Tomorrow" }));
     await fireEvent.press(
       screen.getByRole("button", { name: "Activate Upper/Lower — 4 Days" }),
     );
@@ -326,7 +393,7 @@ describe("L2 activation (RD-7)", () => {
     expect(mockRouter.replace).not.toHaveBeenCalled();
   });
 
-  it("other open items keep Activate off and point at the web (RD-8, RD-10)", async () => {
+  it("other open items keep Activate off and list what to finish (RD-8; A4b B1)", async () => {
     serve(
       blockRoutes(
         week({
@@ -345,19 +412,26 @@ describe("L2 activation (RD-7)", () => {
       screen.getByRole("button", { name: "Activate Upper/Lower — 4 Days" })
         .props.accessibilityState?.disabled,
     ).toBe(true);
-    expect(screen.getByText(/^Finish 1 item on the web first\./)).toBeTruthy();
+    expect(screen.getByText("Finish 1 item first.")).toBeTruthy();
+    // A4b B1: the item is listed and opens its fix.
+    expect(
+      screen.getByRole("button", {
+        name: /Opens the fix\.$/,
+      }),
+    ).toBeTruthy();
+    expect(screen.queryByText("Edit on the web")).toBeNull();
   });
 
   it("shows the block's workouts by weekday, with their counts, and its cardio", async () => {
     serve(blockRoutes(week()));
     await renderBlock("d1");
     await fireEvent.press(
-      screen.getByRole("button", { name: /^Monday · Upper A, 5 exercises/ }),
+      screen.getByRole("button", { name: /^Monday, Upper A, 5 exercises/ }),
     );
     expect(mockRouter.push).toHaveBeenLastCalledWith(
       "/plan/session/s-up?mesocycleId=d1",
     );
-    expect(screen.getByText("Incline Walk · 20 min")).toBeTruthy();
+    expect(screen.getByText("Cardio · Incline Walk · 20 min")).toBeTruthy();
   });
 });
 
@@ -444,6 +518,68 @@ describe("L2 duplicate, use again, archive", () => {
       </Providers>,
     );
     expect(await screen.findByText("This block isn't available.")).toBeTruthy();
+  });
+});
+
+describe("L2 opened from your profile (Overload 2.0 B design §7: the You stack)", () => {
+  it("Activate returns to your profile, not Plan's Library", async () => {
+    serve(
+      blockRoutes(week(), {
+        "POST /mesocycles/d1/activate": { id: "d1", archivedId: "a1" },
+      }),
+    );
+    await renderBlock("d1", "more");
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Activate Upper/Lower — 4 Days" }),
+    );
+    await pressAlert("Activate new block");
+    // Back to your profile, past any copy opened on the way (RD-B-101).
+    await waitFor(() =>
+      expect(mockRouter.dismissTo).toHaveBeenCalledWith("/more"),
+    );
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+  });
+
+  it("a copy opens in You", async () => {
+    serve(
+      blockRoutes(week(), {
+        "POST /mesocycles/d1/duplicate": { id: "c1", name: "Copy" },
+      }),
+    );
+    await renderBlock("d1", "more");
+    await fireEvent.press(screen.getByRole("button", { name: "Duplicate" }));
+    await waitFor(() =>
+      expect(mockRouter.push).toHaveBeenLastCalledWith("/more/block/c1"),
+    );
+  });
+
+  it("Archive draft returns to your profile", async () => {
+    serve(
+      blockRoutes(week(), {
+        "POST /mesocycles/d1/archive": { id: "d1" },
+      }),
+    );
+    await renderBlock("d1", "more");
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Archive draft" }),
+    );
+    await pressAlert("Archive draft");
+    await waitFor(() =>
+      expect(mockRouter.dismissTo).toHaveBeenCalledWith("/more"),
+    );
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+  });
+
+  it("a missing block offers Back", async () => {
+    serve({});
+    await render(
+      <Providers>
+        <BlockScreen mesocycleId="nope" stack="more" />
+      </Providers>,
+    );
+    await fireEvent.press(await screen.findByRole("button", { name: "Back" }));
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    expect(mockRouter.replace).not.toHaveBeenCalled();
   });
 });
 

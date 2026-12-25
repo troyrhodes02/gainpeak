@@ -7,6 +7,8 @@
  */
 import { LOGGED_REPS_MAX } from "./reps";
 import { formatPreviousPerformance } from "./set-entry";
+import type { WeightDto } from "../contracts/units";
+import type { WeightUnit } from "../units/weight-unit";
 
 /** The one name for it, everywhere a workout name is shown. */
 export const WING_IT_NAME = "Wing-It workout";
@@ -42,6 +44,16 @@ export const WING_IT_COPY = {
   remove: "Remove from workout",
   noMatch: "No exercises match.",
   startFailed: "Couldn't start the workout. Nothing was changed.",
+} as const;
+
+/**
+ * Overload 2.0 A3b: an exercise the lifter added to a planned workout. It
+ * belongs to that workout only and never changes the plan.
+ */
+export const ADDED_EXERCISE_COPY = {
+  tag: "Added",
+  spoken: "Added to this workout",
+  pickerNote: "Added to this workout only. Your plan stays the same.",
 } as const;
 
 /** "Finish Upper A first. It's still in progress with sets saved." */
@@ -129,17 +141,24 @@ export function formatOpenEndedContext(args: {
   reference: {
     dateIso: string;
     gymScoped: boolean;
-    sets: readonly { weightLbs: number | null; reps: number }[];
+    sets: readonly {
+      weightLbs: number | null;
+      weight?: WeightDto | null;
+      reps: number;
+    }[];
     sessionName: string | null;
   } | null;
   isGymVariable: boolean;
   gymName: string | null;
   referenceIso: string;
+  /** Weight Units: the unit the sets print in (pounds by default). */
+  unit?: WeightUnit;
 }): string {
   return formatPreviousPerformance({
     previous: args.reference,
     isGymVariable: args.isGymVariable,
     gymName: args.gymName,
     referenceIso: args.referenceIso,
+    unit: args.unit,
   });
 }

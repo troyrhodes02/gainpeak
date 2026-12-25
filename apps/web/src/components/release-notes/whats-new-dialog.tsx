@@ -87,7 +87,7 @@ function WhatsNewDialogBody({ entries, throughId }: WhatsNewDialogData) {
           </DialogDescription>
         </DialogHeader>
         <div className="-mx-6 min-h-0 overflow-y-auto px-6">
-          <ol className="divide-y divide-border">
+          <ol className="divide-y divide-edge">
             {entries.map((entry) => (
               <li key={entry.id} className="py-4 first:pt-0 last:pb-0">
                 <ReleaseNote entry={entry} headingLevel={3} />
@@ -96,7 +96,7 @@ function WhatsNewDialogBody({ entries, throughId }: WhatsNewDialogData) {
           </ol>
         </div>
         <DialogFooter className="items-center">
-          <Button asChild variant="link" className="h-11 sm:h-9">
+          <Button asChild variant="link" className="h-11">
             <Link
               href="/settings/whats-new"
               onClick={() => onOpenChange(false)}
@@ -105,7 +105,7 @@ function WhatsNewDialogBody({ entries, throughId }: WhatsNewDialogData) {
             </Link>
           </Button>
           <DialogClose asChild>
-            <Button ref={gotIt} className="h-11 w-full sm:h-9 sm:w-auto">
+            <Button ref={gotIt} className="h-11 w-full sm:w-auto">
               Got it
             </Button>
           </DialogClose>

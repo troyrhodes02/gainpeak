@@ -12,6 +12,10 @@ import {
   FEEDBACK_CATEGORY_LABELS,
   FEEDBACK_MESSAGE_MAX,
 } from "@overload/shared/feedback/validation";
+import {
+  feedbackHashMessage,
+  type FeedbackPrefill,
+} from "@/lib/feedback/prefill";
 import { ScreenshotPicker } from "@/components/send-feedback/screenshot-picker";
 import { StickyActions } from "@/components/plan/plan-bits";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -32,22 +36,53 @@ const FORM_ERRORS = {
  * confirmation. Every failure keeps the draft. "Send something else" starts a
  * fresh form by remounting it.
  */
-export function SendFeedback() {
+export function SendFeedback({
+  prefill,
+}: {
+  /** From Help (A5 RD-A5-7): the first form only; "Send something else" starts empty. */
+  prefill?: FeedbackPrefill;
+} = {}) {
   const [round, setRound] = useState(0);
+  const first = round === 0;
   return (
-    <SendFeedbackForm key={round} onAnother={() => setRound((r) => r + 1)} />
+    <SendFeedbackForm
+      key={round}
+      prefill={first ? prefill : undefined}
+      readHash={first}
+      onAnother={() => setRound((r) => r + 1)}
+    />
   );
 }
 
-function SendFeedbackForm({ onAnother }: { onAnother: () => void }) {
+function SendFeedbackForm({
+  prefill,
+  readHash,
+  onAnother,
+}: {
+  prefill?: FeedbackPrefill;
+  /** The first form takes Help's words from `#message=` (RD-A5-85). */
+  readHash: boolean;
+  onAnother: () => void;
+}) {
   const [state, formAction, isPending] = useActionState<
     SubmitFeedbackState,
     FormData
   >(submitFeedbackAction, { status: "idle" });
   const draft = state.status === "error" ? state.draft : null;
-  const [category, setCategory] = useState(draft?.category ?? "");
+  const [category, setCategory] = useState<string>(
+    draft?.category ?? prefill?.category ?? "",
+  );
   const [message, setMessage] = useState(draft?.message ?? "");
   const sentRef = useRef<HTMLHeadingElement>(null);
+
+  // Help's search words ride in the URL hash, which never reaches the server
+  // (RD-A5-85), so they are read here, once the form is in the browser.
+  useEffect(() => {
+    if (!readHash) return;
+    const words = feedbackHashMessage(window.location.hash);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (words) setMessage((current) => current || words);
+  }, [readHash]);
 
   useEffect(() => {
     if (state.status === "sent") sentRef.current?.focus();
@@ -59,7 +94,7 @@ function SendFeedbackForm({ onAnother }: { onAnother: () => void }) {
         <h1
           ref={sentRef}
           tabIndex={-1}
-          className="inline-flex items-center gap-2 text-xl font-semibold outline-none"
+          className="inline-flex items-center gap-2 text-[23px] leading-7 font-medium tracking-[-0.022em] outline-none"
         >
           <CircleCheck aria-hidden className="size-5" />
           Sent. Thanks for telling us.
@@ -84,9 +119,11 @@ function SendFeedbackForm({ onAnother }: { onAnother: () => void }) {
   return (
     <form action={formAction} noValidate className="space-y-6 pb-24 md:pb-0">
       <header className="space-y-1">
-        <h1 className="text-xl font-semibold">Send feedback</h1>
+        <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
+          Send feedback
+        </h1>
         <p className="text-sm text-muted-foreground">
-          Goes straight to the person who runs Overload. Replies aren&apos;t
+          Goes straight to the person who runs GainPeak. Replies aren&apos;t
           sent in the app.
         </p>
       </header>
@@ -112,7 +149,7 @@ function SendFeedbackForm({ onAnother }: { onAnother: () => void }) {
               className={cn(
                 "flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm font-normal",
                 category === value
-                  ? "border-primary bg-primary/5"
+                  ? "border-accent-edge bg-accent-soft"
                   : "border-border",
               )}
             >

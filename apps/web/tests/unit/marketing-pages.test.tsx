@@ -1,12 +1,13 @@
 /**
- * Public Landing Page & Changelog — L3 (OVE-98; spec §6, §14; P21-AC1/AC8).
+ * Public Landing Page & Changelog — L3 (OVE-98; spec §6, §14; P21-AC1/AC8),
+ * with the Overload 2.0 D landing (spec §8.3, §8.4, §11.1).
  * The landing and pricing pages render the server-resolved truth for every
  * mode, never offer a way to pay while billing is off, and say nothing the
  * product can't back up.
  */
 import fs from "node:fs";
 import path from "node:path";
-import type { MarketingContext } from "@/lib/marketing/cta";
+import { resolveCta, type MarketingContext } from "@/lib/marketing/cta";
 
 const mockContext = jest.fn<Promise<MarketingContext>, []>();
 jest.mock("@/lib/marketing/context", () => ({
@@ -49,58 +50,241 @@ const text = (html: string) =>
     .replace(/&amp;/g, "&")
     .replace(/\s+/g, " ");
 
+/**
+ * Unshipped or untrue claims the landing must never make (spec §8.3; RD-D-13,
+ * RD-D-19, RD-D-65): word-bounded and case-insensitive, so "community" never
+ * matches "unit".
+ */
+const UNSHIPPED_PATTERNS = [
+  /\bdownload\b/i,
+  /\binstall\b/i,
+  /\bget the iphone\b/i,
+  /\bavailable on\b/i,
+  /\bandroid\b/i,
+  /\bgoogle play\b/i,
+  /\bkg\b/i,
+  /\bkilograms?\b/i,
+  /\bunits?\b/i,
+  /\bphotos?\b/i,
+  /\bpublic profiles?\b/i,
+];
+
 /** The visible labels of every link and button. */
 const actions = (html: string) =>
-  [...html.matchAll(/<(a|button)[^>]*>([\s\S]*?)<\/>/g)].map((m) =>
+  [...html.matchAll(/<(a|button)\b[^>]*>([\s\S]*?)<\/\1>/g)].map((m) =>
     text(m[2]).trim(),
   );
 
-describe("landing (design Screen 1)", () => {
-  it("leads with hero concept A and one h1", async () => {
+describe("landing (Overload 2.0 D, design §5; spec §8.3, §8.4, §11.1)", () => {
+  it("has one h1, the hero words and the hero caption", async () => {
     const html = await page("welcome", off());
     expect(html.match(/<h1[ >]/g)).toHaveLength(1);
-    expect(text(html)).toContain("You logged the reps. Know what to do next.");
+    const t = text(html);
+    expect(t).toContain("You logged the reps. Know what to do next.");
+    expect(t).toContain("Example data from a demo account.");
   });
 
-  it("keeps the section order of the claim ledger", async () => {
-    const t = text(await page("welcome", off()));
-    // The redesign leads with progression intelligence directly after the hero
-    // (hero → the call → the log → trend → per gym → the boundary → plans →
-    // closing CTA); every claim still appears, each beside its evidence. The
-    // former "Recently shipped" strip is gone; the public changelog owns the
-    // release history now.
-    const order = [
-      "You logged the reps",
-      "The call, and the reason.",
-      "A log tells you what you did.",
-      "A trend, not a list.",
-      "Machines aren't universal.",
-      "What Overload won't do.",
-      "Logging is free. The call is Pro.",
-      "Log the work. Get the call.",
-    ].map((s) => t.indexOf(s));
-    for (const i of order) expect(i).toBeGreaterThan(-1);
-    expect([...order].sort((a, b) => a - b)).toEqual(order);
-  });
-
-  it("shows the pending frame (never a mockup) while a shot is uncaptured", async () => {
-    const { SHOTS } = await import("@/lib/marketing/screenshots");
+  it("renders the sections in design §5.12 order, each labelled by its h2", async () => {
     const html = await page("welcome", off());
-    if (Object.values(SHOTS).some((s) => s.sources === null)) {
-      expect(html).toContain('aria-label="Screenshot not yet captured"');
+    const ids = [...html.matchAll(/<h2[^>]*\bid="([^"]+)"/g)].map((m) => m[1]);
+    expect(ids).toEqual([
+      "today",
+      "call",
+      "effort",
+      "log",
+      "gyms",
+      "friends",
+      "help",
+      "boundary",
+      "plans",
+      "platforms",
+      "get-started",
+    ]);
+    for (const id of ids) {
+      expect(html).toContain(`aria-labelledby="${id}"`);
     }
-    expect(html).not.toMatch(/mock/i);
+    const { LANDING_SECTION_ORDER } = await import("@/lib/marketing/copy");
+    // The effort band (E7) is a band, not a feature section.
+    expect(ids.filter((id) => id !== "effort").slice(0, -1)).toEqual([
+      ...LANDING_SECTION_ORDER,
+    ]);
+  });
+
+  describe("photo bands (GainPeak 2.0 E7; RD-E-30, RD-E-31)", () => {
+    /** Each band's section, from its opening tag to its close. */
+    const bands = (html: string) =>
+      [
+        ...html.matchAll(
+          /<section[^>]*data-band="([a-z]+)"[\s\S]*?<\/section>/g,
+        ),
+      ].map((m) => ({ slot: m[1], html: m[0] }));
+
+    it("draws effort after The call, boundary behind What GainPeak won't do, and closing behind the call to action", async () => {
+      const html = await page("welcome", off());
+      const found = bands(html);
+      expect(found.map((b) => b.slot)).toEqual([
+        "effort",
+        "boundary",
+        "closing",
+      ]);
+      const labelled = Object.fromEntries(
+        found.map((b) => [
+          b.slot,
+          /aria-labelledby="([^"]+)"/.exec(b.html)![1],
+        ]),
+      );
+      expect(labelled).toEqual({
+        effort: "effort",
+        boundary: "boundary",
+        closing: "get-started",
+      });
+      expect(html.indexOf('id="call"')).toBeLessThan(
+        html.indexOf('data-band="effort"'),
+      );
+      expect(html.indexOf('data-band="effort"')).toBeLessThan(
+        html.indexOf('id="log"'),
+      );
+      const t = text(found[1].html);
+      expect(t).toContain("What GainPeak won't do.");
+      // The closing call to action stays the server-resolved ModeCta, masked
+      // (its resolved words stream in after the shell; the test below pins them).
+      expect(found[2].html).toContain("data-visual-mask");
+      expect(text(found[2].html)).toContain("Log the work. Get the call.");
+    });
+
+    it("the effort band says only its heading and line, which carry the hero's claim", async () => {
+      const { EFFORT_BAND, HERO } = await import("@/lib/marketing/copy");
+      expect(EFFORT_BAND.title).toBe("The work is yours.");
+      expect(EFFORT_BAND.body).toBe(
+        "Log every set. GainPeak reads it, lift by lift.",
+      );
+      expect([...EFFORT_BAND.claims]).toEqual(["C1"]);
+      expect(HERO.claims).toContain("C1");
+      const html = await page("welcome", off());
+      const effort = bands(html).find((b) => b.slot === "effort")!;
+      expect(text(effort.html).trim()).toBe(
+        `${EFFORT_BAND.title} ${EFFORT_BAND.body}`,
+      );
+    });
+
+    it("every band image is decorative, lazy, sized, and served wide from 768 px and tall below", async () => {
+      const { PHOTO_BANDS } = await import("@/lib/marketing/photo-bands");
+      const html = await page("welcome", off());
+      for (const band of bands(html)) {
+        const files = PHOTO_BANDS[band.slot as keyof typeof PHOTO_BANDS];
+        // One picture inside one aria-hidden layer; nothing for a screen reader.
+        expect(band.html.match(/<picture>/g)).toHaveLength(1);
+        expect(band.html).toMatch(/<div aria-hidden="true"[^>]*>\s*<picture>/);
+        const img = /<img [^>]*>/.exec(band.html)![0];
+        expect(img).toContain('alt=""');
+        expect(img).toContain('loading="lazy"');
+        expect(img).toContain(`src="${files.tall.src}"`);
+        expect(img).toContain(`width="${files.tall.width}"`);
+        expect(img).toContain(`height="${files.tall.height}"`);
+        const source = /<source [^>]*>/.exec(band.html)![0];
+        expect(source).toContain('media="(min-width: 768px)"');
+        expect(source).toContain(`srcSet="${files.wide.src}"`);
+        expect(source).toContain(`width="${files.wide.width}"`);
+        // Dark in both themes, no backdrop blur.
+        expect(band.html).toMatch(/<section[^>]*class="dark /);
+        expect(band.html).not.toMatch(/backdrop/);
+      }
+    });
+
+    it("the closing band's Sign in takes the glassSolid fill; the hero's keeps the plain secondary (preview §6)", async () => {
+      const html = await page("welcome", off({ signupMode: "public" }));
+      const signIns = [
+        ...html.matchAll(/<a [^>]*href="\/login"[^>]*>([\s\S]*?)<\/a>/g),
+      ].filter((m) => text(m[1]).trim() === "Sign in");
+      // The hero's and the closing band's (the header is the layout's), in page order.
+      expect(signIns).toHaveLength(2);
+      expect(signIns.map((m) => /\bbg-glass-solid\b/.test(m[0]))).toEqual([
+        false,
+        true,
+      ]);
+    });
+
+    it("no visible word names the photography", async () => {
+      for (const ctx of [off(), off({ signupMode: "public" })]) {
+        const t = text(await page("welcome", ctx));
+        expect(t).not.toMatch(/\bphoto(graph)?s?\b/i);
+        expect(t).not.toMatch(/\bimage\b/i);
+      }
+    });
+  });
+
+  it("links six typed Help articles that resolve on the web, and the Help home", async () => {
+    const { LANDING_SECTIONS } = await import("@/lib/marketing/copy");
+    const { articlesFor, helpArticle } =
+      await import("@overload/shared/help/catalog");
+    const linked = Object.values(LANDING_SECTIONS)
+      .map((sec) => sec.help?.article)
+      .filter((a): a is NonNullable<typeof a> => Boolean(a));
+    // Exactly the LandingHelpArticleId union's members (RD-D-66).
+    expect([...linked].sort()).toEqual(
+      [
+        "edit-a-finished-workout",
+        "gym-specific-weights",
+        "how-calls-work",
+        "iphone-and-web",
+        "progress-spotlight",
+        "what-friends-can-see",
+      ].sort(),
+    );
+    const web = articlesFor("web").map((a) => a.id);
+    const html = await page("welcome", off());
+    for (const id of linked) {
+      expect(helpArticle(id, "web")).not.toBeNull();
+      expect(web).toContain(id);
+      expect(html).toContain(`href="/help/${id}"`);
+    }
+    expect(html).toContain('href="/help"');
+    expect(text(html)).toContain("Browse Help & guides");
+    expect(text(html)).not.toMatch(/learn more/i);
+  });
+
+  it("lists the shared Free list, and Pro as Everything in Free plus the capability lines without import", async () => {
+    const { FREE_FEATURES } = await import("@overload/shared/billing/features");
+    const { proFeatures } = await import("@overload/shared/billing/features");
+    const html = await page("welcome", off());
+    const t = text(html);
+    const lists = [...html.matchAll(/<ul[^>]*>([\s\S]*?)<\/ul>/g)].map((m) =>
+      [...m[1].matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map((li) =>
+        text(li[1]).trim(),
+      ),
+    );
+    expect(lists).toContainEqual([...FREE_FEATURES]);
+    expect(lists).toContainEqual([
+      "Everything in Free",
+      ...proFeatures({ client: "web", planImport: false }),
+    ]);
+    expect(t.indexOf("Free forever.")).toBeLessThan(
+      t.indexOf("Everything in Free"),
+    );
+    expect(t).not.toMatch(/import/i);
   });
 
   it.each([
     [off({ signupMode: "public" }), "Create an account", "/signup"],
     [off({ signupMode: "invite" }), "Join with an invite code", "/signup"],
     [off({ signupMode: "closed" }), "Sign in", "/login"],
-    [off({ signedIn: true }), "Open Overload", "/"],
+    [off({ signedIn: true }), "Open GainPeak", "/"],
   ])("hero action follows the mode %#", async (ctx, label, href) => {
     const html = await page("welcome", ctx);
     expect(html).toContain(`href="${href}"`);
     expect(text(html)).toContain(label);
+  });
+
+  it("public mode offers Sign in beside the primary action, with the trial note", async () => {
+    const html = await page("welcome", off({ signupMode: "public" }));
+    const links = [
+      ...html.matchAll(/<a [^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g),
+    ].map((m) => [m[1], text(m[2]).trim()]);
+    expect(links).toContainEqual(["/signup", "Create an account"]);
+    expect(links).toContainEqual(["/login", "Sign in"]);
+    expect(text(html)).toContain(
+      "Every new account gets 14 days of Pro, free. No credit card needed.",
+    );
   });
 
   it("closed mode offers no signup link at all", async () => {
@@ -109,20 +293,403 @@ describe("landing (design Screen 1)", () => {
     expect(text(html)).toContain("isn't taking new accounts right now");
   });
 
+  it("signed in offers Open Overload and never a sign-in", async () => {
+    const html = await page("welcome", off({ signedIn: true }));
+    expect(text(html)).toContain("Open GainPeak");
+    expect(html).not.toContain('href="/login"');
+    expect(html).not.toContain('href="/signup"');
+  });
+
+  it("free-Pro period: the Pro card says Included for everyone right now", async () => {
+    const t = text(
+      await page("welcome", off({ signupMode: "public", freeProPeriod: true })),
+    );
+    expect(t).toContain("Included for everyone right now");
+    expect(t).not.toContain("Not on sale yet");
+    expect(t).not.toMatch(/on sale/i);
+  });
+
+  it("billing off: Not on sale yet and the landing's own line, never the pricing page's", async () => {
+    const { LANDING_NOT_ON_SALE } = await import("@/lib/marketing/copy");
+    const t = text(await page("welcome", off({ billingEnabled: false })));
+    expect(LANDING_NOT_ON_SALE).toBe("Pro subscriptions aren't on sale yet.");
+    expect(t).toContain("Not on sale yet");
+    expect(t).toContain(LANDING_NOT_ON_SALE);
+    expect(t).not.toContain("These are the prices");
+    expect(t).not.toMatch(/\bprices\b/i);
+  });
+
+  it("billing on: neither availability line, and no price", async () => {
+    const html = await page("welcome", off({ billingEnabled: true }));
+    const t = text(html);
+    expect(t).not.toContain("Not on sale yet");
+    expect(t).not.toContain("aren't on sale");
+    expect(t).not.toContain("$");
+  });
+
+  it.each([
+    off(),
+    off({ signupMode: "public" }),
+    off({ billingEnabled: true }),
+    off({ signupMode: "public", freeProPeriod: true }),
+  ])("shows no price in any state (RD-D-15) %#", async (ctx) => {
+    expect(text(await page("welcome", ctx))).not.toContain("$");
+  });
+
+  it("says C9 and C24 in their corrected words (RD-D-49, RD-D-50)", async () => {
+    const t = text(await page("welcome", off()));
+    expect(t).toContain(
+      "nothing changes until you save, and nothing is deleted",
+    );
+    expect(t).not.toMatch(/overwritten/i);
+    expect(t).toContain(
+      "Your Free or Pro plan and billing are managed on the website.",
+    );
+    expect(t).toContain(
+      "Your training stays private. You choose what friends see.",
+    );
+    expect(t).not.toContain("show your training to anyone");
+  });
+
+  it("describes the iPhone as a private TestFlight beta, and claims nothing unshipped (RD-D-13, RD-D-19)", async () => {
+    for (const ctx of [
+      off(),
+      off({ signupMode: "public" }),
+      off({ signedIn: true }),
+    ]) {
+      const t = text(await page("welcome", ctx));
+      expect(t).toContain("TestFlight");
+      expect(t).toContain("private beta");
+      for (const sentence of t.split(/(?<=[.?])\s+/)) {
+        if (sentence.includes("App Store")) expect(sentence).toContain("isn't");
+      }
+      for (const re of UNSHIPPED_PATTERNS) {
+        expect([re.source, re.test(t)]).toEqual([re.source, false]);
+      }
+    }
+  });
+
+  it("the truth patterns are word-bounded (RD-D-65)", () => {
+    const hit = (s: string) => UNSHIPPED_PATTERNS.some((re) => re.test(s));
+    for (const ok of ["community", "opportunity", "background", "skg"]) {
+      expect([ok, hit(ok)]).toEqual([ok, false]);
+    }
+    for (const bad of [
+      "Install the app",
+      "5 kg",
+      "kilograms",
+      "Unit",
+      "photos",
+      "Public profile",
+      "Get the iPhone beta",
+      "Available on",
+      "Android",
+      "Google Play",
+      "download",
+    ]) {
+      expect([bad, hit(bad)]).toEqual([bad, true]);
+    }
+  });
+
+  it("shows only captures: every frame is a demo capture, never a pending frame or a drawing (RD-D-96)", async () => {
+    const html = await page("welcome", off());
+    expect(html).not.toContain("Screenshot not yet captured");
+    expect(html).not.toContain("Screenshot coming");
+    expect(text(html)).not.toMatch(/before launch/i);
+    // Every frame the landing draws holds a picture of a committed capture.
+    const frames = html.split("data-shot=").slice(1);
+    expect(frames.length).toBeGreaterThanOrEqual(9);
+    for (const frame of frames) {
+      const body = frame.slice(0, frame.indexOf("</picture>"));
+      expect(body).toMatch(/<picture>/);
+      expect(body).toMatch(
+        /src="\/marketing\/screens\/o2\/[a-z]+-light-(phone|desktop)\.webp"/,
+      );
+    }
+    expect(html).not.toMatch(/mock/i);
+    // No retired photography, no drawn panels, no invented chart (RD-D-10).
+    // E7's bands use only their own derived files (RD-E-30).
+    expect(html).not.toContain("/images/landing/");
+    const photos = [
+      ...html.matchAll(/(?:src|srcSet)="([^"]*\/landing\/[^"]*)"/g),
+    ].map((m) => m[1]);
+    expect(photos.length).toBe(6);
+    for (const p of photos) {
+      expect(p).toMatch(
+        /^\/landing\/band-(boundary|effort|closing)-(wide|tall)\.webp$/,
+      );
+    }
+    expect(html).not.toContain("recharts");
+  });
+
   it("does not list release notes; the public changelog owns the history", async () => {
     const html = await page("welcome", off());
-    // No "Recently shipped" strip and no per-entry changelog anchors on the
-    // landing anymore (pre-launch cleanup): the changelog is the one place.
     expect(text(html)).not.toContain("Recently shipped");
     expect(html.match(/href="\/changelog#[^"]+"/g) ?? []).toHaveLength(0);
   });
 
   it("closes with a server-resolved call to action, not a hard-coded one", async () => {
-    // The closing section restates the promise and renders the mode CTA, so it
-    // follows signup mode like the hero does (here: invite).
     const html = await page("welcome", off());
-    expect(text(html)).toContain("Log the work. Get the call.");
-    expect(text(html)).toContain("Join with an invite code");
+    const t = text(html);
+    expect(t).toContain("Log the work. Get the call.");
+    expect(t.lastIndexOf("Join with an invite code")).toBeGreaterThan(
+      t.indexOf("Log the work. Get the call."),
+    );
+  });
+
+  it("the Pro plan heading reads Pro once; its chip is hidden from assistive technology (RD-D-94)", async () => {
+    const html = await page("welcome", off());
+    const h3s = [...html.matchAll(/<h3[^>]*>([\s\S]*?)<\/h3>/g)].map(
+      (m) => m[1],
+    );
+    const pro = h3s.find((h) => text(h).trim().startsWith("Pro"));
+    expect(pro).toBeDefined();
+    // The visible-to-AT text: drop everything inside aria-hidden.
+    const spoken = text(
+      pro!.replace(/<span aria-hidden="true"[\s\S]*?<\/span><\/span>/g, ""),
+    ).trim();
+    expect(spoken).toBe("Pro");
+    // The section label's chip stays readable ("The call", Pro).
+    const label = html.slice(
+      html.indexOf(">The call<"),
+      html.indexOf('id="call"'),
+    );
+    expect(label).toContain(">Pro<");
+    expect(label).not.toContain('aria-hidden="true" class="inline-flex"');
+  });
+
+  it("the reveal is F3's: armed only after hydration, so nothing is hidden without JavaScript or under Reduce Motion (RD-F-35, superseding RD-D-98 here)", async () => {
+    const html = await page("welcome", off());
+    // The server markup hides nothing: the hidden state needs data-armed,
+    // which only LandingMotion sets, and only without Reduce Motion.
+    expect(html).toContain('class="landing');
+    expect(html).not.toContain("data-armed");
+    expect(html).not.toMatch(/\bopacity-0\b|data-shown="false"/);
+    expect((html.match(/data-reveal=/g) ?? []).length).toBeGreaterThan(20);
+    const css = fs.readFileSync(
+      path.join(REPO_ROOT, "src/app/(marketing)/marketing.css"),
+      "utf8",
+    );
+    // Every rule that sets opacity 0 is either gated on data-armed or a
+    // keyframe's starting step: capture each rule's selector and check it.
+    const bare = css.replace(/\/\*[\s\S]*?\*\//g, "");
+    const hiders = [...bare.matchAll(/([^{}]+)\{[^{}]*opacity:\s*0;/g)].map(
+      (m) => m[1].trim(),
+    );
+    expect(hiders.length).toBeGreaterThan(0);
+    for (const selector of hiders) {
+      expect([
+        selector,
+        selector.includes("[data-armed]") || /^(from|0%)$/.test(selector),
+      ]).toEqual([selector, true]);
+    }
+    expect(bare).toMatch(
+      /\.landing\[data-armed\] \[data-reveal\]:not\(\[data-in\]\) \{\s*opacity: 0;/,
+    );
+    // The armed hiding is screen-only, so a printed page shows everything.
+    const armed = bare.indexOf(".landing[data-armed]");
+    const media = bare.lastIndexOf("@media", armed);
+    expect(bare.slice(media, bare.indexOf("{", media)).trim()).toBe(
+      "@media screen and (prefers-reduced-motion: no-preference)",
+    );
+    const motion = fs.readFileSync(
+      path.join(REPO_ROOT, "src/components/marketing/landing-motion.tsx"),
+      "utf8",
+    );
+    expect(motion).toContain('"(prefers-reduced-motion: reduce)"');
+    expect(motion).toContain('"focusin"');
+    expect(
+      fs.existsSync(
+        path.join(REPO_ROOT, "src/components/marketing/reveal.tsx"),
+      ),
+    ).toBe(false);
+  });
+
+  it("every movement in marketing.css sits inside prefers-reduced-motion: no-preference (RD-F-35)", () => {
+    const css = fs
+      .readFileSync(
+        path.join(REPO_ROOT, "src/app/(marketing)/marketing.css"),
+        "utf8",
+      )
+      .replace(/\/\*[\s\S]*?\*\//g, "");
+    // Drop every no-preference block (balanced braces); what is left may
+    // declare no animation, transition or transform except a keyframe's.
+    let rest = "";
+    let i = 0;
+    const OPEN = /@media [^{]*prefers-reduced-motion: no-preference[^{]*\{/g;
+    while (i < css.length) {
+      OPEN.lastIndex = i;
+      const at = OPEN.exec(css)?.index ?? -1;
+      if (at < 0) {
+        rest += css.slice(i);
+        break;
+      }
+      rest += css.slice(i, at);
+      let depth = 0;
+      let j = css.indexOf("{", at);
+      for (; j < css.length; j++) {
+        if (css[j] === "{") depth++;
+        else if (css[j] === "}" && --depth === 0) break;
+      }
+      i = j + 1;
+    }
+    const outside = rest.replace(/@keyframes[\s\S]*?\n\}/g, "");
+    expect(outside).not.toMatch(
+      /\banimation(-name)?:|\btransition:|\btransform:/,
+    );
+    expect(css).toContain("@supports (animation-timeline: view())");
+    expect(css).toMatch(/\.landing \{\s*overflow-x: clip;/);
+    expect(css).not.toMatch(/backdrop-filter: blur|#[0-9a-f]{3,8}\b|rgba?\(/i);
+  });
+
+  it("the hero paints at once: no entrance fade, rise or delay on its words, actions or capture (RD-F-44)", async () => {
+    const html = await page("welcome", off({ signupMode: "public" }));
+    const hero = html.slice(
+      html.indexOf('aria-labelledby="hero"'),
+      html.indexOf('aria-labelledby="today"'),
+    );
+    expect(hero).toContain('id="hero"');
+    expect(hero).not.toMatch(/data-reveal|landing-rise|landing-settle|--i:/);
+    // (The CTA's Suspense skeleton may pulse; that is a placeholder, not an
+    // entrance: nothing in the hero starts hidden or waits.)
+    expect(hero).not.toMatch(
+      /\bopacity-0\b|\bdelay-|animation-delay|\bin-fade/,
+    );
+    const css = fs.readFileSync(
+      path.join(REPO_ROOT, "src/app/(marketing)/marketing.css"),
+      "utf8",
+    );
+    expect(css).not.toMatch(/landing-rise|landing-settle/);
+  });
+
+  it("the sticky capsule never hides a focused element: the page scrolls with room for it", () => {
+    const css = fs.readFileSync(
+      path.join(REPO_ROOT, "src/app/(marketing)/marketing.css"),
+      "utf8",
+    );
+    expect(css).toMatch(
+      /html:has\(\.marketing-capsule\) \{\s*scroll-padding-top: 5rem;/,
+    );
+    // The public frame never scrolls sideways, and stays a non-scrolling box
+    // (clip, not hidden) so the sticky header keeps working.
+    const layout = fs.readFileSync(
+      path.join(REPO_ROOT, "src/app/(marketing)/layout.tsx"),
+      "utf8",
+    );
+    expect(layout).toMatch(/className="[^"]*\boverflow-x-clip\b/);
+    expect(layout).not.toMatch(/overflow-(x-)?hidden/);
+  });
+
+  it("the header capsule is the one glass surface, with an opaque fallback in forced colors (RD-F-33)", () => {
+    const frame = fs.readFileSync(
+      path.join(REPO_ROOT, "src/components/marketing/marketing-frame.tsx"),
+      "utf8",
+    );
+    expect(frame).toMatch(/className="marketing-capsule glass layered-float/);
+    const css = fs.readFileSync(
+      path.join(REPO_ROOT, "src/app/(marketing)/marketing.css"),
+      "utf8",
+    );
+    expect(css).toMatch(
+      /@media \(forced-colors: active\) \{\s*\.marketing-capsule \{\s*backdrop-filter: none;\s*background-color: Canvas;\s*border: 1px solid CanvasText;/,
+    );
+    // The demo's checked option keeps an outline when its fill is dropped.
+    expect(css).toMatch(
+      /\[data-demo-picker\] label:has\(:checked\) \{\s*outline: 2px solid Highlight;/,
+    );
+    // No other glass on the landing.
+    const landing = fs.readFileSync(
+      path.join(REPO_ROOT, "src/app/(marketing)/welcome/page.tsx"),
+      "utf8",
+    );
+    const demo = fs.readFileSync(
+      path.join(REPO_ROOT, "src/components/marketing/progression-demo.tsx"),
+      "utf8",
+    );
+    for (const src of [landing, demo]) expect(src).not.toMatch(/\bglass\b/);
+  });
+
+  it("The call carries the progression demo, usable without JavaScript, beside the Exercise capture (RD-F-36, RD-F-38)", async () => {
+    const html = await page("welcome", off());
+    const call = html.slice(
+      html.indexOf('aria-labelledby="call"'),
+      html.indexOf('aria-labelledby="effort"'),
+    );
+    const { buildProgressionDemo, DEMO_LABEL } =
+      await import("@/lib/marketing/progression-demo");
+    const demo = buildProgressionDemo();
+    expect(text(call)).toContain(DEMO_LABEL);
+    expect(text(call)).toContain("Logging is free. The call is Pro.");
+    // Native radios, the first checked: the CSS shows its panel with no script.
+    expect(call.match(/type="radio"/g)).toHaveLength(3);
+    expect(call).toMatch(
+      /value="progress"[^>]*checked=""|checked=""[^>]*value="progress"/,
+    );
+    expect(call.match(/data-demo-panel="/g)).toHaveLength(3);
+    for (const sc of demo.scenarios) {
+      expect(text(call)).toContain(sc.recommendation.action);
+      expect(text(call)).toContain(sc.recommendation.evidence);
+    }
+    // The live region exists before any switch, and is empty.
+    expect(call).toMatch(/<p aria-live="polite" class="sr-only"><\/p>/);
+    // Phones: one result card with the sets behind Show the sets; from
+    // 1024 px the three steps.
+    expect(text(call)).toContain("Show the sets");
+    expect(text(call)).toContain("1 · Logged sets");
+    // The live Exercise capture, both forms.
+    expect(call).toContain('data-shot="exercise" data-form="desktop"');
+    expect(call).toContain('data-shot="exercise" data-form="phone"');
+    // No rolling number (RD-F-37).
+    expect(call).not.toMatch(/odo|data-digit/);
+  });
+
+  it("sections are sheets with curved tops, stacked in order; the bands are dark sheets (RD-F-34)", async () => {
+    const html = await page("welcome", off());
+    const sections = [
+      ...html.matchAll(
+        /<section aria-labelledby="([^"]+)"[^>]*class="([^"]*)"/g,
+      ),
+    ];
+    const curved = sections.filter((m) => m[2].includes("rounded-t-[40px]"));
+    expect(curved.map((m) => m[1])).toEqual([
+      "today",
+      "call",
+      "effort",
+      "log",
+      "gyms",
+      "friends",
+      "help",
+      "boundary",
+      "plans",
+      "platforms",
+      "get-started",
+    ]);
+    for (const band of ["effort", "boundary", "get-started"]) {
+      const m = sections.find((x) => x[1] === band)!;
+      const cls = m[2].split(/\s+/);
+      expect(cls[0]).toBe("dark");
+      for (const c of ["relative", "isolate", "overflow-hidden", "bg-canvas"])
+        expect(cls).toContain(c);
+    }
+    // Each band's photograph carries the scroll-ease hook.
+    expect((html.match(/landing-band-photo/g) ?? []).length).toBe(3);
+  });
+
+  it("hero actions stack full width below 640 px and sit side by side from it (RD-D-97)", async () => {
+    const html = await page("welcome", off({ signupMode: "public" }));
+    // The calls to action stream in after the shell, so read the whole page:
+    // the hero and the closing card each hold two actions.
+    expect(
+      (html.match(/class="flex w-full flex-wrap gap-3 sm:w-auto/g) ?? [])
+        .length,
+    ).toBe(2);
+    expect((html.match(/w-full sm:w-auto md:h-12/g) ?? []).length).toBe(4);
+  });
+
+  it("masks the server-resolved parts for the baselines (RD-D-37)", async () => {
+    const html = await page("welcome", off());
+    // Two calls to action (hero, closing) and the Pro availability line.
+    expect((html.match(/data-visual-mask/g) ?? []).length).toBe(3);
   });
 });
 
@@ -146,10 +713,11 @@ describe("pricing (design Screen 2)", () => {
     expect(t).toContain("Not on sale yet");
     expect(t).toContain("Pro subscriptions aren't on sale yet");
     // No ACTION toward paying: no link or button labelled for it. (Plan
-    // descriptions like "unless you subscribe" are words, not actions.)
-    expect(actions(html).join(" | ")).not.toMatch(
-      /subscribe|buy|pay|checkout/i,
-    );
+    // descriptions like "unless you subscribe" are words, not actions.) The
+    // page's actions are really read: the Free card's action is among them.
+    const labels = actions(html);
+    expect(labels).toContain(resolveCta(ctx).primary.label);
+    expect(labels.join(" | ")).not.toMatch(/subscribe|buy|pay|checkout/i);
     expect(html).not.toContain('href="/settings/billing"');
   });
 
@@ -177,8 +745,11 @@ describe("pricing (design Screen 2)", () => {
 describe("marketing truth (P21-AC8)", () => {
   const MARKETING_FILES = [
     "src/lib/marketing/copy.ts",
+    // The public plan lists live in the shared package since A6 (RD-A6-2).
+    "../../packages/shared/src/billing/features.ts",
     "src/lib/marketing/cta.ts",
     "src/lib/marketing/screenshots.ts",
+    "src/lib/marketing/claims.ts",
     "src/app/(marketing)/welcome/page.tsx",
     "src/app/(marketing)/pricing/page.tsx",
     "src/app/(marketing)/changelog/page.tsx",
@@ -186,7 +757,15 @@ describe("marketing truth (P21-AC8)", () => {
     "src/components/marketing/marketing-frame.tsx",
     "src/components/marketing/availability.tsx",
     "src/components/marketing/screenshot-frame.tsx",
+    "src/components/marketing/help-link.tsx",
+    "src/components/marketing/marketing-nav.tsx",
     "src/components/marketing/copy-code.tsx",
+    // GainPeak 2.0 F3: the landing's demo and frame pieces.
+    "src/lib/marketing/progression-demo.ts",
+    "src/components/marketing/progression-demo.tsx",
+    "src/components/marketing/progression-demo-enhancer.tsx",
+    "src/components/marketing/landing-motion.tsx",
+    "src/components/marketing/photo-band.tsx",
   ];
 
   it("uses none of the banned phrases", async () => {
@@ -220,9 +799,8 @@ describe("marketing truth (P21-AC8)", () => {
   });
 
   it("Pro names only capabilities the code gates today (no plan import, coaching, or generation)", async () => {
-    const { PRO_FEATURES, PLANS_SUMMARY } =
-      await import("@/lib/marketing/copy");
-    const all = [...PRO_FEATURES, PLANS_SUMMARY.pro].join(" ").toLowerCase();
+    const { PRO_FEATURES } = await import("@/lib/marketing/copy");
+    const all = PRO_FEATURES.join(" ").toLowerCase();
     expect(all).not.toMatch(/import|coach|program|generate|\bai\b/);
   });
 
@@ -235,15 +813,10 @@ describe("marketing truth (P21-AC8)", () => {
   });
 });
 
-describe("screenshot frames load one image each (review findings 3/4)", () => {
-  it("renders one <img> per captured frame, and every <source> has dimensions", async () => {
+describe("screenshot frames (spec §9.5)", () => {
+  it("every captured frame is one <picture> with one <img>, and every <source> has dimensions", async () => {
     const html = await page("welcome", off());
     const pictures = html.match(/<picture[\s\S]*?<\/picture>/g) ?? [];
-    // Three captured frames: exercise, logging, trend. The Today panel is now a
-    // rendered Overload-UI mock (no baked-in name), and the per-gym section uses
-    // a custom comparison, so those shots don't render here (they stay available
-    // assets in the manifest).
-    expect(pictures.length).toBe(3);
     for (const p of pictures) {
       expect(p.match(/<img /g)).toHaveLength(1);
       for (const src of p.match(/<source [^>]*>/g) ?? []) {
@@ -251,36 +824,26 @@ describe("screenshot frames load one image each (review findings 3/4)", () => {
         expect(src).toMatch(/height="\d+"/);
       }
     }
-    // Every product screenshot lazy-loads: the only eager image is the hero
-    // photograph (the LCP), which is a next/image, not a screenshot frame.
-    for (const p of pictures) expect(p).not.toContain('loading="eager"');
-    expect(html.match(/loading="eager"/g)).toHaveLength(1);
+    // At most one eager image: the hero's phone capture once it exists.
+    expect((html.match(/loading="eager"/g) ?? []).length).toBeLessThanOrEqual(
+      1,
+    );
   });
-});
 
-describe("screenshot manifest (RD-19)", () => {
-  it("every captured source exists and every entry is synthetic", async () => {
-    const { SHOTS } = await import("@/lib/marketing/screenshots");
-    for (const shot of Object.values(SHOTS)) {
-      expect(shot.alt.length).toBeGreaterThan(20);
-      if (!shot.sources) {
-        expect(shot.provenance).toBeNull();
-        continue;
-      }
-      expect(shot.provenance?.synthetic).toBe(true);
-      expect(shot.provenance?.fixtureVersion).toMatch(/^demo-v\d+$/);
-      const images = [
-        shot.sources.light.desktop,
-        shot.sources.light.phone,
-        shot.sources.dark?.desktop,
-        shot.sources.dark?.phone,
-      ].filter((i): i is NonNullable<typeof i> => Boolean(i));
-      for (const img of images) {
-        expect(img.src).toMatch(/^\/marketing\/screens\/[a-z0-9-]+\.png$/);
-        expect(fs.existsSync(path.join(REPO_ROOT, "public", img.src))).toBe(
-          true,
-        );
-      }
+  it("frames every shot the design places, in its form", async () => {
+    const html = await page("welcome", off());
+    for (const [shot, form] of [
+      ["today", "desktop"],
+      ["today", "phone"],
+      ["spotlight", "phone"],
+      ["exercise", "desktop"],
+      ["exercise", "phone"],
+      ["workout", "phone"],
+      ["history", "desktop"],
+      ["profile", "phone"],
+      ["help", "phone"],
+    ]) {
+      expect(html).toContain(`data-shot="${shot}" data-form="${form}"`);
     }
   });
 });

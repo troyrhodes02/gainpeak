@@ -24,6 +24,7 @@ import {
   buildEdits,
   initialDraft,
 } from "@/components/history/workout-editor";
+import { rowErrors } from "@overload/shared/logging/workout-draft";
 import type { LoggedWorkoutDetailDto } from "@overload/shared/contracts/logging";
 import type { EditCandidate } from "@/lib/logging/corrections";
 
@@ -152,7 +153,9 @@ function type(label: string, value: string) {
 }
 
 function render(d = detail()) {
-  act(() => root.render(<WorkoutEditor detail={d} candidates={candidates} />));
+  act(() =>
+    root.render(<WorkoutEditor unit="lb" detail={d} candidates={candidates} />),
+  );
 }
 
 describe("buildEdits (OVE-320)", () => {
@@ -250,7 +253,8 @@ describe("Edit workout (OVE-320)", () => {
         {
           kind: "edit_set",
           loggedSetId: "s-2",
-          weightLbs: 185,
+          // Weight Units: the weight travels with its unit (RD-U8).
+          weight: { value: 185, unit: "lb" },
           reps: 7,
           rir: null,
         },
@@ -258,7 +262,7 @@ describe("Edit workout (OVE-320)", () => {
           kind: "add_set",
           loggedExerciseId: "le-bench",
           setNumber: 3,
-          weightLbs: 175,
+          weight: { value: 175, unit: "lb" },
           reps: 6,
           rir: null,
         },
@@ -365,12 +369,160 @@ describe("Edit workout (OVE-320)", () => {
     expect(button("Reload")).toBeUndefined();
   });
 
-  it("only a Wing-It workout offers Add exercise", () => {
-    render();
-    expect(button("Add exercise")).toBeUndefined();
+  it("every workout offers Add exercise; on a planned one it's tagged added (A3b)", () => {
+    const base = detail();
+    render(
+      detail({
+        exercises: [
+          base.exercises[0]!,
+          {
+            ...base.exercises[0]!,
+            loggedExerciseId: "le-curl",
+            exerciseId: "ex-curl",
+            performedName: "Hammer Curl",
+            plannedName: "Hammer Curl",
+            openEnded: true,
+            added: true,
+          },
+        ],
+      }),
+    );
+    expect(button("Add exercise")).toBeDefined();
+    const tags = [...host.querySelectorAll('[data-testid="added-tag"]')];
+    expect(tags).toHaveLength(1);
+    // Read once: the visible word is hidden from a screen reader.
+    expect(tags[0]!.querySelector('[aria-hidden="true"]')?.textContent).toBe(
+      "Added",
+    );
+    expect(tags[0]!.querySelector(".sr-only")?.textContent).toBe(
+      "Added to this workout",
+    );
     act(() => root.unmount());
     root = createRoot(host);
     render(detail({ kind: "wing_it" }));
     expect(button("Add exercise")).toBeDefined();
+  });
+});
+
+describe("A5 contextual help (design §12 CX3)", () => {
+  it("the header's ? opens Edit workout's article", () => {
+    render();
+    const b = host.querySelector("[data-help-context]");
+    expect(b?.getAttribute("data-help-context")).toBe("history.editWorkout");
+    expect(b?.getAttribute("aria-label")).toBe("About Edit workout");
+  });
+});
+
+/**
+ * Weight Units (A4c design Screen 5; GainPeak E8c-1, RD-E-101, RD-E-104):
+ * Edit workout in kilograms. Weights show and are typed in the account's
+ * unit; a saved weight left as shown goes back exactly as it was entered (so
+ * a reps fix never rewrites how a set is stored), and a changed one as
+ * typed, with the shown unit.
+ */
+describe("Edit workout in kilograms (Weight Units)", () => {
+  const kgDetail = () => {
+    const d = detail();
+    const [bench] = d.exercises;
+    bench.sets = [
+      // Typed in pounds: shown converted, with how it was logged.
+      {
+        ...bench.sets[0],
+        weightLbs: 225,
+        weight: { lb: 225, kg: 102.06, unit: "lb" },
+      },
+      // Typed in kilograms: shown exactly as typed.
+      {
+        ...bench.sets[1],
+        weightLbs: 220.46,
+        weight: { lb: 220.46, kg: 100, unit: "kg" },
+      },
+      // 0.01 lb rounds to 0.00 kg (RD-E-101).
+      {
+        loggedSetId: "s-3",
+        setNumber: 3,
+        weightLbs: 0.01,
+        weight: { lb: 0.01, kg: 0, unit: "lb" },
+        reps: 8,
+        rir: null,
+        extra: false,
+      },
+    ];
+    return d;
+  };
+
+  it("prefills from the per-unit weights and sends nothing untouched", () => {
+    const draft = initialDraft(kgDetail(), "kg");
+    expect(draft[0].sets.map((s) => s.weight)).toEqual(["102.06", "100", "0"]);
+    expect(buildEdits(draft, "kg")).toEqual([]);
+  });
+
+  it("a reps fix sends the weight as it was entered, in its own unit, and checks nothing it didn't change", () => {
+    const draft = initialDraft(kgDetail(), "kg");
+    const sets = draft[0].sets.map((s) => ({ ...s, reps: "9" }));
+    const changed = [{ ...draft[0], sets }, draft[1]];
+    expect(rowErrors(changed[0], 2, "kg")).toBeNull();
+    expect(buildEdits(changed, "kg")).toEqual([
+      {
+        kind: "edit_set",
+        loggedSetId: "s-1",
+        weight: { value: 225, unit: "lb" },
+        reps: 9,
+        rir: 2,
+      },
+      {
+        kind: "edit_set",
+        loggedSetId: "s-2",
+        weight: { value: 100, unit: "kg" },
+        reps: 9,
+        rir: null,
+      },
+      {
+        kind: "edit_set",
+        loggedSetId: "s-3",
+        weight: { value: 0.01, unit: "lb" },
+        reps: 9,
+        rir: null,
+      },
+    ]);
+  });
+
+  it("a changed weight is checked and sent in kilograms", async () => {
+    mockSave.mockResolvedValue({ ok: true, data: { changed: true } });
+    act(() =>
+      root.render(
+        <WorkoutEditor unit="kg" detail={kgDetail()} candidates={candidates} />,
+      ),
+    );
+    expect(host.textContent).toContain("Logged as 225 lb");
+    // The field names the line (review of #542, L2).
+    const field = host.querySelector("input[id$='-w']") as HTMLInputElement;
+    const lineId = field.getAttribute("aria-describedby")!;
+    expect(document.getElementById(lineId)?.textContent).toBe(
+      "Logged as 225 lb",
+    );
+    expect(document.getElementById(lineId)?.className).toContain(
+      "text-[13px] text-text-secondary",
+    );
+    type("Set 1 weight in kilograms", "4535.93");
+    expect(button("Save changes")!.disabled).toBe(true);
+    expect(host.textContent).toContain(
+      "Enter a weight of 4,535.92 kg or less.",
+    );
+    type("Set 1 weight in kilograms", "105");
+    expect(host.textContent).not.toContain("Logged as 225 lb");
+    await act(async () => button("Save changes")!.click());
+    expect(mockSave).toHaveBeenCalledWith({
+      loggedSessionId: "ls-1",
+      edits: [
+        {
+          kind: "edit_set",
+          loggedSetId: "s-1",
+          weight: { value: 105, unit: "kg" },
+          reps: 8,
+          rir: 2,
+        },
+      ],
+    });
   });
 });

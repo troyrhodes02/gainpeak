@@ -33,6 +33,7 @@ const set = (weightLbs: number, reps: number, dateLabel: string) => ({
 describe("ExerciseRecords", () => {
   const html = renderToStaticMarkup(
     <ExerciseRecords
+      unit="lb"
       scopeName={null}
       records={{
         kind: "loaded",
@@ -63,15 +64,17 @@ describe("ExerciseRecords", () => {
   });
 
   it("is a record, not a reward: no tag colours, badges, icons, or 'new'", () => {
-    expect(html).not.toMatch(
-      /text-progress|text-deload|bg-progress|<svg|badge/i,
-    );
+    expect(html).not.toMatch(/text-progress|text-deload|bg-progress|badge/i);
+    // The one icon is "All rep records"'s disclosure chevron (A4, RD-A4-10).
+    expect(html.match(/<svg/g)).toHaveLength(1);
+    expect(html).toContain("lucide-chevron-right");
     expect(text(html)).not.toMatch(/new|!|PR\b/);
   });
 
   it("names the gym for a machine", () => {
     const m = renderToStaticMarkup(
       <ExerciseRecords
+        unit="lb"
         scopeName="Downtown Gym"
         records={{
           kind: "loaded",
@@ -89,6 +92,7 @@ describe("ExerciseRecords", () => {
     const b = text(
       renderToStaticMarkup(
         <ExerciseRecords
+          unit="lb"
           scopeName={null}
           records={{
             kind: "bodyweight",
@@ -149,13 +153,12 @@ describe("SessionHistoryList", () => {
   ];
   const html = renderToStaticMarkup(
     <SessionHistoryList
+      unit="lb"
       rows={rows}
-      total={14}
-      showingAll={false}
+      page={{ page: 1, pageSize: 10, total: 14, totalPages: 2 }}
+      hrefFor={(p) => `/exercises/x?sessionsPage=${p}`}
       externalLoad
       noGymScope={false}
-      viewAllHref="/exercises/x?sessions=all"
-      recentOnlyHref="/exercises/x"
       scopeName={null}
     />,
   );
@@ -189,22 +192,26 @@ describe("SessionHistoryList", () => {
     );
   });
 
-  it("offers every session when only the recent ones are shown", () => {
-    expect(t).toContain("View all 14 sessions");
-    expect(html).toContain('href="/exercises/x?sessions=all"');
+  it("E5a: pages the sessions with the numbered pager, never View all", () => {
+    expect(t).not.toContain("View all");
+    expect(html).toMatch(/<nav[^>]*aria-label="Session pages"/);
+    expect(html).toMatch(
+      /<a[^>]*aria-current="page"[^>]*href="\/exercises\/x\?sessionsPage=1">1<\/a>/,
+    );
+    expect(html).toContain('href="/exercises/x?sessionsPage=2"');
+    expect(t).toContain("Page 1 of 2");
   });
 
   it("the no-gym scope says why there are no calls", () => {
     const n = text(
       renderToStaticMarkup(
         <SessionHistoryList
+          unit="lb"
           rows={[sessionRow({ call: "none", gymName: null })]}
-          total={1}
-          showingAll
+          page={{ page: 1, pageSize: 10, total: 1, totalPages: 1 }}
+          hrefFor={(p) => `/exercises/x?sessionsPage=${p}`}
           externalLoad
           noGymScope
-          viewAllHref=""
-          recentOnlyHref=""
           scopeName="No gym recorded"
         />,
       ),
@@ -219,6 +226,7 @@ describe("SessionHistoryList", () => {
     const b = text(
       renderToStaticMarkup(
         <SessionHistoryList
+          unit="lb"
           rows={[
             sessionRow({
               workingSets: [
@@ -228,12 +236,10 @@ describe("SessionHistoryList", () => {
               plannedSets: 2,
             }),
           ]}
-          total={1}
-          showingAll
+          page={{ page: 1, pageSize: 10, total: 1, totalPages: 1 }}
+          hrefFor={(p) => `/exercises/x?sessionsPage=${p}`}
           externalLoad={false}
           noGymScope={false}
-          viewAllHref=""
-          recentOnlyHref=""
           scopeName={null}
         />,
       ),
@@ -293,7 +299,7 @@ describe("ExerciseGoals", () => {
 
   it("the active goal with the Goals numbers, then past goals; rows open the goal", () => {
     const html = renderToStaticMarkup(
-      <ExerciseGoals goals={goals} newGoalHref={null} />,
+      <ExerciseGoals unit="lb" goals={goals} newGoalHref={null} />,
     );
     const t = text(html);
     expect(t).toContain("225 lb × 5 93% Best 185 × 10 · Fri, Oct 9");
@@ -306,7 +312,11 @@ describe("ExerciseGoals", () => {
   it("no goal: offers the existing form only when eligible", () => {
     const none = { ...goals, active: null, past: [], newGoalEligible: true };
     const html = renderToStaticMarkup(
-      <ExerciseGoals goals={none} newGoalHref="/goals/new/ex?gymId=g" />,
+      <ExerciseGoals
+        unit="lb"
+        goals={none}
+        newGoalHref="/goals/new/ex?gymId=g"
+      />,
     );
     expect(text(html)).toBe("Goals No goal on this lift. Set a goal");
     expect(html).toContain('href="/goals/new/ex?gymId=g"');
@@ -315,6 +325,7 @@ describe("ExerciseGoals", () => {
   it("bodyweight says why there are none", () => {
     const html = renderToStaticMarkup(
       <ExerciseGoals
+        unit="lb"
         goals={{
           active: null,
           past: [],
@@ -346,6 +357,7 @@ describe("ExerciseTrend", () => {
   it("loaded: e1RM and Weight tabs; one point is a sentence, never a chart", () => {
     const html = renderToStaticMarkup(
       <ExerciseTrend
+        unit="lb"
         e1rm={trend([234])}
         weight={trend([185])}
         reps={null}
@@ -358,13 +370,17 @@ describe("ExerciseTrend", () => {
     expect(t).toContain(
       "One session so far: e1RM 234 lb. The trend starts at two.",
     );
-    expect(html).not.toContain("<svg");
+    // No chart: the only drawing is the heading's help "?" (A5 CX3).
+    expect(html.slice(html.indexOf('role="tabpanel"'))).not.toContain("<svg");
+    expect(html.match(/<svg/g)).toHaveLength(1);
+    expect(html).toContain('data-help-context="exercise.trend"');
   });
 
   it("two or more points: the latest value and the footnote", () => {
     const t = text(
       renderToStaticMarkup(
         <ExerciseTrend
+          unit="lb"
           e1rm={trend([240, 247])}
           weight={trend([185, 185])}
           reps={null}
@@ -381,6 +397,7 @@ describe("ExerciseTrend", () => {
     const t = text(
       renderToStaticMarkup(
         <ExerciseTrend
+          unit="lb"
           e1rm={trend([240, 247])}
           weight={null}
           reps={null}
@@ -396,6 +413,7 @@ describe("ExerciseTrend", () => {
   it("bodyweight: one Reps view, no tabs, no load", () => {
     const html = renderToStaticMarkup(
       <ExerciseTrend
+        unit="lb"
         e1rm={null}
         weight={null}
         reps={trend([18, 20])}

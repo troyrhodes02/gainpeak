@@ -19,6 +19,7 @@ import { getExerciseGoals } from "@/lib/goals/queries";
 import { getExerciseHistory } from "@/lib/progression/history-queries";
 import type { ExerciseHistoryViewDto } from "@overload/shared/contracts/exercise-history";
 import { requireIdempotencyKey } from "./resources";
+import { pageParam, pageSizeParam } from "./paging";
 
 /**
  * Goals & Exercise History's mobile adapters (Pitch 21i spec §6). Like the
@@ -129,12 +130,24 @@ export async function createGoalFromRequest(
   ) {
     throw shapeError("gymId", "Send gymId as a string or null.");
   }
-  const input = {
-    exerciseId: body.exerciseId,
-    gymId: (body.gymId as string | null | undefined) ?? null,
-    targetWeightLbs: scalar(body.targetWeightLbs, "targetWeightLbs"),
-    targetReps: scalar(body.targetReps, "targetReps"),
-  };
+  // Weight Units (A4c RD-U8): a typed `targetWeight` (with its unit) wins;
+  // createGoal checks its shape and value. Without it the legacy pound field
+  // is read exactly as before, so an old request's idempotency body is
+  // unchanged.
+  const input =
+    body.targetWeight !== undefined
+      ? {
+          exerciseId: body.exerciseId,
+          gymId: (body.gymId as string | null | undefined) ?? null,
+          targetWeight: body.targetWeight,
+          targetReps: scalar(body.targetReps, "targetReps"),
+        }
+      : {
+          exerciseId: body.exerciseId,
+          gymId: (body.gymId as string | null | undefined) ?? null,
+          targetWeightLbs: scalar(body.targetWeightLbs, "targetWeightLbs"),
+          targetReps: scalar(body.targetReps, "targetReps"),
+        };
   try {
     return await withIdempotency<CreateGoalResponseDto>(
       account,
@@ -181,7 +194,8 @@ export function readGoalForm(
 }
 
 /**
- * E8 `GET /exercises/{exerciseId}/history?scope=&sessions=all`: the web
+ * E8 `GET /exercises/{exerciseId}/history?scope=&sessions=all` (or, since
+ * GainPeak 2.0 E5a, `&sessionsPage=&pageSize=` for one page): the web
  * exercise page's two reads — the GATED history (`getExerciseHistory`, which
  * withholds every Pro field on a Free account and sets `locked`) and the
  * goals set on the lift — serialized as-is. `scope` picks a machine's gym
@@ -195,10 +209,17 @@ export async function readExerciseHistory(
   params: URLSearchParams,
 ): Promise<ExerciseHistoryViewDto> {
   const scope = params.get("scope");
+  // GainPeak 2.0 E5a (RD-E-74): `sessionsPage` (and `pageSize`) ask for one
+  // page of sessions; without it the legacy shape is unchanged.
+  const sessionsPage = pageParam(params, "sessionsPage");
+  const pageSize = pageSizeParam(params);
   const [history, goals] = await Promise.all([
     getExerciseHistory(account, exerciseId, {
       scope: scope && scope.length <= 64 ? scope : null,
       allSessions: params.get("sessions") === "all",
+      ...(sessionsPage !== null
+        ? { sessionsPage: { page: sessionsPage, pageSize } }
+        : {}),
     }),
     getExerciseGoals(account, exerciseId),
   ]);

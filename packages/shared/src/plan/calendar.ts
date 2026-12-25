@@ -97,6 +97,38 @@ export function todayIso(timeZone = "UTC", now: Date = new Date()): string {
   return isoDateInZone(now, timeZone);
 }
 
+/**
+ * The first instant of the calendar date `iso` in `timeZone` (Overload 2.0 C,
+ * spec §6.3 "startOfToday"): the earliest instant whose date there is `iso`.
+ * Found by search rather than offset arithmetic, so a day whose midnight a
+ * daylight-saving jump skips still begins at its first real instant.
+ */
+export function startOfDayInZone(iso: string, timeZone: string): Date {
+  const date = parseIsoDate(iso);
+  if (!date) throw new Error(`Not a calendar date: ${iso}`);
+  const fmt = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  const dateAt = (t: number) => {
+    const parts = fmt.formatToParts(new Date(t));
+    const get = (type: string) => parts.find((p) => p.type === type)?.value;
+    return `${get("year")}-${get("month")}-${get("day")}`;
+  };
+  // Every zone's offset is within ±15 hours of UTC, so the day starts in
+  // (UTC midnight − 15 h, UTC midnight + 15 h]. Smallest t with date ≥ iso.
+  let lo = date.getTime() - 15 * 3_600_000;
+  let hi = date.getTime() + 15 * 3_600_000;
+  while (hi - lo > 1) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (dateAt(mid) >= iso) hi = mid;
+    else lo = mid;
+  }
+  return new Date(hi);
+}
+
 export function addDays(iso: string, days: number): string {
   const date = parseIsoDate(iso);
   if (!date) throw new Error(`Not a calendar date: ${iso}`);

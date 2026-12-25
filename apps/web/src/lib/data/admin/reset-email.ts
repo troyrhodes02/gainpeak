@@ -48,14 +48,14 @@ export type RecoveryEmailSender = (email: string) => Promise<void>;
 
 /**
  * Trigger the standard Supabase recovery email, the identical call recovery.ts
- * makes (its template links to /auth/confirm). A refusal throws so the
+ * makes (its template links to /auth/confirm/recovery). A refusal throws so the
  * transaction rolls back and the audit entry is never written.
  */
-async function defaultSendRecoveryEmail(email: string): Promise<void> {
+export async function defaultSendRecoveryEmail(email: string): Promise<void> {
   const supabase = await createServerSupabase();
-  // Same destination as recovery.ts: this deployment's /auth/confirm.
+  // Same destination as recovery.ts: this deployment's /auth/confirm/recovery.
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: await requestAuthConfirmUrl(),
+    redirectTo: await requestAuthConfirmUrl("recovery"),
   });
   if (error) {
     throw new Error(

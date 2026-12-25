@@ -1,3 +1,7 @@
+// Overload 2.0 C: deletion/export import social-access, which now reaches the
+// account-scoped client module (the showcase's owner read scope); these
+// units never touch a database.
+jest.mock("@/lib/db", () => ({ prisma: {} }));
 import type { Account } from "@/lib/data/account";
 import {
   buildAccountExport,
@@ -74,6 +78,7 @@ function fakeAccount(): {
   const account = {
     userId: "11111111-1111-1111-1111-111111111111",
     timeZone: "America/Chicago",
+    weightUnit: "lb",
     db: db as unknown as Account["db"],
   } satisfies Account;
   return { account, calls };
@@ -179,6 +184,8 @@ describe("buildAccountExport (spec §9, R7)", () => {
       "profile",
       // Pitch 27B: friends, requests, blocked, and invitations by username.
       "social",
+      // Weight Units (A4c spec §11.5; RD-U12): how to read the weight columns.
+      "units",
       ...OWNED_MODELS.map((m) => OWNED_MODEL_EXPORT[m].exportKey),
     ];
     expect(keys).toEqual([...new Set(expected)].sort());
@@ -243,9 +250,9 @@ describe("buildAccountExport (spec §9, R7)", () => {
 });
 
 describe("exportFilename", () => {
-  it("names the file overload-export-YYYY-MM-DD.json", () => {
+  it("names the file gainpeak-export-YYYY-MM-DD.json (O2-E RD-E-51)", () => {
     expect(exportFilename("2026-10-29")).toBe(
-      "overload-export-2026-10-29.json",
+      "gainpeak-export-2026-10-29.json",
     );
   });
 });

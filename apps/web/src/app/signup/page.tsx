@@ -9,7 +9,7 @@ import { isTurnstileBypassEnabled } from "@/lib/accounts/turnstile-bypass";
 import { SignupForm } from "./signup-form";
 
 export const metadata: Metadata = {
-  title: "Create your account — Overload",
+  title: "Create your account — GainPeak",
 };
 
 /**
@@ -38,7 +38,7 @@ export const instant = false;
 const signInLink = (
   <Link
     href="/login"
-    className="font-medium text-primary underline-offset-4 hover:underline"
+    className="font-medium text-accent-text underline-offset-4 hover:underline"
   >
     Sign in
   </Link>
@@ -50,7 +50,9 @@ export default async function SignupPage() {
   if (mode === "closed") {
     return (
       <AuthCard>
-        <h1 className="text-lg font-semibold">Signup isn&apos;t open</h1>
+        <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
+          Signup isn&apos;t open
+        </h1>
         <p className="text-sm text-muted-foreground">
           New accounts can&apos;t be created right now. If you already have one,
           sign in.
@@ -72,7 +74,7 @@ export default async function SignupPage() {
           <p>Already have an account? {signInLink}</p>
           <p className="flex flex-wrap justify-center gap-x-4 gap-y-1">
             <Link
-              href="/support"
+              href="/help"
               className="font-medium text-muted-foreground underline-offset-4 hover:underline"
             >
               Need help?

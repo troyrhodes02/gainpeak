@@ -1,5 +1,6 @@
 import { useCallback } from "react";
-import { RefreshControl, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
+import { PullRefresh } from "../ui/PullRefresh";
 import { Stack, router, useFocusEffect } from "expo-router";
 import { useGyms } from "../api/resources";
 import { Banner } from "../ui/Banner";
@@ -11,14 +12,16 @@ import { SkeletonCard } from "../ui/Skeleton";
 import { StateView } from "../ui/StateView";
 import { useTheme } from "../ui/ThemeProvider";
 import { GYMS_FOOTNOTE, gymHref } from "./gym-model";
+import { icons } from "@overload/shared/design/icons";
 import { headerActions } from "../ui/stackOptions";
 
 /**
  * G1 Gyms (Pitch 21h design §6, §15): the account's active gyms — the same
  * records the start sheet offers — with the free-text location under each
- * name (shown only here and on G2), and + to add one.
+ * name (shown only here and on G2), and + to add one. Overload 2.0 A4
+ * (design.md P4): Layered rows with the gyms icon tile.
  */
-export function GymsScreen() {
+export function GymsScreen({ stack = "more" }: { stack?: "more" | "plan" }) {
   const { colors, spacing } = useTheme();
   const query = useGyms();
   const notice = useNotice("gyms");
@@ -54,10 +57,11 @@ export function GymsScreen() {
         {gyms.map((g) => (
           <ListRow
             key={g.id}
+            iconTile={icons.gyms.sf}
             title={g.name}
             subtitle={g.address ?? undefined}
             accessory="chevron"
-            onPress={() => router.push(gymHref(g.id))}
+            onPress={() => router.push(gymHref(g.id, stack))}
           />
         ))}
       </GroupedList>
@@ -84,18 +88,12 @@ export function GymsScreen() {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: colors.background }}
-        contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}
-        refreshControl={
-          <RefreshControl
-            refreshing={query.isRefetching}
-            onRefresh={() => void query.refetch()}
-            tintColor={colors.mutedForeground}
-          />
-        }
+        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
+        refreshControl={<PullRefresh onRefresh={() => query.refetch()} />}
       >
         {notice ? (
           <View>
-            <Banner tone="info" message={notice.message} />
+            <Banner tone="info" announce message={notice.message} />
           </View>
         ) : null}
         {body}

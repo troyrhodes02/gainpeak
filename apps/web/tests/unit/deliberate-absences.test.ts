@@ -135,7 +135,9 @@ describe("no workout logging, plan building, or progression", () => {
     // outside the lifter shell, at src/app/admin). Friends & Workout Sharing
     // (Pitch 27) adds `share` (a code someone sent, and the code entry).
     // Shareable Progress Cards (Pitch 28) adds `cards` (the set picker and
-    // the composer; nothing there is stored or public).
+    // the composer; nothing there is stored or public). Overload 2.0 A2 adds
+    // `you` (the profile-first root of the You destination; existing fields
+    // only).
     expect(routes).toEqual([
       "cards",
       "exercises",
@@ -149,6 +151,37 @@ describe("no workout logging, plan building, or progression", () => {
       "settings",
       "share",
       "shared",
+      "you",
+    ]);
+  });
+
+  it("people has exactly its pages (Overload 2.0 B adds find and [username]/send)", () => {
+    // Friends (27B W1/W2) and, from Overload 2.0 B PR 4 (spec §10.1, §10.4),
+    // Find people on its own screen and the send picker. No other page.
+    const peopleDir = path.join(SRC, "app", "(app)", "people");
+    const pages: string[] = [];
+    const walk = (dir: string) => {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, e.name);
+        if (e.isDirectory()) walk(full);
+        else if (e.name === "page.tsx") {
+          pages.push(
+            path.relative(peopleDir, full).replace(/\\/g, "/") || "page.tsx",
+          );
+        }
+      }
+    };
+    walk(peopleDir);
+    expect(pages.sort()).toEqual([
+      // GainPeak 2.0 E5b (RD-E-79): the Friends list as a parallel-route
+      // slot (no URL segment of its own), so it reads its page params.
+      "@list/[...rest]/page.tsx",
+      "@list/page.tsx",
+      "[username]/page.tsx",
+      "[username]/send/page.tsx",
+      "blocked/page.tsx",
+      "find/page.tsx",
+      "page.tsx",
     ]);
   });
 });
@@ -179,7 +212,12 @@ describe("the plan carries no weights, gyms, or performance (Split & Mesocycle B
       (f) =>
         inLib(f.rel, "plan") ||
         f.rel.startsWith("src/app/(app)/plan/") ||
-        f.rel.startsWith("src/components/plan/"),
+        f.rel.startsWith("src/components/plan/") ||
+        // Overload 2.0 A4b: the plan builder's mobile adapters and routes.
+        f.rel === "src/lib/api/mobile/plan-builder.ts",
+    );
+    expect(planCode.map((f) => f.rel)).toContain(
+      "src/lib/api/mobile/plan-builder.ts",
     );
     expect(planCode.length).toBeGreaterThan(10);
     const offending = planCode
@@ -190,6 +228,52 @@ describe("the plan carries no weights, gyms, or performance (Split & Mesocycle B
         ),
       )
       .map((f) => f.rel);
+    expect(offending).toEqual([]);
+  });
+
+  it("the iPhone plan builder never chooses exercises or numbers either (A4b)", () => {
+    // Overload 2.0 A4b spec §12 "Guard": the native builder's screens, models
+    // and hooks. Favorites are allowed here: the exercise picker shows the
+    // lifter's own stars (design X1), which is not choosing for them.
+    const mobile = path.resolve(REPO_ROOT, "..", "mobile");
+    const planDir = path.join(mobile, "src", "plan");
+    const walk = (dir: string): string[] =>
+      fs
+        .readdirSync(dir, { withFileTypes: true })
+        .flatMap((e) =>
+          e.isDirectory()
+            ? walk(path.join(dir, e.name))
+            : /\.tsx?$/.test(e.name)
+              ? [path.join(dir, e.name)]
+              : [],
+        );
+    const targets = [
+      ...walk(planDir),
+      path.join(mobile, "src", "api", "plan-builder.ts"),
+    ];
+    const rel = (f: string) => path.relative(mobile, f);
+    expect(targets.map(rel)).toEqual(
+      expect.arrayContaining([
+        "src/api/plan-builder.ts",
+        "src/plan/builder-model.ts",
+        "src/plan/SetsRepsScreen.tsx",
+        "src/plan/NewBlockScreen.tsx",
+      ]),
+    );
+    const offending = targets
+      .filter((f) =>
+        /generate(Program|Plan|Mesocycle|Session)|suggest|recommend|defaultSets|defaultReps/i.test(
+          // Code only: comments explain what must never happen.
+          fs
+            .readFileSync(f, "utf8")
+            .replace(/\/\*[\s\S]*?\*\//g, "")
+            .replace(/\/\/.*$/gm, "")
+            // The cardio activity-name chips are the shared Cardio Logging
+            // list (also on the web's cardio forms), not a plan suggestion.
+            .replace(/CARDIO_TYPE_SUGGESTIONS/g, ""),
+        ),
+      )
+      .map(rel);
     expect(offending).toEqual([]);
   });
 

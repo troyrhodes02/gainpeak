@@ -212,15 +212,17 @@ function CardioForm({
                     justifyContent: "center",
                     paddingHorizontal: spacing.md,
                     borderRadius: radius.lg,
-                    borderWidth: on ? 2 : 1,
-                    borderColor: on ? colors.foreground : colors.border,
-                    backgroundColor: on ? colors.accent : colors.card,
+                    // The Balanced selection (GainPeak design.md §7 rule 4):
+                    // `accentSoft` with a 1 pt `accentEdge` ring.
+                    borderWidth: 1,
+                    borderColor: on ? colors.accentEdge : colors.border,
+                    backgroundColor: on ? colors.accentSoft : colors.card,
                   }}
                 >
                   <Text
                     size="sm"
                     weight="medium"
-                    tone={on ? "default" : "muted"}
+                    tone={on ? "primary" : "muted"}
                   >
                     {suggestion}
                   </Text>

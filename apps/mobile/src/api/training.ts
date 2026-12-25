@@ -12,9 +12,14 @@ import type {
   LogCardioResponseDto,
 } from "@overload/shared/contracts/cardio";
 import type { GymsResponseDto } from "@overload/shared/contracts/gyms";
+import {
+  LOGGED_EXERCISES_PATH,
+  type LoggedExerciseListDto,
+} from "@overload/shared/contracts/exercise-history";
 import type {
   HistoryMonthDto,
   HistoryWeekDto,
+  WorkoutArchiveDto,
 } from "@overload/shared/contracts/history";
 import type {
   AddExerciseContextDto,
@@ -49,6 +54,7 @@ import {
   type TodayDto,
   type WorkoutViewDto,
 } from "@overload/shared/contracts/views";
+import { workoutArchiveQuery } from "@overload/shared/history/workout-filter";
 import { useApi } from "./ApiProvider";
 import type { ApiError } from "./errors";
 
@@ -69,6 +75,23 @@ export const TRAINING_KEYS = {
     ["history-week", week ?? "current"] as const,
   historyWorkout: (loggedSessionId: string) =>
     ["history-workout", loggedSessionId] as const,
+  /**
+   * Overload 2.0 A4: History → Exercises (`GET /history/exercises`). Built
+   * from logged sets, so every training write marks it stale
+   * (markDerivedStale's "history" prefix).
+   */
+  loggedExercises: ["history", "exercises"] as const,
+  /**
+   * GainPeak 2.0 E5a: one page of History → Workouts
+   * (`GET /history/workouts`). Under the "history" prefix, so every training
+   * write marks it stale with the rest of History.
+   */
+  workoutArchive: (q: {
+    page: number;
+    year: number | null;
+    month: number | null;
+  }) =>
+    ["history", "workouts", q.page, q.year ?? "all", q.month ?? "all"] as const,
   /**
    * Pitch 26: one month of History. Its own prefix, never "history-week":
    * applyConfirmedCompletion rewrites week answers by shape (spec RD-26).
@@ -238,6 +261,45 @@ export function useInsightReadState(
 }
 
 /**
+ * Re-read `queryKey` the moment a write marks it stale while this screen is
+ * in view (Overload 2.0 A6, RD-A6-76). Today's calls and Spotlight are only
+ * marked stale by a training write (`invalidateInsights`, `refetchType:
+ * "none"`), so a screen in the background never re-reads after each write;
+ * but a write made on Today itself (Shift or Skip on the missed-day card, a
+ * Move or Skip in the week strip's sheet) leaves Today in view, and without
+ * this its Spotlight would wait on a skeleton until the lifter left the tab.
+ *
+ * Only an explicit invalidation counts (TanStack's `invalidate` action), never
+ * a failed fetch, so a failure never loops; logging a set invalidates no
+ * insight read, so it causes no re-read here. A read waiting for a connection
+ * is left alone: it resumes on its own once the phone is back online. A read
+ * already in flight started before the write, so it is restarted.
+ */
+export function useRefetchWhenInvalidatedWhileFocused(
+  queryKey: readonly unknown[],
+) {
+  const client = useQueryClient();
+  const key = JSON.stringify(queryKey);
+  useFocusEffect(
+    useCallback(
+      () =>
+        client.getQueryCache().subscribe((event) => {
+          if (event.type !== "updated" || event.action.type !== "invalidate") {
+            return;
+          }
+          if (JSON.stringify(event.query.queryKey) !== key) return;
+          if (event.query.state.fetchStatus === "paused") return;
+          void client.refetchQueries({
+            queryKey: JSON.parse(key) as unknown[],
+            exact: true,
+          });
+        }),
+      [client, key],
+    ),
+  );
+}
+
+/**
  * Today's planned-list calls (Pitch 21g OVE-230, web parity): `GET /today`
  * without core fields, read AFTER and apart from the core Today read, so
  * Today opens as fast as before and the calls fill in when they arrive. Only
@@ -284,6 +346,8 @@ export function invalidateInsights(
         // Today's calls are only marked stale: Today (a tab, so mounted
         // behind every other screen) reads them again when it is next shown
         // (useInsightReadState), never in the background after each write.
+        // A write made on Today while it is in view re-reads them at once
+        // (useRefetchWhenInvalidatedWhileFocused, A6 RD-A6-76).
         ...(queryKey[0] === "today-insights"
           ? { refetchType: "none" as const }
           : {}),
@@ -306,6 +370,48 @@ export function useHistoryWeek(week: string | null) {
   });
 }
 
+/**
+ * GainPeak 2.0 E5a: one page of the all-time workout archive, filtered by
+ * year and month (`GET /history/workouts?page=&year=&month=`). The previous
+ * page stays on screen while the next loads (`keepPreviousData`), and is
+ * replaced, never appended to.
+ */
+export function useWorkoutArchive(q: {
+  page: number;
+  year: number | null;
+  month: number | null;
+}) {
+  const api = useApi();
+  return useQuery<WorkoutArchiveDto, ApiError>({
+    staleTime: OVERVIEW_STALE_MS,
+    queryKey: TRAINING_KEYS.workoutArchive(q),
+    queryFn: ({ signal }) => {
+      const query = workoutArchiveQuery(q);
+      return api.request<WorkoutArchiveDto>(
+        `/history/workouts${query ? `?${query}` : ""}`,
+        { signal },
+      );
+    },
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Overload 2.0 A4: every lift the account has logged (`GET /history/exercises`). */
+export function useLoggedExercises(opts: { enabled?: boolean } = {}) {
+  const api = useApi();
+  return useQuery<LoggedExerciseListDto, ApiError>({
+    enabled: opts.enabled ?? true,
+    staleTime: OVERVIEW_STALE_MS,
+    queryKey: TRAINING_KEYS.loggedExercises,
+    queryFn: ({ signal }) =>
+      api.request<LoggedExerciseListDto>(LOGGED_EXERCISES_PATH, { signal }),
+  });
+}
+
+export function historyMonthPath(month: string | null): string {
+  return month ? `/history/calendar?month=${enc(month)}` : "/history/calendar";
+}
+
 /** Pitch 26: one month of History (`GET /history/calendar?month=`). */
 export function useHistoryMonth(month: string | null) {
   const api = useApi();
@@ -313,10 +419,7 @@ export function useHistoryMonth(month: string | null) {
     staleTime: OVERVIEW_STALE_MS,
     queryKey: TRAINING_KEYS.historyMonth(month),
     queryFn: ({ signal }) =>
-      api.request<HistoryMonthDto>(
-        month ? `/history/calendar?month=${enc(month)}` : "/history/calendar",
-        { signal },
-      ),
+      api.request<HistoryMonthDto>(historyMonthPath(month), { signal }),
     placeholderData: keepPreviousData,
   });
 }
@@ -394,6 +497,20 @@ export function markDerivedStale(client: QueryClient): Promise<void> {
       "goal-form",
       "exercise-history",
       "this-week",
+      // Overload 2.0 A4: History → Exercises (["history", "exercises"]).
+      "history",
+      // Overload 2.0 B (RD-B-52): your profile's counts, achievements,
+      // Highlights and finished workouts per block (["profile-summary"]). A
+      // set write can also complete a goal, so Goals reached moves here too.
+      "profile-summary",
+      // Overload 2.0 B (RD-B-113): your profile's Workouts months
+      // (["profile-month", m]), kept apart from History's ["history-month"]
+      // so a training write never refetches them; You re-reads them when
+      // it is shown.
+      "profile-month",
+      // Overload 2.0 C (spec §11; RD-C-38): What friends see on your profile
+      // (["my-showcase"]): your workout count and new best sets.
+      "my-showcase",
     ].map((key) => client.invalidateQueries({ queryKey: [key], ...stale })),
   ).then(() => undefined);
 }
@@ -527,6 +644,8 @@ function upsertSet(
     setNumber: set.setNumber,
     loggedSetId: set.id,
     weightLbs: set.weightLbs,
+    // Weight Units: the server's weight in both units, when it sent one.
+    ...(set.weight !== undefined ? { weight: set.weight } : {}),
     reps: set.reps,
     rir: set.rir,
     saved: true,
@@ -1049,6 +1168,9 @@ export function mergeCorrectedSet(
                   ? {
                       ...s,
                       weightLbs: set.weightLbs,
+                      // Weight Units: the corrected weight in both units
+                      // (never the row's old one).
+                      weight: set.weight,
                       reps: set.reps,
                       rir: set.rir,
                     }

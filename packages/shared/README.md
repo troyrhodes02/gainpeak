@@ -14,15 +14,19 @@ Tests for this package live in the web's unit project (`apps/web/tests/unit`), w
 | `logging/` | RIR scale, logging-card rules, the weight rule and the one weight formatter, the reps rule, effective schedule and missed days, workout corrections (finish and change-exercise words, Edit workout parsing and draft rules) |
 | `sharing/` | Friends & Workout Sharing (Pitch 27): share codes (generate, normalize, parse a pasted link), the strict snapshot shape (a workout, or a whole block since 27B), limits, and the shared words |
 | `social/` | Profiles, Friends & In-App Sharing (Pitch 27B): limits, the profile and username-query parsers, which profile fields a save sends (`profile-changes`), and the shared words |
+| `profile/` | Overload 2.0 B Profile & Friends: the profile's words (`PROFILE_COPY`, `personName`), Highlights selection, achievements and when a block is finished, Between you rows, the Blocks lines and order, and the Workouts tile's dot row; pure, computed on read |
 | `cards/` | Shareable Progress Cards (Pitch 28 and its R1 refinement): the card content model (what a card draws, defaults with identity off, the accessible summary, freshness check, templates and backgrounds, image format and file name), the video limits and recorder types (`video.ts`), the words, and the one canvas renderer (three templates, mandatory branding, the transparent video overlay) with its generated WebView source |
 | `plan/` | rep targets, calendar and "today" in a time zone, presets, weekday names, plan validation and readiness, and the Plan Library words and activation rules (27C) |
 | `cardio/`, `exercises/`, `goals/`, `gyms/`, `accounts/`, `feedback/` | validation parsers and limits, taxonomy, `isGymVariable`, loading mode, goal progress, the exercise image URL builder |
 | `billing/plans.ts`, `entitlements/types.ts` | plan and capability names and the plan-capability map (data only; the server resolves and enforces) |
-| `release-notes/`, `tour/content.ts`, `appearance/` | release notes, tour copy and order, appearance values |
+| `release-notes/`, `tour/content.ts`, `tour/tours.ts`, `appearance/` | release notes, tour copy and order, the tour ids, appearance values |
+| `help/` | Help & Learning Center (Overload 2.0 A5): the 63 articles and eight topics, config-sourced values and the literal-number guard, destinations, contextual help and the call sheet model, the sheet's first steps (`sheet.ts`), deterministic search, reading time, `validateHelpCatalog`, and the Overload 2.0 invitation's cutover, eligibility and visibility rules (`invitation.ts`) |
+| `site/origin.ts`, `legal/` | the public site origin and the Privacy Policy path and URL |
 | `design/tokens.ts` | colors, radius, type, control heights, overlay, chart (kept equal to the web's `globals.css` by a test) |
+| `units/` | Weight Units (A4c, GainPeak 2.0 E8a): the unit values and preference default, the ONLY home of the pound–kilogram conversion (`kgToLbs` in integer hundredths, equal to 9y's CHECK), the unit words, which typed weight a request carries, and unchanged-detection (`isUnchangedWeight`) |
 | `enums.ts` | Prisma enum values as tuples (checked against `Prisma.$Enums` by a test) |
 | `contracts/` | mobile API request and response types, the error envelope, app config, wire conventions (`wire.ts`) |
-| `ids.ts`, `env.d.ts` | `isUuid`; the one ambient global (`process.env.NODE_ENV`) |
+| `ids.ts`, `words.ts`, `env.d.ts` | `isUuid`; `plural` ("1 set", "14 sets"); the one ambient global (`process.env.NODE_ENV`) |
 
 ## What may be added here later
 

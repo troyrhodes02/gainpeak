@@ -125,10 +125,14 @@ export function gateSessionSummary(
  * trend), the rep-record frontier, and the per-session calls. Each withheld
  * group falls on its own capability; the single `locked` marker (the first
  * missing capability whose result was withheld) drives one upgrade note.
+ *
+ * It reads only the capabilities (Overload 2.0 A6, RD-A6-46), so the
+ * exercise page's plan-unknown read passes `WITHHOLD_ALL`, which carries no
+ * plan, and strips exactly what this strips for an account without Pro.
  */
 export function gateHistory(
   dto: Omit<ExerciseHistoryDto, "locked">,
-  resolved: ResolvedEntitlement,
+  resolved: Pick<ResolvedEntitlement, "capabilities">,
 ): ExerciseHistoryDto {
   const insights = resolved.capabilities.has("progression_insights");
   const trends = resolved.capabilities.has("e1rm_trends");
@@ -162,7 +166,15 @@ export function gateHistory(
   if (records && records.kind === "loaded") {
     if (!trends && records.bestE1rm !== null) {
       withheld.add("e1rm_trends");
-      records = { ...records, bestE1rm: null };
+      // Weight Units (A4c §11.3): the per-unit estimate falls with it, so a
+      // Free account never receives the number in either unit.
+      records = {
+        ...records,
+        bestE1rm: null,
+        ...(records.bestE1rmByUnit !== undefined
+          ? { bestE1rmByUnit: null }
+          : {}),
+      };
     }
     if (!intel && records.repRecords !== null) {
       if (records.repRecords.length > 0) {

@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { ActionSheetIOS, Alert, ScrollView, View } from "react-native";
+import {
+  ActionSheetIOS,
+  Alert,
+  Pressable,
+  ScrollView,
+  View,
+} from "react-native";
 import { Stack, router } from "expo-router";
 import type { LoggedWorkoutDetailDto } from "@overload/shared/contracts/logging";
 import {
@@ -18,6 +24,7 @@ import { useTheme } from "../ui/ThemeProvider";
 import { fewerSetsConfirmation } from "../workout/exercise-actions";
 import { haptic } from "../ui/haptics";
 import { setValueLabel } from "../workout/labels";
+import { useWeightUnit } from "../units/weight-unit";
 import { changeFailureMessage } from "../workout/messages";
 import { editSetHref, editWorkoutHref, workoutHref } from "../workout/routes";
 import { EDIT_COPY } from "@overload/shared/logging/corrections";
@@ -26,6 +33,19 @@ import { CARD_COPY } from "@overload/shared/cards/copy";
 import { progressCardHref } from "../cards/card-model";
 import { IconButton } from "../ui/IconButton";
 import { headerActions } from "../ui/stackOptions";
+import { AddedTag } from "../workout/AddedTag";
+import {
+  formatBestSet,
+  NEW_BEST_COPY,
+} from "@overload/shared/progression/logged-exercise-list";
+import { formatMonthDay } from "@overload/shared/plan/calendar";
+import {
+  exerciseHistoryHref,
+  scopeFromHistoryHref,
+  type HistoryStack,
+} from "../exercise-history/history-model";
+import { NewBestTag } from "../ui/NewBestTag";
+import { useAccountToday } from "./account-today";
 
 /** The section header: the performed name, and what changed about it. */
 export function exerciseHeader(
@@ -97,12 +117,21 @@ export function showWorkoutShareMenu(loggedSessionId: string) {
 export function LoggedWorkoutScreen({
   loggedSessionId,
   inProgress,
+  stack = "history",
 }: {
   loggedSessionId: string;
   /** From the History row: only whether to ask the server for the status. */
   inProgress: boolean;
+  /**
+   * The stack this record is in (A4 RD-A4-11): an exercise name opens its
+   * page in the same stack.
+   */
+  stack?: Exclude<HistoryStack, "root">;
 }) {
   const { colors, spacing } = useTheme();
+  // Weight Units: every weight in the account's unit (A4c design Screen 7).
+  const unit = useWeightUnit();
+  const today = useAccountToday();
   const query = useLoggedWorkout(loggedSessionId);
   // The History row only says to ASK: whether it is still in progress is the
   // server's answer (review #2), so a workout finished since never offers
@@ -200,7 +229,7 @@ export function LoggedWorkoutScreen({
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: colors.background }}
-        contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}
+        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
       >
         {!detail ? (
           query.isError ? (
@@ -243,7 +272,53 @@ export function LoggedWorkoutScreen({
               const short = shortOfPlan(e);
               return (
                 <View key={e.loggedExerciseId} style={{ gap: spacing.sm }}>
-                  <GroupedList header={exerciseHeader(e)}>
+                  {/* A3b (design §5): added to this workout only. */}
+                  {e.added ? <AddedTag /> : null}
+                  {/* A4 (design H2): the name opens the exercise page. */}
+                  <Pressable
+                    accessibilityRole="link"
+                    accessibilityHint="Opens this exercise's records and trend"
+                    onPress={() =>
+                      router.push(
+                        exerciseHistoryHref(
+                          stack,
+                          e.exerciseId,
+                          scopeFromHistoryHref(e.historyHref),
+                        ),
+                      )
+                    }
+                    style={({ pressed }) => ({
+                      minHeight: 44,
+                      justifyContent: "center",
+                      paddingHorizontal: spacing.xs,
+                      opacity: pressed ? 0.7 : 1,
+                    })}
+                  >
+                    <Text variant="bodyStrong" tone="primary">
+                      {exerciseHeader(e)}
+                    </Text>
+                  </Pressable>
+                  {e.newBestSet ? (
+                    <View
+                      style={{
+                        gap: spacing.xs,
+                        paddingHorizontal: spacing.xs,
+                        alignItems: "flex-start",
+                      }}
+                    >
+                      <NewBestTag variant="card" />
+                      <Text variant="caption" tone="muted">
+                        {NEW_BEST_COPY.previous(
+                          formatBestSet(e.newBestSet.previousBest, unit),
+                          formatMonthDay(
+                            e.newBestSet.previousBest.dateIso,
+                            today,
+                          ),
+                        )}
+                      </Text>
+                    </View>
+                  ) : null}
+                  <GroupedList>
                     {e.sets.length === 0 ? (
                       <ListRow title="Not done" />
                     ) : (
@@ -251,7 +326,7 @@ export function LoggedWorkoutScreen({
                         <ListRow
                           key={s.loggedSetId}
                           title={`Set ${s.setNumber}`}
-                          value={setValueLabel(s)}
+                          value={setValueLabel(s, unit)}
                           accessory="chevron"
                           accessibilityHint="Opens this set to correct it"
                           onPress={() =>
@@ -267,6 +342,20 @@ export function LoggedWorkoutScreen({
                       ))
                     )}
                   </GroupedList>
+                  {e.newBestSet ? (
+                    <View style={{ alignItems: "flex-start" }}>
+                      <Button
+                        label={NEW_BEST_COPY.makeCard}
+                        variant="text"
+                        accessibilityLabel={`${NEW_BEST_COPY.makeCard} of your new best ${e.performedName} set`}
+                        onPress={() =>
+                          router.push(
+                            progressCardHref("set", e.newBestSet!.loggedSetId),
+                          )
+                        }
+                      />
+                    </View>
+                  ) : null}
                   {short ? (
                     <View
                       style={{

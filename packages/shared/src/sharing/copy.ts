@@ -14,6 +14,13 @@ export const SHARE_KIND_LABEL: Record<WorkoutShareKindValue, string> = {
   block: "Training block",
 };
 
+/** The Shared screen's pager names (GainPeak 2.0 E5b; RD-E-81). */
+export const SHARE_PAGES = {
+  with: "Shared with me pages",
+  by: "Shared by me pages",
+  links: "Shared links pages",
+} as const;
+
 export const SHARE_COPY = {
   shareTemplate: "Share",
   shareStructure: "Share workout structure",
@@ -63,6 +70,12 @@ export const SHARE_COPY = {
   openField: "Link or code",
   open: "Open",
   openInvalid: "Enter a share link or a 20-character code.",
+  // Overload 2.0 A4 (design §11): the inbox's More ways to share group, on
+  // both clients (the iPhone's shipped words, now shared).
+  moreWays: "More ways to share",
+  openLinkOrCode: "Open a link or code",
+  openLinkOrCodeHelp: "Paste a link or code someone sent you",
+  linksShared: "Links you've shared",
   listTitle: "Shared workouts",
   listHelp:
     "Links you've shared. Anyone with a link can add their own copy until it expires or you stop sharing.",
@@ -70,7 +83,7 @@ export const SHARE_COPY = {
   addedNotice: (block: string) => `Added to ${block}.`,
   capReached: `You have ${SHARE_MAX_LIVE_PER_ACCOUNT} shared links. Stop sharing one to share another.`,
   // Pitch 27B: the three share actions (design W4/N9) and blocks.
-  sendInOverload: "Send in Overload",
+  sendInOverload: "Send in GainPeak",
   shareVia: "Share via…",
   linkCopied: "Link copied",
   messageCopied: "Message copied",
@@ -159,7 +172,7 @@ export function shareSheetMessage(
   kind: WorkoutShareKindValue = "template",
 ): string {
   const what = kind === "block" ? "a training block" : "a workout";
-  return `Here's ${what} from Overload:\n\n${url}\n\nCode: ${formattedCode}`;
+  return `Here's ${what} from GainPeak:\n\n${url}\n\nCode: ${formattedCode}`;
 }
 
 /** "Expires Dec 28" from an ISO timestamp, in the viewer's zone. */

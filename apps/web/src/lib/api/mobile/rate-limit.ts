@@ -33,7 +33,7 @@ export async function checkMobileRateLimit(
     console.error("mobile api: rate-limit counter unavailable");
     return new ApiFailure(
       "internal_error",
-      "Overload is having trouble right now. Try again in a moment.",
+      "GainPeak is having trouble right now. Try again in a moment.",
       undefined,
       503,
     );

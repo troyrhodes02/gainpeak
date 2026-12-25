@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import { AppNav } from "./app-nav";
-import type { ShellAccount } from "./account-footer";
+import type { ShellAccount } from "./shell-account";
 import { AppearanceSync } from "./appearance-sync";
-import { MobileNav } from "./mobile-nav";
-import { OverloadLockup } from "@/components/brand/overload-lockup";
+import { MAIN_ID, SkipLink } from "./skip-link";
+import { TabBar } from "./tab-bar";
+import { GainPeakLockup } from "@/components/brand/gainpeak-lockup";
 import { Toaster } from "@/components/ui/sonner";
 import { TourProvider } from "@/components/tour/tour-provider";
 import { WhatsNewDialog } from "@/components/release-notes/whats-new-dialog";
@@ -17,11 +18,12 @@ import type { TrialNoticeData } from "@/lib/billing/trial-notice";
  * primary navigation. Chrome only — it holds no data access. Later pitches
  * render their surfaces inside the content region and extend nav-items.ts.
  *
- * Phones (below md): a sticky header with the menu button that opens the
- * navigation sheet; nothing is pinned to the bottom except a screen's own
- * thumb-reach action bar. md+: the left sidebar and a static header. Since
- * OVE-119 there is no ⋮ account menu: Settings, Plan & Billing, What's New,
- * feedback, Admin, and Sign out all live in the sidebar and the sheet.
+ * Overload 2.0 A2 (design.md §2–§4): phones (below md) get a compact top bar
+ * with the mark and the floating tab bar of the five destinations; md to lg
+ * an icon rail; lg+ the sidebar. Settings (with Plan & Billing, What's New,
+ * feedback, Admin and sign-out) is reached from You's gear and the sidebar's
+ * account row. While the tab bar shows, `--tabbar-space` (globals.css) lifts
+ * pinned thumb-reach bars and the page end above it.
  *
  * `appearance` is the account's stored preference (read by the layout): the
  * shell keeps the document and the toasts on it. `tourAutoStart` says the
@@ -53,23 +55,35 @@ export function AppShell({
   return (
     <TourProvider autoStart={tourAutoStart}>
       <div className="flex min-h-dvh flex-col md:flex-row">
+        {/* The first tab stop: past the navigation to the page (A6). */}
+        <SkipLink />
         <AppearanceSync appearance={appearance} />
         {/* Left rail at md+; renders nothing below md. */}
         <AppNav account={account} isAdmin={isAdmin} />
 
         <div className="flex min-h-dvh flex-1 flex-col">
-          <header className="sticky top-0 z-20 flex h-14 items-center gap-1 border-b border-border bg-background/95 px-2 backdrop-blur md:static md:z-auto md:h-auto md:gap-0 md:bg-transparent md:px-4 md:py-3 md:backdrop-blur-none">
-            <MobileNav account={account} isAdmin={isAdmin} />
-            <OverloadLockup size="sm" />
+          {/* Phones only: the compact mark (the rail and sidebar carry it at md+).
+              Today draws its own brand row (Overload 2.0 A3), so the mark
+              shows once there. */}
+          <header className="flex h-12 items-center px-4 md:hidden [:root:has([data-brand-row])_&]:hidden [:root:has([data-own-header])_&]:hidden">
+            <GainPeakLockup size="sm" />
           </header>
 
           {/* A page that needs room (the plan-import review) renders an element with
               data-wide-page; :has() widens the region for that page only. Every
               other page keeps the phone-width column. */}
-          <main className="mx-auto w-full max-w-screen-sm flex-1 px-4 py-6 has-[[data-wide-page]]:max-w-screen-2xl">
+          <main
+            id={MAIN_ID}
+            // The skip link's target: it makes main focusable only while it
+            // holds that focus, and no ring shows (A6 §10.1 item 1; RD-A6-104).
+            className="mx-auto w-full max-w-screen-sm flex-1 outline-none px-4 pt-2 pb-[calc(1.5rem+var(--tabbar-space))] has-[[data-wide-page]]:max-w-screen-2xl md:pt-6"
+          >
             {children}
           </main>
         </div>
+
+        {/* Below md: the five destinations (hidden in a workout). */}
+        <TabBar account={account} />
 
         {/* One toaster for the whole authenticated app (archive/undo, saves). */}
         <Toaster theme={appearance} />

@@ -1,4 +1,5 @@
 import type { DashboardDto } from "@overload/shared/contracts/logging";
+import { PRO_NOTE } from "@overload/shared/entitlements/copy";
 import type { PlannedProgressionDto } from "@overload/shared/contracts/progression";
 import type { TodayDto } from "@overload/shared/contracts/views";
 import type { InsightReadState } from "../workout/insight-model";
@@ -40,6 +41,28 @@ export function plannedCalls(
   return full.plannedProgression.map((p) => p.progression);
 }
 
-/** Today's Pro note (the web's today-plan sentence, without a link). */
-export const TODAY_PRO_NOTE =
-  "Progress, hold, and deload calls, with the weight to try, are part of Pro.";
+/**
+ * Whether Today's calls read could not answer (Overload 2.0 A6 spec §6.3,
+ * §9.1; RD-A6-13): its latest fetch failed, or it is waiting for a
+ * connection. `plannedCalls` already shows no call and no note then; this
+ * says so, with the `todayCalls` line and Retry, instead of nothing. It
+ * stays "failed" while a Retry runs (the line reads "Retrying…"), and
+ * clears when an answer lands.
+ *
+ * `retryingAfterFailure` covers a Retry with nothing cached: TanStack then
+ * reports the read as a first load (`isError` false), so without it the line,
+ * and the button just pressed, would vanish until the answer (RD-A6-82).
+ */
+export function todayCallsState(
+  read: Pick<InsightReadState, "isError" | "isPaused"> & {
+    /** A fetch is in flight and the last settled outcome was a failure. */
+    retryingAfterFailure?: boolean;
+  },
+): "failed" | "ok" {
+  return read.isError || read.isPaused || read.retryingAfterFailure
+    ? "failed"
+    : "ok";
+}
+
+/** Today's Pro note words: the shared `PRO_NOTE` (A6), name kept for the tests. */
+export const TODAY_PRO_NOTE = PRO_NOTE.todayPlan.message;

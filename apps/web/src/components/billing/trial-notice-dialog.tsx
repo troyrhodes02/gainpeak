@@ -53,7 +53,7 @@ export function trialNoticeCopy(
   }
   return {
     title: "Your Pro trial has ended",
-    body: `Your free Pro trial has ended. You're now on Overload Free, so you can still plan workouts, log sets, and access your training history.${
+    body: `Your free Pro trial has ended. You're now on GainPeak Free, so you can still plan workouts, log sets, and access your training history.${
       buy
         ? " Subscribe to Pro whenever you're ready to get your advanced progression insights back."
         : ""
@@ -116,7 +116,7 @@ function TrialNoticeBody({ data }: { data: TrialNoticeData }) {
         </DialogHeader>
         {data.highlights.length > 0 ? (
           <div className="space-y-2">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <p className="text-[12.5px] leading-4 font-medium text-text-secondary">
               Pro adds
             </p>
             <ul className="space-y-1.5 text-sm">
@@ -137,13 +137,13 @@ function TrialNoticeBody({ data }: { data: TrialNoticeData }) {
             <Button
               ref={secondary}
               variant={copy.primary ? "ghost" : "default"}
-              className="h-11 w-full sm:h-9 sm:w-auto"
+              className="h-11 w-full sm:w-auto"
             >
               {copy.secondary}
             </Button>
           </DialogClose>
           {copy.primary ? (
-            <Button asChild className="h-11 w-full sm:h-9 sm:w-auto">
+            <Button asChild className="h-11 w-full sm:w-auto">
               <Link
                 href="/settings/billing#subscribe"
                 onClick={() => onOpenChange(false)}

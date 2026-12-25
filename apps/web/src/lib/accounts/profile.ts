@@ -3,6 +3,7 @@ import { DomainError } from "@/lib/actions/result";
 import type { Account } from "@/lib/data/account";
 import type { AccountDb, AccountTx } from "@/lib/data/account-db";
 import { asUsernameConflict } from "./username-taken";
+import { isReservedUsername, USERNAME_NOT_AVAILABLE } from "./signup-guards";
 import {
   parseProfileInput,
   type ProfileInput,
@@ -71,6 +72,22 @@ export async function updateProfile(
   // An empty username means "still none": leave the column untouched, so
   // this path can never clear a username.
   const { username, ...rest } = parsed.value;
+  // A CHANGE to any name signup reserves is refused with the neutral signup
+  // words: the exact reserved words, the page names (`/people/find`,
+  // RD-B-93), and the `admin`, `overload` and `gainpeak` prefixes in any form
+  // (Overload 2.0 D RD-D-52, O2-E RD-E-52), so the demo handles can never
+  // belong to a real account.
+  // An account that already holds such a name keeps it and can still save
+  // everything else: only a change is checked.
+  if (
+    username &&
+    username !== stored?.username &&
+    isReservedUsername(username)
+  ) {
+    throw new DomainError("validation_error", "Check the highlighted fields.", {
+      username: USERNAME_NOT_AVAILABLE,
+    });
+  }
   let count: number;
   try {
     ({ count } = await db.profile.updateMany({

@@ -1,6 +1,5 @@
 import "server-only";
-import { planSnapshot } from "@/lib/logging/snapshot";
-import { WING_IT_NAME } from "@overload/shared/logging/wing-it";
+import { loggedWorkoutName, planSnapshot } from "@/lib/logging/snapshot";
 import type { StrengthPerformance } from "@overload/shared/progression/history";
 import { isUuid } from "@/lib/actions/result";
 import type { Account } from "@/lib/data/account";
@@ -14,7 +13,15 @@ import { isGymVariable } from "@overload/shared/exercises/gym-variable";
 import { requiresExternalWeight } from "@overload/shared/exercises/loading-mode";
 import { prescriptionOf } from "@overload/shared/progression/recurring";
 import { rowSegmentEndingAt, segmentRows, type RowAnchor } from "./recurring";
-import { PROGRESS_INCREMENT_LBS } from "@overload/shared/progression/config";
+import {
+  deloadLoadByUnit,
+  deloadLoadIn,
+  progressLoadByUnit,
+  progressLoadIn,
+} from "@overload/shared/progression/loads-by-unit";
+import { loadByUnit, storedWeightIn } from "@overload/shared/units/dto";
+import type { StoredWeight } from "@overload/shared/units/unchanged";
+import { weightViewOf } from "@/lib/units/view";
 import {
   can,
   entitlementFor,
@@ -25,10 +32,7 @@ import {
   gatePlanned,
   gateSessionSummary,
 } from "@/lib/entitlements/gate";
-import {
-  isScheduledDeloadWeek,
-  scheduledDeloadLoad,
-} from "@overload/shared/progression/deload";
+import { isScheduledDeloadWeek } from "@overload/shared/progression/deload";
 import {
   byDate,
   evaluateReactiveDecision,
@@ -43,6 +47,7 @@ import {
   sessionE1rm,
 } from "@overload/shared/progression/e1rm";
 import { exerciseHistoryHref } from "./history-href";
+import { strengthFactsOf } from "./strength-rows";
 import {
   buildRecommendation,
   insufficientNote,
@@ -175,11 +180,14 @@ export async function gatherRows(
   exerciseId: string,
   db: AccountDb = account.db,
 ): Promise<Row[]> {
-  // Planned workouts only (Pitch 25 RD-25): a Wing-It workout has no plan,
-  // so it never enters a segment, a call, or the stall check. Its sets reach
-  // the strength reads (records, trend, goals) through gatherWingItRows.
+  // Exercises with a plan only (Pitch 25 RD-25; A3b RD-A3b-3): an
+  // open-ended exercise (a Wing-It workout's, or one added to a planned
+  // workout) has no plan, so it never enters a segment, a call, or the stall
+  // check. Its sets reach the strength reads (records, trend, goals) through
+  // gatherOpenEndedRows. Before migration 9x these are exactly the planned
+  // workouts' exercises (the 9t trigger ties a snapshot to the kind).
   const les = await db.loggedExercise.findMany({
-    where: { exerciseId, loggedSession: { kind: "planned" } },
+    where: { exerciseId, plannedSets: { not: null } },
     include: {
       sets: { orderBy: { setNumber: "asc" } },
       gym: { select: { name: true, deletedAt: true } },
@@ -201,48 +209,25 @@ export async function gatherRows(
   return les.flatMap((le) => {
     const plan = planSnapshot(le);
     if (!plan) return []; // unreachable: a planned workout keeps its plan
-    const scheduledForIso = toIsoDate(le.loggedSession.scheduledFor);
-    const startDate = le.loggedSession.mesocycle?.startDate
-      ? toIsoDate(le.loggedSession.mesocycle.startDate)
-      : null;
-    const week = startDate
-      ? (mesocycleWeekForDate(startDate, scheduledForIso) ?? 1)
-      : 1;
-    const deloadEvery = le.loggedSession.mesocycle?.deloadEveryWeeks ?? 0;
-    const scheduledDeload = isScheduledDeloadWeek(week, deloadEvery);
-
-    const workingSets = le.sets
-      .filter((s) => s.setNumber >= 1 && s.setNumber <= plan.plannedSets)
-      .map((s) => ({
-        setNumber: s.setNumber,
-        weightLbs: s.weightLbs === null ? null : Number(s.weightLbs),
-        reps: s.reps,
-        rir: s.rir,
-      }));
-    const extraSets = le.sets
-      .filter((s) => s.setNumber > plan.plannedSets)
-      .map((s) => ({
-        setNumber: s.setNumber,
-        weightLbs: s.weightLbs === null ? null : Number(s.weightLbs),
-        reps: s.reps,
-        rir: s.rir,
-      }));
+    // The one mapping every strength read uses (strength-rows.ts): date,
+    // week, scheduled-deload flag, and working and extra sets.
+    const { week, perf, extraSets } = strengthFactsOf(le);
     const completed =
       le.loggedSession.status === "complete" &&
-      workingSets.length >= plan.plannedSets;
+      perf.workingSets.length >= plan.plannedSets;
 
     return {
       perf: {
-        loggedExerciseId: le.id,
-        dateIso: scheduledForIso,
+        loggedExerciseId: perf.loggedExerciseId,
+        dateIso: perf.dateIso,
         week,
-        scheduledDeload,
-        gymId: le.gymId,
+        scheduledDeload: perf.scheduledDeload,
+        gymId: perf.gymId,
         complete: completed,
         finished: le.loggedSession.status === "complete",
         repMin: plan.repMin,
         repMax: plan.repMax,
-        workingSets,
+        workingSets: perf.workingSets,
       },
       loggedSessionId: le.loggedSessionId,
       gymName: le.gym?.name ?? null,
@@ -263,8 +248,10 @@ export async function gatherRows(
 /**
  * A performance as the strength reads see it (records, trends, Sessions,
  * goals): its strength facts and display context, never a plan range.
- * Every PerformanceRow is one; a Wing-It row (Pitch 25) is one with
- * `wingIt: true` and is never judged by the engine (RD-25).
+ * Every PerformanceRow is one; an open-ended row (a Wing-It workout's, Pitch
+ * 25, or one added to a planned workout, A3b) is one with `openEnded: true`
+ * and is never judged by the engine (RD-25). `wingIt` says which workout it
+ * came from, for display only.
  */
 export type StrengthRow = {
   perf: StrengthPerformance;
@@ -279,53 +266,59 @@ export type StrengthRow = {
   createdAtIso: string;
   finished: boolean;
   wingIt?: boolean;
+  /** No plan snapshot: never judged (A3b review #1). */
+  openEnded?: boolean;
 };
 
 /**
- * Every performance of the PERFORMED exercise in a Wing-It workout (Pitch 25):
- * all its sets are working sets (no plan, so no extra sets), it is never a
- * scheduled-deload week, and it carries no planned range. Strength reads only.
+ * Every open-ended performance of the PERFORMED exercise: a Wing-It
+ * workout's (Pitch 25), or one added to a planned workout (A3b). All its sets
+ * are working sets (no plan, so no extra sets), it carries no planned range,
+ * and it is a scheduled-deload week only when its planned workout's block
+ * says so. Strength reads only.
  */
-export async function gatherWingItRows(
+export async function gatherOpenEndedRows(
   account: Account,
   exerciseId: string,
   db: AccountDb = account.db,
 ): Promise<StrengthRow[]> {
   const les = await db.loggedExercise.findMany({
-    where: { exerciseId, loggedSession: { kind: "wing_it" } },
+    where: { exerciseId, plannedSets: null },
     include: {
       sets: { orderBy: { setNumber: "asc" } },
       gym: { select: { name: true, deletedAt: true } },
       plannedExercise: { select: { name: true } },
-      loggedSession: { select: { status: true, scheduledFor: true } },
+      loggedSession: {
+        select: {
+          status: true,
+          scheduledFor: true,
+          kind: true,
+          session: { select: { name: true } },
+          mesocycle: { select: { startDate: true, deloadEveryWeeks: true } },
+        },
+      },
     },
   });
   return les.map((le) => {
-    const workingSets = le.sets.map((s) => ({
-      setNumber: s.setNumber,
-      weightLbs: s.weightLbs === null ? null : Number(s.weightLbs),
-      reps: s.reps,
-      rir: s.rir,
-    }));
+    // A Wing-It workout has no block, so never a deload week. An exercise
+    // added to a planned workout (A3b) sits in its block's week like the
+    // rest of that workout (review #2). No plan: every set is a working set
+    // (strength-rows.ts, the one mapping every strength read uses).
+    const { perf } = strengthFactsOf(le);
     return {
-      perf: {
-        loggedExerciseId: le.id,
-        dateIso: toIsoDate(le.loggedSession.scheduledFor),
-        scheduledDeload: false,
-        gymId: le.gymId,
-        workingSets,
-      },
+      perf,
       loggedSessionId: le.loggedSessionId,
       gymName: le.gym?.name ?? null,
       gymArchived: le.gym?.deletedAt != null,
       extraSets: [],
       plannedExerciseId: le.plannedExerciseId,
       plannedExerciseName: le.plannedExercise.name,
-      plannedSets: workingSets.length,
-      sessionName: WING_IT_NAME,
+      plannedSets: perf.workingSets.length,
+      sessionName: loggedWorkoutName(le.loggedSession),
       createdAtIso: le.createdAt.toISOString(),
       finished: le.loggedSession.status === "complete",
-      wingIt: true,
+      wingIt: le.loggedSession.kind === "wing_it",
+      openEnded: true,
     };
   });
 }
@@ -338,8 +331,8 @@ export type QualifyingE1rm = {
   gymId: string | null;
   /** Precise (unrounded) session-level e1RM (R18). */
   e1rm: number;
-  /** The working set that produced `e1rm`. */
-  bestSet: { weightLbs: number; reps: number };
+  /** The working set that produced `e1rm` (`weightKg`: its typed kilograms). */
+  bestSet: { weightLbs: number; weightKg: number | null; reps: number };
 };
 
 /**
@@ -366,7 +359,7 @@ export async function getQualifyingSessionE1rms(
   // toward goals exactly as a finished planned workout's sets do.
   const [planned, wingIt] = await Promise.all([
     gatherRows(account, exerciseId, db),
-    gatherWingItRows(account, exerciseId, db),
+    gatherOpenEndedRows(account, exerciseId, db),
   ]);
   const rows: StrengthRow[] = [...planned, ...wingIt];
   const scoped = (
@@ -398,7 +391,11 @@ export async function getQualifyingSessionE1rms(
       dateIso: p.dateIso,
       gymId: p.gymId,
       e1rm: sessionE1rm(loaded),
-      bestSet: { weightLbs: best.weightLbs, reps: best.reps },
+      bestSet: {
+        weightLbs: best.weightLbs,
+        weightKg: best.weightKg ?? null,
+        reps: best.reps,
+      },
     });
   }
   return out;
@@ -409,18 +406,23 @@ export async function getQualifyingSessionE1rms(
 function toPoints(
   rows: Row[],
   gymNameOverride?: string | null,
+  byUnit = false,
 ): E1rmPointDto[] {
   return rows
     .filter((r) => r.finished && loadedSets(r.perf.workingSets).length > 0)
     .slice()
     .sort((a, b) => (a.perf.dateIso < b.perf.dateIso ? -1 : 1))
-    .map((r) => ({
-      dateIso: r.perf.dateIso,
-      dateLabel: formatPlanDate(r.perf.dateIso),
-      e1rm: Math.round(sessionE1rm(loadedSets(r.perf.workingSets))),
-      scheduledDeload: r.perf.scheduledDeload,
-      gymName: gymNameOverride !== undefined ? gymNameOverride : r.gymName,
-    }));
+    .map((r) => {
+      const exact = sessionE1rm(loadedSets(r.perf.workingSets));
+      return {
+        dateIso: r.perf.dateIso,
+        dateLabel: formatPlanDate(r.perf.dateIso),
+        e1rm: Math.round(exact),
+        ...(byUnit ? { e1rmByUnit: loadByUnit(exact) } : {}),
+        scheduledDeload: r.perf.scheduledDeload,
+        gymName: gymNameOverride !== undefined ? gymNameOverride : r.gymName,
+      };
+    });
 }
 
 /** Most recent NON-deload finished e1RM point in scope (R42); null if none. */
@@ -447,27 +449,62 @@ function currentE1rm(rows: Row[]): number | null {
  * a deload week's reduced load (so a 90% suggestion never compounds).
  */
 export function segmentWorkingWeight(rows: readonly Row[]): number | null {
+  return segmentWorkingSet(rows)?.lbs ?? null;
+}
+
+/**
+ * The same working weight as a stored weight (Weight Units, A4c §11.4): the
+ * heaviest set's canonical pounds and, when it was typed in kilograms, the
+ * kilograms as typed. The heaviest is chosen on canonical pounds (the first
+ * one on a tie, as `Math.max` read it), so the call never depends on the unit.
+ */
+export function segmentWorkingSet(rows: readonly Row[]): StoredWeight | null {
   const normal = rows
     .filter((r) => r.finished && !r.perf.scheduledDeload)
     .slice()
     .sort((a, b) => byDate(b.perf, a.perf));
   for (const r of normal) {
-    const loads = loadedSets(r.perf.workingSets).map((s) => s.weightLbs);
-    if (loads.length > 0) return Math.max(...loads);
+    let top: StoredWeight | null = null;
+    for (const s of loadedSets(r.perf.workingSets)) {
+      if (top === null || s.weightLbs > top.lbs) {
+        top = { lbs: s.weightLbs, kg: s.weightKg ?? null };
+      }
+    }
+    if (top) return top;
   }
   return null;
 }
 
-/** 90% of the segment's last normal working weight, rounded down (R33–R36). */
+/**
+ * 90% of the segment's last normal working weight, rounded down (R33–R36):
+ * `lbs` the shipped pound arithmetic, `byUnit` the same rule in each unit
+ * (A4c §11.4) on a unit-aware read.
+ */
 function scheduledDeloadSuggestion(
+  account: Account,
   segment: readonly Row[],
   externalLoad: boolean,
 ): SuggestedLoadDto {
   // Bodyweight: no load to reduce to 90% of; show the state without a number.
   if (!externalLoad) return null;
-  const base = segmentWorkingWeight(segment);
+  const base = segmentWorkingSet(segment);
   if (base == null) return null; // show state without a number (R36)
-  return { lbs: scheduledDeloadLoad(base), kind: "scheduled_deload" };
+  return {
+    lbs: deloadLoadIn(base, "lb"),
+    kind: "scheduled_deload",
+    ...(weightViewOf(account).byUnit ? { byUnit: deloadLoadByUnit(base) } : {}),
+  };
+}
+
+/** The scheduled-deload load in the request's display unit, for the words. */
+function deloadLoadInView(
+  account: Account,
+  segment: readonly Row[],
+  externalLoad: boolean,
+): number | null {
+  if (!externalLoad) return null;
+  const base = segmentWorkingSet(segment);
+  return base ? deloadLoadIn(base, weightViewOf(account).unit) : null;
 }
 
 /** The most recent finished performance in scope (session complete), or null. */
@@ -522,13 +559,20 @@ async function describeDecision(
   // The same segment the engine judged supplies the number, and it prints
   // only when it is the judged session's top load — for every equipment type
   // now that the gym baseline is not a source (RD-9, RD-10; R33).
-  const read = needsWeight ? segmentWorkingWeight(args.scopeRows) : null;
+  const read = needsWeight ? segmentWorkingSet(args.scopeRows) : null;
+  // The trust check stays on canonical pounds (A4c §11.4): the unit a set
+  // was typed in never changes whether its number is printed.
   const trusted =
-    read !== null && read === decision.latestTopLoadLbs ? read : null;
+    read !== null && read.lbs === decision.latestTopLoadLbs ? read : null;
+  const view = weightViewOf(account);
   // Bodyweight never gets "+5 lb"; no trusted weight → no number (R31).
   const suggestion: SuggestedLoadDto =
     decision.state === "progress" && trusted !== null
-      ? { lbs: trusted + PROGRESS_INCREMENT_LBS, kind: "progress_increment" }
+      ? {
+          lbs: progressLoadIn(trusted, "lb"),
+          kind: "progress_increment",
+          ...(view.byUnit ? { byUnit: progressLoadByUnit(trusted) } : {}),
+        }
       : null;
   const e = decision.evidence;
   const latestId = "latest" in e ? e.latest.loggedExerciseId : null;
@@ -538,8 +582,14 @@ async function describeDecision(
     rirEffect: decision.rirEffect,
     evidence: e,
     externalLoad: args.externalLoad,
-    workingWeightLbs: decision.state === "progress" ? null : trusted,
-    progressLoadLbs: suggestion?.lbs ?? null,
+    // Both numbers in the display unit (A4c §11.3, §11.4).
+    workingWeightLbs:
+      decision.state === "progress" || trusted === null
+        ? null
+        : storedWeightIn(trusted, view.unit),
+    progressLoadLbs:
+      suggestion && trusted ? progressLoadIn(trusted, view.unit) : null,
+    unit: view.unit,
     gymName: args.gymVariable ? args.gymName : null,
     latestIsLastTime:
       latestId !== null &&
@@ -630,7 +680,11 @@ export async function describeScope(
     currentE1rm: trendApplicable ? currentE1rm(scopeRows) : null,
     qualifyingCount: qualifyingSequence(scopeRows.map((r) => r.perf)).length,
     points: trendApplicable
-      ? toPoints(scopeRows, gymVariable ? (gym?.name ?? null) : null)
+      ? toPoints(
+          scopeRows,
+          gymVariable ? (gym?.name ?? null) : null,
+          weightViewOf(account).byUnit,
+        )
       : [],
   };
 }
@@ -871,6 +925,7 @@ async function computePlannedProgression(
     return {
       ...empty,
       suggestion: scheduledDeloadSuggestion(
+        account,
         segment,
         requiresExternalWeight(exercise),
       ),
@@ -988,7 +1043,11 @@ async function computeOccurrenceProgression(
   if (scheduledDeloadWeek) {
     // Reactive evaluation is suppressed entirely during a scheduled-deload week
     // (R37): no tag, only the reduced-load suggestion — and no engine call.
-    const suggestion = scheduledDeloadSuggestion(scopeRows, externalLoad);
+    const suggestion = scheduledDeloadSuggestion(
+      account,
+      scopeRows,
+      externalLoad,
+    );
     return {
       loggedExerciseId,
       scheduledDeloadWeek: true,
@@ -999,7 +1058,8 @@ async function computeOccurrenceProgression(
       recommendation: buildRecommendation({
         scheduledDeload: true,
         externalLoad,
-        deloadLoadLbs: suggestion?.lbs ?? null,
+        deloadLoadLbs: deloadLoadInView(account, scopeRows, externalLoad),
+        unit: weightViewOf(account).unit,
       }),
       insufficientNote: null,
     };
@@ -1101,11 +1161,28 @@ async function computeSessionProgressionSummary(
   const performed = ls.loggedExercises.filter((le) => le._count.sets > 0);
   const exercises = await Promise.all(
     performed.map(async (le) => {
+      // An exercise added to the workout (A3b) has no plan, so no call. It
+      // keeps its place in the list, marked open-ended, because every client
+      // (installed builds included) pairs this list with the record's
+      // exercises in order (review of PR 2). Its count is what was logged.
+      if (le.plannedSets === null) {
+        return {
+          performedExerciseId: le.exercise.id,
+          performedExerciseName: le.exercise.name,
+          tag: null,
+          rirEffect: null,
+          suggestion: null,
+          historyHref: null,
+          recommendation: null,
+          plannedSets: le.sets.length,
+          loggedWorkingSets: le.sets.length,
+          openEnded: true,
+        };
+      }
       // The UNGATED occurrence: this summary is gated once, as a whole, by
       // gateSessionSummary below (so its `locked` marker sees what it withholds).
       const occ = await computeOccurrenceProgression(account, le.id);
-      // A planned workout keeps its plan (CHECK, migration 9t).
-      const plannedSets = le.plannedSets ?? 0;
+      const plannedSets = le.plannedSets;
       const loggedWorkingSets = le.sets.filter(
         (s) => s.setNumber >= 1 && s.setNumber <= plannedSets,
       ).length;

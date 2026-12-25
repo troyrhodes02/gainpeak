@@ -37,7 +37,7 @@ export function UnfinishedWorkouts({
       testID="unfinished-workouts"
     >
       <View style={{ gap: spacing.xxs }}>
-        <Text weight="semibold" accessibilityRole="header">
+        <Text weight="medium" accessibilityRole="header">
           {unfinishedHeading(workouts.length)}
         </Text>
         <Text size="sm" tone="muted">

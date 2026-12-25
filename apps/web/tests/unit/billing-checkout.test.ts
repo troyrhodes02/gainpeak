@@ -81,6 +81,7 @@ function fakeAccount(opts: {
     account: {
       userId: USER,
       timeZone: "UTC",
+      weightUnit: "lb" as const,
       db: db as unknown as Account["db"],
     },
     created,

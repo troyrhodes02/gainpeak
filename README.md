@@ -1,4 +1,4 @@
-# Overload
+# GainPeak (internally Overload)
 
 A strength training tracker that tells each lifter, per lift and per session, whether to progress, hold, or deload. See `docs/planning/` for the product brief, PRD, architecture, and roadmaps, and `CLAUDE.md` for the engineering invariants.
 
@@ -69,7 +69,7 @@ Env files live in `apps/web/`. A `.env` at the repository root is no longer read
 - *Signup fails after the throttle* — `SUPABASE_SERVICE_ROLE_KEY` is missing from `.env.local`.
 - *Empty exercise library or plan builder* — run `npm run db:seed`.
 
-**Environment model:** local development runs against the **Supabase CLI local stack**. Vercel **Preview** deployments (every branch, including the permanent `staging` branch) run against the **`overload-dev`** Supabase project (synthetic data only), and Vercel **Production** runs against **`overload-prod`**. A Preview build or server whose database or Supabase variables name the Production project refuses to run. Operator scripts identify their target by Supabase project ref and need `--confirm-ref` for any hosted project. See **`docs/technical/environment-isolation.md`** and **`docs/technical/staging-environment.md`**.
+**Environment model:** local development runs against the **Supabase CLI local stack**. Vercel **Preview** deployments (every branch, including the permanent `staging` branch) run against the **`gainpeak-dev`** Supabase project (synthetic data only), and Vercel **Production** runs against **`gainpeak-prod`**. A Preview build or server whose database or Supabase variables name the Production project refuses to run. Operator scripts identify their target by Supabase project ref and need `--confirm-ref` for any hosted project. See **`docs/technical/environment-isolation.md`** and **`docs/technical/staging-environment.md`**.
 
 ## Scripts (run from the repository root)
 
@@ -98,4 +98,4 @@ Every table has row-level security enabled with **no** policies (deny-all), so t
 
 ## Deployment
 
-Deployment is via Vercel, with the project's Root Directory set to `apps/web`: **Production** (→ `overload-prod`) and **Preview** (→ `overload-dev`). The build runs `next build` only — it does **not** apply migrations. Production database migrations and all external provisioning are performed by a human from a runbook, with a fresh backup. The development project is initialized with the guarded procedure in **`docs/technical/environment-isolation.md`**.
+Deployment is via Vercel, with the project's Root Directory set to `apps/web`: **Production** (→ `gainpeak-prod`) and **Preview** (→ `gainpeak-dev`). The build runs `next build` only — it does **not** apply migrations. Production database migrations and all external provisioning are performed by a human from a runbook, with a fresh backup. The development project is initialized with the guarded procedure in **`docs/technical/environment-isolation.md`**.

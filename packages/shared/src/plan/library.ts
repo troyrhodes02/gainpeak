@@ -8,6 +8,12 @@
 import { addDays, formatPlanDate } from "./calendar";
 import type { Readiness, ReadinessIssue } from "./readiness";
 
+/**
+ * The web Plan Library's heading id (GainPeak 2.0 E5b): its pages and You's
+ * View all blocks land on `/plan#plan-library`.
+ */
+export const PLAN_LIBRARY_ANCHOR = "plan-library";
+
 export const PLAN_LIBRARY_COPY = {
   title: "Plan Library",
   intro:
@@ -19,8 +25,8 @@ export const PLAN_LIBRARY_COPY = {
   archivedHelp:
     "Earlier and retired blocks. Open one to see what it held, or use it again as a new draft.",
   nothingActive: "Nothing is active. Activate a draft to start training it.",
-  empty:
-    "No blocks yet. Build one on the web, or add one a friend shares with you.",
+  // A4b (design L1): the iPhone builds blocks too.
+  empty: "No blocks yet. Build one, or add one a friend shares with you.",
   confirmTitle: "Activate this training block?",
   keep: "Keep current plan",
   activateNew: "Activate new block",
@@ -46,6 +52,10 @@ export const PLAN_LIBRARY_COPY = {
       "Archived · read-only. Your logged workouts from it stay in History.",
   },
   notFound: "This block isn't available.",
+  // GainPeak 2.0 E5b (RD-E-77): drafts then archived page together.
+  pagesLabel: "Plan Library pages",
+  cloneTitle: "Clone a mesocycle",
+  clonePagesLabel: "Clone a mesocycle pages",
 } as const;
 
 /** The confirmation's body, by whether another block is active (RD-7). */

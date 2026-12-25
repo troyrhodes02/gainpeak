@@ -463,8 +463,13 @@ describe("an exercise archived after a set was logged (finding 5)", () => {
     ).toBeTruthy();
     expect(screen.getByLabelText("Set 2 reps")).toBeTruthy();
     expect(screen.queryByText(/choose a substitute/)).toBeNull();
-    // The actions the server would refuse are not offered on the card.
-    expect(screen.queryByRole("button", { name: "Swap exercise" })).toBeNull();
+    // The actions the server would refuse stay in place, disabled with
+    // their reason (A3 workout RD-A3-15).
+    const swap = screen.getByRole("button", { name: "Swap exercise" });
+    expect(swap.props.accessibilityState.disabled).toBe(true);
+    expect(swap.props.accessibilityHint).toBe(
+      "Swap is for an exercise with no logged sets. Use Correct.",
+    );
   });
 });
 
@@ -480,15 +485,15 @@ describe("one wording for a failed change (finding 7)", () => {
     expect(
       changeFailureMessage(offline, "save", "Your numbers are still here."),
     ).toBe(
-      "Couldn't save — Overload needs a connection. Your numbers are still here.",
+      "Couldn't save — GainPeak needs a connection. Your numbers are still here.",
     );
     expect(
       changeFailureMessage(down, "save", "Your entries are still here."),
     ).toBe(
-      "Couldn't save — Overload isn't responding. Your entries are still here.",
+      "Couldn't save — GainPeak isn't responding. Your entries are still here.",
     );
     expect(changeFailureMessage(offline, "change the gym")).toBe(
-      "Couldn't change the gym — Overload needs a connection.",
+      "Couldn't change the gym — GainPeak needs a connection.",
     );
     // A refusal is the server's own sentence, unchanged.
     expect(changeFailureMessage(refused, "save", "Kept.")).toBe(

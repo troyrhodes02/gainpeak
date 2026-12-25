@@ -8,6 +8,9 @@ import os from "node:os";
 import path from "node:path";
 import { checkUsername } from "@overload/shared/accounts/validation";
 import { addDays } from "@overload/shared/plan/calendar";
+import { TRIAL_DURATION_DAYS } from "@overload/shared/billing/plans";
+import { overload2Cutover } from "@overload/shared/help/invitation";
+import { orderedReleaseNotes } from "@overload/shared/release-notes/catalog";
 import type { DemoVariant, FixtureExercise } from "../demo/fixture";
 import { isQaTestEmail } from "../qa-fixture/rules";
 import {
@@ -354,8 +357,28 @@ export function profileOf(name: ProfileName): Required<
   };
 }
 
-export const ACCESS_VALUES = ["pro", "free"] as const;
+export const ACCESS_VALUES = ["pro", "free", "trial"] as const;
 export type AccessValue = (typeof ACCESS_VALUES)[number];
+
+/**
+ * Overload 2.0 A6 (spec §14, RD-A6-34): `--access trial` starts a trial this
+ * many days long unless `--trial-days` says otherwise, so the plan reads
+ * "Pro — trial · 9 days left", as `p3e-entStates-*` and `p3e-dBilling-*` draw
+ * it. At most the real trial's length (TRIAL_DURATION_DAYS).
+ */
+export const DEFAULT_TRIAL_DAYS = 9;
+export const MAX_TRIAL_DAYS = TRIAL_DURATION_DAYS;
+
+/**
+ * The trial's length from `--trial-days`: a whole number from 1 to
+ * MAX_TRIAL_DAYS, or the default with none given. Null when it isn't valid.
+ */
+export function trialDaysFrom(value: string | undefined): number | null {
+  if (value === undefined) return DEFAULT_TRIAL_DAYS;
+  if (!/^\d+$/.test(value)) return null;
+  const days = Number(value);
+  return days >= 1 && days <= MAX_TRIAL_DAYS ? days : null;
+}
 
 /** The fixture's "today" for a profile, from the account's own calendar date. */
 export function anchorFor(
@@ -371,6 +394,7 @@ const VALUE_FLAGS = new Set([
   "--username",
   "--confirm-ref",
   "--access",
+  "--trial-days",
 ]);
 
 export type TestAccountArgs = {
@@ -378,8 +402,18 @@ export type TestAccountArgs = {
   profile: string | undefined;
   username: string | undefined;
   confirmRef: string | undefined;
-  /** Pitch 21g: switch an existing test account to Pro or Free instead. */
+  /**
+   * Pitch 21g: switch an existing test account to Pro or Free instead; A6:
+   * or start its trial.
+   */
   access?: string;
+  /** A6 (RD-A6-34): the trial's length in days, only with `--access trial`. */
+  trialDays?: string;
+  /**
+   * Overload 2.0 A5 (RD-A5-35): create the account as one that existed
+   * before Overload 2.0, so Today shows the one-time invitation.
+   */
+  overload2Invite: boolean;
   execute: boolean;
   unexpected: string[];
 };
@@ -387,10 +421,12 @@ export type TestAccountArgs = {
 export function parseArgs(argv: string[]): TestAccountArgs {
   const values: Record<string, string> = {};
   let execute = false;
+  let overload2Invite = false;
   const unexpected: string[] = [];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--execute") execute = true;
+    else if (arg === "--overload2-invite") overload2Invite = true;
     else if (VALUE_FLAGS.has(arg) && i + 1 < argv.length)
       values[arg] = argv[++i];
     else unexpected.push(arg);
@@ -403,8 +439,34 @@ export function parseArgs(argv: string[]): TestAccountArgs {
     ...(values["--access"] !== undefined
       ? { access: values["--access"].trim().toLowerCase() }
       : {}),
+    ...(values["--trial-days"] !== undefined
+      ? { trialDays: values["--trial-days"].trim() }
+      : {}),
+    overload2Invite,
     execute,
     unexpected,
+  };
+}
+
+/** One day: the invitation account predates the cutover by this much. */
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Overload 2.0 A5 `--overload2-invite` (RD-A5-35): how the new account is
+ * dated so it is eligible for the invitation. Its profile is created one day
+ * before the cutover (00:00 UTC on the date of the release note
+ * `OVERLOAD_2_NOTE_ID` names, RD-A5-38), and its What's New is caught up
+ * through the newest entry, so no dialog is pending. Null when the cutover
+ * can't be read (the note id names no entry): the command then refuses.
+ */
+export function overload2InviteSetup(
+  cutover: Date | null = overload2Cutover(),
+  newestReleaseId: string | undefined = orderedReleaseNotes()[0]?.id,
+): { createdAt: Date; seenReleaseId: string } | null {
+  if (!cutover || !newestReleaseId) return null;
+  return {
+    createdAt: new Date(cutover.getTime() - DAY_MS),
+    seenReleaseId: newestReleaseId,
   };
 }
 
@@ -434,10 +496,18 @@ export function argsProblem(args: TestAccountArgs): string | null {
   if (args.access !== undefined) {
     if (args.profile !== undefined || args.username !== undefined)
       return "--access switches an existing test account's plan; it takes no --profile or --username.";
+    if (args.overload2Invite)
+      return "--overload2-invite creates a new account; it can't be combined with --access, which changes an existing one.";
     if (!(ACCESS_VALUES as readonly string[]).includes(args.access))
-      return "--access must be pro or free.";
+      return "--access must be pro, free or trial.";
+    if (args.trialDays !== undefined && args.access !== "trial")
+      return "--trial-days goes only with --access trial.";
+    if (trialDaysFrom(args.trialDays) === null)
+      return `--trial-days must be a whole number of days from 1 to ${MAX_TRIAL_DAYS}.`;
     return null;
   }
+  if (args.trialDays !== undefined)
+    return "--trial-days goes only with --access trial.";
   if (!isProfileName(args.profile))
     return `--profile is required: one of ${PROFILE_NAMES.join(", ")}.`;
   const username = checkUsername(args.username ?? usernameFor(args.email));

@@ -11,6 +11,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import {
+  LATEST_TOUR_DESCRIPTION,
+  LATEST_TOUR_LABEL,
+  LATEST_TOUR_VALUE,
+} from "./latest-tour";
+import {
   AccountStatusBadge,
   AdminBadge,
   PlanBadge,
@@ -23,12 +28,6 @@ import {
  * (Workout Logging Refinements RD-11) is resolved from entitlement and
  * billing records, never training content.
  */
-
-const TOUR: Record<AdminAccountRowDto["tour"], string> = {
-  finished: "Finished",
-  skipped: "Skipped",
-  not_yet: "Not yet",
-};
 
 const STATUSES = [
   { value: "all", label: "All" },
@@ -77,7 +76,9 @@ export function AccountDirectory({
   return (
     <section className="space-y-4">
       <div className="flex items-baseline justify-between">
-        <h1 className="text-xl font-semibold">Accounts</h1>
+        <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
+          Accounts
+        </h1>
         <span className="text-sm text-muted-foreground tabular-nums">
           {data.total} {data.total === 1 ? "account" : "accounts"}
         </span>
@@ -145,7 +146,7 @@ export function AccountDirectory({
               No accounts match &ldquo;{q}&rdquo;.{" "}
               <Link
                 href={href("", status)}
-                className="text-primary underline-offset-4 hover:underline"
+                className="text-accent-text underline-offset-4 hover:underline"
               >
                 Clear search
               </Link>
@@ -200,9 +201,18 @@ export function AccountDirectory({
                     "Plan",
                     "Joined",
                     "Last seen",
-                    "Tour",
+                    LATEST_TOUR_LABEL,
                   ].map((h) => (
-                    <th key={h} scope="col" className="px-3 py-2 font-medium">
+                    <th
+                      key={h}
+                      scope="col"
+                      className="px-3 py-2 font-medium"
+                      title={
+                        h === LATEST_TOUR_LABEL
+                          ? LATEST_TOUR_DESCRIPTION
+                          : undefined
+                      }
+                    >
                       {h}
                     </th>
                   ))}
@@ -217,7 +227,7 @@ export function AccountDirectory({
                     <td className="px-3 py-2.5">
                       <Link
                         href={`/admin/accounts/${row.id}`}
-                        className="text-primary"
+                        className="text-accent-text"
                       >
                         <NameLine row={row} />
                       </Link>
@@ -236,12 +246,15 @@ export function AccountDirectory({
                     </td>
                     <td className="px-3 py-2.5">{seen(row, today)}</td>
                     <td className="px-3 py-2.5 text-muted-foreground">
-                      {TOUR[row.tour]}
+                      {LATEST_TOUR_VALUE[row.tour]}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            <p className="border-t border-border px-3 py-2 text-xs text-muted-foreground">
+              {LATEST_TOUR_LABEL}: {LATEST_TOUR_DESCRIPTION}.
+            </p>
           </div>
         </>
       )}

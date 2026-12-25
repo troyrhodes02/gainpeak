@@ -1,561 +1,520 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { ArrowRight, Check, Dumbbell } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { ModeCta } from "@/components/marketing/mode-cta";
-import { ScreenshotFrame } from "@/components/marketing/screenshot-frame";
-import { LandingImage } from "@/components/landing/landing-image";
-import { ImmersiveBand } from "@/components/landing/immersive-band";
-import { Reveal } from "@/components/landing/reveal";
-import { TrendRevealChart } from "@/components/landing/trend-reveal-chart";
+import type { CSSProperties, ReactNode } from "react";
 import {
-  Eyebrow,
-  GhostWord,
-  LastTimeChip,
-  CallCard,
-  DayCard,
-  Tag,
-  GymWorkingWeight,
-} from "@/components/landing/product-bits";
+  Check,
+  ChevronRight,
+  CircleQuestionMark,
+  Lock,
+  MapPin,
+  Sparkles,
+} from "lucide-react";
+import { SectionLabel } from "@/components/layered/section-label";
+import { Tag } from "@/components/layered/tag";
+import { Button } from "@/components/ui/button";
+import {
+  NotOnSaleBadge,
+  ProAvailability,
+} from "@/components/marketing/availability";
+import { HelpLink } from "@/components/marketing/help-link";
+import { LandingMotion } from "@/components/marketing/landing-motion";
+import { ModeCta } from "@/components/marketing/mode-cta";
+import { PhotoBand } from "@/components/marketing/photo-band";
+import { ProgressionDemo } from "@/components/marketing/progression-demo";
+import {
+  PhoneShot,
+  ScreenshotPair,
+  ScreenshotSwitch,
+} from "@/components/marketing/screenshot-frame";
+import { buildProgressionDemo } from "@/lib/marketing/progression-demo";
 import { publicPageMetadata, SITE_DESCRIPTION } from "@/lib/marketing/site";
 import {
-  DAY_SHOWCASE,
+  EFFORT_BAND,
   FINAL_CTA,
   FREE_FEATURES,
+  GYM_LINE,
+  HELP_BROWSE,
   HERO,
-  IMMERSIVE_BANDS,
+  LANDING_NOT_ON_SALE,
+  LANDING_PLANS,
   LANDING_SECTIONS,
-  PLANS_SUMMARY,
+  PRIVACY_LINE,
   PRO_FEATURES,
-  SCREEN_CAPTIONS,
   type LandingSection,
 } from "@/lib/marketing/copy";
 import { cn } from "@/lib/utils";
 
 export const metadata = publicPageMetadata({
   path: "/",
-  title: "Overload — know whether to progress, hold, or deload",
+  title: "GainPeak — know whether to progress, hold, or deload",
   description: SITE_DESCRIPTION,
 });
 
 /**
- * The landing page (design doc Screen 1; spec RD-4, RD-14), redesigned as a
- * dark, editorial, premium surface. The product stays a quiet instrument — the
- * real demo screenshots are the proof and the only captures — while the
- * composition around them (a layered hero, a live e1RM trend, per-gym weight
- * callouts, and immersive photography slots) is expressive. Theme-aware via
- * tokens; the immersive photo bands are art-directed dark in both appearances.
+ * The landing page (Overload 2.0 D, design §5; spec §8.4; GainPeak 2.0 E7
+ * photo bands; GainPeak 2.0 F3, the owner-approved hybrid, design.md §5 and
+ * spec RD-F-30 on). Product-led: real captures of the demo account (D spec
+ * §9) beside words from `lib/marketing/copy.ts`, each tied to the claim
+ * ledger (D spec §7). The order is design §5.12 with E7's effort band: hero,
+ * today, call, effort, log, gyms, friends, help, boundary, plans, platforms,
+ * get-started.
  *
- * The hero is art-directed around the photograph, not around the product: one
- * large, clearly visible training image with a single compact progression call
- * laid over its lower corner as a glass accent — the subject stays visible and
- * most of the frame is unobstructed, so any good gym photo swapped into the
- * hero slot works without a layout edit. The Today panel sits in a showcase band
- * of its own right below the hero, rendered in Overload's own UI (DayCard) so no
- * demo name is ever baked into an image.
+ * F3 (Cinematic Flow with the progression demo):
+ * - Each section after the hero is a sheet that settles over the one above
+ *   with a large, gentle curve, alternating canvas and surface; the three
+ *   photo bands are dark sheets the next section curves back over. Layout,
+ *   not animation, so it holds under Reduce Motion.
+ * - The call carries LANDING-02, the progression demo, computed on the
+ *   server by the real engine on labelled sample numbers, with the live
+ *   Exercise capture.
+ * - Motion is one-time and quiet (marketing.css, scoped under `.landing`):
+ *   the hero paints at once with no entrance motion, so nothing delays the
+ *   largest paint (RD-F-44); each later section's words and captures settle
+ *   as they arrive (LandingMotion, one observer, armed only after hydration
+ *   so nothing is hidden without JavaScript); each band's photograph eases
+ *   from a slight zoom on a scroll timeline where supported. All of it is
+ *   off under Reduce Motion.
  *
- * Guard rails kept intact: the product screenshots render (exercise, logging,
- * trend), the hero photograph is the one eager/LCP image, every CTA comes from
- * the server-resolved ModeCta (including the closing call to action), and all
- * claims come from copy.ts. The landing no longer lists release notes; the
- * public changelog owns that.
- *
- * Depth: sections alternate a barely-there `bg-muted/40` band against the
- * page background so the page reads in layers without a second palette, and
- * raised surfaces (cards, the closing CTA) carry a soft shadow that lifts on
- * hover. All of it is token-based, so it holds in light, dark, and System.
+ * A server component. The calls to action (`ModeCta`) and the Pro card's
+ * availability (`ProAvailability`) resolve on the server per request and
+ * stream behind skeletons. Photography only in the three decorative bands,
+ * never in the hero or beside a feature; no drawn panels, no invented data,
+ * no price (RD-D-15), no glow (OD-15), no hover lift. The hero's wash is the
+ * `canvasWash` token and runs up behind the floating header capsule.
  */
 
-const INNER = "mx-auto w-full max-w-5xl px-4 md:px-6";
+const CONTAINER = "mx-auto w-full max-w-300 px-4 md:px-6 lg:px-8";
+const BODY = "text-[17px] leading-[26px] text-text-secondary";
+const TITLE =
+  "text-[28px] leading-[34px] font-semibold tracking-[-0.02em] text-foreground";
+const BAND_TITLE =
+  "text-[28px] leading-[34px] font-semibold tracking-[-0.02em] md:text-[36px] md:leading-[42px] md:tracking-[-0.03em]";
+/** Body words over a photo band: the band's (dark) foreground (design.md §9). */
+const BAND_BODY = "text-[17px] leading-[26px] text-foreground";
 
-function ProChip() {
+/**
+ * A sheet's curved top: it overlaps the sheet above by its own radius. The
+ * curve (40 px, 64 px from 768 px) is larger than every radius token (the
+ * largest, `sheet`, is 28 px), so it is this one documented constant
+ * (RD-F-45).
+ */
+const CURVE = "relative -mt-10 rounded-t-[40px] md:-mt-16 md:rounded-t-[64px]";
+/** Room under a band for the next sheet's overlap, from 768 px. */
+const BAND_ROOM = "md:pb-36";
+
+/** A stagger step for `data-reveal` (marketing.css). */
+function step(i: number): CSSProperties {
+  return { "--i": i } as CSSProperties;
+}
+
+/** A one-time settle as the element arrives: a fade and rise, or a rise. */
+function reveal(i = 0, kind: "fade" | "rise" = "fade") {
+  return {
+    "data-reveal": kind === "fade" ? "" : kind,
+    style: step(i),
+  } as const;
+}
+
+/**
+ * The Pro chip. Beside a section label it is read ("The call, Pro"); inside
+ * the Pro plan's heading it repeats the heading's word, so it is hidden from
+ * assistive technology there and the heading reads "Pro" once (RD-D-94).
+ */
+function ProChip({ decorative = false }: { decorative?: boolean }) {
   return (
-    <span className="ml-2 inline-flex items-center rounded-md bg-primary/10 px-1.5 py-0.5 align-middle text-xs font-medium text-primary">
-      Pro
+    <span aria-hidden={decorative || undefined} className="inline-flex">
+      <Tag tone="accent" icon={<Sparkles aria-hidden strokeWidth={2} />}>
+        Pro
+      </Tag>
     </span>
   );
 }
 
-function Heading({
-  section,
-  as: Tag2 = "h2",
-}: {
-  section: LandingSection;
-  as?: "h2" | "h3";
-}) {
+function Label({ section }: { section: LandingSection }) {
   return (
-    <Tag2 className="text-2xl font-semibold tracking-tight md:text-3xl">
-      {section.title}
+    <div className="flex items-center gap-2">
+      <SectionLabel as="p">{section.label}</SectionLabel>
       {section.pro ? <ProChip /> : null}
-    </Tag2>
-  );
-}
-
-function Prose({ section }: { section: LandingSection }) {
-  return (
-    <div className="max-w-xl space-y-3 text-base leading-relaxed text-muted-foreground md:text-lg">
-      {section.paragraphs.map((p) => (
-        <p key={p}>{p}</p>
-      ))}
     </div>
   );
 }
 
-function SectionShell({
-  children,
-  className,
-  labelledById,
-  tint = false,
+function Paragraphs({
+  items,
+  className = BODY,
 }: {
-  children: ReactNode;
+  items: readonly string[];
   className?: string;
-  labelledById?: string;
-  /** Lay a faint `bg-muted/40` band over the page background for depth. */
-  tint?: boolean;
+}) {
+  return (
+    <>
+      {items.map((p) => (
+        <p key={p} className={className}>
+          {p}
+        </p>
+      ))}
+    </>
+  );
+}
+
+/** A section sheet: canvas or surface, stacked over the one above. */
+function Sheet({
+  labelledBy,
+  tone,
+  z,
+  children,
+}: {
+  labelledBy: string;
+  tone: "canvas" | "surface";
+  z: number;
+  children: ReactNode;
 }) {
   return (
     <section
-      aria-labelledby={labelledById}
-      className={cn("border-t border-border", tint && "bg-muted/40", className)}
+      aria-labelledby={labelledBy}
+      className={cn(
+        CURVE,
+        "shadow-[0_-1px_0_var(--edge)]",
+        tone === "surface" ? "bg-surface" : "bg-canvas",
+      )}
+      style={{ zIndex: z }}
     >
-      <div className={cn(INNER, "py-16 md:py-24")}>{children}</div>
+      <div className={cn(CONTAINER, "pt-20 pb-24 md:pt-28 md:pb-32")}>
+        {children}
+      </div>
     </section>
   );
 }
 
-/** A raised surface: soft shadow, a gentle lift and ring warmth on hover. */
-const RAISED =
-  "shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md";
+/** The label, the title, the words and the Help link, settling in turn. */
+function SectionText({
+  section,
+  children,
+  className,
+}: {
+  section: LandingSection;
+  children?: ReactNode;
+  className?: string;
+}) {
+  const id = section.id;
+  return (
+    <div className={cn("flex max-w-130 flex-col gap-3.5", className)}>
+      <div {...reveal(0)}>
+        <Label section={section} />
+      </div>
+      <h2 id={id} className={TITLE} {...reveal(1)}>
+        {section.title}
+      </h2>
+      <div className="flex flex-col gap-3.5" {...reveal(2)}>
+        <Paragraphs items={section.paragraphs} />
+        {children}
+        {section.help ? (
+          <HelpLink article={section.help.article} label={section.help.label} />
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A feature: the section's words, with the media beside them at 1024+
+ * (alternating sides with `flip`) and under them below it (design §10).
+ */
+function Feature({
+  section,
+  media,
+  flip = false,
+  children,
+}: {
+  section: LandingSection;
+  media?: ReactNode;
+  flip?: boolean;
+  children?: ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        "grid items-center gap-10",
+        media && "lg:grid-cols-12 lg:gap-12",
+      )}
+    >
+      <SectionText section={section} className={cn(media && "lg:col-span-5")}>
+        {children}
+      </SectionText>
+      {media ? (
+        <div
+          className={cn("lg:col-span-7", flip && "lg:order-first")}
+          {...reveal(2, "rise")}
+        >
+          {media}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function FeatureList({
+  items,
+  pro = false,
+}: {
+  items: readonly string[];
+  pro?: boolean;
+}) {
+  return (
+    <ul className="mt-5 flex flex-col gap-2.5">
+      {items.map((f) => (
+        <li
+          key={f}
+          className="flex gap-2.5 text-[15px] leading-[21px] text-foreground"
+        >
+          <Check
+            aria-hidden
+            strokeWidth={2}
+            className={cn(
+              "mt-0.5 size-4 shrink-0",
+              pro ? "text-accent-text" : "text-text-secondary",
+            )}
+          />
+          {f}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export default function LandingPage() {
   const s = LANDING_SECTIONS;
-  const titleParts = HERO.title.split(/(?<=\.)\s+/);
+  const [titleA, ...titleRest] = HERO.title.split(/(?<=\.)\s+/);
+  const demo = buildProgressionDemo();
 
   return (
-    <>
-      {/* ── Hero ─────────────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden">
-        <div
-          aria-hidden
-          className="absolute inset-0 -z-10 bg-[radial-gradient(70%_55%_at_50%_-5%,color-mix(in_srgb,var(--color-primary)_9%,transparent),transparent_60%)]"
-        />
-        <div
-          aria-hidden
-          className="absolute inset-0 -z-10 opacity-40 [mask-image:radial-gradient(75%_60%_at_50%_0%,black,transparent)] bg-[repeating-linear-gradient(0deg,var(--color-border)_0,var(--color-border)_1px,transparent_1px,transparent_42px),repeating-linear-gradient(90deg,var(--color-border)_0,var(--color-border)_1px,transparent_1px,transparent_42px)]"
-        />
+    <LandingMotion>
+      {/* ── 5.1 Hero: paints at once, with no entrance motion (RD-F-44) ── */}
+      <section
+        aria-labelledby="hero"
+        className="relative z-0 -mt-16 bg-[radial-gradient(80%_60%_at_50%_0%,var(--color-canvas-wash),transparent_70%)] pt-16 pb-16 md:-mt-17 md:pt-17"
+      >
         <div
           className={cn(
-            INNER,
-            "grid items-center gap-10 py-16 md:grid-cols-12 md:gap-10 md:py-24 lg:gap-12 lg:py-28",
+            CONTAINER,
+            "grid items-center gap-10 py-12 md:py-24 lg:grid-cols-12 lg:gap-12",
           )}
         >
-          <div className="flex flex-col justify-center gap-6 md:col-span-6 lg:col-span-5">
-            <Reveal>
-              <Eyebrow index="—">Progress · Hold · Deload</Eyebrow>
-            </Reveal>
-            <Reveal delayClass="delay-75">
-              <h1 className="text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl md:text-6xl">
-                <span className="block">{titleParts[0]}</span>
-                {titleParts.length > 1 ? (
-                  <span className="block text-muted-foreground">
-                    {titleParts.slice(1).join(" ")}
-                  </span>
-                ) : null}
-              </h1>
-            </Reveal>
-            <Reveal delayClass="delay-100">
-              <p className="max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">
-                {HERO.body}
-              </p>
-            </Reveal>
-            <Reveal delayClass="delay-150">
-              <ModeCta placement="hero" />
-            </Reveal>
-          </div>
-
-          {/* The photograph leads: one large, clearly visible training image
-              with a single compact call laid over its lower-left corner. The
-              scrim is confined to the bottom, so the subject up top stays
-              clear and the frame reads as photography, not a dark backdrop. */}
-          <div className="md:col-span-6 lg:col-span-7">
-            <Reveal delayClass="delay-100">
-              <div className="relative">
-                <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border border-border bg-muted shadow-sm sm:aspect-[4/3] md:aspect-[4/5] lg:aspect-[5/6]">
-                  <LandingImage
-                    slot="hero"
-                    decorative
-                    priority
-                    sizes="(max-width: 768px) 100vw, 600px"
-                  />
-                  {/* Restrained bottom-only scrim: just enough to seat the
-                      call, leaving the upper two-thirds of the photo untouched. */}
-                  <div
-                    aria-hidden
-                    className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-background/70 via-background/15 to-transparent"
-                  />
-                  {/* A hairline inner edge for a crafted, framed feel. */}
-                  <div
-                    aria-hidden
-                    className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-white/5"
-                  />
-                </div>
-                <Reveal
-                  delayClass="delay-300"
-                  className="absolute bottom-4 left-4 w-64 max-w-[calc(100%-2rem)] sm:bottom-6 sm:left-6 lg:-left-6"
-                >
-                  <CallCard />
-                </Reveal>
-              </div>
-            </Reveal>
-          </div>
-        </div>
-      </section>
-
-      {/* ── The day (Today dashboard, relocated out of the hero) ─────── */}
-      <SectionShell labelledById="day" tint>
-        <div className="space-y-6">
-          <Reveal>
-            <Eyebrow index="—">{DAY_SHOWCASE.eyebrow}</Eyebrow>
-          </Reveal>
-          <Reveal delayClass="delay-75">
-            <h2
-              id="day"
-              className="max-w-2xl text-2xl font-semibold tracking-tight md:text-3xl"
+          <div className="flex flex-col gap-5 lg:col-span-5">
+            <SectionLabel as="p">{HERO.label}</SectionLabel>
+            <h1
+              id="hero"
+              className="text-[36px] leading-[42px] font-semibold tracking-[-0.03em] lg:text-[48px] lg:leading-[56px]"
             >
-              {DAY_SHOWCASE.title}
-            </h2>
-          </Reveal>
-          <Reveal delayClass="delay-100">
-            <div className="mx-auto w-full max-w-2xl">
-              <DayCard />
-              <p className="mt-3 text-center text-sm text-muted-foreground">
-                {HERO.caption}
-              </p>
-            </div>
-          </Reveal>
-        </div>
-      </SectionShell>
-
-      {/* ── Immersive band · the work ────────────────────────────────── */}
-      <ImmersiveBand
-        slot={IMMERSIVE_BANDS.work.slot}
-        eyebrow={IMMERSIVE_BANDS.work.eyebrow}
-        title={IMMERSIVE_BANDS.work.title}
-        body={IMMERSIVE_BANDS.work.body}
-      />
-
-      {/* ── 01 · The call (progression intelligence) ─────────────────── */}
-      <SectionShell labelledById="call">
-        <div className="grid gap-10 md:grid-cols-12 md:items-center">
-          <div className="space-y-5 md:col-span-5">
-            <Reveal>
-              <Eyebrow index="01">The call</Eyebrow>
-            </Reveal>
-            <Reveal delayClass="delay-75">
-              <div className="space-y-4" id="call">
-                <Heading section={s.call} />
-                <Prose section={s.call} />
-              </div>
-            </Reveal>
+              <span className="block text-foreground">{titleA}</span>
+              {titleRest.length > 0 ? (
+                <span className="block text-text-secondary">
+                  {titleRest.join(" ")}
+                </span>
+              ) : null}
+            </h1>
+            <p className={BODY}>{HERO.body}</p>
+            <ModeCta placement="hero" />
           </div>
-          <div className="md:col-span-7">
-            <Reveal delayClass="delay-100">
-              <div className="relative">
-                <ScreenshotFrame
-                  shot="exercise"
-                  caption={SCREEN_CAPTIONS.exercise}
-                />
-                <div className="pointer-events-none absolute -top-3 right-4 hidden sm:block">
-                  <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium shadow-sm">
-                    <Tag kind="progress" />
-                    ready to go up
-                  </span>
-                </div>
-              </div>
-            </Reveal>
-          </div>
-        </div>
-      </SectionShell>
-
-      {/* ── 02 · The log (guided logging) ────────────────────────────── */}
-      <SectionShell labelledById="log" tint>
-        <div className="grid gap-10 md:grid-cols-12 md:items-center">
-          <div className="space-y-5 md:col-span-5 md:order-2">
-            <Reveal>
-              <Eyebrow index="02">The log</Eyebrow>
-            </Reveal>
-            <Reveal delayClass="delay-75">
-              <div className="space-y-4" id="log">
-                <Heading section={s.log} />
-                <Prose section={s.log} />
-                <LastTimeChip />
-              </div>
-            </Reveal>
-          </div>
-          <div className="md:col-span-7 md:order-1">
-            <Reveal delayClass="delay-100">
-              <div className="relative">
-                <ScreenshotFrame
-                  shot="logging"
-                  caption={SCREEN_CAPTIONS.logging}
-                />
-                {/* Training-detail photo as a floating editorial accent. */}
-                <div className="absolute -bottom-6 -right-3 hidden h-32 w-32 overflow-hidden rounded-xl border border-border shadow-sm sm:block lg:h-40 lg:w-40">
-                  <LandingImage
-                    slot="trainingDetail"
-                    decorative
-                    sizes="160px"
-                  />
-                </div>
-              </div>
-            </Reveal>
-          </div>
-        </div>
-      </SectionShell>
-
-      {/* ── Immersive band · the long run ────────────────────────────── */}
-      <ImmersiveBand
-        slot={IMMERSIVE_BANDS.longRun.slot}
-        eyebrow={IMMERSIVE_BANDS.longRun.eyebrow}
-        title={IMMERSIVE_BANDS.longRun.title}
-        body={IMMERSIVE_BANDS.longRun.body}
-      />
-
-      {/* ── 03 · The trend (e1RM) ────────────────────────────────────── */}
-      <SectionShell labelledById="trend">
-        <div className="space-y-8">
-          <div className="space-y-4">
-            <Reveal>
-              <Eyebrow index="03">The trend</Eyebrow>
-            </Reveal>
-            <Reveal delayClass="delay-75">
-              <div className="space-y-4" id="trend">
-                <Heading section={s.trend} />
-                <Prose section={s.trend} />
-              </div>
-            </Reveal>
-          </div>
-          <div className="grid gap-6 md:grid-cols-12 md:items-stretch">
-            <div className="md:col-span-7">
-              <Reveal delayClass="delay-100">
-                <div
-                  className={cn(
-                    "h-full rounded-xl border border-border bg-card p-5 md:p-6",
-                    RAISED,
-                  )}
-                >
-                  <TrendRevealChart />
-                </div>
-              </Reveal>
-            </div>
-            <div className="md:col-span-5">
-              <Reveal delayClass="delay-150">
-                <ScreenshotFrame shot="trend" caption={SCREEN_CAPTIONS.trend} />
-              </Reveal>
-            </div>
-          </div>
-        </div>
-      </SectionShell>
-
-      {/* ── 04 · Per gym (gym-specific weights) ──────────────────────────
-          One integrated composition: the physical machine (photo), the two
-          gym contexts, and the two independent working weights. Equal-height
-          columns, so the photo and the comparison read as a single designed
-          unit with no stranded space. The pair is deliberately symmetric —
-          separate baselines, never a before/after. */}
-      <SectionShell labelledById="gyms" tint>
-        <div className="space-y-10">
-          <div className="max-w-2xl space-y-4">
-            <Reveal>
-              <Eyebrow index="04">Per gym</Eyebrow>
-            </Reveal>
-            <Reveal delayClass="delay-75">
-              <div className="space-y-4" id="gyms">
-                <Heading section={s.gyms} />
-                <Prose section={s.gyms} />
-              </div>
-            </Reveal>
-          </div>
-
-          <Reveal delayClass="delay-100">
-            <div className="grid overflow-hidden rounded-2xl border border-border bg-card shadow-sm md:grid-cols-12">
-              {/* The machine — a full-height photographic anchor. */}
-              <div className="relative h-60 md:col-span-5 md:h-auto">
-                <LandingImage
-                  slot="machineDetail"
-                  decorative
-                  sizes="(max-width: 768px) 100vw, 460px"
-                />
-                {/* Blend the photo into the comparison at its inner edge, and
-                    keep the subject clear (never a heavy opaque card). The
-                    image is a generic pin-loaded stack, so it carries no
-                    exercise label — the comparison names the context. */}
-                <div
-                  aria-hidden
-                  className="absolute inset-0 bg-gradient-to-t from-background/35 to-transparent md:bg-gradient-to-r md:from-transparent md:to-card/40"
-                />
-              </div>
-
-              {/* The two gym contexts — the same machine, logged apart. */}
-              <div className="md:col-span-7">
-                <div className="flex h-full flex-col justify-center gap-5 border-t border-border p-6 md:border-l md:border-t-0 md:p-8">
-                  <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
-                    Working weight by gym
-                  </p>
-                  <div className="relative grid gap-5 sm:grid-cols-2 sm:gap-8">
-                    <GymWorkingWeight gym="Northside Strength" weight={130} />
-                    <GymWorkingWeight gym="Riverside Fitness" weight={160} />
-                    {/* A fine connective: same machine, two separate stacks. */}
-                    <span
-                      aria-hidden
-                      className="pointer-events-none absolute inset-y-4 left-1/2 hidden w-px -translate-x-1/2 bg-border sm:block"
-                    />
-                    <span
-                      aria-hidden
-                      className="pointer-events-none absolute left-1/2 top-1/2 hidden size-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card text-muted-foreground shadow-sm sm:flex"
-                    >
-                      <Dumbbell className="size-4" />
-                    </span>
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    Separate baselines for the same machine — not a
-                    before-and-after.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </Reveal>
-        </div>
-      </SectionShell>
-
-      {/* ── What Overload won't do (immersive, art-directed dark) ─────── */}
-      <section className="dark relative isolate overflow-hidden border-t border-border bg-background text-foreground">
-        <div className="absolute inset-0 -z-10">
-          <LandingImage slot="gymAtmosphere" decorative sizes="100vw" />
-          <div
-            aria-hidden
-            className="absolute inset-0 bg-gradient-to-b from-background via-background/85 to-background"
-          />
-        </div>
-        <div className={cn(INNER, "relative py-24 md:py-32")}>
-          <GhostWord className="absolute -top-4 left-2 text-[22vw] md:text-[16rem]">
-            Yours
-          </GhostWord>
-          <Reveal>
-            <div className="relative max-w-2xl space-y-5">
-              <Eyebrow index="—">The boundary</Eyebrow>
-              <Heading section={s.wont} />
-              <Prose section={s.wont} />
-            </div>
-          </Reveal>
+          <figure className="flex flex-col items-center gap-2.5 lg:col-span-7">
+            <ScreenshotPair desktop="today" phone="today" from="md" priority />
+            <figcaption className="text-[13px] leading-[18px] text-text-secondary">
+              {HERO.caption}
+            </figcaption>
+          </figure>
         </div>
       </section>
 
-      {/* ── Plans ────────────────────────────────────────────────────── */}
-      <SectionShell labelledById="plans">
-        <div className="space-y-8">
-          <Reveal>
-            <div className="space-y-4" id="plans">
-              <Heading section={s.plans} />
-              <p className="max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">
-                Everything you enter stays yours on either plan. Capture is
-                free; the interpretation is Pro.
+      {/* ── 5.2 Today in one look ───────────────────────────────────── */}
+      <Sheet labelledBy={s.today.id} tone="surface" z={1}>
+        <Feature section={s.today} media={<PhoneShot shot="spotlight" />} />
+      </Sheet>
+
+      {/* ── 5.3 The call (Pro): the Exercise capture beside the words, the
+          progression demo under them (RD-F-38, RD-F-39). Reading order is
+          words, demo, capture; phones show it in that order, and from
+          1024 px the capture sits left of the words with the demo full
+          width below. */}
+      <Sheet labelledBy={s.call.id} tone="canvas" z={2}>
+        <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
+          <SectionText section={s.call} className="lg:order-2 lg:col-span-5" />
+          <div
+            className="layered-card rounded-sheet p-4 md:p-6 lg:order-3 lg:col-span-12"
+            {...reveal(1, "rise")}
+          >
+            <ProgressionDemo data={demo} />
+          </div>
+          <div className="lg:order-1 lg:col-span-7" {...reveal(2, "rise")}>
+            <ScreenshotSwitch shot="exercise" from="lg" />
+          </div>
+        </div>
+      </Sheet>
+
+      {/* ── E7 The effort band: a dark sheet over the call (RD-E-31) ──── */}
+      <PhotoBand
+        slot="effort"
+        labelledBy={EFFORT_BAND.id}
+        className={cn(CURVE, "z-3")}
+        photoClassName="landing-band-photo"
+        contentClassName={BAND_ROOM}
+      >
+        <div className="flex flex-col gap-3.5">
+          <h2 id={EFFORT_BAND.id} className={BAND_TITLE} {...reveal(0)}>
+            {EFFORT_BAND.title}
+          </h2>
+          <p className={BAND_BODY} {...reveal(1)}>
+            {EFFORT_BAND.body}
+          </p>
+        </div>
+      </PhotoBand>
+
+      {/* ── 5.4 The log curves back over the photograph ─────────────── */}
+      <Sheet labelledBy={s.log.id} tone="canvas" z={4}>
+        <Feature
+          section={s.log}
+          media={<ScreenshotPair desktop="history" phone="workout" from="lg" />}
+        />
+      </Sheet>
+
+      {/* ── 5.5 Per gym: no image, the workout card's own line (RD-D-16) */}
+      <Sheet labelledBy={s.gyms.id} tone="surface" z={5}>
+        <Feature section={s.gyms}>
+          <p className="flex items-center gap-2 text-sm leading-5 text-text-secondary">
+            <MapPin aria-hidden strokeWidth={2} className="size-4 shrink-0" />
+            {GYM_LINE}
+          </p>
+        </Feature>
+      </Sheet>
+
+      {/* ── 5.6 Friends, with the privacy line (RD-D-14) ────────────── */}
+      <Sheet labelledBy={s.friends.id} tone="canvas" z={6}>
+        <Feature section={s.friends} flip media={<PhoneShot shot="profile" />}>
+          <div className="layered-card flex gap-3 rounded-panel p-4">
+            <Lock
+              aria-hidden
+              strokeWidth={1.75}
+              className="mt-0.5 size-5 shrink-0 text-foreground"
+            />
+            <div className="flex flex-col gap-1.5">
+              <p className="text-[15px] leading-[21px] font-medium text-foreground">
+                {PRIVACY_LINE.title}
+              </p>
+              <p className="text-sm leading-5 text-text-secondary">
+                {PRIVACY_LINE.body}
               </p>
             </div>
-          </Reveal>
-          <div className="grid gap-5 md:grid-cols-2">
-            <Reveal delayClass="delay-75">
-              <div
-                className={cn(
-                  "h-full rounded-xl border border-border bg-card p-6",
-                  RAISED,
-                )}
-              >
-                <p className="font-medium">Free</p>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  {PLANS_SUMMARY.free}
-                </p>
-                <ul className="mt-5 space-y-2 text-sm">
-                  {FREE_FEATURES.slice(0, 4).map((f) => (
-                    <li key={f} className="flex items-start gap-2">
-                      <Check
-                        aria-hidden
-                        className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-                      />
-                      <span>{f}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </Reveal>
-            <Reveal delayClass="delay-100">
-              <div
-                className={cn(
-                  "h-full rounded-xl border border-primary/30 bg-card p-6 ring-1 ring-primary/10",
-                  RAISED,
-                )}
-              >
-                <p className="font-medium">
-                  Pro
-                  <ProChip />
-                </p>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  {PLANS_SUMMARY.pro}
-                </p>
-                <ul className="mt-5 space-y-2 text-sm">
-                  {PRO_FEATURES.slice(0, 4).map((f) => (
-                    <li key={f} className="flex items-start gap-2">
-                      <Check
-                        aria-hidden
-                        className="mt-0.5 size-4 shrink-0 text-primary"
-                      />
-                      <span>{f}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </Reveal>
           </div>
-          <Button asChild variant="outline" className="h-11 px-5">
+        </Feature>
+      </Sheet>
+
+      {/* ── 5.7 Help built in ───────────────────────────────────────── */}
+      <Sheet labelledBy={s.help.id} tone="surface" z={7}>
+        <Feature section={s.help} media={<PhoneShot shot="help" />}>
+          <Button asChild variant="secondary" className="self-start">
+            <Link href="/help">
+              <CircleQuestionMark
+                aria-hidden
+                strokeWidth={1.75}
+                className="size-5!"
+              />
+              {HELP_BROWSE}
+            </Link>
+          </Button>
+        </Feature>
+      </Sheet>
+
+      {/* ── 5.8 The boundary, over its photo band (E7, RD-E-31) ──────── */}
+      <PhotoBand
+        slot="boundary"
+        labelledBy={s.boundary.id}
+        className={cn(CURVE, "z-8")}
+        photoClassName="landing-band-photo"
+        contentClassName={BAND_ROOM}
+      >
+        <div className="flex flex-col gap-3.5">
+          <div {...reveal(0)}>
+            <Label section={s.boundary} />
+          </div>
+          <h2 id={s.boundary.id} className={TITLE} {...reveal(1)}>
+            {s.boundary.title}
+          </h2>
+          <div className="flex flex-col gap-3.5" {...reveal(2)}>
+            <Paragraphs items={s.boundary.paragraphs} className={BAND_BODY} />
+          </div>
+        </div>
+      </PhotoBand>
+
+      {/* ── 5.9 Plans: the shared lists, no price (RD-D-15, RD-D-17) ── */}
+      <Sheet labelledBy={s.plans.id} tone="canvas" z={9}>
+        <div className="flex flex-col gap-6">
+          <SectionText section={s.plans} />
+          <div className="grid gap-4 md:grid-cols-2">
+            <div {...reveal(1, "rise")}>
+              <div className="layered-card h-full rounded-card p-6">
+                <h3 className="text-[22px] leading-7 font-semibold tracking-[-0.02em]">
+                  Free
+                </h3>
+                <p className="mt-2 text-sm leading-5 text-text-secondary">
+                  {LANDING_PLANS.freeNote}
+                </p>
+                <FeatureList items={FREE_FEATURES} />
+              </div>
+            </div>
+            <div {...reveal(2, "rise")}>
+              <div className="layered-card h-full rounded-card p-6 ring-1 ring-accent-edge">
+                <h3 className="flex items-center gap-2 text-[22px] leading-7 font-semibold tracking-[-0.02em]">
+                  Pro
+                  <ProChip decorative />
+                </h3>
+                <ProAvailability
+                  notOnSale={
+                    <div className="mt-3 space-y-1.5">
+                      <NotOnSaleBadge />
+                      <p className="text-sm leading-5 text-text-secondary">
+                        {LANDING_NOT_ON_SALE}
+                      </p>
+                    </div>
+                  }
+                />
+                <FeatureList items={PRO_FEATURES} pro />
+              </div>
+            </div>
+          </div>
+          <Button asChild variant="link" className="h-11 self-start px-1">
             <Link href="/pricing">
-              See pricing <ArrowRight aria-hidden className="size-4" />
+              {LANDING_PLANS.seePricing}
+              <ChevronRight aria-hidden strokeWidth={2} />
             </Link>
           </Button>
         </div>
-      </SectionShell>
+      </Sheet>
 
-      {/* ── Closing call to action ───────────────────────────────────── */}
-      <SectionShell labelledById="get-started" tint>
-        <Reveal>
-          <div
-            className={cn(
-              "relative isolate overflow-hidden rounded-2xl border border-border bg-card p-8 text-center md:p-14",
-              RAISED,
-            )}
-          >
-            {/* Faint brand wash — the one accent, kept quiet (design §4). */}
-            <div
-              aria-hidden
-              className="absolute inset-0 -z-10 bg-[radial-gradient(80%_60%_at_50%_0%,color-mix(in_srgb,var(--color-primary)_8%,transparent),transparent_70%)]"
-            />
-            <div className="mx-auto flex max-w-xl flex-col items-center gap-5">
-              <Eyebrow index="—">{FINAL_CTA.eyebrow}</Eyebrow>
-              <h2
-                id="get-started"
-                className="text-3xl font-semibold tracking-tight md:text-4xl"
-              >
-                {FINAL_CTA.title}
-              </h2>
-              <p className="max-w-lg text-base leading-relaxed text-muted-foreground md:text-lg">
-                {FINAL_CTA.body}
-              </p>
-              <div className="mt-1 flex w-full flex-col items-center">
-                <ModeCta placement="hero" />
-              </div>
-            </div>
+      {/* ── 5.10 Where it runs (RD-D-12, RD-D-13) ───────────────────── */}
+      <Sheet labelledBy={s.platforms.id} tone="surface" z={10}>
+        <Feature section={s.platforms} />
+      </Sheet>
+
+      {/* ── 5.11 Closing call to action, over its photo band (E7) ────── */}
+      <PhotoBand
+        slot="closing"
+        labelledBy="get-started"
+        className={cn(CURVE, "z-11")}
+        photoClassName="landing-band-photo"
+      >
+        <div className="flex flex-col gap-4">
+          <div {...reveal(0)}>
+            <SectionLabel as="p">{FINAL_CTA.label}</SectionLabel>
           </div>
-        </Reveal>
-      </SectionShell>
-    </>
+          <h2 id="get-started" className={BAND_TITLE} {...reveal(1)}>
+            {FINAL_CTA.title}
+          </h2>
+          <p className={BAND_BODY} {...reveal(2)}>
+            {FINAL_CTA.body}
+          </p>
+          <div {...reveal(3)}>
+            <ModeCta placement="hero" onPhoto />
+          </div>
+        </div>
+      </PhotoBand>
+    </LandingMotion>
   );
 }

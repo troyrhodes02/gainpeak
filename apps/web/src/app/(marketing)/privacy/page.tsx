@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { PRIVACY_POLICY_PATH } from "@overload/shared/legal/privacy";
+import { PUBLIC_SITE_ORIGIN } from "@overload/shared/site/origin";
 import { supportEmail } from "@/lib/accounts/support-email";
 import { publicPageMetadata } from "@/lib/marketing/site";
 
@@ -10,22 +11,32 @@ import { publicPageMetadata } from "@/lib/marketing/site";
  * code and the Production configuration on the date below; the owner's
  * runbook (docs/pitches/mvp-5b-mobile-app/chores/ove-265-privacy-policy)
  * lists the facts only the owner can confirm. Change the words only together
- * with what Overload actually does, and move the date when you do.
+ * with what GainPeak actually does, and move the date when you do.
  *
  * It reads nothing about the visitor and renders the same for everyone, so
  * it is static: public, no auth session, no account work (it is in
  * MARKETING_PATHS).
  */
 
-/** The publication date shown on the page. Move it with every change. */
-export const PRIVACY_POLICY_UPDATED_ON = "2026-12-06";
+/**
+ * The publication date shown on the page. Move it with every change. Set to
+ * the GainPeak 2.0 Production release date (owner decision OQ-E-2, GAIN-375):
+ * the release adds the profile, friends and Shown to friends wording.
+ */
+export const PRIVACY_POLICY_UPDATED_ON = "2026-12-24";
 
 export const metadata = publicPageMetadata({
   path: PRIVACY_POLICY_PATH,
-  title: "Privacy Policy · Overload",
+  title: "Privacy Policy · GainPeak",
   description:
-    "What Overload collects on the website and the iPhone app, why, who helps run it, how long it's kept, and how to export or delete your data.",
+    "What GainPeak collects on the website and the iPhone app, why, who helps run it, how long it's kept, and how to export or delete your data.",
 });
+
+/**
+ * The website's host as the policy names it, from the canonical origin so it
+ * follows the production domain cutover without a policy edit (GAIN-373).
+ */
+const SITE_HOST = new URL(PUBLIC_SITE_ORIGIN).host;
 
 function formatUpdatedOn(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);
@@ -38,7 +49,7 @@ function formatUpdatedOn(iso: string): string {
 }
 
 const SECTIONS = [
-  { id: "who-we-are", title: "Who runs Overload" },
+  { id: "who-we-are", title: "Who runs GainPeak" },
   { id: "what-we-collect", title: "What we collect" },
   { id: "how-we-use-it", title: "How we use it" },
   { id: "who-we-share-it-with", title: "Who we share it with" },
@@ -102,7 +113,7 @@ const PROVIDERS = [
   {
     name: "Stripe",
     role: "Payments for Pro subscriptions on the website.",
-    data: "Your email address and an Overload account identifier when you start a checkout, plus the card and billing details you enter on Stripe's own pages.",
+    data: "Your email address and a GainPeak account identifier when you start a checkout, plus the card and billing details you enter on Stripe's own pages.",
   },
   {
     name: "Cloudflare Turnstile",
@@ -131,7 +142,7 @@ export default function PrivacyPolicyPage() {
   const mail = (
     <a
       href={`mailto:${email}`}
-      className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+      className="font-medium text-foreground underline underline-offset-4 hover:text-accent-text"
     >
       {email}
     </a>
@@ -149,16 +160,16 @@ export default function PrivacyPolicyPage() {
           </time>
         </p>
         <P>
-          This policy explains what Overload collects when you use the website
-          (www.overloadtraining.app) or the Overload iPhone app, why, who helps
-          us run the service, how long we keep it, and what you can do about it.
-          Both use the same account and the same data.
+          This policy explains what GainPeak (formerly Overload) collects when
+          you use the website ({SITE_HOST}) or the GainPeak iPhone app, why, who
+          helps us run the service, how long we keep it, and what you can do
+          about it. Both use the same account and the same data.
         </P>
       </header>
 
       <section
         aria-labelledby="short-version"
-        className="space-y-3 rounded-xl border border-border bg-card p-6 shadow-sm"
+        className="layered-card space-y-3 rounded-card p-6"
       >
         <h2 id="short-version" className="text-lg font-semibold">
           The short version
@@ -177,7 +188,7 @@ export default function PrivacyPolicyPage() {
             choose or record for them aren&apos;t uploaded to us.
           </li>
           <li>
-            A small number of service providers help run Overload, and each gets
+            A small number of service providers help run GainPeak, and each gets
             only what its job needs.
           </li>
           <li>
@@ -210,7 +221,7 @@ export default function PrivacyPolicyPage() {
 
       <Section id="who-we-are">
         <P>
-          Overload is a strength training tracker run by one person, William
+          GainPeak is a strength training tracker run by one person, William
           Rhodes (&ldquo;we&rdquo; and &ldquo;us&rdquo; in this policy). We are
           responsible for the personal information described here. You can reach
           us at {mail}.
@@ -224,6 +235,11 @@ export default function PrivacyPolicyPage() {
             Your first and last name, username, email address, and password.
             Your password is stored only as a secure hash by our sign-in
             provider. We never store it ourselves and never write it to a log.
+          </li>
+          <li>
+            Your profile and friends: an optional display name and bio, whether
+            people can find you by username, who can send you workouts, what you
+            choose to show friends, and your friends and the accounts you block.
           </li>
           <li>
             Your time zone, so &ldquo;today&rdquo; and your schedule match where
@@ -247,7 +263,7 @@ export default function PrivacyPolicyPage() {
           The training plans you build, the workouts you log (exercises, sets,
           weights, reps, and effort ratings), missed-day choices, cardio
           sessions, goals, your gyms (names and any location you type in), the
-          custom exercises you create, and your favorite exercises. Overload
+          custom exercises you create, and your favorite exercises. GainPeak
           calculates its progress, hold, and deload calls from these records
           each time you look; it doesn&apos;t keep a separate profile of you.
         </P>
@@ -265,7 +281,7 @@ export default function PrivacyPolicyPage() {
         <H3>Progress cards: photos, videos, the camera, and the microphone</H3>
         <P>
           A progress card is an image or a short video of a goal you reached or
-          a set you logged, which you can save or share. Overload builds the
+          a set you logged, which you can save or share. GainPeak builds the
           card from that goal or set in your account and from a background you
           choose. The card shows only what you see in the preview, and your
           display name and username stay off it unless you turn them on. The
@@ -289,9 +305,9 @@ export default function PrivacyPolicyPage() {
             The iPhone app uses the camera only when you tap Take Photo or Video
             on a progress card, and iOS asks your permission the first time.
             When you record video, iOS may also ask for the microphone, because
-            the camera can record video with sound. Overload doesn&apos;t need
+            the camera can record video with sound. GainPeak doesn&apos;t need
             it: the recording stays on your iPhone, and the card video is made
-            without sound. Overload doesn&apos;t add what you capture to your
+            without sound. GainPeak doesn&apos;t add what you capture to your
             photo library. The website never turns on your camera or microphone
             itself. On a phone, your browser&apos;s file chooser may offer to
             take a photo or video, and the page receives only the file that
@@ -300,7 +316,7 @@ export default function PrivacyPolicyPage() {
           <li>
             <strong className="font-semibold">Making the card.</strong> The card
             is drawn and any card video is made on your device, in the app or in
-            your browser. Overload doesn&apos;t upload your photo, your video,
+            your browser. GainPeak doesn&apos;t upload your photo, your video,
             or the finished card to its servers, and doesn&apos;t keep a copy of
             them. An image card doesn&apos;t carry your photo&apos;s hidden
             details, such as where it was taken. While you make a card, the
@@ -309,17 +325,17 @@ export default function PrivacyPolicyPage() {
             you&apos;re done, for example when you close the card. A copy can
             stay in that private storage until iOS clears it or you delete the
             app: the original recording the camera hands the app, or a copy left
-            behind if the app closes unexpectedly. Overload doesn&apos;t send
+            behind if the app closes unexpectedly. GainPeak doesn&apos;t send
             these copies anywhere.
           </li>
           <li>
             <strong className="font-semibold">
               Saving to Photos and sharing.
             </strong>{" "}
-            A card leaves Overload only when you choose to. On the iPhone, Save
+            A card leaves GainPeak only when you choose to. On the iPhone, Save
             Image and Save Video in the share sheet add the finished card to
             your photo library, and iOS asks your permission the first time.
-            That permission only adds the card and doesn&apos;t let Overload
+            That permission only adds the card and doesn&apos;t let GainPeak
             read your library. On the website, Download saves the file to your
             device, and Share hands it to your device&apos;s share sheet. When
             you share a card to another app or person, that app or person
@@ -393,7 +409,7 @@ export default function PrivacyPolicyPage() {
           </li>
           <li>answer your feedback and support requests;</li>
           <li>
-            keep Overload secure, prevent abuse, and find and fix problems;
+            keep GainPeak secure, prevent abuse, and find and fix problems;
           </li>
           <li>meet legal obligations, such as keeping billing records.</li>
         </List>
@@ -408,14 +424,17 @@ export default function PrivacyPolicyPage() {
       <Section id="who-we-share-it-with">
         <P>
           We don&apos;t sell or rent your personal information, and we
-          don&apos;t share it for advertising. No other Overload account can see
-          your data. We share information only with the service providers below,
-          and only what each needs to do its job for us. Each handles it under
-          its own terms of service and privacy and security commitments, which
-          you can read on its website. Stripe and Apple also handle some
-          information as independent companies under their own privacy policies.
+          don&apos;t share it for advertising. No other GainPeak account can see
+          your data, except your username, display name and bio, to people who
+          can open your profile; the workouts and blocks you choose to send; and
+          anything you turn on under Shown to friends, which only your friends
+          see. We share information only with the service providers below, and
+          only what each needs to do its job for us. Each handles it under its
+          own terms of service and privacy and security commitments, which you
+          can read on its website. Stripe and Apple also handle some information
+          as independent companies under their own privacy policies.
         </P>
-        <dl className="divide-y divide-border rounded-xl border border-border">
+        <dl className="layered-card divide-y divide-edge overflow-hidden rounded-card">
           {PROVIDERS.map((p) => (
             <div key={p.name} className="space-y-1 p-4">
               <dt className="text-sm font-semibold">{p.name}</dt>
@@ -426,7 +445,7 @@ export default function PrivacyPolicyPage() {
           ))}
         </dl>
         <P>
-          <strong className="font-semibold">Inside Overload.</strong> Our admin
+          <strong className="font-semibold">Inside GainPeak.</strong> Our admin
           tools show your name, username, email, time zone, account status,
           sign-up and last-active dates, whether you finished the guided tour,
           your plan and subscription status (including billing interval and
@@ -439,7 +458,7 @@ export default function PrivacyPolicyPage() {
         <P>
           We may also disclose information if the law requires it, to protect
           the rights and safety of our users or others, or as part of a transfer
-          of Overload to a new owner, who would be bound by this policy.
+          of GainPeak to a new owner, who would be bound by this policy.
         </P>
       </Section>
 
@@ -458,7 +477,7 @@ export default function PrivacyPolicyPage() {
       <Section id="security">
         <List>
           <li>
-            Everything between your device and Overload is encrypted (HTTPS).
+            Everything between your device and GainPeak is encrypted (HTTPS).
           </li>
           <li>
             Every account&apos;s records are kept separate, and the service is
@@ -510,7 +529,7 @@ export default function PrivacyPolicyPage() {
             Stripe&apos;s records, including the customer record with your email
             address and your subscription and payment history, which Stripe
             keeps under its own policies and legal obligations (deleting your
-            Overload account doesn&apos;t delete them);
+            GainPeak account doesn&apos;t delete them);
           </li>
           <li>
             a record of any admin action taken on your account (such as a
@@ -531,9 +550,9 @@ export default function PrivacyPolicyPage() {
             </strong>{" "}
             Export a copy of your account&apos;s records, including your profile
             and all your training, as a JSON file, from Settings on the website
-            or More &rarr; Export your data in the app. It&apos;s free on every
-            plan. The file doesn&apos;t include your email address or screenshot
-            images; ask us if you want those.
+            or You &rarr; Settings &rarr; Export your data in the app. It&apos;s
+            free on every plan. The file doesn&apos;t include your email address
+            or screenshot images; ask us if you want those.
           </li>
           <li>
             <strong className="font-semibold">Correct it.</strong> Change your
@@ -543,8 +562,8 @@ export default function PrivacyPolicyPage() {
           </li>
           <li>
             <strong className="font-semibold">Delete it.</strong> Delete your
-            account from Settings on the website or More &rarr; Delete account
-            in the app, confirmed with your password.
+            account from Settings on the website or You &rarr; Settings &rarr;
+            Delete account in the app, confirmed with your password.
           </li>
           <li>
             <strong className="font-semibold">Withdraw a choice.</strong>{" "}
@@ -552,7 +571,7 @@ export default function PrivacyPolicyPage() {
             card are always optional, and the app sees only what you pick, never
             the rest of your photos. You can turn off the app&apos;s access to
             the camera or the microphone, or its permission to add to Photos, in
-            the iPhone&apos;s Settings at any time; the rest of Overload keeps
+            the iPhone&apos;s Settings at any time; the rest of GainPeak keeps
             working. (The system picker never needs a permission, so turning off
             Photos only stops saving cards.) To stop all use of your
             information, delete your account.
@@ -575,7 +594,7 @@ export default function PrivacyPolicyPage() {
       <Section id="iphone-and-testflight">
         <P>
           The iPhone app uses the same account and data as the website. It talks
-          to Overload&apos;s server and to Supabase (sign-in and exercise
+          to GainPeak&apos;s server and to Supabase (sign-in and exercise
           images), shows the Cloudflare bot check when you sign up or reset your
           password, and checks Expo for updates when it opens, as described
           above.
@@ -593,7 +612,7 @@ export default function PrivacyPolicyPage() {
 
       <Section id="children">
         <P>
-          Overload is meant for people 13 and older. Sign-up doesn&apos;t ask
+          GainPeak is meant for people 13 and older. Sign-up doesn&apos;t ask
           for or check your age, and we don&apos;t knowingly collect personal
           information from children under 13. If you believe a child under 13
           has created an account, contact us and we will delete it.
@@ -602,11 +621,11 @@ export default function PrivacyPolicyPage() {
 
       <Section id="where">
         <P>
-          Overload is run from the United States. Our database and servers are
+          GainPeak is run from the United States. Our database and servers are
           in the United States, so your account and training records are stored
           there. Some providers, such as Cloudflare, Stripe, Expo, and Apple,
           also process information in other countries under their own terms. If
-          you use Overload from outside the United States, your information is
+          you use GainPeak from outside the United States, your information is
           transferred there.
         </P>
       </Section>
@@ -615,20 +634,20 @@ export default function PrivacyPolicyPage() {
         <P>
           When this policy changes, we will post the new version here and update
           the date at the top. If a change is significant, we will also let you
-          know in Overload before it takes effect.
+          know in GainPeak before it takes effect.
         </P>
       </Section>
 
       <Section id="contact">
         <P>
           Questions or requests about your privacy: {mail}. You can also send a
-          message from Overload: Send feedback on the website or More &rarr;
-          Send feedback in the app. More help is on the{" "}
+          message from GainPeak: Send feedback on the website or You &rarr;
+          Settings &rarr; Send feedback in the app. More help is on the{" "}
           <Link
-            href="/support"
-            className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+            href="/help"
+            className="font-medium text-foreground underline underline-offset-4 hover:text-accent-text"
           >
-            support page
+            Help &amp; guides page
           </Link>
           .
         </P>

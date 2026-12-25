@@ -4,10 +4,12 @@
  * compiler holds the server's output to the contract). Wire conventions:
  * ./wire.ts.
  */
-import type { MesocycleStatusValue } from "../enums";
+import type { LoggedSessionKindValue, MesocycleStatusValue } from "../enums";
 import type { CardioOccurrenceDto } from "./cardio";
 import type { WeekDayDto, WeekDayState } from "./logging";
 import type { CardioState } from "../cardio/schedule";
+import type { Paged } from "../pagination/pager";
+import type { WorkoutFilter } from "../history/workout-filter";
 
 /** A mesocycle a history week refers to. */
 export type BlockRef = {
@@ -74,6 +76,23 @@ export type HistoryWeekDto = {
   earlierBlocks: EarlierBlock[];
   /** False when nothing has ever been logged and there is no active block. */
   hasAnyHistory: boolean;
+  /**
+   * Overload 2.0 A4 (spec §6.4, RD-A4-7): facts for each logged workout of
+   * the week, keyed by `loggedSessionId` (planned, Wing-It, logged weeks).
+   * Computed on read. Absent from an older server: rows show the name and
+   * state only.
+   */
+  rowFacts?: Record<string, HistoryRowFactsDto>;
+};
+
+/** One History row's facts (A4 spec §6.4). Free: the lifter's own sets. */
+export type HistoryRowFactsDto = {
+  /** The workout's gym as the workout record names it; null when none. */
+  gymName: string | null;
+  /** Working sets logged (extras never count), as the summary counts them. */
+  workingSetCount: number;
+  /** A finished workout that set a new best set on any lift (RD-A4-8). */
+  newBest: boolean;
 };
 
 /** A Wing-It workout in an active block's week (Pitch 25). */
@@ -106,6 +125,10 @@ export type CalendarEntryDto =
       gymName: string | null;
       /** Exercises with at least one saved set; null when nothing is logged. */
       exerciseCount: number | null;
+      /** Overload 2.0 B: working sets logged (extras never count); absent from an older server and for a day with nothing logged. */
+      workingSetCount?: number;
+      /** Overload 2.0 B: planned working sets; null for Wing-It; absent from an older server. */
+      plannedSetCount?: number | null;
     }
   | {
       type: "cardio";
@@ -141,4 +164,44 @@ export type HistoryMonthDto = {
   days: HistoryCalendarDayDto[];
   /** False when nothing has ever been logged and there is no active block. */
   hasAnyHistory: boolean;
+};
+
+/**
+ * GainPeak 2.0 E5a (RD-E-70, RD-E-71, RD-E-73): one row of History →
+ * Workouts, the all-time workout archive. Free: the lifter's own workouts.
+ * Built on read by `listWorkoutArchive` (apps/web/src/lib/logging/
+ * workout-archive.ts); nothing here is stored.
+ */
+export type WorkoutArchiveRowDto = {
+  loggedSessionId: string;
+  kind: LoggedSessionKindValue;
+  /** The session's name, or the Wing-It workout's. */
+  sessionName: string;
+  /** The workout's gym as its record names it; null when none. */
+  gymName: string | null;
+  /** The day trained, in the account's calendar (`performedOn`). */
+  dateIso: string;
+  /** Finished, or started and not finished (with at least one saved set). */
+  state: "complete" | "in_progress";
+  /** Working sets logged (extras never count), as History's rows count them. */
+  workingSetCount: number;
+  /** Exercises with at least one saved set. */
+  exerciseCount: number;
+};
+
+/**
+ * `GET /history/workouts?page=&pageSize=&year=&month=`: one page of the
+ * archive, newest first (date, then id), with the filter it answered for.
+ */
+export type WorkoutArchiveDto = Paged<WorkoutArchiveRowDto> & {
+  filter: WorkoutFilter;
+  /** Every year with a workout, newest first (the Year menu). */
+  years: number[];
+  /**
+   * The months (1–12) with a workout in the filtered year, for the Month
+   * menu's disabled state; null with no year (every month is offered).
+   */
+  monthsWithWorkouts: number[] | null;
+  /** False when the account has never logged a workout (unfiltered). */
+  hasAnyWorkout: boolean;
 };

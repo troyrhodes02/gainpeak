@@ -23,12 +23,14 @@ export function ReleaseNote({
     <article className="flex flex-col gap-1">
       <time
         dateTime={entry.date}
-        className="text-xs font-medium text-muted-foreground tabular-nums"
+        className="text-[12.5px] leading-4 font-medium text-text-secondary tabular-nums"
       >
         {formatReleaseDate(entry.date)}
       </time>
-      <Heading className="text-base font-semibold">{entry.title}</Heading>
-      <p className="text-sm leading-relaxed text-muted-foreground">
+      <Heading className="text-[15px] leading-5 font-medium">
+        {entry.title}
+      </Heading>
+      <p className="text-sm leading-relaxed text-text-secondary">
         {entry.body}
       </p>
     </article>

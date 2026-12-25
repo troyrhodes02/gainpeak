@@ -105,7 +105,7 @@ export function describeNativeCapabilities(
   const mismatch = !differ
     ? null
     : missing
-      ? `This build is for runtime ${short(native)}, but the JavaScript it is running needs ${short(bundle)}. Install the latest Overload Dev build.`
+      ? `This build is for runtime ${short(native)}, but the JavaScript it is running needs ${short(bundle)}. Install the latest GainPeak Dev build.`
       : `The JavaScript's runtime (${short(bundle)}) differs from this build's (${short(native)}), but every card capability is available, so no new build is needed for cards.`;
   return {
     rows: [
@@ -119,7 +119,7 @@ export function describeNativeCapabilities(
     footer:
       mismatch ??
       (missing
-        ? "A capability is missing from this build. Install the latest Overload Dev build."
+        ? "A capability is missing from this build. Install the latest GainPeak Dev build."
         : "This build has everything the progress cards need."),
   };
 }

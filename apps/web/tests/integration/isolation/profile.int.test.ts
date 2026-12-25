@@ -439,6 +439,141 @@ describe("usernames: unique across accounts, private otherwise (OVE-50)", () => 
     });
   });
 
+  it("a change to a page's name (find, blocked) is refused with the neutral words (RD-B-93)", async () => {
+    const a = await createTestAccount();
+    await save(a, "keep_me");
+    for (const page of ["find", "BLOCKED", "@find"]) {
+      await expect(save(a, page)).rejects.toMatchObject({
+        code: "validation_error",
+        details: { username: "That username isn't available." },
+      });
+    }
+    expect(await usernameOf(a.userId)).toBe("keep_me");
+  });
+
+  it("an account that already holds a page's name can still save its other fields", async () => {
+    const a = await createTestAccount("America/Chicago");
+    await getTestPrisma().profile.update({
+      where: { userId: a.userId },
+      data: { username: "find" },
+    });
+    await updateProfile(a, {
+      firstName: "Still",
+      lastName: "Here",
+      username: "find",
+      timeZone: "Europe/Berlin",
+    });
+    expect(
+      await getTestPrisma().profile.findUniqueOrThrow({
+        where: { userId: a.userId },
+      }),
+    ).toMatchObject({
+      firstName: "Still",
+      lastName: "Here",
+      username: "find",
+      timeZone: "Europe/Berlin",
+    });
+    // Leaving it is allowed; coming back is not.
+    await save(a, "found_it");
+    await expect(save(a, "find")).rejects.toMatchObject({
+      code: "validation_error",
+    });
+  });
+
+  it("a change to any name signup reserves (the admin and overload prefixes) is refused with the neutral words and writes nothing (RD-D-52)", async () => {
+    const a = await createTestAccount("America/Chicago");
+    await save(a, "keep_me");
+    const before = await getTestPrisma().profile.findUniqueOrThrow({
+      where: { userId: a.userId },
+    });
+    for (const reserved of [
+      "overload_x",
+      "overload__team",
+      "admin2",
+      "Overload_Demo_Sam",
+      // GainPeak 2.0 (O2-E RD-E-52): the new prefix, in any form.
+      "gainpeak_demo_sam",
+      "Gain_Peak",
+      "@admin_x",
+      "billing",
+    ]) {
+      const error = await updateProfile(a, {
+        firstName: "Changed",
+        lastName: "Name",
+        username: reserved,
+        timeZone: "Europe/Berlin",
+      }).catch((e: unknown) => e);
+      expect([reserved, error]).toEqual([
+        reserved,
+        expect.objectContaining({
+          code: "validation_error",
+          message: "Check the highlighted fields.",
+          details: { username: "That username isn't available." },
+        }),
+      ]);
+    }
+    // Nothing was written: not the username and not the other fields.
+    expect(
+      await getTestPrisma().profile.findUniqueOrThrow({
+        where: { userId: a.userId },
+      }),
+    ).toEqual(before);
+  });
+
+  it("an account that already holds a reserved-prefix name keeps it and can still save its other fields (RD-D-52)", async () => {
+    const a = await createTestAccount("America/Chicago");
+    await getTestPrisma().profile.update({
+      where: { userId: a.userId },
+      data: { username: "overload_demo_sam" },
+    });
+    await updateProfile(a, {
+      firstName: "Sam",
+      lastName: "Rivera",
+      username: "overload_demo_sam",
+      timeZone: "Europe/Berlin",
+    });
+    expect(
+      await getTestPrisma().profile.findUniqueOrThrow({
+        where: { userId: a.userId },
+      }),
+    ).toMatchObject({
+      firstName: "Sam",
+      lastName: "Rivera",
+      username: "overload_demo_sam",
+      timeZone: "Europe/Berlin",
+    });
+    // Leaving it for an unreserved name still works; coming back is refused.
+    await save(a, "sam_lifts");
+    expect(await usernameOf(a.userId)).toBe("sam_lifts");
+    await expect(save(a, "overload_demo_sam")).rejects.toMatchObject({
+      code: "validation_error",
+      details: { username: "That username isn't available." },
+    });
+    expect(await usernameOf(a.userId)).toBe("sam_lifts");
+  });
+
+  it("an account that already holds an exact signup-only word (team, billing) keeps it and saves a new first name (RD-D-52)", async () => {
+    for (const word of ["team", "billing"]) {
+      const a = await createTestAccount("America/Chicago");
+      await getTestPrisma().profile.update({
+        where: { userId: a.userId },
+        data: { firstName: "Before", username: word },
+      });
+      await updateProfile(a, {
+        firstName: "After",
+        lastName: "Lifter",
+        username: word,
+        timeZone: "America/Chicago",
+      });
+      expect(
+        await getTestPrisma().profile.findUniqueOrThrow({
+          where: { userId: a.userId },
+          select: { firstName: true, lastName: true, username: true },
+        }),
+      ).toEqual({ firstName: "After", lastName: "Lifter", username: word });
+    }
+  });
+
   it("once an account has a username it can be changed but never cleared", async () => {
     const a = await createTestAccount();
     await save(a, "keep_me");

@@ -1,15 +1,67 @@
 import {
+  EXPORT_FILE_PREFIX,
+  EXPORT_FORMAT_VERSION,
+  LEGACY_EXPORT_FILE_PREFIX,
   exportFilename,
   isAccountExport,
+  isExportFilename,
   serializeAccountExport,
 } from "@overload/shared/accounts/export-file";
 import { proHighlights } from "@/lib/billing/pro-highlights";
 
 describe("the shared export file (Pitch 21j RD-12)", () => {
-  it("names the file as the web always has", () => {
+  it("names the file gainpeak-export-YYYY-MM-DD.json on both clients (O2-E RD-E-51)", () => {
     expect(exportFilename("2026-11-24")).toBe(
-      "overload-export-2026-11-24.json",
+      "gainpeak-export-2026-11-24.json",
     );
+    expect(EXPORT_FILE_PREFIX).toBe("gainpeak-export-");
+    expect(LEGACY_EXPORT_FILE_PREFIX).toBe("overload-export-");
+  });
+
+  it("the format is unchanged by the rename: version 1 (RD-E-51)", () => {
+    expect(EXPORT_FORMAT_VERSION).toBe(1);
+  });
+
+  it("recognizes a new file and every file saved before GainPeak 2.0 (RD-E-51)", () => {
+    for (const name of [
+      "gainpeak-export-2026-12-16.json",
+      "overload-export-2026-11-24.json",
+      "Downloads/overload-export-2026-11-24.json",
+      "C:\\Users\\sam\\gainpeak-export-2026-12-16.json",
+      exportFilename("2027-01-02"),
+    ]) {
+      expect({ name, export: isExportFilename(name) }).toEqual({
+        name,
+        export: true,
+      });
+    }
+    for (const name of [
+      "gainpeak-export.json", // the web's fallback when no header names it
+      "overload-export-2026-11-24.json.txt",
+      "overload-export-Nov-24.json",
+      "Overload-Export-2026-11-24.json",
+      "gainpeak-goal-2026-11-30.png",
+      "export-2026-11-24.json",
+    ]) {
+      expect({ name, export: isExportFilename(name) }).toEqual({
+        name,
+        export: false,
+      });
+    }
+  });
+
+  it("reads an old file and a new file alike: the content decides, never the name (RD-E-51)", () => {
+    const doc = { formatVersion: 1, exportedOn: "2026-11-24", profile: {} };
+    const bytes = serializeAccountExport(doc);
+    // What an `overload-export-…` file and a `gainpeak-export-…` file hold
+    // is byte-for-byte the same document, and both parse as an export.
+    for (const name of [
+      `${LEGACY_EXPORT_FILE_PREFIX}2026-11-24.json`,
+      exportFilename("2026-11-24"),
+    ]) {
+      expect(isExportFilename(name)).toBe(true);
+      expect(isAccountExport(JSON.parse(bytes))).toBe(true);
+    }
   });
 
   it("serializes as two-space JSON", () => {

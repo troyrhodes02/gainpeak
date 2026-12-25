@@ -16,6 +16,7 @@ import {
 } from "@/app/(app)/goals/actions";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { StickyActions } from "@/components/plan/plan-bits";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -26,9 +27,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { parseGoalInput } from "@overload/shared/goals/validation";
+import { unitLabel, unitSpokenName } from "@overload/shared/units/format";
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 
-type Field = "gymId" | "targetWeightLbs" | "targetReps";
-const FIELD_ORDER: Field[] = ["gymId", "targetWeightLbs", "targetReps"];
+type Field = "gymId" | "targetWeight" | "targetReps";
+const FIELD_ORDER: Field[] = ["gymId", "targetWeight", "targetReps"];
 
 const GYM_REQUIRED = "Choose the gym this goal is measured at.";
 
@@ -37,24 +40,31 @@ const GYM_REQUIRED = "Choose the gym this goal is measured at.";
  * weight, target reps — nothing else exists to fill in. The numbers start
  * BLANK, always: Overload never proposes a target (R35, R36). Validation runs
  * inline and again on the server; typed values survive a failed save.
+ *
+ * Weight Units (A4c design Screen 6): the target is typed in the account's
+ * unit and sent with it (`targetWeight` + `targetWeightUnit`), so a kilogram
+ * target is stored exactly as typed.
  */
 export function GoalTargetForm({
   exerciseId,
   gymVariable,
   gyms,
   defaultGymId,
+  unit,
 }: {
   exerciseId: string;
   gymVariable: boolean;
   gyms: { id: string; name: string }[];
   defaultGymId: string | null;
+  /** The account's unit: the target is typed in it. */
+  unit: WeightUnit;
 }) {
   const initial: GoalFormState = {
     result: null,
     values: {
       exerciseId,
       gymId: defaultGymId ?? "",
-      targetWeightLbs: "",
+      targetWeight: "",
       targetReps: "",
     },
   };
@@ -63,7 +73,7 @@ export function GoalTargetForm({
     initial,
   );
   const [gymId, setGymId] = useState(state.values.gymId);
-  const [weight, setWeight] = useState(state.values.targetWeightLbs);
+  const [weight, setWeight] = useState(state.values.targetWeight);
   const [reps, setReps] = useState(state.values.targetReps);
   const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
   const refs = useRef<Partial<Record<Field, HTMLElement | null>>>({});
@@ -97,7 +107,7 @@ export function GoalTargetForm({
     const parsed = parseGoalInput({
       exerciseId,
       gymId,
-      targetWeightLbs: weight,
+      targetWeight: { value: weight, unit },
       targetReps: reps,
     });
     const details: Record<string, string> = parsed.ok
@@ -120,6 +130,7 @@ export function GoalTargetForm({
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-6">
       <input type="hidden" name="exerciseId" value={exerciseId} />
+      <input type="hidden" name="targetWeightUnit" value={unit} />
 
       {conflictGoalId ? (
         <Alert role="alert">
@@ -162,7 +173,7 @@ export function GoalTargetForm({
               ))}
             </SelectContent>
           </Select>
-          <p id="gymId-help" className="text-xs text-muted-foreground">
+          <p id="gymId-help" className="text-xs text-text-secondary">
             Machine weights differ by gym, so this goal counts sessions at this
             gym only.
           </p>
@@ -171,37 +182,39 @@ export function GoalTargetForm({
       ) : null}
 
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">Target</legend>
+        <legend className="text-[12.5px] leading-4 font-medium text-text-secondary">
+          Target
+        </legend>
         <div className="flex items-center gap-2">
           <div className="relative flex-1">
-            <Label htmlFor="targetWeightLbs" className="sr-only">
-              Target weight in pounds
+            <Label htmlFor="targetWeight" className="sr-only">
+              Target weight in {unitSpokenName(unit)}
             </Label>
             <Input
-              id="targetWeightLbs"
-              name="targetWeightLbs"
+              id="targetWeight"
+              name="targetWeight"
               inputMode="decimal"
               autoComplete="off"
               className="h-11 pr-9 text-base tabular-nums"
               value={weight}
               onChange={(e) => {
                 setWeight(e.target.value);
-                clear("targetWeightLbs");
+                clear("targetWeight");
               }}
-              aria-invalid={Boolean(errors.targetWeightLbs)}
-              aria-describedby={describedBy("targetWeightLbs")}
+              aria-invalid={Boolean(errors.targetWeight)}
+              aria-describedby={describedBy("targetWeight")}
               ref={(el) => {
-                refs.current.targetWeightLbs = el;
+                refs.current.targetWeight = el;
               }}
             />
             <span
               aria-hidden
-              className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground"
+              className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-text-secondary"
             >
-              lb
+              {unitLabel(unit)}
             </span>
           </div>
-          <span aria-hidden className="text-muted-foreground">
+          <span aria-hidden className="text-text-secondary">
             ×
           </span>
           <div className="relative flex-1">
@@ -227,32 +240,29 @@ export function GoalTargetForm({
             />
             <span
               aria-hidden
-              className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground"
+              className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-text-secondary"
             >
               reps
             </span>
           </div>
         </div>
-        <FieldError
-          id="targetWeightLbs-error"
-          message={errors.targetWeightLbs}
-        />
+        <FieldError id="targetWeight-error" message={errors.targetWeight} />
         <FieldError id="targetReps-error" message={errors.targetReps} />
         <FieldError id="exerciseId-error" message={errors.exerciseId} />
       </fieldset>
 
       {!gymVariable ? (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-text-secondary">
           Counts your best session at any gym.
         </p>
       ) : null}
 
       {/* Thumb-reach primary action on phones (at the bottom edge); inline at md+. */}
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-background/95 px-4 py-3 backdrop-blur md:static md:border-0 md:bg-transparent md:p-0">
-        <Button type="submit" className="h-11 w-full" disabled={isPending}>
+      <StickyActions>
+        <Button type="submit" size="lg" className="w-full" disabled={isPending}>
           {isPending ? "Setting goal…" : "Set goal"}
         </Button>
-      </div>
+      </StickyActions>
     </form>
   );
 }
@@ -260,7 +270,7 @@ export function GoalTargetForm({
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
-    <p id={id} role="alert" className="text-sm text-destructive">
+    <p id={id} role="alert" className="text-sm text-destructive-text">
       {message}
     </p>
   );

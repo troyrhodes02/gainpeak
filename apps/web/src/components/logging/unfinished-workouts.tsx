@@ -28,9 +28,12 @@ export function UnfinishedWorkouts({
     <section
       aria-labelledby="unfinished-heading"
       data-testid="unfinished-workouts"
-      className="rounded-lg border border-attention bg-card p-4"
+      className="layered-card rounded-card border border-attention p-4"
     >
-      <h2 id="unfinished-heading" className="font-medium">
+      <h2
+        id="unfinished-heading"
+        className="text-[17px] leading-[22px] font-medium tracking-[-0.01em]"
+      >
         {unfinishedHeading(workouts.length)}
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">

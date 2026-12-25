@@ -3,6 +3,8 @@ import { ScrollView, View } from "react-native";
 import { Stack, router } from "expo-router";
 import { parseGoalInput } from "@overload/shared/goals/validation";
 import type { GoalFormContextDto } from "@overload/shared/contracts/goals";
+import { unitLabel, unitSpokenName } from "@overload/shared/units/format";
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import { ApiError } from "../api/errors";
 import { useIntentKey } from "../api/idempotency";
 import { useCreateGoal, useGoalForm } from "../api/goals";
@@ -21,9 +23,11 @@ import { useModalClose } from "../ui/use-modal-close";
 import { useTheme } from "../ui/ThemeProvider";
 import { changeFailureMessage } from "../workout/messages";
 import { goalHref } from "./GoalsScreen";
+import { goalTargetText } from "./goal-model";
+import { useWeightUnit } from "../units/weight-unit";
 import { headerActions } from "../ui/stackOptions";
 
-type Field = "exerciseId" | "gymId" | "targetWeightLbs" | "targetReps";
+type Field = "exerciseId" | "gymId" | "targetWeight" | "targetReps";
 type Errors = Partial<Record<Field, string>>;
 
 /**
@@ -126,13 +130,14 @@ function Unavailable({
   /** False over a live workout: no link may leave it (review 5b). */
   linksAway: boolean;
 }) {
+  const unit = useWeightUnit();
   switch (ctx.kind) {
     case "duplicate":
       return (
         <StateView
           icon="target"
           title={`${ctx.exerciseName} already has an active goal.`}
-          message={`${ctx.existing.targetLabel}${ctx.existing.percent !== null ? ` · ${ctx.existing.percent}%` : ""}. Archive it to set a different one.`}
+          message={`${goalTargetText(ctx.existing, unit)}${ctx.existing.percent !== null ? ` · ${ctx.existing.percent}%` : ""}. Archive it to set a different one.`}
           action={
             linksAway
               ? {
@@ -158,7 +163,7 @@ function Unavailable({
                   label: "Gyms",
                   onPress: () => {
                     close();
-                    router.push("/more/gyms");
+                    router.push("/plan/gyms");
                   },
                 }
               : { label: "Close", onPress: close }
@@ -203,6 +208,12 @@ function GoalForm({
 }) {
   const { spacing } = useTheme();
   const create = useCreateGoal();
+  // Weight Units (A4c design Screen 6): the target is typed in the account's
+  // unit as the form opened (kept for its life, so typed text is never read
+  // in another unit) and sent with it; the server never reads the
+  // preference to interpret it (RD-U8).
+  const liveUnit = useWeightUnit();
+  const [unit] = useState<WeightUnit>(liveUnit);
   // The lifter's choice; until they choose, the server's default (the gym
   // the history showed while active, else the only gym).
   const [chosenGym, setGym] = useState<string | null>(null);
@@ -217,7 +228,7 @@ function GoalForm({
   const raw = {
     exerciseId: ctx.exercise.id,
     gymId: ctx.gymVariable ? gym : null,
-    targetWeightLbs: weight,
+    targetWeight: { value: weight, unit },
     targetReps: reps,
   };
   const key = useIntentKey(raw);
@@ -246,7 +257,11 @@ function GoalForm({
         body: {
           exerciseId: parsed.value.exerciseId,
           gymId: parsed.value.gymId,
-          targetWeightLbs: parsed.value.targetWeightLbs,
+          // The target exactly as typed, with its unit.
+          targetWeight: {
+            value: parsed.value.targetWeightKg ?? parsed.value.targetWeightLbs,
+            unit,
+          },
           targetReps: parsed.value.targetReps,
         },
       });
@@ -279,7 +294,8 @@ function GoalForm({
       const fieldErrors: Errors = {
         exerciseId: details.exerciseId,
         gymId: details.gymId,
-        targetWeightLbs: details.targetWeightLbs,
+        // A refused target is reported under the field sent (RD-E-92).
+        targetWeight: details.targetWeight ?? details.targetWeightLbs,
         targetReps: details.targetReps,
       };
       if (Object.values(fieldErrors).some(Boolean)) setErrors(fieldErrors);
@@ -324,22 +340,20 @@ function GoalForm({
           size={56}
         />
         <View style={{ flex: 1, gap: spacing.xxs }}>
-          <Text size="lg" weight="semibold">
-            {ctx.exercise.name}
-          </Text>
-          <Text size="sm" tone="muted">
+          <Text variant="headline">{ctx.exercise.name}</Text>
+          <Text variant="caption" tone="muted">
             {ctx.exercise.meta}
           </Text>
         </View>
       </View>
       {errors.exerciseId ? (
-        <Text size="sm" tone="destructive" accessibilityRole="alert">
+        <Text variant="callout" tone="destructive" accessibilityRole="alert">
           {errors.exerciseId}
         </Text>
       ) : null}
       {ctx.gymVariable ? (
         <View style={{ gap: spacing.sm }}>
-          <Text size="sm" weight="medium">
+          <Text variant="label" tone="muted">
             Measured at
           </Text>
           <ChipGroup
@@ -354,7 +368,11 @@ function GoalForm({
             }}
           />
           {errors.gymId ? (
-            <Text size="sm" tone="destructive" accessibilityRole="alert">
+            <Text
+              variant="callout"
+              tone="destructive"
+              accessibilityRole="alert"
+            >
               {errors.gymId}
             </Text>
           ) : null}
@@ -363,16 +381,17 @@ function GoalForm({
       <View style={{ flexDirection: "row", gap: spacing.md }}>
         <View style={{ flex: 1 }}>
           <TextField
-            label="Target weight (lb)"
+            label={`Target weight (${unitLabel(unit)})`}
+            accessibilityLabel={`Target weight in ${unitSpokenName(unit)}`}
             value={weight}
             keyboardType="decimal-pad"
             returnKeyType="next"
             editable={!create.isPending}
-            error={errors.targetWeightLbs ?? null}
+            error={errors.targetWeight ?? null}
             onSubmitEditing={() => repsRef.current?.focus()}
             onChangeText={(t) => {
               setWeight(t);
-              setErrors((e) => ({ ...e, targetWeightLbs: undefined }));
+              setErrors((e) => ({ ...e, targetWeight: undefined }));
             }}
           />
         </View>
@@ -393,7 +412,7 @@ function GoalForm({
           />
         </View>
       </View>
-      <Text size="sm" tone="muted">
+      <Text variant="caption" tone="muted">
         {"Progress is your best session's e1RM against this target's."}
       </Text>
       <Button

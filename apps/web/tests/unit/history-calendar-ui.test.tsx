@@ -31,7 +31,7 @@ jest.mock("next/link", () => {
 });
 
 import { HistoryCalendar } from "@/components/history/history-calendar";
-import { HistoryViewSwitch } from "@/components/history/history-view-switch";
+import { HistoryHeader } from "@/components/history/history-header";
 import { historyBackHref } from "@/components/history/calendar-links";
 import type {
   CalendarEntryDto,
@@ -183,6 +183,20 @@ describe("HistoryCalendar", () => {
     );
   });
 
+  it("marks selection with the full-strength ring, outside today's cell (RD-E-28)", () => {
+    mount(NOV);
+    const mark = (iso: string) => cell(iso).querySelector("span")!.className;
+    // Today selected: the solid cell with the ring 2 px outside it.
+    expect(mark("2026-11-28")).toContain("bg-primary");
+    expect(mark("2026-11-28")).toContain("ring-ring");
+    expect(mark("2026-11-28")).toContain("ring-offset-2");
+    act(() => cell("2026-11-27").click());
+    expect(mark("2026-11-27")).toContain("bg-accent-soft");
+    expect(mark("2026-11-27")).toContain("ring-[1.5px] ring-ring");
+    expect(mark("2026-11-27")).not.toContain("accent-edge");
+    expect(mark("2026-11-28")).not.toContain("ring-ring");
+  });
+
   it("speaks every entry of a date, and marks without color alone", () => {
     mount(NOV);
     expect(cell("2026-11-27").getAttribute("aria-label")).toBe(
@@ -289,17 +303,20 @@ describe("HistoryCalendar", () => {
   });
 });
 
-describe("HistoryViewSwitch and the way back", () => {
-  it("marks the current view", () => {
+describe("HistoryHeader and the way back", () => {
+  it("marks the current segment (Overload 2.0 A4: Workouts · Calendar · Exercises)", () => {
     const html = renderToStaticMarkup(
-      <HistoryViewSwitch
-        view="calendar"
+      <HistoryHeader
+        segment="calendar"
         calendarHref="/history?view=calendar"
       />,
     );
     expect(html).toContain('aria-label="History view"');
     expect(html).toMatch(/aria-current="page"[^>]*>Calendar/);
     expect(html).toContain('href="/history"');
+    expect(html).toContain('href="/history/exercises"');
+    expect(html).toMatch(/>Workouts</);
+    expect(html).not.toMatch(/>List</);
   });
 
   it("returns to the calendar only from the calendar, echoing only real values", () => {

@@ -11,6 +11,7 @@ import {
 import { EnvironmentBadge } from "../../ui/EnvironmentBadge";
 import { Text } from "../../ui/Text";
 import { useTheme } from "../../ui/ThemeProvider";
+import { GAINPEAK_MARK, markSize } from "../../ui/brand";
 
 /** S1 Welcome (design §15): one line, two actions, thumb-reachable. */
 export default function WelcomeScreen() {
@@ -49,12 +50,14 @@ export default function WelcomeScreen() {
           }}
         >
           <Image
-            source={require("../../../assets/splash-icon.png")}
-            style={{ width: 40, height: 40 }}
+            source={GAINPEAK_MARK}
+            // Beside the word it is decorative (GainPeak design.md §8).
+            style={markSize(28)}
+            resizeMode="contain"
             accessibilityIgnoresInvertColors
           />
           <Text size="2xl" weight="semibold" accessibilityRole="header">
-            Overload
+            GainPeak
           </Text>
         </View>
         <EnvironmentBadge />
@@ -63,7 +66,7 @@ export default function WelcomeScreen() {
         </Text>
       </View>
       <View style={{ gap: spacing.sm }}>
-        {notice ? <Banner tone="info" message={notice} /> : null}
+        {notice ? <Banner tone="info" announce message={notice} /> : null}
         <Button label="Sign in" onPress={() => go("/sign-in")} />
         {signupOpen ? (
           <Button

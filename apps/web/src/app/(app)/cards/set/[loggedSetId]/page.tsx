@@ -6,7 +6,7 @@ import { ProgressCardComposer } from "@/components/cards/progress-card-composer"
 import { CardNotice } from "@/components/cards/card-notice";
 import { CARD_COPY } from "@overload/shared/cards/copy";
 
-export const metadata = { title: "Progress card · Overload" };
+export const metadata = { title: "Progress card · GainPeak" };
 
 /** W4 for one saved set of a finished workout (Pitch 28). */
 export default async function SetCardPage({
@@ -35,6 +35,7 @@ export default async function SetCardPage({
   return (
     <ProgressCardComposer
       initialSource={result.source}
+      unit={account.weightUnit}
       backHref={
         fromWorkout
           ? `/history/${result.source.loggedSessionId}`

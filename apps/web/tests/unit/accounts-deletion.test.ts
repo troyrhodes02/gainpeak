@@ -1,3 +1,7 @@
+// Overload 2.0 C: deletion/export import social-access, which now reaches the
+// account-scoped client module (the showcase's owner read scope); these
+// units never touch a database.
+jest.mock("@/lib/db", () => ({ prisma: {} }));
 jest.mock("@/lib/supabase/admin", () => ({
   createConfirmedUser: jest.fn(),
   deleteAuthUser: jest.fn(),

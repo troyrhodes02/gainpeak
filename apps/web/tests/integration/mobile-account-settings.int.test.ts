@@ -30,6 +30,12 @@ import { GET as meRoute } from "@/app/api/mobile/v1/me/route";
 import { buildAccountExport } from "@/lib/accounts/export";
 import { createGym } from "@/lib/gyms/gyms";
 import { billingCopy } from "@overload/shared/billing/copy";
+import { proFeatures } from "@overload/shared/billing/features";
+import {
+  assertIphoneWords,
+  IPHONE_PLAN_STATE_FORBIDDEN,
+  IPHONE_PURCHASE_FORBIDDEN,
+} from "@overload/shared/billing/iphone-words";
 import {
   orderedReleaseNotes,
   toReleaseNoteView,
@@ -221,6 +227,63 @@ describe("E2 PUT /me/profile", () => {
     expect(cleared.body.error.details.username).toEqual(expect.any(String));
   });
 
+  it("a change to a name signup reserves is the shipped validation_error with the username detail, and writes nothing (RD-D-52)", async () => {
+    const a = await createTestAccount();
+    await db().profile.update({
+      where: { userId: a.userId },
+      data: { username: "keep_me" },
+    });
+    // The profile's own fields (the request pipeline records lastActiveOn on
+    // every authenticated call, so the whole row is not compared).
+    const fields = {
+      firstName: true,
+      lastName: true,
+      username: true,
+      timeZone: true,
+    };
+    const before = await db().profile.findUniqueOrThrow({
+      where: { userId: a.userId },
+      select: fields,
+    });
+    for (const reserved of ["overload_x", "overload__team", "admin2"]) {
+      const r = await call(updateProfileRoute, a, {
+        method: "PUT",
+        json: profileBody({ firstName: "Changed", username: reserved }),
+      });
+      expect([reserved, r.status, r.body.error.code]).toEqual([
+        reserved,
+        400,
+        "validation_error",
+      ]);
+      expect(r.body.error.details).toEqual({
+        username: "That username isn't available.",
+      });
+    }
+    expect(
+      await db().profile.findUniqueOrThrow({
+        where: { userId: a.userId },
+        select: fields,
+      }),
+    ).toEqual(before);
+
+    // An account that already holds one keeps it and saves its other fields.
+    await db().profile.update({
+      where: { userId: a.userId },
+      data: { username: "overload_demo_sam" },
+    });
+    const kept = await call(updateProfileRoute, a, {
+      method: "PUT",
+      json: profileBody({ firstName: "Sam", username: "overload_demo_sam" }),
+    });
+    expect([kept.status, kept.body.profile]).toEqual([
+      200,
+      expect.objectContaining({
+        firstName: "Sam",
+        username: "overload_demo_sam",
+      }),
+    ]);
+  });
+
   it("a body that isn't a JSON object is a 400", async () => {
     const a = await createTestAccount();
     const r = await call(updateProfileRoute, a, {
@@ -296,6 +359,95 @@ describe("E3 GET /me/plan", () => {
   });
 });
 
+/**
+ * Overload 2.0 A6 PR 4 (spec §7.2, §9.3, §12; RD-A6-49): `proIncludes`
+ * carries the shared Pro lines in the app's words. The shape is unchanged (a
+ * plain array of strings, as every installed build reads it), and each state
+ * passes the iPhone word guards: the plan-state set over the label and
+ * explanation, the purchase set over every Pro line.
+ */
+describe("E3 GET /me/plan: the shared Pro lines and the iPhone word guards (A6)", () => {
+  const withEnv = async (
+    vars: Record<string, string | undefined>,
+    run: () => Promise<void>,
+  ) => {
+    const prior = Object.fromEntries(
+      Object.keys(vars).map((k) => [k, process.env[k]]),
+    );
+    for (const [k, v] of Object.entries(vars)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+    try {
+      await run();
+    } finally {
+      for (const [k, v] of Object.entries(prior)) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
+  };
+
+  const accountIn = async (
+    state: "free" | "trial" | "comp" | "included",
+  ): Promise<Account> => {
+    if (state === "comp") return createTestAccount();
+    const a = await createTestAccount("UTC", randomUUID(), {
+      entitlement: "none",
+    });
+    if (state === "trial") {
+      await db().entitlement.create({
+        data: {
+          userId: a.userId,
+          source: "trial",
+          plan: "pro",
+          startedAt: new Date(Date.now() - 5 * 86_400_000),
+          endsAt: new Date(Date.now() + 9 * 86_400_000),
+        },
+      });
+    }
+    return a;
+  };
+
+  it.each([
+    ["free", "false"],
+    ["trial", "false"],
+    ["comp", "false"],
+    ["included", "true"],
+  ] as const)("%s: the shared lines, both guards", async (state, period) => {
+    for (const importOn of [false, true]) {
+      await withEnv(
+        {
+          OVERLOAD_FREE_PRO_PERIOD: period,
+          PLAN_IMPORT_ENABLED: importOn ? "true" : "false",
+        },
+        async () => {
+          const a = await accountIn(state);
+          const r = await call(planRoute, a);
+          expect(r.status).toBe(200);
+          const body = r.body as MePlanDto;
+          expect(body.displayState).toBe(state);
+          expect(Array.isArray(body.proIncludes)).toBe(true);
+          expect(body.proIncludes.every((l) => typeof l === "string")).toBe(
+            true,
+          );
+          expect(body.proIncludes).toEqual(
+            proFeatures({ client: "app", planImport: importOn }),
+          );
+          assertIphoneWords(
+            [body.label, body.explanation].join("\n"),
+            IPHONE_PLAN_STATE_FORBIDDEN,
+          );
+          assertIphoneWords(
+            body.proIncludes.join("\n"),
+            IPHONE_PURCHASE_FORBIDDEN,
+          );
+        },
+      );
+    }
+  });
+});
+
 describe("E4 GET /release-notes and E5 POST /me/release-notes/seen", () => {
   it("lists the catalog newest first, exactly as the web page", async () => {
     const a = await createTestAccount();
@@ -361,7 +513,7 @@ describe("E7 GET /me/export", () => {
       JSON.stringify(expected, null, 2),
     );
     expect(exportFilename(r.body.exportedOn)).toBe(
-      `overload-export-${r.body.exportedOn}.json`,
+      `gainpeak-export-${r.body.exportedOn}.json`,
     );
     expect(r.text).toContain("Export Gym");
     // No secret or token ever appears in the document.

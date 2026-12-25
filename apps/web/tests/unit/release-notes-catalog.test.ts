@@ -8,6 +8,11 @@ import {
   type ReleaseNoteEntry,
 } from "@overload/shared/release-notes/catalog";
 import { RELEASE_NOTES } from "@overload/shared/release-notes/entries";
+import {
+  assertIphoneWords,
+  iphoneWordProblems,
+} from "@overload/shared/billing/iphone-words";
+import { OVERLOAD_2_NOTE_ID } from "@overload/shared/help/invitation";
 
 /**
  * What's New — the release-note content contract (spec §8, §12; R5–R7, R25).
@@ -39,6 +44,64 @@ it("the repository's RELEASE_NOTES satisfies the content contract", () => {
   expect(() => validateReleaseNotes(RELEASE_NOTES)).not.toThrow();
   expect(orderedReleaseNotes()).toBe(orderedReleaseNotes());
   expect(orderedReleaseNotes()).toEqual(RELEASE_NOTES);
+});
+
+// GainPeak 2.0 release A (GAIN-375; O2-D runbook §4 step 3, RD-D-61): the
+// web, the API and the migrations reach Production before the new TestFlight
+// build, so the iPhone-facing 2.0 notes are held for release B and only the
+// Help & guides note ships, re-dated to the release day. Release B restores
+// the held notes (re-dated) and, with the sync back to staging, the tests
+// that pin their words (staging's versions of the A4, A6, B and C cases).
+const HELD_FOR_RELEASE_B = [
+  "2026-12-17-find-any-workout",
+  "2026-12-17-weight-units",
+  "2026-12-16-gainpeak-2-0",
+  "2026-12-15-choose-what-friends-see",
+  "2026-12-14-your-profile-and-friends",
+  "2026-12-10-clearer-free-and-pro",
+  "2026-12-09-every-lift-in-history",
+  "2026-12-09-iphone-plan-builder-spotlight",
+  "2026-12-08-add-exercise-any-workout",
+  // #460's notes for build 1.0.0 (5) (spec RD-D-60): #460 is still open.
+  "2026-12-06-card-video-trim",
+  "2026-12-06-workout-corrections",
+] as const;
+
+it("release A holds the iPhone-facing 2.0 notes and ships only the re-dated Help & guides note (GAIN-375, RD-D-61)", () => {
+  const ids = RELEASE_NOTES.map((e) => e.id);
+  for (const id of HELD_FOR_RELEASE_B) {
+    expect({ id, present: ids.includes(id) }).toEqual({ id, present: false });
+  }
+  expect(RELEASE_NOTES[0]).toEqual({
+    id: OVERLOAD_2_NOTE_ID,
+    date: OVERLOAD_2_NOTE_ID.slice(0, 10),
+    title: "Help & guides",
+    body: "Help & guides is on the web: open ? on You to search in your own words, follow short guides with links into the app, or replay a short tour. It comes to iPhone with the next TestFlight build.",
+    significant: false,
+    audience: "internal",
+  });
+  // The next entry is the last one Production already published.
+  expect(RELEASE_NOTES[1].id).toBe("2026-12-06-progress-cards");
+});
+
+it("no release note says friends never see your training (O2-C, RD-C-56)", () => {
+  for (const e of RELEASE_NOTES) {
+    expect([
+      e.id,
+      /never see your training|shares nothing about your training/i.test(
+        e.body,
+      ),
+    ]).toEqual([e.id, false]);
+  }
+});
+
+it("every release note passes the iPhone purchase-word guard", () => {
+  // Every entry reaches the iPhone's What's New through GET /release-notes
+  // (A6 PR 7, RD-A6-125). 2026-11-04-public-changelog was corrected in place.
+  const failing = RELEASE_NOTES.filter(
+    (e) => iphoneWordProblems(`${e.title}\n${e.body}`).length > 0,
+  ).map((e) => e.id);
+  expect(failing).toEqual([]);
 });
 
 it("a valid newest-first list passes unchanged, file order kept on a shared date", () => {

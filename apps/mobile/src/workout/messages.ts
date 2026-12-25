@@ -16,10 +16,10 @@ export function changeFailureMessage(
   const tail = kept ? ` ${kept}` : "";
   if (error instanceof ApiError) {
     if (error.code === "network") {
-      return `Couldn't ${what} — Overload needs a connection.${tail}`;
+      return `Couldn't ${what} — GainPeak needs a connection.${tail}`;
     }
     if (error.temporary) {
-      return `Couldn't ${what} — Overload isn't responding.${tail}`;
+      return `Couldn't ${what} — GainPeak isn't responding.${tail}`;
     }
     return error.message;
   }

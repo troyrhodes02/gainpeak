@@ -8,7 +8,7 @@ import { ResetLinkExpired } from "./link-expired";
 import { ResetPasswordForm } from "./reset-form";
 
 export const metadata: Metadata = {
-  title: "Set a new password — Overload",
+  title: "Set a new password — GainPeak",
 };
 
 // The recovery auth session is checked per request.
@@ -31,7 +31,7 @@ export default async function ResetPasswordPage() {
     <AuthCard
       footer={
         <Link
-          href="/support"
+          href="/help"
           className="font-medium text-muted-foreground underline-offset-4 hover:underline"
         >
           Need help?

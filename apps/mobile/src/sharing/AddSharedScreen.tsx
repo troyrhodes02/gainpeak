@@ -96,7 +96,7 @@ export function AddSharedScreen({
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: colors.background }}
-        contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}
+        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
       >
         {!p ? (
           previewState(target, query)
@@ -124,7 +124,7 @@ export function AddSharedScreen({
               ))}
               <ListRow
                 title={SHARE_COPY.newBlock}
-                subtitle="Finish and start it on the web"
+                subtitle="Finish and start it in Plan"
                 accessory={chosenBlock === NEW_BLOCK ? "check" : "none"}
                 selected={chosenBlock === NEW_BLOCK}
                 onPress={() => {

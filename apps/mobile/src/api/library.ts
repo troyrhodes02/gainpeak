@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import type {
   ActivateBlockResponseDto,
   ArchiveBlockResponseDto,
@@ -33,6 +38,22 @@ export function usePlanLibrary() {
   });
 }
 
+/**
+ * GainPeak 2.0 E5b (RD-E-77): one page of the Plan Library (`?page=`): the
+ * active block, then this page of drafts then archived (10 a page), with
+ * `libraryPage` saying which. Under the list key, so every write's refresh
+ * reaches it; the last page stays shown while the next loads.
+ */
+export function usePlanLibraryPage(page: number) {
+  const api = useApi();
+  return useQuery<PlanLibraryDto, ApiError>({
+    queryKey: [...LIBRARY_KEYS.list, { page }],
+    queryFn: ({ signal }) =>
+      api.request<PlanLibraryDto>(`/mesocycles?page=${page}`, { signal }),
+    placeholderData: keepPreviousData,
+  });
+}
+
 export function useLibraryBlock(id: string) {
   const api = useApi();
   return useQuery<PlanLibraryBlockDto, ApiError>({
@@ -42,7 +63,11 @@ export function useLibraryBlock(id: string) {
   });
 }
 
-/** After any lifecycle write: the active block may have changed everywhere. */
+/**
+ * After any lifecycle write: the active block may have changed everywhere.
+ * Every read is marked, your profile's summary included (Overload 2.0 B,
+ * RD-B-52: Block finished and the finished workouts per block).
+ */
 function useRefreshAll() {
   const client = useQueryClient();
   return () => void client.invalidateQueries();
@@ -90,6 +115,10 @@ export function useDuplicateBlock() {
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: LIBRARY_KEYS.all });
       void client.invalidateQueries({ queryKey: ["plan"] });
+      // Overload 2.0 B (RD-B-52): your profile's Blocks and finished blocks.
+      void client.invalidateQueries({ queryKey: ["profile-summary"] });
+      // Overload 2.0 C (spec §11; RD-C-38): What friends see's block week.
+      void client.invalidateQueries({ queryKey: ["my-showcase"] });
     },
   });
 }
@@ -111,6 +140,10 @@ export function useArchiveBlock() {
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: LIBRARY_KEYS.all });
       void client.invalidateQueries({ queryKey: ["plan"] });
+      // Overload 2.0 B (RD-B-52): your profile's Blocks and finished blocks.
+      void client.invalidateQueries({ queryKey: ["profile-summary"] });
+      // Overload 2.0 C (spec §11; RD-C-38): What friends see's block week.
+      void client.invalidateQueries({ queryKey: ["my-showcase"] });
     },
   });
 }

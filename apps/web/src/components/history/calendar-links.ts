@@ -1,5 +1,6 @@
 import { parseMonth } from "@overload/shared/history/month";
 import { parseIsoDate } from "@overload/shared/plan/calendar";
+import { historyHref, readArchiveState } from "./workout-archive-state";
 
 /**
  * History Calendar links (Pitch 26). A plain module (no "use client"), so the
@@ -22,13 +23,24 @@ export function workoutFromCalendarHref(
 
 /**
  * The logged workout's back link: the calendar's month and date when it was
- * opened from the calendar, else the workout's own week, however long ago
- * (OVE-143). Only well-formed values are echoed back into the URL.
+ * opened from the calendar; History → Workouts' page and filters when it was
+ * opened from that list (GainPeak 2.0 E5a); else the workout's own week,
+ * however long ago (OVE-143). Only well-formed values are echoed back into
+ * the URL.
  */
 export function historyBackHref(
   dateIso: string,
-  sp: { from?: unknown; month?: unknown; date?: unknown },
+  sp: {
+    from?: unknown;
+    month?: unknown;
+    date?: unknown;
+    year?: unknown;
+    page?: unknown;
+  },
 ): string {
+  if (sp.from === "list") {
+    return historyHref(readArchiveState(sp), null, { anchor: true });
+  }
   if (sp.from === "calendar") {
     const month = parseMonth(sp.month);
     const date =

@@ -7,6 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { PRODUCTION_SUPABASE_REF } from "@overload/shared/mobile/production-environment";
+import { CARD_FIT_BACKDROP } from "@overload/shared/cards/render";
 import {
   cardVideoErrorCode,
   cardVideoModule,
@@ -55,7 +56,7 @@ describe("photo, camera, and video permissions", () => {
       (p) => Array.isArray(p) && p[0] === "expo-image-picker",
     ) as [string, Record<string, string>];
     expect(picker[1].cameraPermission).toBe(
-      "Overload uses the camera only when you take a photo or video for a progress card.",
+      "GainPeak uses the camera only when you take a photo or video for a progress card.",
     );
     expect(picker[1].microphonePermission).toMatch(/without sound/);
     expect(picker[1].photosPermission).toMatch(/feedback.*progress card/);
@@ -128,6 +129,26 @@ describe("the native video module", () => {
     expect(composer).not.toMatch(/withMediaType: \.audio/);
     expect(composer).not.toMatch(/URLSession|http/);
     expect(swift).not.toMatch(/URLSession|https?:/);
+  });
+
+  it("the native composer's fit backdrop is CARD_FIT_BACKDROP (GainPeak RD-E-24)", () => {
+    const composer = fs.readFileSync(
+      path.resolve(
+        __dirname,
+        "../modules/overload-card-video/ios/CardVideoComposer.swift",
+      ),
+      "utf8",
+    );
+    const m =
+      /cardFitBackdrop = \(red: (\d+)\.0 \/ 255, green: (\d+)\.0 \/ 255, blue: (\d+)\.0 \/ 255\)/.exec(
+        composer,
+      );
+    expect(m).not.toBeNull();
+    const hex = `#${m!
+      .slice(1, 4)
+      .map((n) => Number(n).toString(16).padStart(2, "0"))
+      .join("")}`;
+    expect(hex).toBe(CARD_FIT_BACKDROP);
   });
 
   it("asks the device for a camera before the picker opens one (no-camera case)", () => {

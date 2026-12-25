@@ -4,7 +4,7 @@ import {
   checkMobileEnvironment,
   mentionsProduction,
 } from "../../packages/shared/src/mobile/environment.ts";
-import { colors } from "../../packages/shared/src/design/tokens.ts";
+import { splashBackground } from "../../packages/shared/src/design/splash.ts";
 
 // Expo evaluates this file with Node, which strips the shared package's
 // TypeScript natively (Node >= 22.18; eas.json pins the build's Node). The
@@ -39,8 +39,14 @@ const VERSION = "0.1.0";
 /** The EAS project (public identifier, not a secret). */
 const EAS_PROJECT_ID: string | null = "3b322e4a-1bf6-422e-9feb-3aa859dffb46";
 
-/** Pitch 21l: the TestFlight app's identity (RD-16–RD-18). */
-const PRODUCTION_VERSION = "1.0.0";
+/**
+ * Pitch 21l: the TestFlight app's identity (RD-16–RD-18). 1.1.0 from the
+ * GainPeak 2.0 build (GAIN-375; O2-D OQ-D-9's default): every earlier build
+ * reports 1.0.0 in `X-Overload-App-Version`, so a new marketing version is
+ * what lets the minimum-version gate later retire them (and the legacy API
+ * origin they embed). The build number stays remote and auto-incremented.
+ */
+const PRODUCTION_VERSION = "1.1.0";
 
 type ProductionModule =
   typeof import("../../packages/shared/src/mobile/production-environment.ts");
@@ -63,14 +69,29 @@ function isProductionTarget(): boolean {
  */
 export const CARD_MEDIA_STRINGS = {
   photos:
-    "Overload opens your photos only when you choose a screenshot for feedback or a photo or video for a progress card.",
+    "GainPeak opens your photos only when you choose a screenshot for feedback or a photo or video for a progress card.",
   camera:
-    "Overload uses the camera only when you take a photo or video for a progress card.",
+    "GainPeak uses the camera only when you take a photo or video for a progress card.",
   microphone:
-    "The camera asks for the microphone when you record a video. Overload makes card videos without sound.",
+    "The camera asks for the microphone when you record a video. GainPeak makes card videos without sound.",
   photosAdd:
-    "Overload saves a progress card to your photos only when you choose Save Image or Save Video.",
+    "GainPeak saves a progress card to your photos only when you choose Save Image or Save Video.",
 } as const;
+
+/**
+ * The GainPeak icon and splash (Overload 2.0 phase E1; RD-E-21, RD-E-22),
+ * derived from the master by `npm run brand:derive`. The same on both
+ * targets. The display names say GainPeak; every identifier (bundle ids,
+ * slug, owner, project id, schemes, channels) keeps the Overload name
+ * (RD-E-60, pinned by tests/native-identity.test.ts).
+ */
+const ICON = "./assets/brand/gainpeak-icon.png";
+const IOS_ICON = {
+  light: ICON,
+  dark: "./assets/brand/gainpeak-icon-dark.png",
+  tinted: "./assets/brand/gainpeak-icon-tinted.png",
+};
+const SPLASH_IMAGE = "./assets/brand/gainpeak-splash.png";
 
 const CARD_MEDIA_PLUGINS: ExpoConfig["plugins"] & object = [
   [
@@ -147,17 +168,18 @@ function productionConfig(config: ConfigContext["config"]): ExpoConfig {
 
   return {
     ...config,
-    name: "Overload",
+    name: "GainPeak",
     slug: "overload",
     owner: "wtrhodes",
     scheme: "overload",
     version: PRODUCTION_VERSION,
     orientation: "portrait",
     userInterfaceStyle: "automatic",
-    icon: "./assets/icon.png",
+    icon: ICON,
     platforms: ["ios"],
     ios: {
       bundleIdentifier: "app.overloadtraining",
+      icon: IOS_ICON,
       supportsTablet: false,
       config: { usesNonExemptEncryption: false },
       infoPlist: { ...CARD_MEDIA_INFO_PLIST },
@@ -175,12 +197,12 @@ function productionConfig(config: ConfigContext["config"]): ExpoConfig {
       [
         "expo-splash-screen",
         {
-          image: "./assets/splash-icon.png",
+          image: SPLASH_IMAGE,
           imageWidth: 96,
-          backgroundColor: colors.light.background,
+          backgroundColor: splashBackground.light,
           dark: {
-            image: "./assets/splash-icon.png",
-            backgroundColor: colors.dark.background,
+            image: SPLASH_IMAGE,
+            backgroundColor: splashBackground.dark,
           },
         },
       ],
@@ -235,17 +257,18 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 
   return {
     ...config,
-    name: "Overload Dev",
+    name: "GainPeak Dev",
     slug: "overload",
     owner: "wtrhodes",
     scheme: "overload-dev",
     version: VERSION,
     orientation: "portrait",
     userInterfaceStyle: "automatic",
-    icon: "./assets/icon.png",
+    icon: ICON,
     platforms: ["ios"],
     ios: {
       bundleIdentifier: "app.overloadtraining.dev",
+      icon: IOS_ICON,
       supportsTablet: false,
       config: { usesNonExemptEncryption: false },
       infoPlist: {
@@ -271,12 +294,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       [
         "expo-splash-screen",
         {
-          image: "./assets/splash-icon.png",
+          image: SPLASH_IMAGE,
           imageWidth: 96,
-          backgroundColor: colors.light.background,
+          backgroundColor: splashBackground.light,
           dark: {
-            image: "./assets/splash-icon.png",
-            backgroundColor: colors.dark.background,
+            image: SPLASH_IMAGE,
+            backgroundColor: splashBackground.dark,
           },
         },
       ],

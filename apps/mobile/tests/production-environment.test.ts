@@ -44,7 +44,7 @@ const DEV_KEY = jwt({ ref: STAGING_SUPABASE_REF, role: "anon" });
 describe("the Production constants", () => {
   it("are the canonical Production origin and project", () => {
     // The apex redirects to www; the client refuses a cross-origin redirect.
-    expect(PRODUCTION_API_ORIGIN).toBe("https://www.overloadtraining.app");
+    expect(PRODUCTION_API_ORIGIN).toBe("https://gainpeak.app");
     expect(PRODUCTION_SUPABASE_URL).toBe(
       "https://ycxvdiklpefyhdclxyau.supabase.co",
     );
@@ -55,6 +55,27 @@ describe("the Production constants", () => {
     expect(mentionsStaging(STAGING_API_ORIGIN)).toBe(true);
     expect(mentionsStaging(PRODUCTION_API_ORIGIN)).toBe(false);
     expect(mentionsStaging(PROD_KEY)).toBe(false);
+  });
+
+  it("the GainPeak staging hosts read as staging (GAIN-373)", () => {
+    expect(STAGING_MARKERS).toEqual(
+      expect.arrayContaining([
+        "vdxrmfadikwzodjljbdi",
+        "overload-training-git-staging",
+        "vercel.app",
+        "staging.gainpeak.app",
+        "gainpeak-git-staging",
+      ]),
+    );
+    expect(mentionsStaging("https://staging.gainpeak.app")).toBe(true);
+    expect(
+      mentionsStaging(
+        "https://gainpeak-git-staging-wtrhodes02-gmailcoms-projects.vercel.app",
+      ),
+    ).toBe(true);
+    // The Production hosts never read as staging.
+    expect(mentionsStaging("https://www.gainpeak.app")).toBe(false);
+    expect(mentionsStaging("https://gainpeak.app")).toBe(false);
   });
 
   it("production-environment.ts imports nothing (Node loads it from app.config.ts)", () => {
@@ -272,9 +293,10 @@ describe("app.config.ts for a Production target", () => {
 
   it("is the TestFlight app's identity, with no dev launcher and no local-network exception", () => {
     const c = load(prod);
-    expect(c.name).toBe("Overload");
+    // The display name is GainPeak (RD-E-22); every identifier is unchanged.
+    expect(c.name).toBe("GainPeak");
     expect(c.scheme).toBe("overload");
-    expect(c.version).toBe("1.0.0");
+    expect(c.version).toBe("1.1.0");
     expect(c.ios.bundleIdentifier).toBe("app.overloadtraining");
     expect(c.ios.supportsTablet).toBe(false);
     expect(c.ios.config).toEqual({ usesNonExemptEncryption: false });
@@ -350,7 +372,7 @@ describe("app.config.ts for a Production target", () => {
       };
       let production: boolean;
       try {
-        production = load(env).name === "Overload";
+        production = load(env).name === "GainPeak";
       } catch (e) {
         production = /\(Production\)/.test(String(e));
       }
@@ -364,7 +386,7 @@ describe("app.config.ts for a Production target", () => {
       EAS_BUILD_PROFILE: "development",
       EXPO_PUBLIC_SUPABASE_ANON_KEY: DEV_KEY,
     });
-    expect(c.name).toBe("Overload Dev");
+    expect(c.name).toBe("GainPeak Dev");
     expect(c.version).toBe("0.1.0");
     expect(c.ios.bundleIdentifier).toBe("app.overloadtraining.dev");
     expect(c.plugins.map((p) => (Array.isArray(p) ? p[0] : p))).toContain(
@@ -434,7 +456,7 @@ describe("About this app and the More footer", () => {
     expect(Object.fromEntries(id.build.map((r) => [r.title, r.value]))).toEqual(
       {
         Environment: "Production",
-        Server: "www.overloadtraining.app",
+        Server: "gainpeak.app",
         "Sign-in project": PRODUCTION_SUPABASE_REF,
         Version: "1.0.0",
         Build: "3",
@@ -495,12 +517,12 @@ describe("About this app and the More footer", () => {
   it("the footer says the version and build in Production, and Staging otherwise", () => {
     expect(
       footerLine({ env: prodEnv, version: "1.0.0", buildNumber: "3" }),
-    ).toBe("Overload 1.0.0 (3)");
+    ).toBe("GainPeak 1.0.0 (3)");
     expect(
       footerLine({ env: prodEnv, version: "1.0.0", buildNumber: null }),
-    ).toBe("Overload 1.0.0");
+    ).toBe("GainPeak 1.0.0");
     expect(
       footerLine({ env: stagingEnv, version: "0.1.0", buildNumber: "1" }),
-    ).toBe("Overload 0.1.0 · Staging");
+    ).toBe("GainPeak 0.1.0 · Staging");
   });
 });

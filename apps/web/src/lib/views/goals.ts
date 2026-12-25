@@ -7,12 +7,14 @@ import {
   getGoalFormContext,
   listActiveGoals,
   listGoalHistory,
+  listGoalHistoryPage,
   listUnacknowledgedCompletions,
 } from "@/lib/goals/queries";
 import type {
   GoalDetailDto,
   GoalFormContextDto,
   GoalHistoryListDto,
+  GoalHistoryPageDto,
   GoalsOverviewDto,
 } from "@overload/shared/contracts/goals";
 
@@ -45,6 +47,18 @@ export async function getGoalHistoryView(
 ): Promise<GoalHistoryListDto> {
   await reconcileGoalCompletionsSafely(account);
   return { goals: await listGoalHistory(account) };
+}
+
+/**
+ * `GET /goals/history?page=&pageSize=` (GainPeak 2.0 E5b; RD-E-77): one page
+ * of the history, after the same completion check.
+ */
+export async function getGoalHistoryPageView(
+  account: Account,
+  query: { page: number | null; pageSize: number | null },
+): Promise<GoalHistoryPageDto> {
+  await reconcileGoalCompletionsSafely(account);
+  return listGoalHistoryPage(account, query);
 }
 
 /** E3 `GET /goals/{goalId}`: one goal, or null (missing or another account's). */

@@ -1,4 +1,4 @@
-import { ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { Stack, router } from "expo-router";
 import type { SessionGoalRowDto } from "@overload/shared/contracts/goals";
 import {
@@ -15,18 +15,17 @@ import {
 import { DeloadWeekBanner } from "../insights/DeloadWeekBanner";
 import { ProNote } from "../insights/ProNote";
 import { ProgressChip } from "../insights/ProgressChip";
-import { longDateLabel } from "../today/date";
 import { Button } from "../ui/Button";
 import { SectionHeader } from "../ui/ScreenHeader";
 import { Skeleton, SkeletonCard } from "../ui/Skeleton";
 import { LoadErrorState } from "../ui/LoadErrorState";
 import { Surface } from "../ui/Surface";
-import { Symbol } from "../ui/Symbol";
+import { Ring } from "../ui/Ring";
+import { summaryHeader } from "@overload/shared/logging/workout-nav";
 import { Text } from "../ui/Text";
 import { useTheme } from "../ui/ThemeProvider";
-import { summaryCounts, summaryCountsLabel } from "./card-model";
-import { SUMMARY_PRO_NOTE } from "./insight-model";
 import { setValueLabel } from "./labels";
+import { useWeightUnit } from "../units/weight-unit";
 import { loggedWorkoutHref } from "./routes";
 import {
   SUMMARY_CALLS_ERROR,
@@ -36,6 +35,14 @@ import {
   summaryRows,
   type SummaryRow,
 } from "./summary-model";
+import { AddedTag } from "./AddedTag";
+import { NewBestSetCard } from "../history/NewBestSetCard";
+import { progressCardHref } from "../cards/card-model";
+import {
+  exerciseHistoryHref,
+  scopeFromHistoryHref,
+} from "../exercise-history/history-model";
+import { NEW_BEST_COPY } from "@overload/shared/progression/logged-exercise-list";
 
 /**
  * S1 Summary (Pitch 21g design §6, §15; spec RD-10): what was saved, exactly
@@ -78,6 +85,15 @@ export function SummaryScreen({
     router.dismissAll();
     router.push(loggedWorkoutHref(loggedSessionId));
   };
+  // A4 (design §10, RD-A4-22): each lift that set a new best set (the
+  // record's optional `newBestSet`, absent from an older server), and the
+  // summary's own Make a progress card, which opens the set picker for this
+  // workout as the web summary does. The card itself never says best.
+  const newBests =
+    detail?.exercises.flatMap((e) =>
+      e.newBestSet ? [{ exercise: e, best: e.newBestSet }] : [],
+    ) ?? [];
+  const hasSets = detail?.exercises.some((e) => e.sets.length > 0) ?? false;
 
   return (
     <>
@@ -85,38 +101,63 @@ export function SummaryScreen({
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: colors.background }}
-        contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}
+        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
       >
-        <View style={{ alignItems: "center", gap: spacing.sm }}>
-          <Symbol name="checkmark.circle" size={44} color={colors.primary} />
-          {detail ? (
-            <>
-              <Text
-                size="xl"
-                weight="semibold"
-                align="center"
-                accessibilityRole="header"
-              >
-                {detail.sessionName} complete
+        {(() => {
+          // The Layered header (A3 workout design §9.8, p3t-summary-*): the
+          // set ring, "<session> complete", and gym · date · sets. One rule
+          // with the web summary (summaryHeader).
+          if (!detail)
+            return (
+              <Text variant="title1" accessibilityRole="header">
+                Workout complete
               </Text>
-              <Text size="sm" tone="muted" align="center">
-                {[longDateLabel(detail.dateIso), detail.gymName]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </Text>
-              <Text size="sm" align="center">
-                {summaryCountsLabel(summaryCounts(detail))}
-              </Text>
-            </>
-          ) : (
-            <Text size="xl" weight="semibold" accessibilityRole="header">
-              Workout complete
-            </Text>
-          )}
-        </View>
+            );
+          const head = summaryHeader(detail);
+          return (
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: spacing.md,
+              }}
+            >
+              <Ring
+                size={72}
+                stroke={5}
+                value={
+                  head.ring.planned > 0 ? head.ring.done / head.ring.planned : 0
+                }
+                label={head.ring.value}
+                sublabel={head.ring.of}
+                accessibilityLabel={head.ring.ariaLabel}
+              />
+              <View style={{ flex: 1, gap: spacing.xxs }}>
+                <Text variant="title1" accessibilityRole="header">
+                  {head.title}
+                </Text>
+                <Text variant="caption" tone="muted">
+                  {head.meta}
+                </Text>
+              </View>
+            </View>
+          );
+        })()}
 
         {detail ? (
           <>
+            {newBests.map(({ exercise: e, best }) => (
+              <NewBestSetCard
+                key={e.loggedExerciseId}
+                exerciseName={e.performedName}
+                best={best}
+                referenceIso={detail.dateIso}
+                onMakeCard={() =>
+                  router.push(progressCardHref("set", best.loggedSetId))
+                }
+              />
+            ))}
+
             {callsReady && summary?.scheduledDeloadWeek ? (
               <DeloadWeekBanner message={SUMMARY_DELOAD_LINE} />
             ) : null}
@@ -161,7 +202,7 @@ export function SummaryScreen({
             {callsReady && goals.length > 0 ? <GoalRows rows={goals} /> : null}
 
             {callsReady && summary?.locked ? (
-              <ProNote surface="summary" message={SUMMARY_PRO_NOTE} />
+              <ProNote surface="dayComplete" />
             ) : null}
           </>
         ) : query.isError ? (
@@ -177,6 +218,15 @@ export function SummaryScreen({
           <SkeletonCard rows={4} />
         )}
 
+        {hasSets ? (
+          <Button
+            label={NEW_BEST_COPY.makeCard}
+            variant="secondary"
+            onPress={() =>
+              router.push(progressCardHref("workout", loggedSessionId))
+            }
+          />
+        ) : null}
         <Button label="Done" onPress={done} />
         <Button
           label="View in History"
@@ -199,6 +249,7 @@ function ExerciseRow({
   callsLoading: boolean;
 }) {
   const { colors, spacing } = useTheme();
+  const unit = useWeightUnit();
   const e = row.exercise;
   const short = shortOfPlan(e);
   return (
@@ -207,11 +258,34 @@ function ExerciseRow({
         padding: spacing.lg,
         gap: spacing.sm,
         borderTopWidth: first ? 0 : 1,
-        borderTopColor: colors.border,
+        borderTopColor: colors.edge,
       }}
     >
       <View style={{ gap: spacing.xs }}>
-        <Text weight="semibold">{exerciseHeader(e)}</Text>
+        {/* A3b (design §5): added to this workout only. */}
+        {e.added ? <AddedTag /> : null}
+        <Pressable
+          accessibilityRole="link"
+          accessibilityHint="Opens this exercise's history"
+          onPress={() =>
+            router.push(
+              exerciseHistoryHref(
+                "root",
+                e.exerciseId,
+                scopeFromHistoryHref(e.historyHref),
+              ),
+            )
+          }
+          style={({ pressed }) => ({
+            minHeight: 44,
+            justifyContent: "center",
+            opacity: pressed ? 0.7 : 1,
+          })}
+        >
+          <Text variant="bodyStrong" tone="primary">
+            {exerciseHeader(e)}
+          </Text>
+        </Pressable>
         {row.call ? <ProgressChip chip={row.call.chip} /> : null}
       </View>
       {e.sets.length === 0 ? (
@@ -222,7 +296,7 @@ function ExerciseRow({
         <View style={{ gap: spacing.xxs }}>
           {e.sets.map((s) => (
             <Text key={s.loggedSetId} size="sm">
-              {setLine(s, setValueLabel(s))}
+              {setLine(s, setValueLabel(s, unit))}
             </Text>
           ))}
         </View>

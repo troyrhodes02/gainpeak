@@ -1,23 +1,33 @@
 import { useRef, useState } from "react";
 import { Alert, Modal, Pressable, ScrollView, View } from "react-native";
-import { router } from "expo-router";
+import { router, type Href } from "expo-router";
 import type {
   ThisWeekDay,
   ThisWeekDto,
   ThisWeekWorkout,
 } from "@overload/shared/contracts/schedule";
 import { formatPlanDate } from "@overload/shared/plan/calendar";
+import {
+  blockSegments,
+  blockTitle,
+  deloadLine,
+} from "@overload/shared/today/today";
 import { ApiError } from "../api/errors";
 import { useMoveWorkout, useSkipUpcomingWorkout } from "../api/schedule";
 import { Banner } from "../ui/Banner";
 import { Button } from "../ui/Button";
 import { haptic } from "../ui/haptics";
-import { Surface } from "../ui/Surface";
+import { Chip, Surface } from "../ui/Surface";
 import { Symbol } from "../ui/Symbol";
 import { Text } from "../ui/Text";
-import { tint } from "../ui/theme";
+import { fontFamily, tint } from "../ui/theme";
 import { useTheme } from "../ui/ThemeProvider";
+import { sheetAnimation, useReduceMotion } from "../ui/useReduceMotion";
+import { useAnnounce } from "../ui/announce";
+import { useLargeText, WEEK_CELL_MAX_SCALE } from "../ui/dynamic-type";
+import { tabRole, tabRowRole } from "../ui/tab-roles";
 import { loggedWorkoutHref, workoutHref } from "../workout/routes";
+import type { QuietAction } from "./quiet-actions";
 import {
   afterSwapLines,
   cellLabel,
@@ -31,6 +41,13 @@ import {
   weekHeading,
   type SwapOption,
 } from "./week-model";
+
+/** Points between two day cells' touch areas (A6 §10.2 item 7). */
+export const WEEK_TOUCH_GAP = 8;
+/** How far a day cell's look reaches past its touch area on each side. */
+export const WEEK_CELL_OVERHANG = 3;
+/** A selected day's ring, as the History calendar's (RD-E-28, RD-E-122). */
+export const WEEK_SELECTED_RING = 1.5;
 
 /** A change the server refused: its words, and Reload when the week is stale. */
 export type ScheduleFailure = { message: string; stale: boolean };
@@ -59,100 +76,252 @@ export function WeekStrip({
   selectedIso: string;
   onSelect: (iso: string) => void;
 }) {
-  const { colors, radius, spacing } = useTheme();
+  const { colors, radius, spacing, scheme } = useTheme();
+  const large = useLargeText();
+  const segments = blockSegments(week);
+  const deload = deloadLine(week);
+  // Overload 2.0 A3, Balanced in GainPeak E2 (design.md §3.8, §5.1;
+  // r3a-today-*): ONE card — the block's name (15 / 500) and "Week 4 of 6"
+  // (14 / 500, accent text), the seven day cells (still the tabs that pick
+  // the day shown below), a solid divider, the week segments, and the Deload
+  // tag with the next deload week's date.
   return (
-    <View style={{ gap: spacing.sm }}>
-      <Text size="sm" weight="medium" accessibilityRole="header">
-        {weekHeading(week)}
-      </Text>
+    <Surface style={{ gap: spacing.sm + 2 }}>
       <View
-        accessibilityRole="tablist"
-        style={{ flexDirection: "row", gap: spacing.xxs }}
+        accessible
+        accessibilityRole="header"
+        accessibilityLabel={weekHeading(week)}
+        style={{
+          flexDirection: "row",
+          alignItems: "baseline",
+          justifyContent: "space-between",
+          gap: spacing.sm,
+        }}
+      >
+        <Text variant="bodyStrong" numberOfLines={1} style={{ flexShrink: 1 }}>
+          {blockTitle(week)}
+        </Text>
+        <Text size="sm" weight="medium" style={{ color: colors.accentText }}>
+          {`Week ${week.weekNumber} of ${week.lengthWeeks}`}
+        </Text>
+      </View>
+      <View
+        testID="week-strip-days"
+        // The day cells are tabs: buttons in a tab bar on iOS, where React
+        // Native gives `tab` no trait (A6 RD-A6-117).
+        accessibilityRole={tabRowRole()}
+        // The hit layer: 8 points between the cells' touch areas (A6 §10.2
+        // item 7, RD-A6-32, RD-A6-118). Each cell's look reaches 3 points
+        // past its touch area on either side, so the drawn cells keep their
+        // 2-point gap and the strip its width (-6 + 3 = the shipped -6 for
+        // the drawn cells).
+        style={{
+          flexDirection: "row",
+          gap: WEEK_TOUCH_GAP,
+          marginHorizontal: -WEEK_CELL_OVERHANG,
+        }}
       >
         {week.days.map((day) => {
           const selected = day.dateIso === selectedIso;
           const w = day.workout;
           const skippedOnly = !w && day.skipped.length > 0;
+          const today = day.isToday;
           return (
             <Pressable
               key={day.dateIso}
               testID={`week-day-${day.dateIso}`}
-              accessibilityRole="tab"
+              accessibilityRole={tabRole()}
               accessibilityLabel={dayLabel(day)}
               accessibilityState={{ selected }}
               onPress={() => {
                 if (!selected) void haptic.selection();
                 onSelect(day.dateIso);
               }}
-              style={({ pressed }) => ({
-                flex: 1,
-                minHeight: 68,
-                paddingVertical: spacing.xs,
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 3,
-                borderRadius: radius.lg,
-                borderWidth: 1.5,
-                borderColor: selected ? colors.primary : "transparent",
-                backgroundColor: selected ? colors.secondary : "transparent",
-                opacity: pressed ? 0.7 : day.isPast && !selected ? 0.6 : 1,
-              })}
+              style={{ flex: 1, minHeight: 72 }}
             >
-              <Text size="xs" tone="muted">
-                {day.weekday}
-              </Text>
-              <View
-                style={{
-                  width: 26,
-                  height: 26,
-                  borderRadius: 13,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  backgroundColor: day.isToday ? colors.primary : "transparent",
-                }}
-              >
-                <Text
-                  size="sm"
-                  weight={day.isToday ? "semibold" : "regular"}
-                  tone={day.isToday ? "inverse" : "default"}
+              {({ pressed }) => (
+                <View
+                  testID={`week-day-cell-${day.dateIso}`}
+                  // The drawn cell overhangs its Pressable, and the New
+                  // Architecture hit-tests that overhang (a child outside
+                  // its parent's bounds still takes touches). It takes none,
+                  // so the touch area is the Pressable alone, 8 points from
+                  // the next (RD-A6-118).
+                  pointerEvents="none"
+                  style={{
+                    flex: 1,
+                    marginHorizontal: -WEEK_CELL_OVERHANG,
+                    paddingVertical: spacing.xs,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 2,
+                    // Balanced day cell (`r3.js` 162–170): radius 15; today
+                    // a flat primary fill (no glow, OD-15); another selected
+                    // day the accent wash with a 1.5 pt full-strength `ring`
+                    // (3:1 or more, as the History calendar, RD-E-28;
+                    // `accentEdge` is under 3:1, RD-E-122). The border is
+                    // always 1.5, so nothing moves when the selection does.
+                    borderRadius: radius.panel - 1,
+                    borderWidth: WEEK_SELECTED_RING,
+                    borderColor:
+                      selected && !today ? colors.ring : "transparent",
+                    backgroundColor: today
+                      ? colors.primary
+                      : selected
+                        ? colors.accentSoft
+                        : "transparent",
+                    opacity: pressed ? 0.7 : 1,
+                  }}
                 >
-                  {day.dayOfMonth}
-                </Text>
-              </View>
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 1,
-                  maxWidth: "100%",
-                  paddingHorizontal: 1,
-                }}
-              >
-                {w?.state === "complete" ? (
-                  <Symbol name="checkmark" size={9} color={colors.primary} />
-                ) : null}
-                <Text
-                  size="xs"
-                  tone={w ? "default" : "muted"}
-                  numberOfLines={1}
-                  style={[
-                    { flexShrink: 1, fontSize: 11 },
-                    skippedOnly ? { textDecorationLine: "line-through" } : null,
-                  ]}
-                >
-                  {cellLabel(day)}
-                </Text>
-              </View>
+                  <Text
+                    variant="label"
+                    maxFontSizeMultiplier={WEEK_CELL_MAX_SCALE}
+                    style={{
+                      fontSize: 12,
+                      lineHeight: 16,
+                      color: today
+                        ? colors.primaryForeground
+                        : colors.textSecondary,
+                    }}
+                  >
+                    {/* Two lines at accessibility sizes (A6 RD-A6-31): the
+                        weekday's letter and the date; the session is in the
+                        cell's spoken label and in the day shown below. */}
+                    {large ? day.weekday.charAt(0) : day.weekday}
+                  </Text>
+                  <Text
+                    variant={today || w ? "bodyStrong" : "body"}
+                    maxFontSizeMultiplier={WEEK_CELL_MAX_SCALE}
+                    style={{
+                      fontSize: 18,
+                      lineHeight: 23,
+                      letterSpacing: 0,
+                      color: today
+                        ? colors.primaryForeground
+                        : w
+                          ? colors.foreground
+                          : colors.textSecondary,
+                    }}
+                  >
+                    {day.dayOfMonth}
+                  </Text>
+                  {large ? null : (
+                    <View
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 1,
+                        maxWidth: "100%",
+                        paddingHorizontal: 1,
+                      }}
+                    >
+                      {w?.state === "complete" ? (
+                        <Symbol
+                          name="checkmark"
+                          size={9}
+                          color={
+                            today ? colors.primaryForeground : colors.accentText
+                          }
+                        />
+                      ) : null}
+                      <Text
+                        variant="label"
+                        numberOfLines={1}
+                        maxFontSizeMultiplier={WEEK_CELL_MAX_SCALE}
+                        style={[
+                          {
+                            flexShrink: 1,
+                            fontSize: 12,
+                            lineHeight: 16,
+                            letterSpacing: -0.42,
+                            ...(today
+                              ? { fontFamily: fontFamily.semibold }
+                              : null),
+                            color: today
+                              ? colors.primaryForeground
+                              : w
+                                ? colors.foreground
+                                : colors.textSecondary,
+                          },
+                          skippedOnly
+                            ? { textDecorationLine: "line-through" }
+                            : null,
+                        ]}
+                      >
+                        {cellLabel(day)}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+              )}
             </Pressable>
           );
         })}
+      </View>
+      <View
+        testID="block-card-divider"
+        // Solid in Balanced (`r3.js` 171); Layered drew it dashed.
+        style={{ height: 1, backgroundColor: colors.edge }}
+      />
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: spacing.sm,
+        }}
+      >
+        <View
+          accessible
+          accessibilityLabel={`Block weeks: week ${week.weekNumber} of ${week.lengthWeeks}`}
+          style={{ flexDirection: "row", gap: 4, flex: 1, minWidth: 120 }}
+        >
+          {segments.map((seg) => (
+            <View
+              key={seg.week}
+              style={{
+                flex: 1,
+                height: 6,
+                borderRadius: 3,
+                // Balanced segments (design.md §3.8): done brand at 42% dark
+                // / 34% light, current brand, future surfaceStrong, the
+                // deload week amber. No glow (OD-15).
+                backgroundColor: seg.deload
+                  ? colors.deloadSegment
+                  : seg.state === "past"
+                    ? tint(colors.brand, scheme === "dark" ? 0.42 : 0.34)
+                    : seg.state === "current"
+                      ? colors.brand
+                      : colors.surfaceStrong,
+              }}
+            />
+          ))}
+        </View>
+        {deload ? (
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: spacing.sm,
+            }}
+          >
+            <Chip label="Deload" tone="deload" />
+            <Text
+              variant="label"
+              tone="muted"
+              style={{ fontSize: 13, lineHeight: 18 }}
+            >
+              {deload}
+            </Text>
+          </View>
+        ) : null}
       </View>
       {week.blockedReason ? (
         <Text size="sm" tone="muted">
           {week.blockedReason}
         </Text>
       ) : null}
-    </View>
+    </Surface>
   );
 }
 
@@ -311,55 +480,57 @@ export function ChangeFailure({
   );
 }
 
-/** Today's own workout: Swap day and Skip workout, above Today's block. */
-export function TodayChanges({
-  week,
-  changes,
-}: {
-  week: ThisWeekDto;
-  changes: WeekChanges;
-}) {
-  const { spacing } = useTheme();
+/**
+ * Overload 2.0 A3: today's Swap day and Skip workout as the workout card's
+ * quiet actions (QuietActionsContext), or none when today's workout can't
+ * change this week.
+ */
+export function todayQuietActions(
+  week: ThisWeekDto,
+  changes: WeekChanges,
+): QuietAction[] {
   const day = week.days.find((d) => d.isToday);
   const w = day?.workout;
-  if (!day || !w || !dayActions(week, day).swap) return null;
-  return (
-    <View
-      style={{
-        flexDirection: "row",
-        justifyContent: "flex-end",
-        gap: spacing.xs,
-      }}
-    >
-      <Button
-        label="Swap day"
-        variant="text"
-        disabled={changes.pending}
-        accessibilityHint={`Trade today's ${w.sessionName} with another day this week`}
-        onPress={() => changes.openSwap(day, w)}
-      />
-      <Button
-        label="Skip workout"
-        variant="text"
-        disabled={changes.pending}
-        accessibilityHint={`Marks today's ${w.sessionName} skipped`}
-        onPress={() => changes.askSkip(day, w)}
-      />
-    </View>
-  );
+  if (!day || !w || !dayActions(week, day).swap) return [];
+  return [
+    {
+      key: "swap",
+      label: "Swap day",
+      hint: `Trade today's ${w.sessionName} with another day this week`,
+      disabled: changes.pending,
+      onPress: () => changes.openSwap(day, w),
+    },
+    {
+      key: "skip",
+      label: "Skip workout",
+      hint: `Marks today's ${w.sessionName} skipped`,
+      disabled: changes.pending,
+      onPress: () => changes.askSkip(day, w),
+    },
+  ];
 }
 
-/** Another day of the week: what sits on it, and what can change (chore §3). */
+/**
+ * A day of the week: what sits on it, and what can change (chore §3). On
+ * Today it shows another day; on Plan's Change this week sheet (Overload 2.0
+ * A4, RD-A4-12) any day, today included, with no Back to today.
+ */
 export function DayPreview({
   week,
   day,
   changes,
   onBackToToday,
+  onOpen = (href) => router.push(href),
 }: {
   week: ThisWeekDto;
   day: ThisWeekDay;
   changes: WeekChanges;
-  onBackToToday: () => void;
+  onBackToToday?: () => void;
+  /**
+   * Opens a workout. Today pushes it; a modal (Plan's Change this week)
+   * closes itself first, so the workout never opens inside the sheet.
+   */
+  onOpen?: (href: Href) => void;
 }) {
   const { spacing } = useTheme();
   const w = day.workout;
@@ -372,12 +543,12 @@ export function DayPreview({
           {previewDateLine(day)}
         </Text>
         {w ? (
-          <Text size="lg" weight="semibold" accessibilityRole="header">
+          <Text size="lg" weight="medium" accessibilityRole="header">
             {w.sessionName}
             {state ? <Text size="lg" tone="muted">{` · ${state}`}</Text> : null}
           </Text>
         ) : (
-          <Text size="lg" weight="semibold" accessibilityRole="header">
+          <Text size="lg" weight="medium" accessibilityRole="header">
             Rest day
           </Text>
         )}
@@ -417,14 +588,14 @@ export function DayPreview({
         {w?.loggedSessionId && w.state === "in_progress" ? (
           <Button
             label="Resume workout"
-            onPress={() => router.push(workoutHref(w.loggedSessionId!))}
+            onPress={() => onOpen(workoutHref(w.loggedSessionId!))}
           />
         ) : null}
         {w?.loggedSessionId && w.state === "complete" ? (
           <Button
             label="View workout"
             variant="secondary"
-            onPress={() => router.push(loggedWorkoutHref(w.loggedSessionId!))}
+            onPress={() => onOpen(loggedWorkoutHref(w.loggedSessionId!))}
           />
         ) : null}
         {w && actions.trainToday ? (
@@ -461,9 +632,15 @@ export function DayPreview({
           {week.blockedReason}
         </Text>
       ) : null}
-      <View style={{ alignItems: "flex-start" }}>
-        <Button label="Back to today" variant="text" onPress={onBackToToday} />
-      </View>
+      {onBackToToday && !day.isToday ? (
+        <View style={{ alignItems: "flex-start" }}>
+          <Button
+            label="Back to today"
+            variant="text"
+            onPress={onBackToToday}
+          />
+        </View>
+      ) : null}
     </Surface>
   );
 }
@@ -485,9 +662,17 @@ export function SwapSheet({
 }) {
   const { colors, radius, spacing } = useTheme();
   const from = changes.swapFrom;
+  const reduceMotion = useReduceMotion();
   const [target, setTarget] = useState<string | null>(null);
   const options: SwapOption[] = from ? swapOptions(week, from.day) : [];
   const chosen = options.find((o) => o.day.dateIso === target) ?? null;
+  const preview =
+    from && chosen ? afterSwapLines(from.day, from.workout, chosen.day) : null;
+  // iOS ignores the live region: the week after the swap is spoken each time
+  // a day is chosen (A6 RD-A6-29).
+  useAnnounce(
+    preview ? ["This week after the swap", ...preview].join(". ") : null,
+  );
   const close = () => {
     setTarget(null);
     changes.closeSwap();
@@ -495,7 +680,7 @@ export function SwapSheet({
   return (
     <Modal
       visible={from !== null}
-      animationType="slide"
+      animationType={sheetAnimation(reduceMotion)}
       presentationStyle="pageSheet"
       onRequestClose={close}
     >
@@ -589,7 +774,7 @@ export function SwapSheet({
               );
             })}
           </View>
-          {from && chosen ? (
+          {preview ? (
             <View
               accessibilityLiveRegion="polite"
               style={{
@@ -600,7 +785,7 @@ export function SwapSheet({
               }}
             >
               <Text weight="semibold">This week after the swap</Text>
-              {afterSwapLines(from.day, from.workout, chosen.day).map((l) => (
+              {preview.map((l) => (
                 <Text key={l}>{l}</Text>
               ))}
             </View>

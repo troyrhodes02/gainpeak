@@ -5,8 +5,10 @@ import { CARD_COPY } from "@overload/shared/cards/copy";
 import { progressCardHref } from "../cards/card-model";
 import { GroupedList, ListRow } from "../ui/GroupedList";
 import { checkLoggedReps } from "@overload/shared/logging/reps";
-import { formatWeight } from "@overload/shared/logging/set-entry";
-import { checkWeightLbs } from "@overload/shared/logging/weight";
+import { checkWeight } from "@overload/shared/logging/weight";
+import type { WeightInput } from "@overload/shared/contracts/units";
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
+import { unitLabel, unitSpokenName } from "@overload/shared/units/format";
 import { ApiError } from "../api/errors";
 import { useEditSet, useLoggedWorkout, useWorkout } from "../api/training";
 import { longDateLabel } from "../today/date";
@@ -21,11 +23,16 @@ import { TextField, type TextInputHandle } from "../ui/TextField";
 import { fontFamily, textSize } from "../ui/theme";
 import { useModalClose } from "../ui/use-modal-close";
 import { useTheme } from "../ui/ThemeProvider";
+import { useWeightUnit } from "../units/weight-unit";
 import { parseRepsText, parseWeightText } from "./card-model";
 import {
   editSetBody,
   editSetChanged,
+  editSetPrefill,
+  enteredWeight,
   findEditableSet,
+  loggedAsLine,
+  weightUntouched,
   type EditableSet,
 } from "./edit-set-model";
 import { changeFailureMessage } from "./messages";
@@ -151,9 +158,12 @@ function EditSetForm({
   const { colors, spacing } = useTheme();
   const editSet = useEditSet();
   const needsWeight = original.requiresExternalWeight;
-  const [weight, setWeight] = useState(
-    original.weightLbs === null ? "" : formatWeight(original.weightLbs),
-  );
+  // Weight Units (A4c design Screen 4): the box is in the account's unit as
+  // the sheet opened, kept for its life, so a unit change from the web
+  // mid-edit never reads the box's number in the other unit (RD-E-117).
+  const liveUnit = useWeightUnit();
+  const [unit] = useState<WeightUnit>(liveUnit);
+  const [weight, setWeight] = useState(() => editSetPrefill(original, unit));
   const [reps, setReps] = useState(String(original.reps));
   const [rir, setRir] = useState<number | null>(original.rir);
   const [fieldError, setFieldError] = useState<{
@@ -165,11 +175,12 @@ function EditSetForm({
   const repsRef = useRef<TextInputHandle>(null);
   const saving = useRef(false);
 
-  const changed = editSetChanged(original, {
-    weightLbs: parseWeightText(weight),
-    reps: parseRepsText(reps),
-    rir,
-  });
+  const changed = editSetChanged(
+    original,
+    { weightText: weight, reps: parseRepsText(reps), rir },
+    unit,
+  );
+  const loggedAs = needsWeight ? loggedAsLine(original, weight, unit) : null;
 
   function fail(field: Field, message: string) {
     setFieldError({ field, message });
@@ -180,12 +191,22 @@ function EditSetForm({
   async function save() {
     // A synchronous guard: a second tap before the re-render sends nothing.
     if (saving.current) return;
-    let weightLbs: number | null = null;
+    let typed: WeightInput | null = null;
     if (needsWeight) {
-      // The server's own rules, run first so nothing invalid is sent.
-      const checked = checkWeightLbs(parseWeightText(weight));
-      if (!checked.ok) return fail("weight", checked.message);
-      weightLbs = checked.value;
+      if (
+        original.weightLbs !== null &&
+        weightUntouched(original, weight, unit)
+      ) {
+        // Left as shown: sent back exactly as it was entered (RD-E-104), so
+        // the set stays as stored and only reps or RIR change.
+        typed = enteredWeight({ ...original, weightLbs: original.weightLbs });
+      } else {
+        // The server's own rules, in the box's unit, run first so nothing
+        // invalid is sent (A4c §12).
+        const checked = checkWeight(parseWeightText(weight), unit);
+        if (!checked.ok) return fail("weight", checked.message);
+        typed = { value: checked.value, unit };
+      }
     }
     const checkedReps = checkLoggedReps(parseRepsText(reps));
     if (!checkedReps.ok) return fail("reps", checkedReps.message);
@@ -197,7 +218,7 @@ function EditSetForm({
         loggedSessionId,
         loggedSetId: original.loggedSetId,
         body: editSetBody(original, {
-          weightLbs,
+          weight: typed,
           reps: checkedReps.value,
           rir,
         }),
@@ -207,7 +228,9 @@ function EditSetForm({
     } catch (error) {
       void haptic.warning();
       const details = error instanceof ApiError ? error.details : {};
-      if (details.weightLbs) fail("weight", details.weightLbs);
+      // A refused weight is reported under the field sent (RD-E-92).
+      const weightError = details.weight ?? details.weightLbs;
+      if (weightError) fail("weight", weightError);
       else if (details.reps) fail("reps", details.reps);
       else {
         setFailure(
@@ -275,7 +298,9 @@ function EditSetForm({
         {needsWeight ? (
           <TextField
             ref={weightRef}
-            label="Weight (lbs)"
+            label={`Weight (${unitLabel(unit)})`}
+            accessibilityLabel={`Weight in ${unitSpokenName(unit)}`}
+            hint={loggedAs ?? undefined}
             value={weight}
             keyboardType="decimal-pad"
             selectTextOnFocus

@@ -31,3 +31,13 @@ Promote the previous Production deployment (`dcf982b`, `dpl_EJRtcCBZfSKyMwYCuZHp
 ## 6. After the release
 
 Synchronize `main` into `staging` through a PR with a normal merge commit, keeping staging's reserved "Overload on iPhone" note (it moves to the top when release B re-dates it) and the staging-only 21l docs.
+
+## 7. Release result (2026-11-28)
+
+- **Release:** #386 squash-merged into `main` as `f7d7624079abf42f1301801e803c584975b02f8b`; Production deployment `dpl_FzeymNwzhzEsahDEYquXh3KSCVuV`, Ready, aliased to `www.overloadtraining.app` and `overloadtraining.app`. Preview gate (Vercel) passed before the merge.
+- **Verified by the run (non-destructive):** `app-config` 200 and unchanged (`minimumAppVersion` `0.0.0`, `tourAutoStart: false`, signup public, plan import off); `GET /history/calendar` (with and without `?month=`) answers a JSON 401 without a token, so it is deployed; all 24 authenticated GET routes in the endpoint registry answer a JSON 401 without a token; a missing version header gets 400; unknown paths 404; `/`, `/pricing`, `/privacy`, `/changelog`, `/login`, `/signup` 200; signed out, `/history` (including `?view=calendar`) and `/log/wing-it` redirect to `/login`; `/pricing` still says Pro is included for everyone at no charge.
+- **Production data (read-only, aggregates, before and after the deploy):** latest migration `9t_wing_it_workouts` (30 applied); 623 logged sets with hash `d560383f9336b62ece1b342e112a4b8e` both times; 52 logged sessions (49 complete, 3 in progress, all planned); 326 logged exercises; 4 open comps; 0 billing accounts; 11 profiles; free-Pro period `true`; Stripe billing not `true`; tour auto-start not `true`.
+- **Logs:** the CLI query for the new deployment returned 0 records even though the run had just made about 40 requests to it, so it is inconclusive, not proof of zero errors.
+- **Not verified by the run:** a signed-in History → Calendar on Production (no Production test account is authorized; the run used no tester credentials). Owner check: on the website, History → Calendar shows this month, ‹ moves back a month, and a dotted date opens its workout.
+- **Native:** no Production Expo update, no iOS build, no TestFlight submission; testers stay on 1.0.0 (2). Pitch 25 and Pitch 26 native screens wait for the next combined, separately approved native release.
+- **Sync:** `main` merged into `staging` with a merge commit; staging keeps the reserved "Overload on iPhone" note and the 21l docs.

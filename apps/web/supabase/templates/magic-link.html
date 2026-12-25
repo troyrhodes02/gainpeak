@@ -1,0 +1,208 @@
+<!--
+  GainPeak auth email: the canonical, repo-managed copy (GAIN-373).
+
+  Supabase dashboard: Authentication -> Email Templates -> "Magic Link".
+  Subject: Confirm your GainPeak email
+  Paste everything from the doctype down into the template body.
+
+  Sent by: the email verification send (signInWithOtp, Settings and the
+  verify-before-checkout step). The app passes this deployment's
+  /auth/confirm/verify as the redirect URL, so the link below lands on the
+  /auth/confirm/verify handler. The link MUST use the RedirectTo variable with
+  the token hash and type appended exactly as written below; never the
+  SiteURL variable or the prebuilt confirmation-URL variable.
+
+  Local development: supabase/config.toml points the local stack at this file.
+-->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="supported-color-schemes" content="light" />
+    <title>Confirm your GainPeak email</title>
+  </head>
+  <body
+    style="
+      margin: 0;
+      padding: 0;
+      background-color: #f5f5f5;
+      color: #101114;
+      font-family:
+        -apple-system,
+        BlinkMacSystemFont,
+        Segoe UI,
+        Roboto,
+        Helvetica,
+        Arial,
+        sans-serif;
+    "
+  >
+    <div
+      style="
+        display: none;
+        font-size: 1px;
+        color: #f5f5f5;
+        line-height: 1px;
+        max-height: 0;
+        max-width: 0;
+        opacity: 0;
+        overflow: hidden;
+      "
+    >
+      Confirm the email address for your GainPeak account.
+    </div>
+    <table
+      role="presentation"
+      cellpadding="0"
+      cellspacing="0"
+      border="0"
+      width="100%"
+      style="background-color: #f5f5f5"
+    >
+      <tr>
+        <td align="center" style="padding: 48px 20px">
+          <table
+            role="presentation"
+            cellpadding="0"
+            cellspacing="0"
+            border="0"
+            width="100%"
+            style="max-width: 520px"
+          >
+            <tr>
+              <td style="padding: 0 0 24px 4px">
+                <span
+                  style="
+                    font-size: 22px;
+                    line-height: 28px;
+                    font-weight: 700;
+                    letter-spacing: -0.5px;
+                    color: #101114;
+                  "
+                  >GainPeak</span
+                >
+              </td>
+            </tr>
+            <tr>
+              <td
+                style="
+                  background-color: #ffffff;
+                  border: 1px solid #e4e4e7;
+                  border-radius: 14px;
+                  padding: 40px 36px;
+                "
+              >
+                <p
+                  style="
+                    margin: 0 0 14px;
+                    color: #1d4ed8;
+                    font-size: 12px;
+                    font-weight: 700;
+                    line-height: 18px;
+                    letter-spacing: 1.2px;
+                    text-transform: uppercase;
+                  "
+                >
+                  Email verification
+                </p>
+                <h1
+                  style="
+                    margin: 0 0 16px;
+                    color: #101114;
+                    font-size: 28px;
+                    font-weight: 700;
+                    line-height: 35px;
+                    letter-spacing: -0.6px;
+                  "
+                >
+                  Confirm your email
+                </h1>
+                <p
+                  style="
+                    margin: 0 0 28px;
+                    color: #101114;
+                    font-size: 16px;
+                    line-height: 25px;
+                  "
+                >
+                  Confirm that this is the email address for your GainPeak
+                  account. You need a confirmed email to subscribe to Pro. You
+                  don&rsquo;t need one to keep using the free plan.
+                </p>
+                <table
+                  role="presentation"
+                  cellpadding="0"
+                  cellspacing="0"
+                  border="0"
+                >
+                  <tr>
+                    <td
+                      align="center"
+                      bgcolor="#3b82f6"
+                      style="border-radius: 10px"
+                    >
+                      <a
+                        href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=magiclink"
+                        style="
+                          display: inline-block;
+                          padding: 14px 24px;
+                          color: #101114;
+                          background-color: #3b82f6;
+                          border-radius: 10px;
+                          font-size: 16px;
+                          line-height: 22px;
+                          font-weight: 700;
+                          text-decoration: none;
+                        "
+                        >Confirm email</a
+                      >
+                    </td>
+                  </tr>
+                </table>
+                <p
+                  style="
+                    margin: 20px 0 0;
+                    color: #566074;
+                    font-size: 14px;
+                    line-height: 21px;
+                  "
+                >
+                  This link can be used once and expires in 1 hour.
+                </p>
+                <div
+                  style="border-top: 1px solid #e4e4e7; margin: 30px 0 22px"
+                ></div>
+                <p
+                  style="
+                    margin: 0;
+                    color: #566074;
+                    font-size: 14px;
+                    line-height: 21px;
+                  "
+                >
+                  If you didn&rsquo;t ask for this, you can ignore this email.
+                  Nothing about your account changes.
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td
+                style="
+                  padding: 22px 4px 0;
+                  text-align: center;
+                  color: #566074;
+                  font-size: 13px;
+                  line-height: 20px;
+                "
+              >
+                GainPeak &middot; Reach your potential.
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

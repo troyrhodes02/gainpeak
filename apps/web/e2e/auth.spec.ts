@@ -14,7 +14,12 @@ test.describe("authentication boundary", () => {
   test("settings and account deletion need an auth session", async ({
     page,
   }) => {
-    for (const route of ["/settings", "/settings/delete-account"]) {
+    for (const route of [
+      "/settings",
+      "/settings/account",
+      "/settings/privacy",
+      "/settings/delete-account",
+    ]) {
       await page.goto(route);
       await expect(page).toHaveURL(/\/login$/);
     }
@@ -35,10 +40,10 @@ test.describe("authentication boundary", () => {
     await expect(
       page.getByRole("link", { name: "Create an account" }),
     ).toHaveAttribute("href", "/signup");
-    // And a quiet "Need help?" link to support.
+    // And a quiet "Need help?" link to Help & guides (Overload 2.0 A5).
     await expect(
       page.getByRole("link", { name: /need help/i }),
-    ).toHaveAttribute("href", "/support");
+    ).toHaveAttribute("href", "/help");
   });
 
   test("the password-updated notice renders on login", async ({ page }) => {

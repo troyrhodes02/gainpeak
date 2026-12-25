@@ -401,6 +401,9 @@ describe("accounts: secrets and sanctioned capabilities (Accounts spec §14.7)",
       "src/lib/accounts/verification.ts",
       "src/lib/data/email-verification.ts",
       "src/app/auth/confirm/route.ts",
+      "src/app/auth/confirm/verify/route.ts",
+      "src/app/auth/confirm/recovery/route.ts",
+      "src/lib/accounts/confirm-link.ts",
       "src/components/settings/verify-email-nudge.tsx",
       "src/app/verify-email/page.tsx",
       "src/app/verify-email/verify-email-confirmation.tsx",
@@ -820,6 +823,34 @@ describe("recommendations come from the engine, in one voice (Smarter & Explaina
       )
       .map(relPath);
     expect(offenders).toEqual([]);
+  });
+
+  it("outside the read layer, the engine has one sanctioned caller: the landing demo, on sample data only (O2-F F2, F3)", () => {
+    // The rule above keeps pages and components away from the engine; the
+    // read layer (src/lib/progression) is its home. The one other lib caller
+    // is the landing's progression demo (LANDING-02, F3), allowed
+    // because it runs on the server over a fixed sample history, so the demo
+    // can never claim a call the product would not make, and it reads no
+    // account at all: no data layer, no Prisma, no session. A second caller,
+    // or this one reaching for account data, fails here.
+    const DEMO = "src/lib/marketing/progression-demo.ts";
+    const callers = walkCode()
+      .filter((f) => relPath(f).startsWith("src/lib/"))
+      .filter((f) => !relPath(f).startsWith("src/lib/progression/"))
+      .filter((f) =>
+        /@overload\/shared\/progression\/engine["']|evaluateReactive(Decision)?\s*\(/.test(
+          read(f),
+        ),
+      )
+      .map(relPath);
+    expect(callers).toEqual([DEMO]);
+    const demo = read(path.join(REPO_ROOT, DEMO));
+    // Server-only, so the engine can never ship to the browser through it.
+    expect(demo).toMatch(/^import "server-only";$/m);
+    expect(demo).not.toMatch(
+      /from\s+["'](@\/lib\/(data|db|auth|supabase)|@prisma\/client)/,
+    );
+    expect(demo).not.toMatch(/\b(requireAccount|account\.db|prisma)\b/);
   });
 
   it("every recommendation sentence lives only in the builder (R4)", () => {

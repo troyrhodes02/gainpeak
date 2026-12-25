@@ -4,13 +4,14 @@
  * server outcome to the web's words, never claims success before the server
  * (or the token) says so, and afterwards leaves nothing private behind.
  */
-import { Alert, Linking, Share } from "react-native";
+import { Alert, Linking, Share, StyleSheet } from "react-native";
 import {
   act,
   fireEvent,
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react-native";
 import { ApiError } from "../src/api/errors";
 import { ExportScreen, exportFailure } from "../src/account/ExportScreen";
@@ -146,7 +147,7 @@ describe("export file", () => {
     });
     expect(await shareExport(DOC, { share: share as never })).toBe("shared");
     expect(seen).toEqual({
-      uri: "file:///cache/exports/overload-export-2026-11-24.json",
+      uri: "file:///cache/exports/gainpeak-export-2026-11-24.json",
       text: JSON.stringify(DOC, null, 2),
     });
     expect(mockFiles.size).toBe(0);
@@ -183,7 +184,7 @@ describe("export file", () => {
   it("clearing removes a leftover from an interrupted export", () => {
     mockDirs.add("file:///cache/exports");
     mockFiles.set(
-      "file:///cache/exports/overload-export-2026-11-01.json",
+      "file:///cache/exports/gainpeak-export-2026-11-01.json",
       "{}",
     );
     clearExportFiles();
@@ -193,7 +194,7 @@ describe("export file", () => {
   it("failure words: disk, connection, server", () => {
     expect(exportFailure(new ExportWriteFailed())).toMatch(/enough space/);
     expect(exportFailure(new ApiError("network", "x"))).toBe(
-      "Overload needs a connection to export.",
+      "GainPeak needs a connection to export.",
     );
     expect(exportFailure(new ApiError("internal_error", "x", 500))).toBe(
       "Couldn't prepare your export. Try again.",
@@ -226,7 +227,7 @@ describe("A8 Export your data", () => {
     );
     await fireEvent.press(screen.getByRole("button", { name: "Export" }));
     expect(
-      await screen.findByText("Overload needs a connection to export."),
+      await screen.findByText("GainPeak needs a connection to export."),
     ).toBeTruthy();
   });
 });
@@ -314,6 +315,35 @@ describe("A9 Delete account", () => {
     ).toBe(true);
   });
 
+  it("Contact support opens Help at Still stuck? (the web's /help#contact)", async () => {
+    await open({});
+    // Each link is a 44-point target, 8 points clear of the other (A6
+    // RD-A6-32, RD-A6-118): the 12 points above and below the 20-point
+    // line are the link's own padding, so the New Architecture hit-tests
+    // all of it; hitSlop past the container took no touches.
+    for (const id of ["delete-contact-link", "delete-export-link"]) {
+      const link = screen.getByTestId(id);
+      expect(link.props.hitSlop).toBeUndefined();
+      const pad = StyleSheet.flatten(link.props.style)
+        .paddingVertical as number;
+      const line = StyleSheet.flatten(within(link).getByText(/./).props.style)
+        .lineHeight as number;
+      expect(line).toBe(20);
+      expect(pad + line + pad).toBe(44);
+    }
+    // 8 between the targets; the container's -12 margins keep the lines
+    // where they were (8 below the note, 32 apart).
+    expect(
+      StyleSheet.flatten(screen.getByTestId("delete-links").props.style),
+    ).toEqual(expect.objectContaining({ gap: 8, marginVertical: -12 }));
+    await fireEvent.press(
+      screen.getByRole("link", { name: "Contact support" }),
+    );
+    expect(mockRouter.push).toHaveBeenLastCalledWith(
+      "/more/help?section=contact",
+    );
+  });
+
   it("Cancel at the alert sends nothing", async () => {
     const alert = confirmAlert("Cancel");
     await open({});
@@ -322,7 +352,7 @@ describe("A9 Delete account", () => {
       screen.getByRole("button", { name: "Delete account permanently" }),
     );
     expect(alert).toHaveBeenCalledWith(
-      "Delete your Overload account?",
+      "Delete your GainPeak account?",
       expect.any(String),
       expect.any(Array),
     );
@@ -491,9 +521,7 @@ describe("S1 Settings (21j final; Pitch 27C RD-17 moved these from More)", () =>
     await fireEvent.press(
       screen.getByRole("button", { name: "Privacy Policy" }),
     );
-    expect(open).toHaveBeenCalledWith(
-      "https://www.overloadtraining.app/privacy",
-    );
+    expect(open).toHaveBeenCalledWith("https://gainpeak.app/privacy");
     expect(mockRouter.push).not.toHaveBeenCalledWith(
       expect.stringContaining("privacy"),
     );

@@ -11,6 +11,7 @@ import {
 import { getSharePreview } from "@/lib/sharing/preview";
 import {
   listShares,
+  listSharesPage,
   parseShareSource,
   revokeShare,
   shareWorkout,
@@ -22,11 +23,13 @@ import type {
   RevokeShareResponseDto,
   SharePreviewDto,
   ShareResponseDto,
+  SharesPageDto,
   SharesResponseDto,
 } from "@overload/shared/contracts/sharing";
 import { readJsonObject } from "./body";
 import { ApiFailure } from "./errors";
 import { withIdempotency } from "./idempotency";
+import { pageParam, pageSizeParam, wantsPage } from "./paging";
 import { requireIdempotencyKey } from "./resources";
 
 /**
@@ -59,7 +62,18 @@ export async function shareFromRequest(
 }
 
 /** E2 `GET /shares`. */
-export async function readShares(account: Account): Promise<SharesResponseDto> {
+export async function readShares(
+  account: Account,
+  params: URLSearchParams = new URLSearchParams(),
+): Promise<SharesResponseDto | SharesPageDto> {
+  // GainPeak 2.0 E5b (RD-E-77): `?page=` answers one page (20 a page);
+  // without it, the legacy `{ shares }` with every live link.
+  if (wantsPage(params, ["page"])) {
+    return listSharesPage(account, {
+      page: pageParam(params, "page"),
+      pageSize: pageSizeParam(params),
+    });
+  }
   return { shares: await listShares(account) };
 }
 

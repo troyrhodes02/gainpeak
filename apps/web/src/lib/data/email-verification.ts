@@ -8,7 +8,8 @@ import { createAccountClient } from "./account-db";
  *
  * `Profile.emailVerifiedAt` records that a lifter proved they control their
  * inbox, and it gates the first checkout. It is written in exactly ONE place:
- * `confirmEmailVerificationLink`, called by `/auth/confirm` in the same request
+ * `confirmEmailVerificationLink`, called by the `/auth/confirm` handlers
+ * (`src/lib/accounts/confirm-link.ts`) in the same request
  * that verified the one-time token. Nothing else sets it:
  *
  *  - opening `/verify-email` never writes (it only reads, through
@@ -16,7 +17,7 @@ import { createAccountClient } from "./account-db";
  *  - having a signed-in session proves nothing about a link, so no session —
  *    recovery, a verification-link session reloaded later, or any other OTP
  *    session — is ever treated as proof;
- *  - recovery tokens never reach this module (`/auth/confirm` hands them to
+ *  - recovery tokens never reach this module (the handlers hand them to
  *    the reset flow untouched).
  *
  * This lives in the data layer because the account it writes is the one the

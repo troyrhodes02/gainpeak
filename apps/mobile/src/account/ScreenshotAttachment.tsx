@@ -143,10 +143,11 @@ export function ScreenshotAttachment({
             gap: spacing.md,
             alignItems: "center",
             padding: spacing.md,
-            backgroundColor: colors.card,
-            borderRadius: radius.xl,
+            // The Balanced inner panel (GainPeak design.md §7 rule 1).
+            backgroundColor: colors.surfaceRaised,
+            borderRadius: radius.panel,
             borderWidth: 1,
-            borderColor: colors.border,
+            borderColor: colors.edge,
           }}
         >
           <Pressable
@@ -160,7 +161,7 @@ export function ScreenshotAttachment({
                 width: 64,
                 height: 128,
                 borderRadius: radius.md,
-                backgroundColor: colors.muted,
+                backgroundColor: colors.surfaceInset,
               }}
               resizeMode="cover"
             />
@@ -203,10 +204,10 @@ export function ScreenshotAttachment({
             alignItems: "center",
             gap: spacing.sm,
             paddingHorizontal: spacing.lg,
-            backgroundColor: colors.card,
-            borderRadius: radius.xl,
+            backgroundColor: colors.surfaceRaised,
+            borderRadius: radius.panel,
             borderWidth: 1,
-            borderColor: colors.border,
+            borderColor: colors.edge,
             opacity: pressed ? 0.7 : 1,
           })}
         >
@@ -223,7 +224,7 @@ export function ScreenshotAttachment({
       ) : problem === "denied" ? (
         <View style={{ gap: spacing.xs }}>
           <Text size="sm" tone="destructive">
-            Overload can&apos;t open your photos. You can allow it in Settings.
+            GainPeak can&apos;t open your photos. You can allow it in Settings.
           </Text>
           <Button
             label="Open Settings"

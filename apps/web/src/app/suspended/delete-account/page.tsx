@@ -9,7 +9,7 @@ import { accountInventory } from "@/lib/accounts/deletion";
 import { requireAccountForDataRights } from "@/lib/data/account";
 
 export const metadata: Metadata = {
-  title: "Delete account — Overload",
+  title: "Delete account — GainPeak",
 };
 
 // Reads the auth session and the account's status at request time.
@@ -32,7 +32,9 @@ export default async function SuspendedDeleteAccountPage() {
     <AuthCard>
       <div className="space-y-6 pb-32 md:pb-0">
         <div className="space-y-2">
-          <h1 className="text-lg font-semibold">Delete your account</h1>
+          <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
+            Delete your account
+          </h1>
           <p className="text-sm">
             This permanently deletes your account and everything in it. It
             can&apos;t be undone.

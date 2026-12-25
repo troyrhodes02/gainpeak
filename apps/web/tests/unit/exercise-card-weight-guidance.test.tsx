@@ -126,6 +126,7 @@ const withCall = (
 ) =>
   renderToStaticMarkup(
     <ExerciseCard
+      unit="lb"
       exercise={dto}
       gymLocked={false}
       workoutDateIso="2026-10-20"

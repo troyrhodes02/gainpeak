@@ -24,7 +24,7 @@ export function exportFailure(error: unknown): string {
     return "There isn't enough space on this iPhone to prepare the file.";
   }
   if (error instanceof ApiError && error.code === "network") {
-    return "Overload needs a connection to export.";
+    return "GainPeak needs a connection to export.";
   }
   return "Couldn't prepare your export. Try again.";
 }
@@ -62,7 +62,7 @@ export function ExportScreen({
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: colors.background }}
-        contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}
+        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
       >
         <Text>{EXPORT_INTRO}</Text>
         {failure ? <Banner message={failure} /> : null}

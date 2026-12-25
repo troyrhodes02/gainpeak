@@ -14,6 +14,11 @@ import { router, usePathname, useRootNavigationState } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQueryClient } from "@tanstack/react-query";
 import { TOUR_NATIVE_INTRO } from "@overload/shared/tour/content";
+import {
+  FIRST_RUN_TOUR,
+  tourDefinition,
+  type TourId,
+} from "@overload/shared/tour/tours";
 import { useApi } from "../api/ApiProvider";
 import { markTourOffered, recordTourOutcome } from "../api/account";
 import { ApiError } from "../api/errors";
@@ -35,6 +40,7 @@ import {
 } from "./geometry";
 import {
   INITIAL_TOUR_STATE,
+  nextStepIndex,
   stepCounter,
   transition,
   type TourEffect,
@@ -43,13 +49,17 @@ import {
   type TourOutcome,
   type TourState,
 } from "./machine";
-import { overTabs, tabAtRoot, type NavState } from "./navigation";
-import { NATIVE_TOUR_STEPS } from "./steps";
 import {
-  TourOverlay,
-  useReduceMotion,
-  type TourOverlayView,
-} from "./TourOverlay";
+  hrefPath,
+  onlyAboveTabRoot,
+  overTabs,
+  screensAboveTabRoot,
+  tabAtRoot,
+  type NavState,
+} from "./navigation";
+import { nativeTourSteps } from "./steps";
+import { useReduceMotion } from "../ui/useReduceMotion";
+import { TourOverlay, type TourOverlayView } from "./TourOverlay";
 import { TOUR_TAB_PATHS, type NativeTourStep, type Rect } from "./types";
 
 /**
@@ -59,6 +69,14 @@ import { TOUR_TAB_PATHS, type NativeTourStep, type Rect } from "./types";
  * stable, and the two progress writes. It reads nothing about the account but
  * `me.tour` and the app-config flag, and it calls no endpoint but
  * `/me/tour/outcome` and `/me/tour/offered` (RD-E).
+ *
+ * GainPeak 2.0 E6 (RD-E-80, RD-E-83, RD-E-84): a run remembers where it
+ * started. Started from Help (a tour card, an article's Take the tour), Done,
+ * Skip tour and a dismissal go back to that same Help screen; started on
+ * Today (the automatic first run, the invitation) they go back to Today. A
+ * tour the lifter chose by name starts at once (the intro is the automatic
+ * run's only), Help is left only for a tour with steps on You itself, and a
+ * step's anchor is looked for again the moment one registers or is laid out.
  */
 
 export type TourTiming = {
@@ -143,20 +161,74 @@ async function measureStable(
 }
 
 type TourContextValue = {
-  /** Start a run; false (and an explanation for a manual start) if refused. */
-  start: (mode?: TourMode) => boolean;
-  /** A run is on screen. */
+  /**
+   * Start a run of one tour (Overload 2.0 A5, spec §12.2): the automatic run
+   * is always the first-run tour, a manual one the named tour (the first-run
+   * tour when none is named). False (and an explanation for a manual start)
+   * if refused.
+   */
+  start: (
+    mode?: TourMode,
+    tourId?: TourId,
+    opts?: { from?: TourStartPlace },
+  ) => boolean;
+  /** A run is on screen (its intro included). */
   active: boolean;
+  /**
+   * The run is past its intro: Start tour was chosen and a step is being
+   * found or shown (Overload 2.0 A5, RD-A5-136). Not now on the intro ends a
+   * run that never began.
+   */
+  begun: boolean;
+  /**
+   * The Overload 2.0 invitation was answered in this app session (a run
+   * from its Take the tour began, or Not now or ✕): Today's card stays
+   * closed until the app restarts, even when Today is drawn anew before
+   * `me` says it is spent (A5 RD-A5-136).
+   */
+  invitationAnswered: boolean;
+  /** Marks the invitation answered for this app session. */
+  answerInvitation: () => void;
+  /**
+   * Reduce Motion is on and the run is reopening the Help screens it started
+   * from (RD-E-80, RD-E-85): You's stack shows them with no animation.
+   */
+  quietStack: boolean;
 };
+
+/**
+ * Where a manual tour may start (Overload 2.0 A5): You's root or Help
+ * (`"more"`, the default), or Today's root (`"today"`, the Overload 2.0
+ * invitation's Take the tour, spec §5.3). A run ends back where it started:
+ * the very Help screen it was started from (RD-E-80), else that tab's root.
+ */
+export type TourStartPlace = "more" | "today";
 
 const TourContext = createContext<TourContextValue>({
   start: () => false,
   active: false,
+  begun: false,
+  invitationAnswered: false,
+  answerInvitation: () => {},
+  quietStack: false,
 });
 
 export function useTour(): TourContextValue {
   return useContext(TourContext);
 }
+
+/**
+ * Help & guides (`more/help*`), where every tour is replayed from (Overload
+ * 2.0 A5, RD-A5-16): its Guided tours and an article's Take the tour.
+ */
+const HELP_PATH = `${TOUR_TAB_PATHS.more}/help`;
+/**
+ * The You stack's screens a tour started from Help may pop on its way back to
+ * You's root: Help's own (home, a topic, an article) and Settings, which
+ * opens Help at Guided tours (RD-A5-19). All read-only.
+ */
+const leavableForTour = (screen: string) =>
+  screen === "settings" || screen.startsWith("help");
 
 // An automatic run is attempted at most once per launch (spec §10).
 let autoAttemptedThisLaunch = false;
@@ -168,12 +240,13 @@ export function resetTourAutoStartForTests() {
 export function TourProvider({
   children,
   measure = measureInWindow,
-  steps = NATIVE_TOUR_STEPS,
+  stepsFor = nativeTourSteps,
   timing = TOUR_TIMING,
 }: {
   children: ReactNode;
   measure?: TourMeasure;
-  steps?: readonly NativeTourStep[];
+  /** A tour's steps (tests may override); the shared tours by default. */
+  stepsFor?: (tourId: TourId) => readonly NativeTourStep[];
   timing?: TourTiming;
 }) {
   const api = useApi();
@@ -184,6 +257,14 @@ export function TourProvider({
 
   const [state, setState] = useState<TourState>(INITIAL_TOUR_STATE);
   const stateRef = useRef(state);
+  // The running tour: chosen at START, kept until the next START.
+  const [tour, setTour] = useState<TourId>(FIRST_RUN_TOUR);
+  const steps = useMemo(() => stepsFor(tour), [stepsFor, tour]);
+  // The steps `dispatch` counts: set at START, then kept in step.
+  const stepsRef = useRef(steps);
+  useLayoutEffect(() => {
+    stepsRef.current = steps;
+  });
 
   const pathname = usePathname();
   const navState = useRootNavigationState() as NavState | undefined;
@@ -209,6 +290,31 @@ export function TourProvider({
   }, []);
   // Read before any run, so even the first presentation honors it (RD-M).
   const reduceMotion = useReduceMotion();
+  const reduceMotionRef = useRef(reduceMotion);
+  useLayoutEffect(() => {
+    reduceMotionRef.current = reduceMotion;
+  });
+  // Under Reduce Motion, the last Help screen a run is reopening: until it is
+  // on screen (or a bounded time passes) You's stack pushes with no
+  // animation, so the way back adds no motion (RD-E-85).
+  const [quietFor, setQuietFor] = useState<string | null>(null);
+  // A tour with steps on You itself, chosen on Help: Help is left for You's
+  // root first (RD-A5-16) and the run starts once You's root is on screen
+  // (RD-E-84). Set at start, spent on arrival (or on any other move).
+  // A number (this start's own) while pending, so a late safety timer only
+  // ever clears the start that set it.
+  const pendingStart = useRef<number | null>(null);
+  // The Help screens a run started from, bottom first (Settings included
+  // when Help was opened from it), and whether the run left them: where
+  // Done, Skip tour and a dismissal go back to (RD-E-80). Null otherwise.
+  const helpOrigin = useRef<{
+    hrefs: readonly string[];
+    left: boolean;
+  } | null>(null);
+  // The tab a finished or skipped run returns to when it didn't start on
+  // Help: You's root, or Today's for a run started on Today (the
+  // invitation's, A5 PR 6, and the automatic first run, RD-E-80).
+  const returnTab = useRef<TourStartPlace>("more");
 
   const writeOutcome = useCallback(
     (outcome: TourOutcome) => {
@@ -243,50 +349,148 @@ export function TourProvider({
       for (const effect of effects) {
         if (effect.kind === "record") writeOutcome(effect.outcome);
         else if (effect.kind === "offered") {
+          // Not followed by a refetch of `me`: its cached `tour.autoStart`
+          // stays true until `me` next loads. Harmless while
+          // MOBILE_TOUR_AUTO_START is off (no automatic run starts). When 21l
+          // turns it on, an automatic run that ends with no outcome (the app
+          // backgrounded) leaves that stale true holding the Overload 2.0
+          // invitation back (`nativeTourDueOrActive`); 21l must invalidate
+          // QUERY_KEYS.me once this write resolves (A5 RD-A5-137).
           markTourOffered(api).catch(() => {});
         } else if (effect.kind === "return") {
           const { pathname: now, navState: nav } = live.current;
-          // Back where a manual tour starts, without ever popping More.
-          if (now !== TOUR_TAB_PATHS.more && tabAtRoot(nav, "more")) {
-            router.navigate(TOUR_TAB_PATHS.more);
+          const help = helpOrigin.current;
+          helpOrigin.current = null;
+          if (help && help.hrefs.length > 0) {
+            // Back to the Help screen the tour started from (RD-E-80).
+            const top = help.hrefs[help.hrefs.length - 1];
+            if (!help.left) {
+              // Help is still on You's stack: going to its top screen
+              // switches to You and pushes nothing (it is that stack's
+              // focused screen already).
+              if (now !== hrefPath(top)) router.navigate(top);
+            } else if (tabAtRoot(nav, "more")) {
+              // The run left Help for You's root: open the same screens
+              // again over it, in order (read-only Help and Settings only).
+              const [first, ...rest] = help.hrefs;
+              if (reduceMotionRef.current) {
+                setQuietFor(hrefPath(top));
+                const t = setTimeout(() => {
+                  retryTimers.current.delete(t);
+                  setQuietFor(null);
+                }, timing.dismissMs * 3);
+                retryTimers.current.add(t);
+              }
+              router.navigate(first);
+              for (const href of rest) router.push(href);
+            }
+            continue;
+          }
+          // Back where the tour started (You, or Today), without ever
+          // popping that tab's stack.
+          const tab = returnTab.current;
+          if (now !== TOUR_TAB_PATHS[tab] && tabAtRoot(nav, tab)) {
+            router.navigate(TOUR_TAB_PATHS[tab]);
           }
         }
       }
     },
-    [api, writeOutcome],
+    [api, writeOutcome, timing.dismissMs],
   );
 
   const dispatch = useCallback(
     (event: TourEvent) => {
-      const t = transition(stateRef.current, event, steps.length);
+      const t = transition(stateRef.current, event, stepsRef.current.length);
       if (t.state === stateRef.current) return;
       stateRef.current = t.state;
       setState(t.state);
       runEffects(t.effects);
     },
-    [steps.length, runEffects],
+    [runEffects],
+  );
+
+  /** Puts the chosen run on screen: a manual one straight at its first step. */
+  const launch = useCallback(
+    (mode: TourMode) => {
+      dispatch({ type: "START", mode });
+      // The lifter chose this tour by name (a tour card, Take the tour, the
+      // invitation): it starts at once. The intro is the automatic run's
+      // only (RD-E-84).
+      if (mode === "manual") dispatch({ type: "BEGIN" });
+    },
+    [dispatch],
   );
 
   const start = useCallback(
-    (mode: TourMode = "manual") => {
-      if (stateRef.current.phase !== "idle") return false;
+    (
+      mode: TourMode = "manual",
+      tourId?: TourId,
+      opts?: { from?: TourStartPlace },
+    ) => {
+      if (stateRef.current.phase !== "idle" || pendingStart.current !== null) {
+        return false;
+      }
       const { pathname: now, navState: nav } = live.current;
+      // A manual run starts on You (or Help), or on Today when the Overload
+      // 2.0 invitation starts it there (A5 PR 6); the automatic run on Today.
+      const fromToday = mode === "manual" && opts?.from === "today";
       const home =
-        mode === "manual" ? TOUR_TAB_PATHS.more : TOUR_TAB_PATHS.today;
-      // Never under a workout or a form (RD-6).
-      if (overTabs(nav) || now !== home) {
+        mode === "manual" && !fromToday
+          ? TOUR_TAB_PATHS.more
+          : TOUR_TAB_PATHS.today;
+      // Overload 2.0 A5 (RD-A5-16): tours replay from Help & guides, pushed
+      // on You. A tour with steps on You itself goes back to You's root
+      // before its first step; any other leaves Help where it is (RD-E-84).
+      const fromHelp =
+        mode === "manual" &&
+        !fromToday &&
+        (now === HELP_PATH || now.startsWith(`${HELP_PATH}/`)) &&
+        onlyAboveTabRoot(nav, "more", leavableForTour);
+      // Never under a workout or a form (RD-6). The words hold wherever the
+      // lifter is, Help & guides included (RD-A5-126).
+      if (overTabs(nav) || (now !== home && !fromHelp)) {
         if (mode === "manual") {
           Alert.alert(
             "Finish what you're doing first",
-            "Then open Take a tour from You.",
+            "Then close the screens above You, and start the tour from Help & guides in You.",
           );
         }
         return false;
       }
-      dispatch({ type: "START", mode });
+      // The automatic run is always the first-run tour (RD-A5-18).
+      const next =
+        mode === "auto" ? FIRST_RUN_TOUR : (tourId ?? FIRST_RUN_TOUR);
+      // Where the run goes back to (RD-E-80): the Help screens it started
+      // from, else Today for a run started there (the invitation's and the
+      // automatic one), else You's root.
+      returnTab.current = fromToday || mode === "auto" ? "today" : "more";
+      const leaveHelp =
+        fromHelp &&
+        stepsFor(next).some((s) => s.tab === "more" && s.kind === "anchored");
+      helpOrigin.current = fromHelp
+        ? {
+            hrefs: screensAboveTabRoot(nav, "more", leavableForTour),
+            left: leaveHelp,
+          }
+        : null;
+      stepsRef.current = stepsFor(next);
+      setTour(next);
+      if (leaveHelp) {
+        const pending = Date.now();
+        pendingStart.current = pending;
+        router.dismissTo(TOUR_TAB_PATHS.more);
+        // Bounded: a move that never lands never blocks the next start.
+        const t = setTimeout(() => {
+          retryTimers.current.delete(t);
+          if (pendingStart.current === pending) pendingStart.current = null;
+        }, timing.dismissMs * 3);
+        retryTimers.current.add(t);
+        return true;
+      }
+      launch(mode);
       return true;
     },
-    [dispatch],
+    [launch, stepsFor, timing.dismissMs],
   );
 
   // Locate the current step: go to its tab, then wait (bounded) for its
@@ -300,6 +504,7 @@ export function TourProvider({
     const step = steps[locatingIndex];
     let cancelled = false;
     const timers = new Set<ReturnType<typeof setTimeout>>();
+    const unsubscribes = new Set<() => void>();
     const sleep = (ms: number) =>
       new Promise<void>((resolve) => {
         const t = setTimeout(() => {
@@ -307,6 +512,22 @@ export function TourProvider({
           resolve();
         }, ms);
         timers.add(t);
+      });
+    // The next registry change (an anchor registered or laid out), or `ms`
+    // at most: the poll is only a safety net (RD-E-80).
+    const changeOr = (ms: number) =>
+      new Promise<void>((resolve) => {
+        const done = () => {
+          clearTimeout(t);
+          timers.delete(t);
+          off();
+          unsubscribes.delete(off);
+          resolve();
+        };
+        const t = setTimeout(done, ms);
+        timers.add(t);
+        const off = registry.subscribe(done);
+        unsubscribes.add(off);
       });
     // A real deadline, whatever each measurement costs (RD-12).
     const deadline = Date.now() + timing.timeoutMs;
@@ -325,8 +546,12 @@ export function TourProvider({
     // tour's own move is never mistaken for a foreign one.
     let expected = live.current.pathname;
 
+    // An optional step (the Calls step, RD-A5-124) is skipped when its
+    // control isn't there; any other step is explained in words.
     const missing = () => {
-      if (!cancelled) dispatch({ type: "MISSING", token, path: expected });
+      if (cancelled) return;
+      if (step?.optional) dispatch({ type: "ABSENT", token });
+      else dispatch({ type: "MISSING", token, path: expected });
     };
 
     void (async () => {
@@ -356,7 +581,7 @@ export function TourProvider({
           }
         }
         if (cancelled) return;
-        await sleep(timing.pollMs);
+        await changeOr(timing.pollMs);
       }
       missing();
     })();
@@ -364,6 +589,7 @@ export function TourProvider({
     return () => {
       cancelled = true;
       timers.forEach(clearTimeout);
+      unsubscribes.forEach((off) => off());
     };
   }, [locatingToken, locatingIndex, steps, registry, dispatch, timing]);
 
@@ -429,6 +655,17 @@ export function TourProvider({
     };
   }, [shownToken, shownAnchor, registry, dispatch, timing]);
 
+  // A tour that left Help for You's root starts once that move has landed
+  // (RD-E-84); any other move drops it, and nothing was recorded.
+  useEffect(() => {
+    if (pendingStart.current === null || pathname.startsWith(HELP_PATH)) {
+      return;
+    }
+    pendingStart.current = null;
+    if (pathname === TOUR_TAB_PATHS.more) launch("manual");
+    else helpOrigin.current = null;
+  }, [pathname, launch]);
+
   // A navigation the tour didn't make ends the run (Onboarding Tour R7).
   useEffect(() => {
     const s = stateRef.current;
@@ -464,7 +701,7 @@ export function TourProvider({
     start("auto");
   }, [allowed, due, pathname, navState, start]);
 
-  const view = overlayView(state, steps);
+  const view = overlayView(state, steps, tourDefinition(tour).title);
   // The Modal stays mounted while it closes: told to dismiss (no content),
   // then unmounted when iOS reports it gone, or after dismissMs at most.
   const [mounted, setMounted] = useState(false);
@@ -476,9 +713,20 @@ export function TourProvider({
     return () => clearTimeout(t);
   }, [closing, timing.dismissMs]);
   const dismissed = useCallback(() => setMounted(false), []);
+  // Held here, above the tabs, so it outlives a Today screen drawn anew.
+  const [invitationAnswered, setInvitationAnswered] = useState(false);
+  const answerInvitation = useCallback(() => setInvitationAnswered(true), []);
+  const quietStack = quietFor !== null && pathname !== quietFor;
   const context = useMemo(
-    () => ({ start, active: state.phase !== "idle" }),
-    [start, state.phase],
+    () => ({
+      start,
+      active: state.phase !== "idle",
+      begun: state.phase === "locating" || state.phase === "showing",
+      invitationAnswered,
+      answerInvitation,
+      quietStack,
+    }),
+    [start, state.phase, invitationAnswered, answerInvitation, quietStack],
   );
   const actions = useMemo(
     () => ({
@@ -514,6 +762,7 @@ export function TourProvider({
 export function overlayView(
   state: TourState,
   steps: readonly NativeTourStep[],
+  tourTitle?: string,
 ): TourOverlayView | null {
   switch (state.phase) {
     case "idle":
@@ -525,7 +774,11 @@ export function overlayView(
     case "showing": {
       const step = steps[state.index];
       if (!step) return null;
-      const { position, total } = stepCounter(state.index, steps.length);
+      const { position, total } = stepCounter(
+        state.index,
+        steps.length,
+        state.skipped,
+      );
       const variant = state.rect
         ? "highlight"
         : step.kind === "note"
@@ -541,13 +794,16 @@ export function overlayView(
           : (step.fallbackBody ?? step.body),
         position,
         total,
+        tourTitle: tourTitle ?? null,
         rect: state.rect,
         targetLabel: state.rect ? (state.target?.label ?? null) : null,
         where:
           variant === "fallback" && step.where
             ? `Find this in ${step.where}.`
             : null,
-        last: state.index === steps.length - 1,
+        last:
+          nextStepIndex(state.index, 1, state.skipped, steps.length) >=
+          steps.length,
       };
     }
   }

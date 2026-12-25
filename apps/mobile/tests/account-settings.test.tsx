@@ -1,9 +1,10 @@
 /**
  * Pitch 21j design M1, A1–A7 (spec §13 "Mobile"): More's groups, the profile
  * form with the web's rules, the read-only plan, What's New (list and the
- * once-per-launch sheet), help, and feedback sent once per intent.
+ * once-per-launch sheet), and feedback sent once per intent. Help lives in
+ * help.test.tsx since Overload 2.0 A5.
  */
-import { Alert, Linking } from "react-native";
+import { Alert } from "react-native";
 import {
   act,
   fireEvent,
@@ -21,7 +22,6 @@ import { ProfileScreen } from "../src/account/ProfileScreen";
 import { PlanAccessScreen } from "../src/account/PlanAccessScreen";
 import { WhatsNewScreen } from "../src/account/WhatsNewScreen";
 import { WhatsNewSheet } from "../src/account/WhatsNewSheet";
-import { HelpScreen } from "../src/account/HelpScreen";
 import { FeedbackScreen } from "../src/account/FeedbackScreen";
 import MoreScreen from "../src/app/(tabs)/more/index";
 import SettingsScreen from "../src/app/(tabs)/more/settings";
@@ -41,7 +41,14 @@ import { planSections } from "../src/account/plan-model";
 import { resetWhatsNewLaunch } from "../src/account/whats-new-model";
 import { ACCOUNT_KEYS } from "../src/api/account";
 import { clearAccountQueries, QUERY_KEYS } from "../src/api/queries";
-import { appConfig, meDto, Providers } from "./harness";
+import { meDto, Providers } from "./harness";
+import {
+  assertIphoneWords,
+  IPHONE_PLAN_STATE_FORBIDDEN,
+  IPHONE_PURCHASE_FORBIDDEN,
+} from "@overload/shared/billing/iphone-words";
+import { renderedText } from "./support/rendered-text";
+import { profileRead } from "./fixtures/profile";
 
 const mockApi = { request: jest.fn() };
 jest.mock("../src/api/ApiProvider", () => ({ useApi: () => mockApi }));
@@ -91,8 +98,13 @@ jest.mock("expo-router", () => ({
     mockPrevent.cb = cb;
   },
 }));
+const mockSignOut = jest.fn();
 jest.mock("../src/auth/session", () => ({
-  useSession: () => ({ signOut: jest.fn() }),
+  useSession: () => ({ signOut: mockSignOut }),
+}));
+const mockTour = { start: jest.fn(() => true), active: false };
+jest.mock("../src/tour/TourProvider", () => ({
+  useTour: () => mockTour,
 }));
 
 type Call = {
@@ -115,6 +127,13 @@ const writes = () =>
     .filter(([, o]) => o?.method && o.method !== "GET")
     .map(([p, o]) => ({ path: p as string, ...(o as Call) }));
 
+/** A ListRow's title text, from its `list-row-title` view. */
+const rowTitle = (n: { children: unknown[] }) =>
+  String(
+    (n.children[0] as unknown as { props: { children: string } }).props
+      .children,
+  );
+
 const PROFILE: ProfileViewDto = {
   profile: {
     firstName: "Sam",
@@ -135,52 +154,113 @@ beforeEach(() => {
   resetWhatsNewLaunch();
 });
 
-describe("Y1 You (Pitch 27C; was M1 More)", () => {
-  it("leads with the profile and people, then training, Settings, and help", async () => {
-    serve({});
+describe("Y1 You (Overload 2.0 B: your profile; was Pitch 27C and M1 More)", () => {
+  it("leads with the profile and people; the rows A4 moved are gone (RD-A4-16)", async () => {
+    serve(
+      Object.fromEntries(
+        [
+          "/me/social",
+          "/me/profile-summary",
+          "/mesocycles",
+          "/friends",
+          "/invitations",
+          "/social/counts",
+          "/history/calendar",
+        ].map((p) => [`GET ${p}`, profileRead(p)]),
+      ),
+    );
     await render(
       <Providers>
         <MoreScreen />
       </Providers>,
     );
-    expect(screen.getByText("You")).toBeTruthy();
-    await fireEvent.press(
-      screen.getByRole("button", {
-        name: /Sam Ortiz, @sam_lifts.*Profile & privacy/,
-      }),
-    );
-    expect(mockRouter.push).toHaveBeenLastCalledWith("/more/profile-social");
+    expect(await screen.findByText("Sam Rivera")).toBeTruthy();
+    expect(screen.getByRole("header", { name: /^@sam_lifts/ })).toBeTruthy();
     for (const [name, href] of [
-      ["Friends", "/more/friends"],
-      ["Shared with me", "/more/shared-with-me"],
-      ["Find people", "/more/people"],
-      ["Exercises", "/more/exercises"],
-      ["Gyms", "/more/gyms"],
-      [/^Settings/, "/more/settings"],
-      ["What's New", "/more/whats-new"],
-      ["Send feedback", "/feedback"],
-      ["Get help", "/more/help"],
+      ["Edit profile", "/more/profile-social"],
+      ["Find friends", "/more/people"],
+      [/^Friend requests/, "/more/friends"],
+      [/^Shared with me/, "/more/shared-with-me"],
+      ["Help", "/more/help"],
+      ["Settings", "/more/settings"],
     ] as const) {
       await fireEvent.press(screen.getByRole("button", { name }));
       expect(mockRouter.push).toHaveBeenLastCalledWith(href);
     }
     // The link tools moved to Shared with me (RD-18); settings to Settings.
+    // Overload 2.0 A2: Exercises and Gyms live in Plan; Settings is the gear.
+    expect(screen.queryByRole("button", { name: "Exercises" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Gyms" })).toBeNull();
+    // B RD-B-18: the owner note names what only you see.
+    expect(screen.getByText(/Only you see Highlights/)).toBeTruthy();
+    expect(screen.queryByText(/Only you see this page/)).toBeNull();
     for (const gone of [
       "Shared by me",
       "Shared links",
       "Open a shared workout",
       "Appearance",
       "Delete account",
+      // Overload 2.0 A4 (RD-A4-16): these live in Settings now.
+      "What's New",
+      "Take a tour",
+      "Send feedback",
+      "Get help",
+      "Sign out",
+      "About this app",
+      "Diagnostics",
     ]) {
       expect(screen.queryByText(gone)).toBeNull();
     }
-    // Nothing here offers to buy anything.
-    expect(screen.queryByText(/subscribe|upgrade|\$/i)).toBeNull();
+    expect(screen.queryByText(/^GainPeak \d/)).toBeNull();
+    // Nothing here offers to buy anything (A6 spec §7.3: the rendered text).
+    assertIphoneWords(renderedText(), IPHONE_PURCHASE_FORBIDDEN);
   });
 });
 
-describe("S1 Settings (Pitch 27C RD-17)", () => {
-  it("holds account details, plan, appearance, your data, and deletion last", async () => {
+describe("S1 Settings (Overload 2.0 A4 design §9; was Pitch 27C RD-17)", () => {
+  it("lists the groups in order, Delete account last, every row with its icon tile", async () => {
+    serve({});
+    await render(
+      <Providers>
+        <SettingsScreen />
+      </Providers>,
+    );
+    for (const header of [
+      "Account",
+      "Plan",
+      "App",
+      "Help",
+      "Your data",
+      "About",
+    ]) {
+      expect(screen.getByRole("header", { name: header })).toBeTruthy();
+    }
+    const titles = screen
+      .getAllByTestId("list-row-title")
+      .map((n) => rowTitle(n));
+    expect(titles).toEqual([
+      "Account details",
+      "Profile & privacy",
+      "Time zone",
+      "Plan & access",
+      "Appearance",
+      "Units",
+      "What's New",
+      "Take a tour",
+      "Help & guides",
+      "Send feedback",
+      "Export your data",
+      "Privacy Policy",
+      "About this app",
+      "Sign out",
+      "Delete account",
+    ]);
+    expect(
+      screen.getAllByTestId("icon-tile", { includeHiddenElements: true }),
+    ).toHaveLength(titles.length);
+  });
+
+  it("every row opens the screen it always did; old more/* routes stay", async () => {
     serve({});
     await render(
       <Providers>
@@ -189,15 +269,113 @@ describe("S1 Settings (Pitch 27C RD-17)", () => {
     );
     for (const [name, href] of [
       [/^Account details/, "/more/profile"],
-      [/^Plan/, "/more/plan"],
+      [/^Profile & privacy/, "/more/profile-social"],
+      // RD-A4-18: the zone is edited and saved on Account details.
+      [/^Time zone/, "/more/profile"],
+      [/^Plan & access/, "/more/plan"],
       [/^Appearance/, "/more/appearance"],
+      // Weight Units (E8c-2): Settings → Units.
+      [/^Units/, "/more/units"],
+      ["What's New", "/more/whats-new"],
+      ["Help & guides", "/more/help"],
+      ["Send feedback", "/feedback"],
       ["Export your data", "/more/export"],
+      ["About this app", "/more/about"],
       ["Delete account", "/more/delete-account"],
     ] as const) {
       await fireEvent.press(await screen.findByRole("button", { name }));
       expect(mockRouter.push).toHaveBeenLastCalledWith(href);
     }
     expect(screen.queryByText(/subscribe|upgrade|\$/i)).toBeNull();
+  });
+
+  it("shows the plan label, the zone's city, the appearance and the privacy choices", async () => {
+    serve({
+      "GET /me/social": {
+        username: "sam_lifts",
+        displayName: null,
+        bio: null,
+        discoverable: false,
+        incomingShares: "friends",
+      },
+    });
+    await render(
+      <Providers>
+        <SettingsScreen />
+      </Providers>,
+    );
+    expect(
+      await screen.findByRole("button", {
+        name: "Profile & privacy, Hidden from search · Workouts from friends",
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Time zone, Chicago" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Plan & access, Pro — trial · 9d" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Appearance, System" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Account details, Name and email" }),
+    ).toBeTruthy();
+  });
+
+  it("a failed privacy read leaves the row without a subtitle", async () => {
+    serve({ "GET /me/social": new ApiError("network", "offline") });
+    await render(
+      <Providers>
+        <SettingsScreen />
+      </Providers>,
+    );
+    await act(async () => {});
+    expect(
+      screen.getByRole("button", { name: "Profile & privacy" }),
+    ).toBeTruthy();
+  });
+
+  it("Take a tour opens Help at Guided tours (A5 RD-A5-19) and starts nothing; Sign out asks first", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    serve({});
+    await render(
+      <Providers>
+        <SettingsScreen />
+      </Providers>,
+    );
+    await fireEvent.press(screen.getByRole("button", { name: "Take a tour" }));
+    expect(mockRouter.push).toHaveBeenLastCalledWith(
+      "/more/help?section=tours",
+    );
+    expect(mockTour.start).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole("button", { name: "Sign out" }));
+    expect(alert).toHaveBeenCalledWith(
+      "Sign out of GainPeak on this iPhone?",
+      undefined,
+      expect.any(Array),
+    );
+    expect(mockSignOut).not.toHaveBeenCalled();
+    const buttons = alert.mock.calls[0][2] as {
+      text: string;
+      onPress?: () => void;
+    }[];
+    await act(async () =>
+      buttons.find((b) => b.text === "Sign out")?.onPress?.(),
+    );
+    expect(mockSignOut).toHaveBeenCalledTimes(1);
+  });
+
+  it("ends with the build line; Diagnostics only in a staging build", async () => {
+    serve({});
+    await render(
+      <Providers>
+        <SettingsScreen />
+      </Providers>,
+    );
+    expect(screen.getByText(/^GainPeak \d/)).toBeTruthy();
+    // Jest's environment is not a staging build.
+    expect(screen.queryByText("Diagnostics")).toBeNull();
   });
 });
 
@@ -352,7 +530,7 @@ describe("A3 Plan & access", () => {
     problem: false,
     cancelAtPeriodEnd: false,
     endsOn: null,
-    proIncludes: ["Estimated one-rep max trends and stall detection"],
+    proIncludes: ["e1RM trend and stall detection"],
     ...over,
   });
 
@@ -368,12 +546,53 @@ describe("A3 Plan & access", () => {
     expect(screen.getByText("Your data export")).toBeTruthy();
     expect(
       screen.getByText(
-        "Plans and billing are managed on the Overload website.",
+        "Plans and billing are managed on the GainPeak website.",
       ),
     ).toBeTruthy();
     expect(
       screen.queryByRole("button", { name: /subscribe|upgrade|manage|buy/i }),
     ).toBeNull();
+  });
+
+  it("Layered (A4 S2): a YOUR PLAN card, a check before every line, and no price, link or button", async () => {
+    serve({ "GET /me/plan": plan({ problem: true, displayState: "grace" }) });
+    await render(
+      <Providers>
+        <PlanAccessScreen />
+      </Providers>,
+    );
+    expect(
+      await screen.findByRole("header", { name: "Your plan" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("header", { name: "Pro — trial · 9 days left" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("We couldn't take your last payment."),
+    ).toBeTruthy();
+    // One included line plus the three Free lines, each with its check.
+    expect(
+      screen.getAllByTestId("list-row-title").map((n) => rowTitle(n)),
+    ).toEqual([
+      "e1RM trend and stall detection",
+      "Logging every set",
+      "Your full history",
+      "Your data export",
+    ]);
+    // The plan-state words may name a subscription, never offer one (A6 spec
+    // §7.3, RD-A6-14). Only they get that allowance: the rest of the screen
+    // is held to the full purchase set (RD-A6-58).
+    const served = plan({ problem: true, displayState: "grace" });
+    const stateWords = [served.label, served.explanation];
+    const text = renderedText();
+    for (const w of stateWords) {
+      assertIphoneWords(w, IPHONE_PLAN_STATE_FORBIDDEN);
+    }
+    assertIphoneWords(
+      stateWords.reduce((rest, w) => rest.split(w).join(""), text),
+    );
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+    expect(screen.queryAllByRole("link")).toHaveLength(0);
   });
 
   it("the free-Pro period (OVE-266): the server's words, 'Included in your plan', and no purchase path", async () => {
@@ -475,49 +694,8 @@ describe("A4 What's New and the A5 sheet", () => {
   });
 });
 
-describe("A7 Get help", () => {
-  it("Send feedback opens the form on Question; Email support opens Mail", async () => {
-    const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
-    await render(
-      <Providers config={appConfig({ supportEmail: "help@overload.test" })}>
-        <HelpScreen />
-      </Providers>,
-    );
-    await fireEvent.press(
-      screen.getByRole("button", { name: "Send feedback" }),
-    );
-    expect(mockRouter.push).toHaveBeenCalledWith("/feedback?category=question");
-    await fireEvent.press(
-      screen.getByRole("button", { name: "Email support" }),
-    );
-    expect(open).toHaveBeenCalledWith("mailto:help@overload.test");
-    expect(screen.getByText("help@overload.test")).toBeTruthy();
-  });
-
-  it("with no configured address, only Send feedback is offered", async () => {
-    await render(
-      <Providers config={appConfig({ supportEmail: null })}>
-        <HelpScreen />
-      </Providers>,
-    );
-
-    expect(screen.queryByRole("button", { name: "Email support" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Send feedback" })).toBeTruthy();
-  });
-
-  it("when Mail can't open, it says so and keeps the address visible", async () => {
-    jest.spyOn(Linking, "openURL").mockRejectedValue(new Error("no mail"));
-    await render(
-      <Providers config={appConfig({ supportEmail: "help@overload.test" })}>
-        <HelpScreen />
-      </Providers>,
-    );
-    await fireEvent.press(
-      screen.getByRole("button", { name: "Email support" }),
-    );
-    expect(await screen.findByText(/Couldn't open Mail/)).toBeTruthy();
-  });
-});
+// A7 Get help became Help & guides' Still stuck? (Overload 2.0 A5,
+// RD-A5-29): its Send feedback and Email support tests live in help.test.tsx.
 
 describe("A6 Send feedback", () => {
   it("sends category and message once with the draft's key, then thanks", async () => {
@@ -530,7 +708,7 @@ describe("A6 Send feedback", () => {
         <FeedbackScreen />
       </Providers>,
     );
-    await fireEvent.press(screen.getByRole("button", { name: "Bug" }));
+    await fireEvent.press(screen.getByRole("radio", { name: "Bug" }));
     await fireEvent.changeText(
       screen.getByLabelText("Message"),
       "The rest day shows Upper B.",
@@ -557,7 +735,7 @@ describe("A6 Send feedback", () => {
         <FeedbackScreen />
       </Providers>,
     );
-    await fireEvent.press(screen.getByRole("button", { name: "Idea" }));
+    await fireEvent.press(screen.getByRole("radio", { name: "Idea" }));
     await fireEvent.changeText(screen.getByLabelText("Message"), "More charts");
     await fireEvent.press(screen.getByRole("button", { name: "Send" }));
     expect(
@@ -599,8 +777,8 @@ describe("A6 Send feedback", () => {
       </Providers>,
     );
     expect(
-      screen.getByRole("button", { name: "Question" }).props.accessibilityState
-        ?.selected,
+      screen.getByRole("radio", { name: "Question" }).props.accessibilityState
+        ?.checked,
     ).toBe(true);
     await fireEvent.press(screen.getByRole("button", { name: "Cancel" }));
     expect(alert).toHaveBeenCalledWith(

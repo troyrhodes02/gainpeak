@@ -3,7 +3,7 @@ import { getCorrectionContext } from "@/lib/logging/corrections";
 import { ChangeExercisePicker } from "@/components/logging/change-exercise-picker";
 import { requireAccount } from "@/lib/data/account";
 
-export const metadata = { title: "Change exercise · Overload" };
+export const metadata = { title: "Change exercise · GainPeak" };
 
 /**
  * Change exercise on a card with logged sets (OVE-319). A finished workout

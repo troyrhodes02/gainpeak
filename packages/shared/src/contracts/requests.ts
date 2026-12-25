@@ -8,8 +8,13 @@
 import type { Appearance } from "../appearance/appearance";
 import type { EquipmentValue, MuscleGroupValue } from "../exercises/taxonomy";
 import type { FeedbackCategoryValue } from "../feedback/validation";
-import type { ResolvableMissedDayOutcome, TourOutcomeValue } from "../enums";
+import type {
+  ResolvableMissedDayOutcome,
+  SplitTypeValue,
+  TourOutcomeValue,
+} from "../enums";
 import type { IsoDate } from "./wire";
+import type { WeightInput } from "./units";
 
 /**
  * `weightLbs` is the external load. A bodyweight exercise (requiresExternalWeight
@@ -18,11 +23,17 @@ import type { IsoDate } from "./wire";
  *
  * `rir` is the optional reps in reserve (RIR Logging & Autoregulation R4):
  * omitted or null is stored as NULL ("not recorded") — never 0.
+ *
+ * `weight` (Weight Units, A4c RD-U8) is the typed weight with its own unit.
+ * When present (including null) it wins over `weightLbs`; otherwise
+ * `weightLbs` is a pound entry. A kilogram entry is stored exactly as typed
+ * beside its canonical pounds. The account's unit preference is never read.
  */
 export type LogSetInput = {
   loggedExerciseId: string;
   setNumber: number;
   weightLbs?: number | null;
+  weight?: WeightInput | null;
   reps: number;
   rir?: number | null;
 };
@@ -31,10 +42,15 @@ export type LogSetInput = {
  * `rir`: undefined leaves the stored value unchanged, so a payload without it
  * can never silently erase it; null clears it to "not recorded"; 0..4 sets it
  * (R9).
+ *
+ * `weight` as on LogSetInput (RD-U8). A typed weight equal to the stored
+ * weight shown in the typed unit is "unchanged": the stored weight and the
+ * unit it was entered in stay exactly as they were (A4c spec §10.3).
  */
 export type EditLoggedSetInput = {
   loggedSetId: string;
   weightLbs?: number | null;
+  weight?: WeightInput | null;
   reps: number;
   rir?: number | null;
 };
@@ -78,7 +94,10 @@ export type CreateGoalRequest = {
   exerciseId: string;
   /** Required for a machine or cable exercise; null otherwise. */
   gymId: string | null;
-  targetWeightLbs: number;
+  /** The pound target; not needed (and not read) when `targetWeight` is sent. */
+  targetWeightLbs?: number;
+  /** Weight Units (A4c RD-U8): the typed target with its unit; wins when present. */
+  targetWeight?: WeightInput;
   targetReps: number;
 };
 
@@ -171,6 +190,8 @@ export type WorkoutEdit =
       loggedSetId: string;
       /** Null or omitted for a bodyweight set. */
       weightLbs?: number | null;
+      /** Weight Units (A4c RD-U8): wins over `weightLbs` when present. */
+      weight?: WeightInput | null;
       reps: number;
       /** Null or omitted = not recorded. */
       rir?: number | null;
@@ -182,9 +203,88 @@ export type WorkoutEdit =
       exerciseId?: string;
       setNumber: number;
       weightLbs?: number | null;
+      /** Weight Units (A4c RD-U8): wins over `weightLbs` when present. */
+      weight?: WeightInput | null;
       reps: number;
       rir?: number | null;
     };
 
 /** `POST /workouts/{loggedSessionId}/edits` (OVE-320), with an Idempotency-Key. */
 export type SaveWorkoutEditsRequest = { edits: WorkoutEdit[] };
+
+/*
+ * Overload 2.0 A4b — the plan builder (spec §10). Numbers are JSON numbers; a
+ * string where a number belongs is a shape error. Every value is then checked
+ * by the shared plan parsers, exactly as on the web. Ids in the path; never
+ * an account.
+ */
+
+/** `POST /mesocycles` (keyed): a new draft. A preset adds named, empty sessions. */
+export type CreateBlockRequest = {
+  name: string;
+  splitType: SplitTypeValue;
+  lengthWeeks: number;
+  deloadEveryWeeks: number;
+  startDate?: IsoDate | null;
+};
+
+/** `PUT /mesocycles/{mesocycleId}/details`: the block's details, replaced whole. */
+export type UpdateBlockDetailsRequest = {
+  name: string;
+  startDate: IsoDate | null;
+  lengthWeeks: number;
+  deloadEveryWeeks: number;
+};
+
+/**
+ * A session's weekday, 1 (Monday) to 7, or null for "Not on the schedule".
+ * `replace` moves a draft's occupant off the schedule; on the active block it
+ * is refused (RD-2).
+ */
+export type SessionDayRequest = {
+  dayOfWeek: number | null;
+  replace?: boolean;
+};
+
+/** `POST /mesocycles/{mesocycleId}/sessions` (keyed). */
+export type AddSessionRequest = SessionDayRequest & { name: string };
+
+/** `PATCH /mesocycles/{mesocycleId}/sessions/{sessionId}`. */
+export type RenameSessionRequest = { name: string };
+
+/** `PUT /mesocycles/{mesocycleId}/sessions/{sessionId}/day` (drafts only). */
+export type SetSessionDayRequest = SessionDayRequest;
+
+/** `POST /mesocycles/{mesocycleId}/sessions/{sessionId}/duplicate` (keyed). */
+export type DuplicateSessionRequest = SessionDayRequest;
+
+/** A planned exercise's sets and rep target (a fixed target has equal ends). */
+export type PlannedExercisePrescriptionRequest = {
+  plannedSets: number;
+  targetRepMin: number;
+  targetRepMax: number;
+};
+
+/** `POST /mesocycles/{mesocycleId}/sessions/{sessionId}/exercises` (keyed). */
+export type AddPlannedExerciseRequest = PlannedExercisePrescriptionRequest & {
+  exerciseId: string;
+};
+
+/**
+ * `PUT /mesocycles/{mesocycleId}/sessions/{sessionId}/exercises/order`: every
+ * planned exercise id of the session, in the new order (absolute, RD-3).
+ */
+export type ReorderPlannedExercisesRequest = { order: string[] };
+
+/** `PATCH /mesocycles/{mesocycleId}/sessions/{sessionId}/exercises/{sessionExerciseId}`. */
+export type UpdatePlannedExerciseRequest = PlannedExercisePrescriptionRequest;
+
+/** `PUT …/exercises/{sessionExerciseId}/exercise`: sets and reps are kept. */
+export type ReplacePlannedExerciseRequest = { exerciseId: string };
+
+/** `POST /mesocycles/{mesocycleId}/planned-cardio` and `PUT …/planned-cardio/{plannedCardioId}` (keyed). */
+export type PlannedCardioRequest = {
+  dayOfWeek: number;
+  type: string;
+  durationMin: number;
+};

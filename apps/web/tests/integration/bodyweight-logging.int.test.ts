@@ -321,7 +321,7 @@ describe("bodyweight progression: rep-range rule, no load math", () => {
     expect(occ.suggestion).toBeNull();
     // No trend line exists for reps-only lifts, but their history page does
     // (Exercise History & PR Intelligence R4): the card links to it.
-    expect(occ.historyHref).toBe(`/exercises/${plan.exerciseId}`);
+    expect(occ.historyHref).toBe(`/history/exercises/${plan.exerciseId}`);
 
     expect(
       await getQualifyingSessionE1rms(account, plan.exerciseId, null),
@@ -397,6 +397,8 @@ describe("bodyweight reads and history render truthfully", () => {
     const workout = (await getWorkout(account, w.loggedSessionId))!;
     const card = workout.exercises[0];
     expect(card.requiresExternalWeight).toBe(false);
+    // Overload 2.0 A3 workout: the equipment, for the editor's steps only.
+    expect(card.equipmentType).toBe("bodyweight");
     expect(card.suggestedWeightLbs).toBeNull();
     expect(card.sets[0]).toMatchObject({
       setNumber: 1,

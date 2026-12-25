@@ -19,7 +19,7 @@ export function MisconfiguredGate({ problems }: { problems: string[] }) {
     <GateScreen
       icon="exclamationmark.octagon"
       title="This build is misconfigured"
-      message="It can't connect to Overload. Install the latest version."
+      message="It can't connect to GainPeak. Install the latest version."
     >
       <Text size="xs" tone="muted" align="center">
         {problems.join("\n")}
@@ -34,7 +34,7 @@ export function UpdateRequiredGate({ minimum }: { minimum: string | null }) {
   return (
     <GateScreen
       icon="arrow.down.app"
-      title="Update Overload"
+      title="Update GainPeak"
       message="This version is no longer supported. Install the latest version to keep training."
       action={{
         label: "Check for update",
@@ -73,7 +73,7 @@ export function MaintenanceGate() {
   return (
     <GateScreen
       icon="wrench.and.screwdriver"
-      title="Overload is down for maintenance"
+      title="GainPeak is down for maintenance"
       message="Your data is safe. Try again in a few minutes."
       action={{
         label: "Try again",
@@ -89,8 +89,8 @@ export function UnreachableGate() {
   return (
     <GateScreen
       icon="wifi.slash"
-      title="Can't reach Overload"
-      message="Overload needs a connection. Check your signal or Wi-Fi and try again."
+      title="Can't reach GainPeak"
+      message="GainPeak needs a connection. Check your signal or Wi-Fi and try again."
       action={{
         label: "Try again",
         loading: busy,
@@ -117,7 +117,7 @@ export function SuspendedGate({ onSignOut }: { onSignOut: () => void }) {
       action={
         origin
           ? {
-              label: "Open Overload on the web",
+              label: "Open GainPeak on the web",
               onPress: () => void Linking.openURL(origin),
             }
           : undefined

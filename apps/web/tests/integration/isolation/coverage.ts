@@ -24,6 +24,12 @@
  * exercise-history.int.test.ts proves another account sees none of the
  * acting account's sessions, records, calls, scopes, or goals on a shared
  * library exercise, and that its custom exercise and gym ids read as missing.
+ * Overload 2.0 A4 (History → Exercises): no new owned model; new read paths
+ * only. exercise-history.int.test.ts proves listLoggedExercises and
+ * newBestSetsFor return nothing of another account's lifts, custom
+ * exercises, gyms, dates or new-best flags; history-row-facts.int.test.ts
+ * proves the week's rowFacts and the record's newBestSet never mention
+ * another account's sets; mobile-api.int.test.ts covers GET /history/exercises.
  * Admin Center & Feedback (Pitch 17): feedback.int.test.ts proves another
  * account can't read, count, change, or detect an account's Feedback, and
  * that the admin-only AdminAuditEntry is unreachable through account.db.
@@ -44,6 +50,23 @@
  * Trial notices (OVE-112): Profile.trialEndingNoticeAt / trialEndedNoticeAt
  * ride the Profile coverage; trial-notices.int.test.ts proves one account's
  * notice state is never read, moved, or revealed by another.
+ * Overload 2.0 B (Profile & Friends): no new owned model; new owner-only
+ * reads. profile-summary.int.test.ts proves the profile summary and the
+ * friend count never read or reveal another account's rows;
+ * friend-canary.int.test.ts proves a friend, a requester, a stranger and a
+ * blocked or blocking account read none of the owner's training data through
+ * any mobile GET route or profile read; send-to-person.int.test.ts proves
+ * Send a workout from a profile always sends as the session's account and
+ * reaches only the sender's own sources; mobile-api.int.test.ts covers
+ * GET /me/profile-summary.
+ * Overload 2.0 C (Granular Social Privacy): no new owned model; Profile gains
+ * three visibility columns (9z). friend-showcase.int.test.ts proves only an
+ * accepted, unblocked, active friend receives a category, only when its
+ * owner chose Friends, only the allowed fields, read through a read-only
+ * owner scope, with the grant re-checked after the read;
+ * friend-canary.int.test.ts runs a third mode with every category shown;
+ * visibility.int.test.ts proves the settings are the acting account's own;
+ * mobile-api.int.test.ts covers the four endpoints.
  */
 export const ISOLATION_COVERAGE: Record<string, string[]> = {
   // Friends & Workout Sharing (Pitch 27): sharing.int.test.ts proves another
