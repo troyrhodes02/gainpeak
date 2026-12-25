@@ -296,7 +296,7 @@ describe("app.config.ts for a Production target", () => {
     // The display name is GainPeak (RD-E-22); every identifier is unchanged.
     expect(c.name).toBe("GainPeak");
     expect(c.scheme).toBe("overload");
-    expect(c.version).toBe("1.0.0");
+    expect(c.version).toBe("1.1.0");
     expect(c.ios.bundleIdentifier).toBe("app.overloadtraining");
     expect(c.ios.supportsTablet).toBe(false);
     expect(c.ios.config).toEqual({ usesNonExemptEncryption: false });
