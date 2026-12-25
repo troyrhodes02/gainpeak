@@ -199,7 +199,7 @@ describe("who can see your data matches Overload 2.0 C (RD-C-34, RD-C-122)", () 
 
   it("moved its date with the change", async () => {
     const mod = await import("@/app/(marketing)/privacy/page");
-    expect(mod.PRIVACY_POLICY_UPDATED_ON).toBe("2026-12-15");
+    expect(mod.PRIVACY_POLICY_UPDATED_ON).toBe("2026-12-24");
   });
 });
 

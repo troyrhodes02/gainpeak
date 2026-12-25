@@ -19,13 +19,11 @@ import { publicPageMetadata } from "@/lib/marketing/site";
  */
 
 /**
- * The publication date shown on the page. Move it with every change, except
- * the GainPeak 2.0 rename (O2-E RD-E-50): naming the service "GainPeak
- * (formerly Overload)" changed no term, and the legal name, the effective
- * date and the support address are an owner decision before Production
- * (OQ-E-2), so this date is deliberately unchanged.
+ * The publication date shown on the page. Move it with every change. Set to
+ * the GainPeak 2.0 Production release date (owner decision OQ-E-2, GAIN-375):
+ * the release adds the profile, friends and Shown to friends wording.
  */
-export const PRIVACY_POLICY_UPDATED_ON = "2026-12-15";
+export const PRIVACY_POLICY_UPDATED_ON = "2026-12-24";
 
 export const metadata = publicPageMetadata({
   path: PRIVACY_POLICY_PATH,
