@@ -17,7 +17,7 @@
     "format:check": "prettier --check .",
     "test": "npm run test --workspaces --if-present --",
     "posttest": "npm run verify:workspaces",
-    "verify:workspaces": "node scripts/workspace-boundaries.mjs && node --test scripts/workspace-boundaries.test.mjs",
+    "verify:workspaces": "node scripts/workspace-boundaries.mjs && node --test scripts/workspace-boundaries.test.mjs scripts/mobile-submit-production.test.mjs",
     "test:integration": "npm run test:integration -w @overload/web --",
     "test:e2e": "npm run test:e2e -w @overload/web --",
     "test:e2e:accounts": "npm run test:e2e:accounts -w @overload/web --",
@@ -37,7 +37,8 @@
     "qa:verify": "npm run qa:verify -w @overload/web --",
     "dev:test-account": "npm run dev:test-account -w @overload/web --",
     "mobile:update:staging": "node apps/mobile/scripts/update-staging.ts",
-    "mobile:update:production": "node apps/mobile/scripts/update-production.ts"
+    "mobile:update:production": "node apps/mobile/scripts/update-production.ts",
+    "mobile:submit:production": "node scripts/mobile-submit-production.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
