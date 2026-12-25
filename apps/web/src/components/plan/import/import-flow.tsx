@@ -293,11 +293,11 @@ function ReadingState({
       <div role="status" aria-live="polite" className="space-y-4">
         <Loader2
           aria-hidden
-          className="mx-auto size-7 animate-spin text-muted-foreground motion-reduce:animate-none"
+          className="mx-auto size-7 animate-spin text-text-secondary motion-reduce:animate-none"
         />
         <div className="space-y-1">
           <p className="text-sm font-medium">Reading your plan…</p>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-text-secondary">
             Longer plans can take a few minutes. You can leave this page and
             come back.
           </p>
@@ -311,7 +311,7 @@ function ReadingState({
             />
           ))}
         </div>
-        <p className="text-xs text-muted-foreground tabular-nums">{seconds}s</p>
+        <p className="text-xs text-text-secondary tabular-nums">{seconds}s</p>
       </div>
       <Button variant="ghost" size="sm" disabled={busy} onClick={onCancel}>
         Cancel
@@ -432,12 +432,12 @@ function ReviewStep({
 
   return (
     <div data-wide-page className="relative flex min-h-full min-w-0 flex-col">
-      <header className="flex h-14 items-center justify-between gap-2 border-b border-border px-1 xl:px-0">
+      <header className="flex h-14 items-center justify-between gap-2 border-b border-edge px-1 xl:px-0">
         <div className="flex items-center gap-2">
           <Button
             variant="ghost"
             size="sm"
-            className="text-muted-foreground"
+            className="text-text-secondary"
             disabled={busy || created}
             onClick={() => setDiscardOpen(true)}
           >
@@ -446,7 +446,7 @@ function ReviewStep({
           <span className="whitespace-nowrap text-sm font-medium">
             Review your plan
           </span>
-          <span className="ml-2 hidden whitespace-nowrap text-sm text-muted-foreground tabular-nums xl:inline">
+          <span className="ml-2 hidden whitespace-nowrap text-sm text-text-secondary tabular-nums xl:inline">
             {draft.days.length} day{draft.days.length === 1 ? "" : "s"} ·{" "}
             {exerciseCount} exercise{exerciseCount === 1 ? "" : "s"}
           </span>
@@ -516,11 +516,11 @@ function ReviewStep({
           ))}
 
           {blocked && (
-            <div className="rounded-md border border-border bg-card p-3">
+            <div className="rounded-md border border-edge bg-card p-3">
               <p className="text-sm font-medium">
                 Before you can create the plan:
               </p>
-              <ul className="mt-1 space-y-1 text-sm text-muted-foreground">
+              <ul className="mt-1 space-y-1 text-sm text-text-secondary">
                 {blockerMessages(blockers).map((b, i) => (
                   <li key={i} className="flex gap-2">
                     <span aria-hidden className="text-destructive">
@@ -536,7 +536,7 @@ function ReviewStep({
           {/* Phones: the action sits at the end of the content, as before.
               md+: it pins to the bottom of the viewport so Create plan is
               always reachable. */}
-          <div className="flex items-center justify-between gap-3 md:sticky md:bottom-0 md:z-10 md:-mx-2 md:border-t md:border-border md:bg-background/95 md:px-2 md:py-3 md:backdrop-blur xl:mx-0 xl:px-0">
+          <div className="flex items-center justify-between gap-3 md:sticky md:bottom-0 md:z-10 md:-mx-2 md:border-t md:border-edge md:px-2 md:py-3 md:glass xl:mx-0 xl:px-0">
             {blocked ? (
               <span className="flex items-center gap-2 text-sm text-destructive">
                 <TriangleAlert aria-hidden className="size-4" />
@@ -544,9 +544,7 @@ function ReviewStep({
                 attention
               </span>
             ) : (
-              <span className="text-sm text-muted-foreground">
-                Looks ready.
-              </span>
+              <span className="text-sm text-text-secondary">Looks ready.</span>
             )}
             <div className="flex items-center gap-2">
               {unresolved.length > 0 && (
@@ -613,7 +611,7 @@ export function exerciseRowId(key: string): string {
 
 function OneTimeNote() {
   return (
-    <div className="flex items-start gap-2 rounded-md border border-border bg-muted/40 p-2 text-xs text-muted-foreground">
+    <div className="flex items-start gap-2 rounded-md border border-edge bg-muted/40 p-2 text-xs text-text-secondary">
       <Info aria-hidden className="mt-0.5 size-3.5 shrink-0" />
       <span>
         We read your plan&rsquo;s days, exercises, sets, and reps. Loads, rest,
@@ -626,10 +624,10 @@ function OneTimeNote() {
 
 function SourcePane({ source }: { source: SourcePart[] }) {
   return (
-    <div className="space-y-2 rounded-lg border border-border bg-card p-3">
-      <p className="text-xs font-medium text-muted-foreground">Your source</p>
+    <div className="space-y-2 layered-card rounded-card p-3">
+      <p className="text-xs font-medium text-text-secondary">Your source</p>
       {source.length === 0 && (
-        <p className="text-sm text-muted-foreground">No source to show.</p>
+        <p className="text-sm text-text-secondary">No source to show.</p>
       )}
       {source.map((part) => (
         <SourcePartView key={part.position} part={part} />
@@ -657,7 +655,7 @@ function SourcePartView({ part }: { part: SourcePart }) {
   if (isPdf) {
     if (!part.url) {
       return (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-text-secondary">
           Source part {part.position + 1} (PDF) is unavailable.
         </p>
       );
@@ -669,14 +667,14 @@ function SourcePartView({ part }: { part: SourcePart }) {
     return (
       <div className="space-y-1">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-medium text-muted-foreground">
+          <span className="text-xs font-medium text-text-secondary">
             PDF · {pages}
           </span>
           <a
             href={part.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-xs text-muted-foreground underline underline-offset-2"
+            className="text-xs text-text-secondary underline underline-offset-2"
           >
             Open
           </a>
@@ -685,7 +683,7 @@ function SourcePartView({ part }: { part: SourcePart }) {
           data={part.url}
           type="application/pdf"
           aria-label={`Source part ${part.position + 1} (PDF)`}
-          className="h-96 w-full rounded border border-border xl:h-[70dvh]"
+          className="h-96 w-full rounded border border-edge xl:h-[70dvh]"
         >
           <a
             href={part.url}
@@ -705,12 +703,12 @@ function SourcePartView({ part }: { part: SourcePart }) {
       <img
         src={part.url}
         alt={`Source part ${part.position + 1}`}
-        className="max-w-full rounded border border-border"
+        className="max-w-full rounded border border-edge"
       />
     );
   }
   return (
-    <p className="text-sm text-muted-foreground">
+    <p className="text-sm text-text-secondary">
       Source part {part.position + 1} is unavailable.
     </p>
   );
@@ -736,15 +734,17 @@ function TextSaveField({
   placeholder: string;
   onSave: (value: string) => void;
 }) {
+  const id = React.useId();
   return (
     <div className="space-y-1">
       <div className="flex items-center gap-2">
-        <label className="text-xs font-medium text-muted-foreground">
+        <label htmlFor={id} className="text-xs font-medium text-text-secondary">
           {label}
         </label>
         <FieldStatusChip status={status} />
       </div>
       <Input
+        id={id}
         defaultValue={defaultValue}
         disabled={disabled}
         onBlur={(e) => {
@@ -776,7 +776,7 @@ function DayCard({
 }) {
   const open = exercises.filter(isUnresolved).length;
   return (
-    <div className="space-y-3 rounded-lg border border-border bg-card p-3 md:p-4">
+    <div className="space-y-3 layered-card rounded-card p-3 md:p-4">
       <div className="md:flex md:items-end md:justify-between md:gap-4 min-w-0">
         <div className="md:w-full md:max-w-xs">
           <TextSaveField
@@ -797,7 +797,7 @@ function DayCard({
             }
           />
         </div>
-        <p className="hidden whitespace-nowrap pb-2 text-sm text-muted-foreground tabular-nums md:block">
+        <p className="hidden whitespace-nowrap pb-2 text-sm text-text-secondary tabular-nums md:block">
           {exercises.length} exercise{exercises.length === 1 ? "" : "s"}
           {open > 0 && (
             <span className="text-destructive"> · {open} to resolve</span>
@@ -847,6 +847,7 @@ function ExerciseRow({
     );
   }
   const unresolved = isUnresolved(ex);
+  const rowName = draftExerciseName(ex.match);
   // Phones: the original stacked card (match, fields, chips). md+: one compact
   // row — the match on the left, sets / rep min / rep max on the right — by
   // placing the same three blocks on a grid (DOM order is unchanged).
@@ -858,7 +859,7 @@ function ExerciseRow({
         "scroll-mt-24 space-y-2 rounded-md border p-2 md:grid md:grid-cols-[minmax(0,1fr)_auto] md:items-start md:gap-x-6 md:gap-y-1 md:space-y-0 md:p-3 " +
         (unresolved
           ? "border-destructive/40 bg-destructive/5"
-          : "border-border/60")
+          : "border-edge/60")
       }
     >
       <div className="md:col-start-1 md:row-start-1">
@@ -874,18 +875,21 @@ function ExerciseRow({
       <div className="flex flex-wrap items-end gap-3 md:col-start-2 md:row-span-2 md:row-start-1 md:flex-nowrap">
         <NumField
           label="Sets"
+          rowName={rowName}
           field={ex.sets}
           disabled={disabled}
           onSave={(v) => save({ sets: v })}
         />
         <NumField
           label="Rep min"
+          rowName={rowName}
           field={ex.repMin}
           disabled={disabled}
           onSave={(v) => save({ repMin: v })}
         />
         <NumField
           label="Rep max"
+          rowName={rowName}
           field={ex.repMax}
           disabled={disabled}
           onSave={(v) => save({ repMax: v })}
@@ -956,9 +960,9 @@ function MatchControl({
   if (match.kind === "matched" || match.kind === "custom_staged") {
     return (
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-        <Check aria-hidden className="size-4 text-muted-foreground" />
+        <Check aria-hidden className="size-4 text-text-secondary" />
         <span className="font-medium">{match.name}</span>
-        <span className="text-xs text-muted-foreground">
+        <span className="text-xs text-text-secondary">
           {match.kind === "matched" ? "matched" : "new custom exercise"}
         </span>
         <Button
@@ -992,10 +996,8 @@ function MatchControl({
     return (
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-muted-foreground">
-            &ldquo;{match.raw}&rdquo;
-          </span>
-          <span className="flex items-center gap-1 text-xs text-muted-foreground">
+          <span className="text-text-secondary">&ldquo;{match.raw}&rdquo;</span>
+          <span className="flex items-center gap-1 text-xs text-text-secondary">
             <CircleHelp aria-hidden className="size-3" /> choose a match
           </span>
           {/* md+: suggestions stay closed until asked for; phones list them. */}
@@ -1073,7 +1075,7 @@ function MatchControl({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-muted-foreground">&ldquo;{match.raw}&rdquo;</span>
+        <span className="text-text-secondary">&ldquo;{match.raw}&rdquo;</span>
         <span className="flex items-center gap-1 text-xs text-destructive">
           <TriangleAlert aria-hidden className="size-3" /> not in library
         </span>
@@ -1117,13 +1119,14 @@ function CustomExerciseForm({
   const [muscle, setMuscle] = React.useState<string>(MUSCLE_GROUPS[0]);
   const [equipment, setEquipment] = React.useState<string>(EQUIPMENT_TYPES[0]);
   return (
-    <div className="space-y-2 rounded-md border border-border bg-muted/30 p-2">
+    <div className="space-y-2 rounded-md border border-edge bg-muted/30 p-2">
       <Input
         value={name}
         disabled={disabled}
         data-match-focus
         onChange={(e) => setName(e.target.value)}
         placeholder="Exercise name"
+        aria-label="Custom exercise name"
       />
       <div className="flex gap-2">
         <NativeSelect
@@ -1183,27 +1186,40 @@ function CustomExerciseForm({
   );
 }
 
+/** The name a review row goes by: the matched exercise, or the plan's words. */
+function draftExerciseName(match: DraftMatch): string {
+  return match.kind === "matched" || match.kind === "custom_staged"
+    ? match.name
+    : match.raw;
+}
+
 function NumField({
   label,
+  rowName,
   field,
   disabled,
   onSave,
 }: {
   label: string;
+  /** The exercise the row is for, so the field's name says which row. */
+  rowName: string;
   field: DraftField<number>;
   disabled: boolean;
   onSave: (value: number | null) => void;
 }) {
   const current = field.value?.toString() ?? "";
+  const id = React.useId();
   return (
     <div className="space-y-1">
       <div className="flex items-center gap-1">
-        <label className="text-xs font-medium text-muted-foreground">
+        <label htmlFor={id} className="text-xs font-medium text-text-secondary">
           {label}
         </label>
         <FieldStatusChip status={field.status} />
       </div>
       <Input
+        id={id}
+        aria-label={`${label} for ${rowName}`}
         key={`num-${current}-${field.status}`}
         inputMode="numeric"
         className="h-11 w-16 tabular-nums md:h-9"
@@ -1234,11 +1250,13 @@ function DoneStep({
     <Centered>
       <CheckCircle2
         aria-hidden
-        className="mx-auto size-8 text-muted-foreground"
+        className="mx-auto size-8 text-text-secondary"
       />
       <div className="space-y-1">
-        <h1 className="text-lg font-semibold">Plan created</h1>
-        <p className="text-sm text-muted-foreground">
+        <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
+          Plan created
+        </h1>
+        <p className="text-sm text-text-secondary">
           &ldquo;{title}&rdquo; is in your plans as a draft. Review the days and
           activate it when you&rsquo;re ready.
         </p>
@@ -1262,7 +1280,7 @@ function DoneStep({
 function Centered({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto max-w-md py-12">
-      <div className="space-y-4 rounded-lg border border-border bg-card p-6 text-center">
+      <div className="space-y-4 layered-card rounded-card p-6 text-center">
         {children}
       </div>
     </div>
@@ -1286,10 +1304,10 @@ function OutcomeCard({
     <div className="mx-auto max-w-md py-12">
       <div
         className={
-          "space-y-4 rounded-lg border p-6 " +
+          "space-y-4 rounded-card p-6 " +
           (tone === "destructive"
-            ? "border-destructive/40 bg-destructive/5"
-            : "border-border bg-card")
+            ? "border border-destructive/40 bg-destructive/5"
+            : "layered-card")
         }
       >
         {tone === "destructive" ? (
@@ -1298,15 +1316,13 @@ function OutcomeCard({
             className="mx-auto size-7 text-destructive"
           />
         ) : (
-          <Info aria-hidden className="mx-auto size-7 text-muted-foreground" />
+          <Info aria-hidden className="mx-auto size-7 text-text-secondary" />
         )}
         <p className="text-center font-medium">{title}</p>
-        <p className="text-center text-sm text-muted-foreground">{body}</p>
+        <p className="text-center text-sm text-text-secondary">{body}</p>
         <div className="flex flex-wrap justify-center gap-2">{actions}</div>
         {footnote && (
-          <p className="text-center text-xs text-muted-foreground">
-            {footnote}
-          </p>
+          <p className="text-center text-xs text-text-secondary">{footnote}</p>
         )}
       </div>
     </div>
@@ -1321,17 +1337,17 @@ function FieldStatusChip({ status }: { status: FieldStatus }) {
   > = {
     derived: {
       label: "derived",
-      cls: "text-muted-foreground border-border",
+      cls: "text-text-secondary border-edge",
       dot: "bg-muted-foreground/60",
     },
     missing: {
       label: "not in source",
-      cls: "text-muted-foreground border-border",
+      cls: "text-text-secondary border-edge",
       dot: "bg-muted-foreground/40",
     },
     ambiguous: {
       label: "unclear",
-      cls: "text-muted-foreground border-border",
+      cls: "text-text-secondary border-edge",
       dot: "bg-muted-foreground/60",
     },
     needed: {
@@ -1341,7 +1357,7 @@ function FieldStatusChip({ status }: { status: FieldStatus }) {
     },
     user_edited: {
       label: "edited",
-      cls: "text-muted-foreground border-border",
+      cls: "text-text-secondary border-edge",
       dot: "bg-muted-foreground/60",
     },
   };
@@ -1358,7 +1374,7 @@ function FieldStatusChip({ status }: { status: FieldStatus }) {
 
 function ContextChip({ children }: { children: React.ReactNode }) {
   return (
-    <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground tabular-nums">
+    <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-text-secondary tabular-nums">
       {children}
     </span>
   );

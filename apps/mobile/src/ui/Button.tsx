@@ -1,3 +1,4 @@
+import type { ComponentRef, Ref } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -6,12 +7,14 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+import type { SymbolViewProps } from "expo-symbols";
+import { Symbol } from "./Symbol";
 import { Text } from "./Text";
-import { mix, tint, type Theme } from "./theme";
+import { fontFamily, mix, tint, type Theme } from "./theme";
 import { useTheme } from "./ThemeProvider";
 
 export type ButtonVariant =
-  "primary" | "secondary" | "text" | "destructive-text";
+  "primary" | "secondary" | "destructive" | "text" | "destructive-text";
 
 export type ButtonProps = Omit<PressableProps, "children" | "style"> & {
   label: string;
@@ -24,7 +27,28 @@ export type ButtonProps = Omit<PressableProps, "children" | "style"> & {
    * button's width. The accessibility label stays the whole `label`.
    */
   numberOfLines?: number;
+  /**
+   * A leading SF Symbol from the icon map, in the label's color and hidden
+   * from VoiceOver (Overload 2.0 B: Edit profile, Find friends).
+   */
+  icon?: SymbolViewProps["name"];
+  /**
+   * The icon after the label instead of before it (GainPeak 2.0 E5a: Later
+   * week's chevron points the way it goes, as on the web).
+   */
+  iconPlacement?: "leading" | "trailing";
+  /**
+   * A value after the label, past a thin separator at weight 500: Log set's
+   * "185 × 8" (Balanced `.log`, `r3.js` 335–337). Not part of the spoken
+   * label; pass it as `accessibilityValue` to have it read.
+   */
+  detail?: string;
   style?: StyleProp<ViewStyle>;
+  /**
+   * The button's host view, so VoiceOver focus can return to it when a
+   * confirmation it opened closes (Overload 2.0 B, RD-B-94's iPhone form).
+   */
+  ref?: Ref<ComponentRef<typeof Pressable>>;
 };
 
 /**
@@ -32,8 +56,11 @@ export type ButtonProps = Omit<PressableProps, "children" | "style"> & {
  * a test measures every variant's label against its effective background in
  * both appearances. Pressing deepens the fill (or, for a text button, lays a
  * quiet accent wash behind a slightly stronger label) instead of fading the
- * whole button, so the label stays at AA while a finger is on it. Disabled stays a 50% fade:
- * clearly inactive, and outside the contrast rule for inactive controls.
+ * whole button, so the label stays at AA while a finger is on it. Disabled
+ * (and loading) is the Layered inactive look, as on the web (A1-16): a
+ * filled button turns `surfaceInset` with a `textSecondary` label, a text
+ * button keeps no fill with a `textSecondary` label. Never a fade, and the
+ * pressed look never applies.
  */
 export function buttonAppearance(
   theme: Theme,
@@ -42,12 +69,30 @@ export function buttonAppearance(
 ): { background: string; label: string; opacity: number } {
   const { colors } = theme;
   const pressed = !!state.pressed && !state.disabled;
-  const opacity = state.disabled ? 0.5 : 1;
+  const opacity = 1;
+  if (state.disabled) {
+    return {
+      background: isFilled(variant) ? colors.surfaceInset : "transparent",
+      label: colors.textSecondary,
+      opacity,
+    };
+  }
   switch (variant) {
     case "primary":
       return {
         background: pressed ? colors.primaryPressed : colors.primary,
         label: colors.primaryForeground,
+        opacity,
+      };
+    case "destructive":
+      // The irreversible action (delete account): a solid destructive fill.
+      // Pressed moves the fill away from its label: deeper under the white
+      // light-mode label, lighter under the near-black dark-mode one.
+      return {
+        background: pressed
+          ? mix(colors.destructive, colors.foreground, 0.15)
+          : colors.destructive,
+        label: colors.destructiveForeground,
         opacity,
       };
     case "secondary":
@@ -71,27 +116,48 @@ export function buttonAppearance(
   }
 }
 
-/** One button for the app: primary, secondary, and text variants (design §10). */
+/** Primary, secondary and destructive are filled pills; the rest are text. */
+function isFilled(variant: ButtonVariant): boolean {
+  return (
+    variant === "primary" ||
+    variant === "secondary" ||
+    variant === "destructive"
+  );
+}
+
+/**
+ * One button for the app: primary, secondary, and text variants, in the
+ * Balanced shape (GainPeak design.md §3.5): a pill, the primary at 52 (17 /
+ * 600) as a
+ * solid accent fill with no glow or shadow (OD-15, OVE-347: iOS has no
+ * shadow spread, so a glow reads as a halo), the secondary on a raised
+ * surface with an edge.
+ */
 export function Button({
   label,
   variant = "primary",
   loading = false,
   size = "lg",
   numberOfLines,
+  icon,
+  iconPlacement = "leading",
+  detail,
   disabled,
   style,
+  ref,
   ...rest
 }: ButtonProps) {
   const theme = useTheme();
   const { colors, radius } = theme;
   const isDisabled = disabled || loading;
-  const filled = variant === "primary" || variant === "secondary";
+  const filled = isFilled(variant);
   const height =
     size === "lg" && filled
       ? theme.primaryButtonHeight
       : theme.controlHeight.touchMin;
   return (
     <Pressable
+      ref={ref}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!isDisabled, busy: loading }}
@@ -105,9 +171,12 @@ export function Button({
         return [
           {
             minHeight: height,
-            borderRadius: radius.lg,
+            borderRadius: radius.full,
             backgroundColor: look.background,
-            paddingHorizontal: filled ? 16 : 4,
+            ...(variant === "secondary"
+              ? { borderWidth: 1, borderColor: colors.edgeStrong }
+              : null),
+            paddingHorizontal: filled ? 20 : 4,
             alignItems: "center",
             justifyContent: "center",
             opacity: look.opacity,
@@ -129,15 +198,35 @@ export function Button({
           {loading ? (
             <ActivityIndicator
               size="small"
+              // Loading is disabled, so the spinner takes the inactive label.
+              color={buttonAppearance(theme, variant, { disabled: true }).label}
+            />
+          ) : null}
+          {icon && !loading && iconPlacement === "leading" ? (
+            <Symbol
+              name={icon}
+              size={17}
               color={
-                variant === "primary"
-                  ? colors.primaryForeground
-                  : colors.mutedForeground
+                buttonAppearance(theme, variant, {
+                  pressed,
+                  disabled: !!isDisabled,
+                }).label
               }
             />
           ) : null}
           <Text
-            weight="medium"
+            // Balanced primary (`r3.js` 202): 17 / 600 on the 52-tall pill.
+            variant={
+              size === "lg" &&
+              (variant === "primary" || variant === "destructive")
+                ? "headline"
+                : undefined
+            }
+            weight={
+              variant === "primary" || variant === "destructive"
+                ? "semibold"
+                : "medium"
+            }
             numberOfLines={numberOfLines}
             ellipsizeMode="tail"
             style={[
@@ -152,6 +241,50 @@ export function Button({
           >
             {label}
           </Text>
+          {icon && !loading && iconPlacement === "trailing" ? (
+            <Symbol
+              name={icon}
+              size={17}
+              color={
+                buttonAppearance(theme, variant, {
+                  pressed,
+                  disabled: !!isDisabled,
+                }).label
+              }
+            />
+          ) : null}
+          {detail && !loading ? (
+            <>
+              <View
+                testID="button-detail-separator"
+                style={{
+                  width: 1,
+                  height: 20,
+                  backgroundColor: tint(
+                    buttonAppearance(theme, variant, {
+                      pressed,
+                      disabled: !!isDisabled,
+                    }).label,
+                    0.35,
+                  ),
+                }}
+              />
+              <Text
+                variant={size === "lg" && filled ? "headline" : undefined}
+                weight="medium"
+                numberOfLines={1}
+                style={{
+                  color: buttonAppearance(theme, variant, {
+                    pressed,
+                    disabled: !!isDisabled,
+                  }).label,
+                  fontFamily: fontFamily.medium,
+                }}
+              >
+                {detail}
+              </Text>
+            </>
+          ) : null}
         </View>
       )}
     </Pressable>

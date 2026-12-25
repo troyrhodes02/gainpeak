@@ -1,6 +1,8 @@
 import { NativeTabs } from "expo-router/native-tabs";
 import { useEffect } from "react";
 import { WhatsNewSheet } from "../../account/WhatsNewSheet";
+import { useSocialCounts } from "../../api/social";
+import { youBadge } from "../../profile/profile-model";
 import { clearExportFiles } from "../../account/export-file";
 import { TourProvider } from "../../tour/TourProvider";
 import { fontFamily } from "../../ui/theme";
@@ -13,6 +15,10 @@ import { useTheme } from "../../ui/ThemeProvider";
  */
 export default function TabsLayout() {
   const { colors } = useTheme();
+  // Overload 2.0 B RD-26: incoming requests plus pending invitations on
+  // You, hidden at 0 and while unknown, "99+" above 99.
+  const counts = useSocialCounts();
+  const badge = youBadge(counts.data);
   // Pitch 21j RD-13: an export interrupted last time never lingers.
   useEffect(() => clearExportFiles(), []);
   return (
@@ -24,6 +30,7 @@ export default function TabsLayout() {
       <NativeTabs
         tintColor={colors.primaryText}
         iconColor={colors.mutedForeground}
+        badgeBackgroundColor={colors.primary}
         labelStyle={{ fontFamily: fontFamily.medium, fontSize: 10 }}
       >
         <NativeTabs.Trigger name="today">
@@ -59,6 +66,9 @@ export default function TabsLayout() {
             }}
           />
           <NativeTabs.Trigger.Label>You</NativeTabs.Trigger.Label>
+          {badge ? (
+            <NativeTabs.Trigger.Badge>{badge}</NativeTabs.Trigger.Badge>
+          ) : null}
         </NativeTabs.Trigger>
       </NativeTabs>
     </TourProvider>

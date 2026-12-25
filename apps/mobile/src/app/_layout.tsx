@@ -4,11 +4,12 @@ import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QueryClientProvider } from "@tanstack/react-query";
 import {
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
+  Geist_300Light,
+  Geist_400Regular,
+  Geist_500Medium,
+  Geist_600SemiBold,
   useFonts,
-} from "@expo-google-fonts/inter";
+} from "@expo-google-fonts/geist";
 import { ApiProvider } from "../api/ApiProvider";
 import {
   clearAccountQueries,
@@ -35,6 +36,7 @@ import {
 } from "../gates/Gates";
 import { LaunchingScreen } from "../ui/StateView";
 import { ThemeProvider, useThemeContext } from "../ui/ThemeProvider";
+import { useWeightUnitRefresh, weightUnitOf } from "../units/weight-unit";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -60,9 +62,10 @@ if (__DEV__) {
  */
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
+    Geist_300Light,
+    Geist_400Regular,
+    Geist_500Medium,
+    Geist_600SemiBold,
   });
   const [queryClient] = useState(createQueryClient);
   useEffect(() => connectQueryManagers(), []);
@@ -118,6 +121,11 @@ function Gatekeeper({
     upgradeRequiredSeen,
     stagingAccess: stagingAccessAllowed(),
   });
+
+  // Weight Units (GainPeak E8c-2): a changed unit, from Settings → Units or
+  // seen at a foreground `GET /me` after a change on the web, refreshes
+  // every account read so the server's text follows it.
+  useWeightUnitRefresh(me.data ? weightUnitOf(me.data) : undefined);
 
   // The account's appearance is authoritative once signed in (RD-10).
   const appearance = me.data?.appearance;

@@ -1,6 +1,6 @@
-# QA fixture account (overload-dev)
+# QA fixture account (gainpeak-dev)
 
-One realistic, fully populated test account on the development project (`overload-dev`, ref `vdxrmfadikwzodjljbdi`) that you can reset to the same baseline before every manual web or iPhone test session. Tooling: `apps/web/scripts/qa-fixture/` (OVE-173). It never runs against Production or the local stack.
+One realistic, fully populated test account on the development project (`gainpeak-dev`, ref `vdxrmfadikwzodjljbdi`) that you can reset to the same baseline before every manual web or iPhone test session. Tooling: `apps/web/scripts/qa-fixture/` (OVE-173). It never runs against Production or the local stack.
 
 ## 1. The designated test account
 
@@ -8,24 +8,24 @@ The fixture acts on **one auth user you name by id** on every run. It never pick
 
 Use the existing development tester, `overload-staging-tester@example.com`. If it does not exist yet, create it with the provisioner (see `docs/technical/staging-environment.md` → "Reusable staging test account"); it creates the auth user, its profile, and a comp Pro entitlement, with no training data.
 
-Find its id (read-only), in the overload-dev SQL editor:
+Find its id (read-only), in the gainpeak-dev SQL editor:
 
 ```sql
 select id, email from auth.users where email = 'overload-staging-tester@example.com';
 ```
 
-Or Supabase dashboard → overload-dev → Authentication → Users → the user → **User UID**.
+Or Supabase dashboard → gainpeak-dev → Authentication → Users → the user → **User UID**.
 
-The account must have signed in once (or been provisioned) so its Overload profile exists. If it has none, the tool refuses and tells you so.
+The account must have signed in once (or been provisioned) so its GainPeak profile exists. If it has none, the tool refuses and tells you so.
 
-**One-time project check.** Every operator tool verifies the database identity marker before writing. If the tool reports it missing, run the two lines it prints in the overload-dev SQL editor (they create an empty `overload_target` schema with a comment; no table).
+**One-time project check.** Every operator tool verifies the database identity marker before writing. If the tool reports it missing, run the two lines it prints in the gainpeak-dev SQL editor (they create an empty `overload_target` schema with a comment; no table).
 
 ## 2. Environment
 
 Export the **development** values in the shell (the tool never reads `.env`). `DATABASE_URL` and `NEXT_PUBLIC_SUPABASE_URL` are required and must both name `vdxrmfadikwzodjljbdi`; `DIRECT_URL`, if set, must too. No service-role key is needed.
 
 ```sh
-export DATABASE_URL='<overload-dev transaction pooler URL, port 6543>'
+export DATABASE_URL='<gainpeak-dev transaction pooler URL, port 6543>'
 export NEXT_PUBLIC_SUPABASE_URL='https://vdxrmfadikwzodjljbdi.supabase.co'
 export QA_USER='<the test account uuid>'
 ```

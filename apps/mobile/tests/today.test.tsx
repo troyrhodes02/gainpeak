@@ -10,7 +10,9 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react-native";
+import { HELP_CONTEXTS } from "@overload/shared/help/contextual";
 import type {
   DashboardDto,
   DashboardTodayDto,
@@ -114,10 +116,13 @@ describe.each(["light", "dark"] as const)(
       );
       expect(await screen.findByText("Good morning, Sam.")).toBeTruthy();
       expect(screen.getByText("Saturday, November 14")).toBeTruthy();
-      expect(screen.getByRole("header", { name: "Today" })).toBeTruthy();
+      // Overload 2.0 A3: the greeting is the screen's header, under the
+      // mark and date row; the card's meta line replaces the week chip.
+      expect(
+        screen.getByRole("header", { name: "Good morning, Sam." }),
+      ).toBeTruthy();
+      expect(screen.getByLabelText("GainPeak")).toBeTruthy();
       expect(screen.getByText("Push")).toBeTruthy();
-      expect(screen.getByText("Week 3")).toBeTruthy();
-      expect(screen.getByText("Ready")).toBeTruthy();
       expect(screen.getByText("2 exercises")).toBeTruthy();
       expect(screen.getByText("3 × 3–5")).toBeTruthy();
       expect(
@@ -144,7 +149,6 @@ describe.each(["light", "dark"] as const)(
         </Providers>,
       );
       expect(await screen.findByText("1 of 2 exercises logged")).toBeTruthy();
-      expect(screen.getByText("In progress")).toBeTruthy();
       await fireEvent.press(
         screen.getByRole("button", { name: "Resume workout" }),
       );
@@ -234,14 +238,14 @@ describe.each(["light", "dark"] as const)(
 
     it("an error with nothing loaded offers Try again", async () => {
       serve({
-        "/today": new ApiError("network", "Overload needs a connection."),
+        "/today": new ApiError("network", "GainPeak needs a connection."),
       });
       await render(
         <Providers>
           <TodayView />
         </Providers>,
       );
-      expect(await screen.findByText("Can't reach Overload")).toBeTruthy();
+      expect(await screen.findByText("Can't reach GainPeak")).toBeTruthy();
       expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
     });
   },
@@ -434,6 +438,25 @@ describe("Missed day: log it late, shift, skip (Checkpoint A, RD-23)", () => {
     await screen.findByText("Legs was missed on Wednesday");
   }
 
+  it("Overload 2.0 A5 CX3: the prompt's ? explains the three choices and settles nothing", async () => {
+    serveMissed(() => ({}));
+    await renderToday();
+    const b = screen.getByTestId("help-button-today.missedDay");
+    expect(b.props.accessibilityLabel).toBe(
+      HELP_CONTEXTS["today.missedDay"].label,
+    );
+    await fireEvent.press(b);
+    const sheet = screen.getByTestId("help-sheet");
+    await fireEvent.press(within(sheet).getByRole("button", { name: "Close" }));
+    expect(screen.queryByTestId("help-sheet")).toBeNull();
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    expect(
+      mockApi.request.mock.calls.filter(
+        ([, o]) => o?.method && o.method !== "GET",
+      ),
+    ).toEqual([]);
+  });
+
   it("offers the web's three choices with their wording", async () => {
     serveMissed(() => ({}));
     await renderToday();
@@ -519,14 +542,14 @@ describe("Missed day: log it late, shift, skip (Checkpoint A, RD-23)", () => {
   it("a failed save keeps the card and says what failed", async () => {
     serve({
       "/today": missedToday,
-      [PUT_PATH]: new ApiError("network", "Overload needs a connection."),
+      [PUT_PATH]: new ApiError("network", "GainPeak needs a connection."),
     });
     answerAlert("Skip it");
     await renderToday();
     await fireEvent.press(screen.getByRole("button", { name: "Skip it" }));
     expect(
       await screen.findByText(
-        "Couldn't save — Overload needs a connection. Nothing was changed.",
+        "Couldn't save — GainPeak needs a connection. Nothing was changed.",
       ),
     ).toBeTruthy();
     expect(screen.getByText("Legs was missed on Wednesday")).toBeTruthy();

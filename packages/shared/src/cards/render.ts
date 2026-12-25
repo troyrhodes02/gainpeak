@@ -14,7 +14,7 @@
  *    shows is decided by `cardLines` (content.ts), never here.
  *
  * Three templates (Classic, Spotlight, Panel) on four backgrounds (Dark,
- * Light, Photo, Video). Every template draws the Overload lockup: branding
+ * Light, Photo, Video). Every template draws the GainPeak lockup: branding
  * is mandatory (RD-27). The Video background clears the canvas and draws
  * only the scrims, text, and lockup: the transparent overlay each client
  * composites onto every frame of the lifter's video (RD-28).
@@ -52,32 +52,38 @@ type Palette = {
   panelEdge: string | null;
 };
 
-/** The shipped token values (design §4, §16.4). No status colors. */
+/**
+ * The design tokens' values (Pitch 28 design §4, §16.4; GainPeak 2.0 RD-E-24:
+ * the GainPeak tokens in packages/shared/src/design/tokens.ts, design.md
+ * §4.1). This file can import nothing at run time, so the values are
+ * literals; apps/web/tests/unit/cards-palette.test.ts keeps every one equal
+ * to its token. No status colors.
+ */
 export const CARD_PALETTE: Record<Tone, Palette> = {
   dark: {
-    background: "#0b0b0c",
-    glowFrom: "rgba(20, 20, 22, 0)",
-    glowTo: "rgba(20, 20, 22, 1)",
-    text: "#f2f2f3",
-    muted: "#a1a1a8",
-    eyebrow: "#2f7bff",
-    rule: "#26262a",
-    panel: "#141416",
+    background: "#101114", // canvas
+    glowFrom: "rgba(24, 26, 31, 0)", // surface, clear
+    glowTo: "rgba(24, 26, 31, 1)", // surface
+    text: "#f5f5f5", // text
+    muted: "#9aa3b2", // textSecondary
+    eyebrow: "#60a5fa", // accentText
+    rule: "#282b31", // surfaceInset
+    panel: "#181a1f", // surface
     panelEdge: null,
   },
   light: {
-    background: "#f7f7f8",
-    glowFrom: "rgba(255, 255, 255, 0)",
-    glowTo: "rgba(255, 255, 255, 1)",
-    text: "#0e0e10",
-    muted: "#5f5f68",
-    eyebrow: "#0159fd",
-    rule: "#e4e4e8",
-    panel: "#ffffff",
-    panelEdge: "#e4e4e8",
+    background: "#f5f5f5", // canvas
+    glowFrom: "rgba(255, 255, 255, 0)", // surface, clear
+    glowTo: "rgba(255, 255, 255, 1)", // surface
+    text: "#101114", // text
+    muted: "#566074", // textSecondary
+    eyebrow: "#1d4ed8", // accentText
+    rule: "#e4e4e7", // surfaceStrong
+    panel: "#ffffff", // surface
+    panelEdge: "#e4e4e7", // surfaceStrong
   },
   media: {
-    background: "#0b0b0c",
+    background: "#101114", // dark canvas
     glowFrom: "rgba(0, 0, 0, 0)",
     // Over the 30 % base scrim, this deepens the bottom 55 % to 78 % black.
     glowTo: "rgba(0, 0, 0, 0.686)",
@@ -109,25 +115,30 @@ export const CARD_MEDIA_SCRIM = {
 export const CARD_TOP_FADE = { hold: 330, height: 460, alpha: 0.55 } as const;
 
 /**
- * Spotlight, the broadcast scoreboard (R1, RD-51, RD-52): the accent blue
- * of the title slab and the tag (white text at 5.5:1; the eyebrow at 90 % white, 4.7:1), the accent of the
- * rules and footer bars per tone, and the scoreboard's surface per tone.
+ * Spotlight, the broadcast scoreboard (R1, RD-51, RD-52): the text-bearing
+ * blue of the title slab and the tag (`primary`, white text at 5.17:1; the
+ * eyebrow at 90 % white, 4.52:1), the
+ * accent of the rules and footer bars per tone (`accentText`), the
+ * scoreboard's surface per tone, and the faint stripes in `brand`
+ * (GainPeak 2.0 RD-E-24; literals pinned to the tokens by
+ * apps/web/tests/unit/cards-palette.test.ts).
  */
 export const SPOTLIGHT = {
-  slab: "#0159fd",
-  slabText: "#ffffff",
+  slab: "#2563eb", // primary
+  slabText: "#ffffff", // onAccent
   slabMuted: "rgba(255, 255, 255, 0.9)",
-  accent: { dark: "#2f7bff", light: "#0159fd", media: "#2f7bff" },
+  // accentText per tone; media sits on dark footage, so it takes dark's.
+  accent: { dark: "#60a5fa", light: "#1d4ed8", media: "#60a5fa" },
   board: {
-    dark: "#141416",
-    light: "#ffffff",
-    media: "rgba(10, 12, 16, 0.74)",
+    dark: "#181a1f", // surface
+    light: "#ffffff", // surface
+    media: "rgba(16, 17, 20, 0.74)", // the dark canvas at 74 %
   },
-  boardEdge: { dark: null, light: "#e4e4e8", media: null },
-  /** The faint diagonal stripes behind the middle on Dark and Light. */
+  boardEdge: { dark: null, light: "#e4e4e7", media: null }, // surfaceStrong
+  /** The faint diagonal stripes behind the middle on Dark and Light (brand). */
   stripe: {
-    dark: "rgba(47, 123, 255, 0.07)",
-    light: "rgba(1, 89, 253, 0.06)",
+    dark: "rgba(59, 130, 246, 0.07)",
+    light: "rgba(59, 130, 246, 0.06)",
   },
 } as const;
 
@@ -175,15 +186,18 @@ export interface Card2D {
 }
 
 export type CardAssets = {
-  /** The Overload mark (the shipped glyph). Null draws the wordmark alone. */
+  /**
+   * The GainPeak mark (the derived symbol PNG, wide: drawn by height at its
+   * own proportions). Null draws the wordmark alone.
+   */
   mark?: CardImage | null;
   /** Photo background only; decoded on the device, never uploaded. */
   photo?: CardImage | null;
-  /** A loaded font family (Inter on both clients). */
+  /** A loaded font family (Geist on both clients, Overload 2.0 A1). */
   fontFamily?: string;
 };
 
-const DEFAULT_FAMILY = "Inter, system-ui, sans-serif";
+const DEFAULT_FAMILY = "Geist, system-ui, sans-serif";
 
 /** Spotlight's header tag (R1, RD-51): a fixed label, the same on every card. */
 export const CARD_HIGHLIGHT_TAG = "TRAINING HIGHLIGHT";
@@ -375,7 +389,7 @@ export const DEFAULT_CARD_FRAMING: CardFraming = {
 };
 
 /** What shows around a Fit (or zoomed-out) photo or video (RD-57). */
-export const CARD_FIT_BACKDROP = "#0b0b0c";
+export const CARD_FIT_BACKDROP = "#101114"; // the dark canvas (RD-E-24)
 
 function finiteOr(value: unknown, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
@@ -639,19 +653,35 @@ function drawSpotlightStripes(pen: Pen) {
 
 /* ─────────────────────────────── the lockup ─────────────────────────────── */
 
+/** The lockup's row height at scale 1 (the layout every template keys on). */
 const MARK_SIZE = 64;
+/** The GainPeak mark's height at scale 1, centred in the row; it is wide. */
+const MARK_HEIGHT = 44;
 const WORDMARK_SIZE = 44;
 const WORDMARK_GAP = 20;
+/** The product's name, drawn in Geist beside the mark (RD-E-23). */
+export const CARD_WORDMARK = "GainPeak";
 
-/** The lockup's size at a scale: the mark, the gap, and "Overload". */
-function lockupWidth(pen: Pen, scale: number, mark: CardImage | null): number {
-  const word = widthOf(pen, "Overload", 600, Math.round(WORDMARK_SIZE * scale));
-  return mark
-    ? Math.round(MARK_SIZE * scale) + WORDMARK_GAP * scale + word
-    : word;
+/** The mark's drawn size at a scale: by height, at the image's proportions. */
+function markBox(mark: CardImage, scale: number): { w: number; h: number } {
+  const h = Math.round(MARK_HEIGHT * scale);
+  const aspect =
+    mark.width > 0 && mark.height > 0 ? mark.width / mark.height : 1;
+  return { w: Math.round(h * aspect), h };
 }
 
-/** The mark plus "Overload", its top-left corner at (x, y). Always drawn (RD-27). */
+/** The lockup's size at a scale: the mark, the gap, and "GainPeak". */
+function lockupWidth(pen: Pen, scale: number, mark: CardImage | null): number {
+  const word = widthOf(
+    pen,
+    CARD_WORDMARK,
+    600,
+    Math.round(WORDMARK_SIZE * scale),
+  );
+  return mark ? markBox(mark, scale).w + WORDMARK_GAP * scale + word : word;
+}
+
+/** The mark plus "GainPeak", its top-left corner at (x, y). Always drawn (RD-27). */
 function drawLockup(
   pen: Pen,
   mark: CardImage | null,
@@ -659,18 +689,19 @@ function drawLockup(
   y: number,
   scale: number,
 ) {
-  const markSize = Math.round(MARK_SIZE * scale);
+  const rowSize = Math.round(MARK_SIZE * scale);
   const wordSize = Math.round(WORDMARK_SIZE * scale);
   let cx = x;
   if (mark) {
-    pen.ctx.drawImage(mark as never, cx, y, markSize, markSize);
-    cx += markSize + WORDMARK_GAP * scale;
+    const { w, h } = markBox(mark, scale);
+    pen.ctx.drawImage(mark as never, cx, y + (rowSize - h) / 2, w, h);
+    cx += w + WORDMARK_GAP * scale;
   }
   text(
     pen,
-    "Overload",
+    CARD_WORDMARK,
     cx,
-    y + (markSize - wordSize) / 2,
+    y + (rowSize - wordSize) / 2,
     600,
     wordSize,
     pen.palette.text,
@@ -915,7 +946,12 @@ function drawClassic(
   );
 }
 
-/** Inter's figure height as a share of the font size (digits: no descenders). */
+/**
+ * The figure height used to centre digits, as a share of the font size. It
+ * stays at the value the approved Pitch 28 cards were drawn with (Inter's
+ * 0.73); Geist's is 0.71, a difference under 2% that keeps the card goldens
+ * (Overload 2.0 A1-17).
+ */
 const FIGURE_HEIGHT = 0.73;
 
 /**

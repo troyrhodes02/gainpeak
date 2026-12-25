@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
 import type { GoalContextDto } from "@overload/shared/contracts/goals";
+import { icons } from "@overload/shared/design/icons";
 import { useAcknowledgeGoal } from "../api/goals";
 import { Button } from "../ui/Button";
 import { haptic } from "../ui/haptics";
@@ -9,6 +10,7 @@ import { Surface } from "../ui/Surface";
 import { Symbol } from "../ui/Symbol";
 import { Text } from "../ui/Text";
 import { useTheme } from "../ui/ThemeProvider";
+import { useWeightUnit } from "../units/weight-unit";
 import {
   firstSightOfReached,
   newGoalHref,
@@ -17,7 +19,8 @@ import {
 } from "./goal-model";
 
 /**
- * The one-time "Goal reached" card (design G1, G3; Goals R34, R58): calm, no
+ * The one-time "Goal reached" card (design G1, G3; Goals R34, R58): calm
+ * (Overload 2.0 A4 RD-A4-15: the card surface, an accent check, no tint), no
  * animation beyond the system's, a success haptic the first time it is seen
  * in this app session. "Set a new goal" and "Done" both acknowledge it on the
  * server, so it never returns. `canSetNew` is the server's word on whether a
@@ -32,7 +35,8 @@ export function GoalReachedCard({
 }) {
   const { colors, spacing } = useTheme();
   const acknowledge = useAcknowledgeGoal();
-  const copy = reachedCopy(goal);
+  const unit = useWeightUnit();
+  const copy = reachedCopy(goal, unit);
   useEffect(() => {
     if (firstSightOfReached(goal.goalId)) void haptic.success();
   }, [goal.goalId]);
@@ -54,17 +58,21 @@ export function GoalReachedCard({
           style={{
             flexDirection: "row",
             alignItems: "center",
-            gap: spacing.sm,
+            gap: spacing.xs + 2,
           }}
         >
-          <Symbol name="checkmark.circle" size={20} color={colors.primary} />
-          <Text size="lg" weight="semibold">
+          <Symbol
+            name={icons.goalReached.sf as never}
+            size={18}
+            color={colors.primaryText}
+          />
+          <Text variant="bodyStrong" tone="primary">
             {copy.title}
           </Text>
         </View>
-        <Text tone="muted">{copy.line}</Text>
+        <Text variant="headline">{copy.line}</Text>
         {copy.note ? (
-          <Text size="sm" tone="muted">
+          <Text variant="caption" tone="muted">
             {copy.note}
           </Text>
         ) : null}

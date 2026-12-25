@@ -77,7 +77,10 @@ export type AdminOverviewDto = {
   signupsLast24h: number;
   withPlan: number;
   loggedWorkout: number;
-  /** Accounts that signed up from /blizzy (Public Landing Page, RD-10). */
+  /**
+   * Accounts recorded as signing up from the creator campaign (historical;
+   * the page closed in OVE-118).
+   */
   fromBlizzy: number;
   pct: {
     active7: number | null;

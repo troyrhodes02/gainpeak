@@ -461,7 +461,7 @@ describe("C1 Cardio", () => {
     await fireEvent.press(save());
     expect(
       await screen.findByText(
-        "Couldn't save — Overload needs a connection. Your entries are still here.",
+        "Couldn't save — GainPeak needs a connection. Your entries are still here.",
       ),
     ).toBeTruthy();
     expect(screen.getByLabelText("Activity").props.value).toBe("Bike");

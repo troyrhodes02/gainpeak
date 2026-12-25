@@ -18,7 +18,7 @@ export const ACCOUNT_DELETED_NOTICE = "Your account was deleted.";
  * profile); the website can, through its own delete page.
  */
 export const FINISH_ON_WEB_NOTICE =
-  "Your training data was deleted, but closing your sign-in didn't finish. To finish, sign in on the Overload website and delete your account there.";
+  "Your training data was deleted, but closing your sign-in didn't finish. To finish, sign in on the GainPeak website and delete your account there.";
 
 export function setSignedOutNotice(text: string | null): void {
   message = text;

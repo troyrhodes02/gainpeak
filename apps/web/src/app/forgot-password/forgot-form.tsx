@@ -80,7 +80,7 @@ export function ForgotPasswordForm({
 
   const needHelp = (
     <Link
-      href="/support"
+      href="/help"
       className="font-medium text-muted-foreground underline-offset-4 hover:underline"
     >
       Need help?
@@ -94,7 +94,7 @@ export function ForgotPasswordForm({
           <h1
             ref={sentHeading}
             tabIndex={-1}
-            className="text-lg font-semibold outline-none"
+            className="text-[23px] leading-7 font-medium tracking-[-0.022em] outline-none"
           >
             Check your email
           </h1>
@@ -109,7 +109,7 @@ export function ForgotPasswordForm({
             <button
               type="button"
               onClick={() => setAgain(state)}
-              className="font-medium text-primary underline-offset-4 hover:underline"
+              className="font-medium text-accent-text underline-offset-4 hover:underline"
             >
               send it again
             </button>
@@ -139,7 +139,7 @@ export function ForgotPasswordForm({
         <>
           <Link
             href="/login"
-            className="font-medium text-primary underline-offset-4 hover:underline"
+            className="font-medium text-accent-text underline-offset-4 hover:underline"
           >
             Back to sign in
           </Link>{" "}
@@ -149,7 +149,9 @@ export function ForgotPasswordForm({
     >
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         <div className="space-y-1">
-          <h1 className="text-lg font-semibold">Reset your password</h1>
+          <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
+            Reset your password
+          </h1>
           <p className="text-sm text-muted-foreground">
             We&apos;ll email you a link to set a new one.
           </p>

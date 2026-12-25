@@ -10,9 +10,11 @@ import {
   callsBySession,
   computeRecords,
   e1rmPoints,
+  latestPoint,
   latestValue,
   projectedE1rmPoints,
   RECENT_SESSIONS,
+  bestSetRepsPoints,
   repsPoints,
   weightPoints,
   type HistoryRow,
@@ -21,10 +23,21 @@ import {
   type TrendPoint,
 } from "@overload/shared/progression/history";
 import { formatSetLine } from "@overload/shared/progression/history-format";
+import { loadByUnit, weightDto } from "@overload/shared/units/dto";
+import {
+  loadField,
+  nullableWeightField,
+  weightField,
+  weightViewOf,
+} from "@/lib/units/view";
+import {
+  DEFAULT_PAGE_SIZE,
+  slicePage,
+} from "@overload/shared/pagination/pager";
 import {
   describeScope,
   gatherRows,
-  gatherWingItRows,
+  gatherOpenEndedRows,
   type PerformanceRow,
   type StrengthRow,
 } from "./queries";
@@ -35,8 +48,12 @@ import {
   type RowAnchor,
 } from "./recurring";
 import { prescriptionOf } from "@overload/shared/progression/recurring";
-import { resolveEntitlement } from "@/lib/entitlements/resolve";
+import {
+  entitlementFor,
+  type RequestEntitlement,
+} from "@/lib/entitlements/resolve";
 import { gateHistory } from "@/lib/entitlements/gate";
+import { WITHHOLD_ALL } from "@/lib/entitlements/unknown";
 import type {
   ExerciseHistoryDto,
   ExerciseRecordsDto,
@@ -189,6 +206,16 @@ async function workoutAnchors(
   ];
 }
 
+/**
+ * A trend's heaviest load (a stored weight) in both units: the canonical
+ * pounds, and their `lbsToKg`, which is the typed value exactly for a
+ * kilogram entry (A4c spec §5.3).
+ */
+function weightLoadByUnit(lbs: number) {
+  const w = weightDto(lbs);
+  return { lb: w.lb, kg: w.kg };
+}
+
 const toHistoryRow = (r: StrengthRow): HistoryRow => ({
   perf: r.perf,
   finished: r.finished,
@@ -203,18 +230,51 @@ const toJudgedRow = (r: PerformanceRow): JudgedHistoryRow => ({
 export async function getExerciseHistory(
   account: Account,
   exerciseId: string,
-  opts: { scope?: string | null; allSessions?: boolean } = {},
+  opts: {
+    scope?: string | null;
+    allSessions?: boolean;
+    /**
+     * GainPeak 2.0 E5a (RD-E-70, RD-E-74): one page of the sessions list,
+     * newest first. Everything else — records, calls, trend, "Next time" —
+     * is still computed over every session in scope; only `sessions.rows` is
+     * the page, and `sessions.page` says which. Without it (the legacy read)
+     * the recent ten, or every session with `allSessions`, as before.
+     */
+    sessionsPage?: { page: number | null; pageSize?: number | null };
+    /**
+     * The request's entitlement (the Today view's Spotlight, OVE-352): used
+     * only when it was resolved for this very account object, else resolved
+     * fresh (entitlementFor), so a foreign one never decides this gate.
+     */
+    entitlement?: RequestEntitlement;
+    /**
+     * Overload 2.0 A6 (spec §8.2; RD-A6-9, RD-A6-45): the web page could not
+     * check the plan. The entitlement is not resolved; the shipped gate runs
+     * with no capabilities (`WITHHOLD_ALL`), so every Pro field is stripped
+     * exactly as for an account without Pro, and `locked` is cleared because
+     * nothing is known to be locked. Only the web exercise page sets it; the
+     * mobile API never does (plan-check.test.ts).
+     */
+    planUnknown?: boolean;
+  } = {},
 ): Promise<ExerciseHistoryDto | null> {
   const dto = await computeExerciseHistory(account, exerciseId, opts);
   if (!dto) return null;
-  const resolved = await resolveEntitlement(account);
+  if (opts.planUnknown) {
+    return { ...gateHistory(dto, WITHHOLD_ALL), locked: null };
+  }
+  const resolved = await entitlementFor(account, opts.entitlement);
   return gateHistory(dto, resolved);
 }
 
 async function computeExerciseHistory(
   account: Account,
   exerciseId: string,
-  opts: { scope?: string | null; allSessions?: boolean } = {},
+  opts: {
+    scope?: string | null;
+    allSessions?: boolean;
+    sessionsPage?: { page: number | null; pageSize?: number | null };
+  } = {},
 ): Promise<Omit<ExerciseHistoryDto, "locked"> | null> {
   if (!isUuid(exerciseId)) return null;
   const exercise = await account.db.exercise.findUnique({
@@ -229,15 +289,15 @@ async function computeExerciseHistory(
   // section reads it); only rows with a logged set are sessions on this page.
   // Wing-It performances (Pitch 25) are sessions, records, and trend points
   // too, but never feed a call: the engine's rows stay planned (RD-25).
-  const [allRows, wingItRows] = await Promise.all([
+  const [allRows, openEndedRows] = await Promise.all([
     gatherRows(account, exerciseId),
-    gatherWingItRows(account, exerciseId),
+    gatherOpenEndedRows(account, exerciseId),
   ]);
   const hasSets = (r: StrengthRow) =>
     r.perf.workingSets.length + r.extraSets.length > 0;
   const rows: StrengthRow[] = [
     ...allRows.filter(hasSets),
-    ...wingItRows.filter(hasSets),
+    ...openEndedRows.filter(hasSets),
   ];
 
   const scopes = gymVariable ? machineScopes(rows) : [];
@@ -260,9 +320,11 @@ async function computeExerciseHistory(
       ? rows.filter((r) => (r.perf.gymId ?? NO_GYM) === selected.key)
       : rows;
   const historyRows = scopeRows.map(toHistoryRow);
-  // The rows the engine may judge: planned performances in scope.
+  // The rows the engine may judge: performances with a plan, in scope. An
+  // open-ended one (Wing-It, or added to a planned workout) never is (A3b
+  // review #1).
   const plannedScopeRows = scopeRows.filter(
-    (r): r is PerformanceRow => r.wingIt !== true,
+    (r): r is PerformanceRow => r.openEnded !== true,
   );
   // Segments are cut over EVERY gathered row in scope (review of #227),
   // exactly as the card, Today, and the summary cut them — a skipped
@@ -327,6 +389,12 @@ async function computeExerciseHistory(
 
   const recordDto = (s: RecordSet): RecordSetDto => ({
     weightLbs: s.weightLbs as number,
+    ...weightField(
+      account,
+      "weight",
+      s.weightLbs as number,
+      s.weightKg ?? null,
+    ),
     reps: s.reps,
     dateIso: s.dateIso,
     dateLabel: label(s.dateIso),
@@ -347,6 +415,7 @@ async function computeExerciseHistory(
           kind: "loaded",
           bestSet: recordDto(rec.bestSet),
           bestE1rm: Math.round(rec.bestE1rm),
+          ...loadField(account, "bestE1rmByUnit", rec.bestE1rm),
           heaviest: recordDto(rec.heaviest),
           repRecords: rec.repRecords.map(recordDto),
         };
@@ -356,28 +425,57 @@ async function computeExerciseHistory(
   // attaches to the concrete e1RM point for the same session. Never alters the
   // concrete `value` or `latest`.
   const projectedByExercise = new Map(
-    projectedE1rmPoints(historyRows).map((p) => [p.loggedExerciseId, p.value]),
+    projectedE1rmPoints(historyRows).map((p) => [p.loggedExerciseId, p]),
   );
 
+  // Weight Units (A4c §11.3): per-unit values on a unit-aware read, each
+  // rounded once from the exact canonical number the way `value` is (an
+  // e1RM to a whole number; a load stays the stored weight, whose kilograms
+  // `lbsToKg` gives exactly for a kilogram entry). The reps trend has none.
+  const view = weightViewOf(account);
+  const { unit } = view;
   const trendOf = (
     pts: TrendPoint[],
-    opts?: { projected?: boolean },
-  ): TrendDto => ({
-    points: pts.map((p) => ({
-      dateIso: p.dateIso,
-      dateLabel: label(p.dateIso),
-      value: p.value,
-      scheduledDeload: p.scheduledDeload,
-      setsLabel: formatSetLine(
-        { workingSets: p.workingSets, extraSets: [] },
-        externalLoad,
-      ),
-      ...(opts?.projected
-        ? { projected: projectedByExercise.get(p.loggedExerciseId) ?? null }
-        : {}),
-    })),
-    latest: latestValue(pts),
-  });
+    opts: { projected?: boolean; kind: "e1rm" | "weight" | "reps" },
+  ): TrendDto => {
+    const byUnit = (p: TrendPoint | null | undefined) =>
+      !p || opts.kind === "reps"
+        ? null
+        : opts.kind === "e1rm"
+          ? loadByUnit(p.exact)
+          : weightLoadByUnit(p.exact);
+    return {
+      points: pts.map((p) => {
+        const projected = projectedByExercise.get(p.loggedExerciseId);
+        return {
+          dateIso: p.dateIso,
+          dateLabel: label(p.dateIso),
+          value: p.value,
+          ...(view.byUnit ? { valueByUnit: byUnit(p) } : {}),
+          scheduledDeload: p.scheduledDeload,
+          setsLabel: formatSetLine(
+            { workingSets: p.workingSets, extraSets: [] },
+            externalLoad,
+            unit,
+          ),
+          ...(opts.projected
+            ? {
+                projected: projected?.value ?? null,
+                ...(view.byUnit
+                  ? {
+                      projectedByUnit: projected
+                        ? loadByUnit(projected.exact)
+                        : null,
+                    }
+                  : {}),
+              }
+            : {}),
+        };
+      }),
+      latest: latestValue(pts),
+      ...(view.byUnit ? { latestByUnit: byUnit(latestPoint(pts)) } : {}),
+    };
+  };
 
   // Each session's call is judged on its own recurring workout's comparable
   // run ending at it — the same evidence its card used (§7.5).
@@ -400,9 +498,19 @@ async function computeExerciseHistory(
     },
   });
   const newestFirst = scopeRows.slice().sort((a, b) => byDate(b.perf, a.perf));
-  const shown = opts.allSessions
-    ? newestFirst
-    : newestFirst.slice(0, RECENT_SESSIONS);
+  // A page of sessions (E5a) when asked for; otherwise the legacy slice.
+  const paged = opts.sessionsPage
+    ? slicePage(
+        newestFirst,
+        opts.sessionsPage.page,
+        opts.sessionsPage.pageSize ?? DEFAULT_PAGE_SIZE,
+      )
+    : null;
+  const shown = paged
+    ? paged.items
+    : opts.allSessions
+      ? newestFirst
+      : newestFirst.slice(0, RECENT_SESSIONS);
 
   return {
     exerciseId: exercise.id,
@@ -427,11 +535,21 @@ async function computeExerciseHistory(
     trend: {
       e1rm:
         externalLoad && selected
-          ? trendOf(e1rmPoints(historyRows), { projected: true })
+          ? trendOf(e1rmPoints(historyRows), { projected: true, kind: "e1rm" })
           : null,
       weight:
-        externalLoad && selected ? trendOf(weightPoints(historyRows)) : null,
-      reps: !externalLoad && selected ? trendOf(repsPoints(historyRows)) : null,
+        externalLoad && selected
+          ? trendOf(weightPoints(historyRows), { kind: "weight" })
+          : null,
+      // A4 (RD-A4-9): a loaded lift's Reps view is its best set's reps.
+      reps: selected
+        ? trendOf(
+            externalLoad
+              ? bestSetRepsPoints(historyRows)
+              : repsPoints(historyRows),
+            { kind: "reps" },
+          )
+        : null,
     },
     sessions: {
       rows: shown.map((r) => ({
@@ -444,9 +562,25 @@ async function computeExerciseHistory(
         workingSets: r.perf.workingSets
           .slice()
           .sort((a, b) => a.setNumber - b.setNumber)
-          .map((s) => ({ weightLbs: s.weightLbs, reps: s.reps, rir: s.rir })),
+          .map((s) => ({
+            weightLbs: s.weightLbs,
+            ...nullableWeightField(
+              account,
+              "weight",
+              s.weightLbs,
+              s.weightKg ?? null,
+            ),
+            reps: s.reps,
+            rir: s.rir,
+          })),
         extraSets: r.extraSets.map((s) => ({
           weightLbs: s.weightLbs,
+          ...nullableWeightField(
+            account,
+            "weight",
+            s.weightLbs,
+            s.weightKg ?? null,
+          ),
           reps: s.reps,
         })),
         plannedSets: r.plannedSets,
@@ -460,7 +594,19 @@ async function computeExerciseHistory(
           (r.finished ? "none" : "in_progress"),
       })),
       total: newestFirst.length,
-      showingAll: !!opts.allSessions || newestFirst.length <= RECENT_SESSIONS,
+      showingAll: paged
+        ? paged.totalPages <= 1
+        : !!opts.allSessions || newestFirst.length <= RECENT_SESSIONS,
+      ...(paged
+        ? {
+            page: {
+              page: paged.page,
+              pageSize: paged.pageSize,
+              total: paged.total,
+              totalPages: paged.totalPages,
+            },
+          }
+        : {}),
     },
   };
 }

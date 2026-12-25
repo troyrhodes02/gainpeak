@@ -4,6 +4,9 @@
  * compiler holds the server's output to the contract). Wire conventions:
  * ./wire.ts.
  */
+import type { Paged } from "../pagination/pager";
+import type { LoadByUnitDto, WeightDto } from "./units";
+
 export type GoalContextDto = {
   goalId: string;
   exerciseId: string;
@@ -13,8 +16,10 @@ export type GoalContextDto = {
   gymName: string | null;
   gymArchived: boolean;
   targetWeightLbs: number;
+  /** Weight Units (A4c §11.3): the target in both units and its entered unit. Unit-aware reads only. */
+  targetWeight?: WeightDto;
   targetReps: number;
-  /** "315 lb × 1" */
+  /** "315 lb × 1", in the response's display unit ("100 kg × 5"). */
   targetLabel: string;
   createdAtIso: string;
   /** "Sep 2, 2026" */
@@ -23,7 +28,11 @@ export type GoalContextDto = {
 
 export type GoalBestDto = {
   e1rm: number;
+  /** Weight Units (A4c §11.3): `e1rm` in each unit. Unit-aware reads only. */
+  e1rmByUnit?: LoadByUnitDto;
   weightLbs: number;
+  /** Weight Units (A4c §11.3): the weight in both units and its entered unit. Unit-aware reads only. */
+  weight?: WeightDto;
   reps: number;
   dateIso: string;
   dateLabel: string;
@@ -34,6 +43,8 @@ export type ActiveGoalDto = GoalContextDto & {
   percent: number | null;
   /** Rounded for display. */
   targetE1rm: number;
+  /** Weight Units (A4c §11.3): `targetE1rm` in each unit. Unit-aware reads only. */
+  targetE1rmByUnit?: LoadByUnitDto;
   best: GoalBestDto | null;
 };
 
@@ -62,7 +73,7 @@ export type GoalDetailDto =
 export type SessionGoalRowDto = {
   goalId: string;
   exerciseName: string;
-  /** "315 × 1" */
+  /** "315 × 1", the number in the response's display unit. */
   targetLabel: string;
   kind: "progress" | "reached";
   /** Null when this was the first measured session (or for "reached"). */
@@ -118,6 +129,13 @@ export type GoalsOverviewDto = {
 
 /** `GET /goals/history`: reached and archived goals, most recent first. */
 export type GoalHistoryListDto = { goals: GoalHistoryDto[] };
+
+/**
+ * `GET /goals/history?page=&pageSize=` (GainPeak 2.0 E5b; RD-E-77): one page
+ * of the history, most recently archived first, 10 a page. Without `page`
+ * the endpoint answers the legacy `GoalHistoryListDto`.
+ */
+export type GoalHistoryPageDto = Paged<GoalHistoryDto>;
 
 /** `POST /goals`: the new goal, and whether history already met it. */
 export type CreateGoalResponseDto = {

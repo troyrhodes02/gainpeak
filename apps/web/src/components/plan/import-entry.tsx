@@ -1,10 +1,12 @@
 import Link from "next/link";
-import { Lock, Upload, Info, FileUp } from "lucide-react";
+import { Upload, Info, FileUp } from "lucide-react";
+import { LOCK_COPY } from "@overload/shared/entitlements/copy";
+import { LockLine } from "@/components/layered/lock-line";
 import { Button } from "@/components/ui/button";
 import type { Account } from "@/lib/data/account";
-import { resolveEntitlement, can } from "@/lib/entitlements/resolve";
+import { can } from "@/lib/entitlements/resolve";
+import { checkPlan } from "@/lib/entitlements/plan-check";
 import { isPlanImportEnabled } from "@/lib/import/config";
-import { UPGRADE_HREF } from "@/lib/billing/config";
 import { tourAnchor } from "@/lib/tour/steps";
 
 /**
@@ -22,32 +24,29 @@ import { tourAnchor } from "@/lib/tour/steps";
  * Visibility is NOT the gate — the /plan/import route re-checks the capability
  * and kill switch server-side, so a direct visit never returns a Pro result.
  * This component renders no training content and takes the acting account only.
+ *
+ * Overload 2.0 A6 (spec §8.2): when the plan can't be checked it renders
+ * nothing, neither the entry nor a lock, and Plan shows as usual.
  */
 export async function ImportEntry({ account }: { account: Account }) {
-  const resolved = await resolveEntitlement(account);
-  const isPro = can(resolved, "plan_import");
+  const plan = await checkPlan(account, { route: "plan" });
+  if (plan.status === "unknown") return null;
+  const isPro = can(plan.entitlement.resolved, "plan_import");
 
   if (!isPro) {
     if (!isPlanImportEnabled()) return null;
+    // A6 (RD-A6-4): a withheld feature, so the plain lock line, in the
+    // shared words, with Explore Pro (`p3e-entStates-*`).
     return (
-      <div className="flex items-start gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground">
-        <Lock aria-hidden className="mt-0.5 size-4 shrink-0" />
-        <p className="flex-1">
-          Importing a written plan is part of Pro.{" "}
-          <Link
-            href={UPGRADE_HREF}
-            className="text-primary underline-offset-4 hover:underline"
-          >
-            Explore Pro
-          </Link>
-        </p>
+      <div className="px-3 py-2">
+        <LockLine explore>{LOCK_COPY.planImport}</LockLine>
       </div>
     );
   }
 
   if (!isPlanImportEnabled()) {
     return (
-      <div className="flex items-start gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground">
+      <div className="flex items-start gap-2 rounded-md px-3 py-2 text-sm text-text-secondary">
         <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
         <p className="flex-1">Plan import is temporarily unavailable.</p>
       </div>
@@ -55,16 +54,16 @@ export async function ImportEntry({ account }: { account: Account }) {
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-dashed border-border p-4 sm:flex-row sm:items-center sm:gap-4">
+    <div className="layered-card flex flex-col gap-3 rounded-card p-4 sm:flex-row sm:items-center sm:gap-4">
       <div className="flex min-w-0 flex-1 items-start gap-3">
-        <div className="grid size-9 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground">
+        <div className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-surface-raised text-text-secondary">
           <FileUp aria-hidden className="size-4" />
         </div>
         <div className="min-w-0 space-y-0.5">
           <p className="text-sm font-medium">
             Already have a plan written down?
           </p>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-text-secondary">
             Import it from text, a PDF, or photos. You review everything before
             it&apos;s saved.
           </p>

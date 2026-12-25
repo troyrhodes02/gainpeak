@@ -19,108 +19,250 @@
 }
 
 /*
-  Overload theme tokens — industrial, technical, minimal; a serious strength
-  instrument. Charcoal/steel/white base with a single electric-blue accent used
-  intentionally for CTAs, selected/active states, progress cues, data emphasis,
-  and focus — never as a large bright surface.
+  GainPeak tokens: Round 3 Balanced (`r3a`) in the GainPeak palette (Overload
+  2.0 phase E; design.md §4 in docs/pitches/overload-2-0/o2-e-gainpeak). The
+  values are the shared tokens in packages/shared/src/design/tokens.ts and
+  status-colors.ts; apps/web/tests/unit/design-tokens.test.ts keeps every
+  block equal to them.
 
-  Brand electric blue (sampled from the Overload mark): #0159fd. The primary
-  token is tuned per theme so white labels on it and the accent on near-black
-  both stay legible. Light is the :root default; dark applies via the .dark
-  class (the account chose Dark) and, under System, via the OS preference.
-  The .light class (the account chose Light) blocks the OS preference.
-  Semantic green/amber/red (progress/deload/destructive) and the attention
-  amber (a missed workout; Pitch 21e RD-25) are preserved — blue
-  never replaces them.
+  A neutral surface ladder on a charcoal canvas in dark, white cards on an
+  off-white canvas in light. Brand blue (`brand`) draws marks, rings, charts
+  and the focus ring and never carries text; the deeper blue (shadcn
+  `primary`, design `accent`) carries white text; green is progression only,
+  amber and red are status only. shadcn's `accent` is the quiet hover
+  surface, not the blue. Light is the :root default; dark applies via the
+  .dark class (the account chose Dark) and, under System, via the OS
+  preference. The .light class blocks the OS preference. The elevation
+  values are box-shadow lists.
 */
 
 :root {
   color-scheme: light;
-  --radius: 0.5rem;
+  --radius: 0.75rem;
 
-  --background: #f7f7f8;
-  --foreground: #0e0e10;
+  --background: #f5f5f5;
+  --foreground: #101114;
   --card: #ffffff;
-  --card-foreground: #0e0e10;
+  --card-foreground: #101114;
   --popover: #ffffff;
-  --popover-foreground: #0e0e10;
-  /* Electric blue — brand accent (white label ≈ 6.5:1; blue-on-white ≈ 6.5:1). */
-  --primary: #0159fd;
+  --popover-foreground: #101114;
+  --primary: #2563eb;
   --primary-foreground: #ffffff;
-  --secondary: #ececed;
-  --secondary-foreground: #0e0e10;
-  --muted: #ececed;
-  --muted-foreground: #5f5f68;
-  --accent: #ececed;
-  --accent-foreground: #0e0e10;
+  --secondary: #f7f7f8;
+  --secondary-foreground: #101114;
+  --muted: #f7f7f8;
+  --muted-foreground: #566074;
+  --accent: #efeff1;
+  --accent-foreground: #101114;
   --destructive: #b42318;
   --destructive-foreground: #ffffff;
-  --border: #e4e4e8;
-  --input: #e4e4e8;
-  --ring: #0159fd;
-
-  /* Functional status tokens (semantic; not replaced by the brand blue). */
-  --progress: #2f9e6b;
-  --deload: #b7791f;
+  --border: #1011141f;
+  --input: #808999;
+  --ring: #3b82f6;
+  --progress: #166534;
+  --deload: #8a5a0b;
+  --canvas: #f5f5f5;
+  --surface: #ffffff;
+  --surface-top: #ffffff;
+  --surface-raised: #f7f7f8;
+  --surface-inset: #efeff1;
+  --surface-strong: #e4e4e7;
+  --edge: #10111414;
+  --edge-strong: #1011141f;
+  --card-ring: #10111414;
+  --input-edge: #808999;
+  --highlight: #ffffffff;
+  --text-secondary: #566074;
+  --scrim: #10111466;
+  --brand: #3b82f6;
+  --accent-text: #1d4ed8;
+  --accent-soft: #3b82f614;
+  --accent-edge: #3b82f680;
+  --selection-halo: #3b82f612;
+  --progress-text: #166534;
+  --progress-fill: #22c55e1f;
+  --deload-text: #8a5a0b;
+  --deload-fill: #fcf1da;
+  --deload-segment: #d99a2b;
+  --record-text: #1d4ed8;
+  --record-fill: #3b82f614;
+  --destructive-text: #b42318;
+  --on-destructive: #ffffff;
+  --glass: #ffffffb8;
+  --glass-solid: #ffffff;
+  --glass-edge: #10111417;
+  --top-light: #3b82f64d;
+  --canvas-wash: #3b82f617;
   --attention: #a15c00;
+  --elevation-card: 0px 1px 2px 0px #1011140a, 0px 14px 32px -20px #1011144d;
+  --elevation-float: 0px 12px 30px -18px #1011144d;
 }
 
 .dark {
   color-scheme: dark;
-  --background: #0b0b0c;
-  --foreground: #f2f2f3;
-  --card: #141416;
-  --card-foreground: #f2f2f3;
-  --popover: #1c1c1f;
-  --popover-foreground: #f2f2f3;
-  /* Electric blue lifted for near-black (white label ≈ 4.8:1; accent ≈ 3.9:1). */
-  --primary: #1a66ff;
+  --background: #101114;
+  --foreground: #f5f5f5;
+  --card: #181a1f;
+  --card-foreground: #f5f5f5;
+  --popover: #202228;
+  --popover-foreground: #f5f5f5;
+  --primary: #2563eb;
   --primary-foreground: #ffffff;
-  --secondary: #1c1c1f;
-  --secondary-foreground: #f2f2f3;
-  --muted: #1c1c1f;
-  --muted-foreground: #a1a1a8;
-  --accent: #1c1c1f;
-  --accent-foreground: #f2f2f3;
+  --secondary: #202228;
+  --secondary-foreground: #f5f5f5;
+  --muted: #202228;
+  --muted-foreground: #9aa3b2;
+  --accent: #282b31;
+  --accent-foreground: #f5f5f5;
   --destructive: #e5484d;
-  --destructive-foreground: #0b0b0c;
-  --border: #26262a;
-  --input: #26262a;
-  /* Brighter electric blue so focus rings stay clearly visible on near-black. */
-  --ring: #2f7bff;
-
-  --progress: #4cc38a;
-  --deload: #e0a93b;
+  --destructive-foreground: #101114;
+  --border: #ffffff21;
+  --input: #707989;
+  --ring: #3b82f6;
+  --progress: #22c55e;
+  --deload: #f2bf66;
+  --canvas: #101114;
+  --surface: #181a1f;
+  --surface-top: #181a1f;
+  --surface-raised: #202228;
+  --surface-inset: #282b31;
+  --surface-strong: #31343b;
+  --edge: #ffffff14;
+  --edge-strong: #ffffff21;
+  --card-ring: #ffffff14;
+  --input-edge: #707989;
+  --highlight: #ffffff0f;
+  --text-secondary: #9aa3b2;
+  --scrim: #000000a6;
+  --brand: #3b82f6;
+  --accent-text: #60a5fa;
+  --accent-soft: #3b82f629;
+  --accent-edge: #3b82f68c;
+  --selection-halo: #3b82f61a;
+  --progress-text: #22c55e;
+  --progress-fill: #22c55e24;
+  --deload-text: #f2bf66;
+  --deload-fill: #3a2c10;
+  --deload-segment: #d99a2b;
+  --record-text: #60a5fa;
+  --record-fill: #3b82f629;
+  --destructive-text: #f07478;
+  --on-destructive: #101114;
+  --glass: #1c1e24b8;
+  --glass-solid: #1c1e24;
+  --glass-edge: #ffffff1a;
+  --top-light: #3b82f68c;
+  --canvas-wash: #3b82f61a;
   --attention: #e0a33a;
+  --elevation-card: 0px 18px 40px -22px #000000d9;
+  --elevation-float: 0px 16px 36px -18px #00000099;
 }
 
 /* System default: follow the OS when no explicit mode class is set. */
 @media (prefers-color-scheme: dark) {
   :root:not(.light) {
     color-scheme: dark;
-    --background: #0b0b0c;
-    --foreground: #f2f2f3;
-    --card: #141416;
-    --card-foreground: #f2f2f3;
-    --popover: #1c1c1f;
-    --popover-foreground: #f2f2f3;
-    --primary: #1a66ff;
+    --background: #101114;
+    --foreground: #f5f5f5;
+    --card: #181a1f;
+    --card-foreground: #f5f5f5;
+    --popover: #202228;
+    --popover-foreground: #f5f5f5;
+    --primary: #2563eb;
     --primary-foreground: #ffffff;
-    --secondary: #1c1c1f;
-    --secondary-foreground: #f2f2f3;
-    --muted: #1c1c1f;
-    --muted-foreground: #a1a1a8;
-    --accent: #1c1c1f;
-    --accent-foreground: #f2f2f3;
+    --secondary: #202228;
+    --secondary-foreground: #f5f5f5;
+    --muted: #202228;
+    --muted-foreground: #9aa3b2;
+    --accent: #282b31;
+    --accent-foreground: #f5f5f5;
     --destructive: #e5484d;
-    --destructive-foreground: #0b0b0c;
-    --border: #26262a;
-    --input: #26262a;
-    --ring: #2f7bff;
-
-    --progress: #4cc38a;
-    --deload: #e0a93b;
+    --destructive-foreground: #101114;
+    --border: #ffffff21;
+    --input: #707989;
+    --ring: #3b82f6;
+    --progress: #22c55e;
+    --deload: #f2bf66;
+    --canvas: #101114;
+    --surface: #181a1f;
+    --surface-top: #181a1f;
+    --surface-raised: #202228;
+    --surface-inset: #282b31;
+    --surface-strong: #31343b;
+    --edge: #ffffff14;
+    --edge-strong: #ffffff21;
+    --card-ring: #ffffff14;
+    --input-edge: #707989;
+    --highlight: #ffffff0f;
+    --text-secondary: #9aa3b2;
+    --scrim: #000000a6;
+    --brand: #3b82f6;
+    --accent-text: #60a5fa;
+    --accent-soft: #3b82f629;
+    --accent-edge: #3b82f68c;
+    --selection-halo: #3b82f61a;
+    --progress-text: #22c55e;
+    --progress-fill: #22c55e24;
+    --deload-text: #f2bf66;
+    --deload-fill: #3a2c10;
+    --deload-segment: #d99a2b;
+    --record-text: #60a5fa;
+    --record-fill: #3b82f629;
+    --destructive-text: #f07478;
+    --on-destructive: #101114;
+    --glass: #1c1e24b8;
+    --glass-solid: #1c1e24;
+    --glass-edge: #ffffff1a;
+    --top-light: #3b82f68c;
+    --canvas-wash: #3b82f61a;
     --attention: #e0a33a;
+    --elevation-card: 0px 18px 40px -22px #000000d9;
+    --elevation-float: 0px 16px 36px -18px #00000099;
+  }
+}
+
+/*
+  Increase Contrast (Overload 2.0 A6, spec §10.1 item 9; RD-A6-23, RD-A6-50).
+  The values are increasedContrast(colors) from
+  packages/shared/src/design/contrast-mode.ts, hand-written here because the
+  web has no token build step: edges at double alpha, textSecondary 10% toward
+  text, accentEdge at the accent, and the shadcn names that mirror them. Only
+  the changed names are set; no token value changes. The three blocks follow
+  the theme blocks above in the same order (light, the Dark appearance,
+  System on a dark device), so the cascade resolves as theirs does.
+  apps/web/tests/unit/design-tokens.test.ts pins every value.
+*/
+@media (prefers-contrast: more) {
+  :root {
+    --muted-foreground: #4f586a;
+    --border: #1011143e;
+    --edge: #10111428;
+    --edge-strong: #1011143e;
+    --card-ring: #10111428;
+    --text-secondary: #4f586a;
+    --accent-edge: #2563eb;
+  }
+
+  .dark {
+    --muted-foreground: #a3abb9;
+    --border: #ffffff42;
+    --edge: #ffffff28;
+    --edge-strong: #ffffff42;
+    --card-ring: #ffffff28;
+    --text-secondary: #a3abb9;
+    --accent-edge: #2563eb;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not(.light) {
+      --muted-foreground: #a3abb9;
+      --border: #ffffff42;
+      --edge: #ffffff28;
+      --edge-strong: #ffffff42;
+      --card-ring: #ffffff28;
+      --text-secondary: #a3abb9;
+      --accent-edge: #2563eb;
+    }
   }
 }
 
@@ -146,24 +288,218 @@
   --color-ring: var(--ring);
   --color-progress: var(--progress);
   --color-deload: var(--deload);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-top: var(--surface-top);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-inset: var(--surface-inset);
+  --color-surface-strong: var(--surface-strong);
+  --color-edge: var(--edge);
+  --color-edge-strong: var(--edge-strong);
+  --color-card-ring: var(--card-ring);
+  --color-input-edge: var(--input-edge);
+  --color-highlight: var(--highlight);
+  --color-text-secondary: var(--text-secondary);
+  --color-scrim: var(--scrim);
+  --color-brand: var(--brand);
+  --color-accent-text: var(--accent-text);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-edge: var(--accent-edge);
+  --color-selection-halo: var(--selection-halo);
+  --color-progress-text: var(--progress-text);
+  --color-progress-fill: var(--progress-fill);
+  --color-deload-text: var(--deload-text);
+  --color-deload-fill: var(--deload-fill);
+  --color-deload-segment: var(--deload-segment);
+  --color-record-text: var(--record-text);
+  --color-record-fill: var(--record-fill);
+  --color-destructive-text: var(--destructive-text);
+  --color-on-destructive: var(--on-destructive);
+  --color-glass: var(--glass);
+  --color-glass-solid: var(--glass-solid);
+  --color-glass-edge: var(--glass-edge);
+  --color-top-light: var(--top-light);
+  --color-canvas-wash: var(--canvas-wash);
   --color-attention: var(--attention);
 
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --radius-control: 12px;
+  --radius-field: 14px;
+  --radius-panel: 16px;
+  --radius-editor: 20px;
+  --radius-card: 24px;
+  --radius-sheet: 28px;
+
+  --shadow-card: var(--elevation-card);
+  --shadow-float: var(--elevation-float);
+
+  /* Motion presets (packages/shared/src/design/motion.ts). */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+}
+
+/*
+  Card surfaces as utilities (GainPeak design.md §3.4, from r3.js lines 104,
+  122, 132 and 288). A Balanced card is flat: the surface (no top-to-bottom
+  gradient), an inner top highlight (visible in dark only; white on a white
+  card in light), a 1 px edge ring and the one soft card elevation. An inner
+  panel is the raised surface with an inset 1 px edge and no highlight. Glass
+  is only for floating chrome, with a solid fallback where blur is
+  unsupported or transparency is reduced.
+*/
+@utility layered-card {
+  background-color: var(--surface);
+  box-shadow:
+    inset 0 1px 0 var(--highlight),
+    0 0 0 1px var(--card-ring),
+    var(--elevation-card);
+}
+
+@utility layered-panel {
+  background-color: var(--surface-raised);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+/*
+  The current set (design.md §3.6, §3.10): raised in dark, the plain surface
+  in light, a 1 px accentEdge ring and a 4 px selectionHalo ring. Edges, not
+  light: no blur and no coloured shadow (OD-15). The only element with the
+  4 px ring.
+*/
+@utility current-set {
+  background-color: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--accent-edge),
+    0 0 0 5px var(--selection-halo);
+  @variant dark {
+    background-color: var(--surface-raised);
+  }
+}
+
+/*
+  The set-entry number box (UX-02, RD-E-40; design.md §3.6, §6.4): one 62 px
+  box, radius 14, focused or not. Focus adds only a 1.5 px inset ring in the
+  full-strength ring colour, painted as an inset shadow (no layout, so
+  nothing moves; Chromium floors a 1.5 px border to 1 px, a shadow keeps
+  it). Unfocused, a 1 px edgeStrong underline runs from 22% to 78%, 3 px
+  above the bottom; focus hides it and fills the box (surface in dark,
+  surfaceRaised in light).
+*/
+@utility set-field {
+  position: relative;
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 62px;
+  border-radius: 14px;
+  &::after {
+    content: "";
+    position: absolute;
+    left: 22%;
+    right: 22%;
+    bottom: 3px;
+    height: 1px;
+    background-color: var(--edge-strong);
+    pointer-events: none;
+  }
+  &:focus-within {
+    box-shadow: inset 0 0 0 1.5px var(--ring);
+    background-color: var(--surface-raised);
+  }
+  &:focus-within::after {
+    display: none;
+  }
+  @variant dark {
+    &:focus-within {
+      background-color: var(--surface);
+    }
+  }
+}
+
+@utility layered-float {
+  box-shadow:
+    0 0 0 1px var(--glass-edge),
+    var(--elevation-float);
+}
+
+@utility glass {
+  background-color: var(--glass);
+  /* The standard property only: Lightning CSS adds -webkit-, and writing
+     both made it drop the standard one (A1 review). */
+  backdrop-filter: blur(24px) saturate(180%);
+  @supports not (
+    (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+  ) {
+    background-color: var(--glass-solid);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--glass-solid);
+    backdrop-filter: none;
+  }
+}
+
+/*
+  GainPeak 2.0 E7 (RD-E-31): the landing photo band's extra scrim. Off by
+  default; under Increase Contrast or Reduce Transparency a further half of
+  the band's canvas covers the photo, so its text only gains contrast.
+*/
+@utility photo-band-boost {
+  display: none;
+  background-color: color-mix(in srgb, var(--canvas) 50%, transparent);
+  @media (prefers-contrast: more) {
+    display: block;
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    display: block;
+  }
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
+  }
+  /*
+    Keyboard focus (Overload 2.0 A6, spec §10.1 item 2; RD-A6-19): one 2 px
+    outline in the ring color at a 2 px offset, for every focusable element.
+    It passes 3:1 on canvas, surface and surfaceRaised in both themes, and as
+    an outline (not a box-shadow) it stays in forced-colors mode, where it
+    takes the system highlight. Components do not draw their own focus ring:
+    the guard in tests/unit/web-accessibility-guards.test.ts refuses
+    outline-none without a listed reason, and box-shadow focus rings.
+  */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  @media (forced-colors: active) {
+    :focus-visible {
+      outline-color: Highlight;
+    }
   }
   body {
     @apply bg-background text-foreground;
     font-feature-settings:
       "rlig" 1,
       "calt" 1;
+  }
+}
+
+/*
+ * Overload 2.0 A2: the room the phone tab bar takes while it shows (design.md
+ * §2). Pinned thumb-reach bars use bottom-(--tabbar-space) and the content
+ * column pads by it, so nothing hides under the floating pill.
+ */
+:root {
+  --tabbar-space: 0px;
+}
+@media (width < 48rem) {
+  :root:has([data-tabbar="visible"]) {
+    --tabbar-space: calc(5.25rem + env(safe-area-inset-bottom));
   }
 }

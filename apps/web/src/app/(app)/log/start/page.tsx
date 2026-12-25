@@ -10,7 +10,7 @@ import { movedDayOf } from "@/lib/logging/this-week";
 import { getWingItToday } from "@/lib/logging/wing-it";
 import { WING_IT_NAME } from "@overload/shared/logging/wing-it";
 
-export const metadata = { title: "Start workout · Overload" };
+export const metadata = { title: "Start workout · GainPeak" };
 
 export default async function StartWorkoutPage({
   searchParams,
@@ -72,11 +72,11 @@ export default async function StartWorkoutPage({
             role="alertdialog"
             aria-labelledby="unfinished-warning"
             aria-describedby="unfinished-warning-text"
-            className="rounded-lg border border-attention bg-card p-6"
+            className="layered-card rounded-card border border-attention p-4"
           >
-            <p id="unfinished-warning" className="font-medium">
+            <h1 id="unfinished-warning" className="font-medium">
               {copy.title}
-            </p>
+            </h1>
             <p
               id="unfinished-warning-text"
               className="mt-1 text-sm text-muted-foreground"
@@ -106,8 +106,8 @@ export default async function StartWorkoutPage({
 
   return (
     <section className="space-y-4">
-      <p className="font-medium">Where are you training?</p>
-      <div className="rounded-lg border border-border bg-card p-4">
+      <h1 className="font-medium">Where are you training?</h1>
+      <div className="layered-card rounded-card p-4">
         <GymPicker
           mode="start"
           sessionId={sessionId}

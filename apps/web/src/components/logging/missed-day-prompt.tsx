@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { HelpButton } from "@/components/help/help-button";
 import { resolveMissedDayAction } from "@/app/(app)/log/actions";
 import { formatPlanDate } from "@overload/shared/plan/calendar";
 import type { MissedDayInfo } from "@/lib/logging/queries";
@@ -49,8 +50,14 @@ export function MissedDayPrompt({ missed }: { missed: MissedDayInfo }) {
   }
 
   return (
-    <div className="rounded-lg border border-border bg-card p-6">
-      <p className="font-medium">You missed a workout</p>
+    <div className="layered-card rounded-card p-4">
+      <div className="-mt-3 -mr-3 flex items-center gap-2">
+        <p className="min-w-0 flex-1 text-[17px] leading-[22px] font-medium tracking-[-0.01em]">
+          You missed a workout
+        </p>
+        {/* A5 CX3: the three choices, explained in place. */}
+        <HelpButton context="today.missedDay" />
+      </div>
       <p className="mt-1 text-sm">
         {missed.sessionName} — {formatPlanDate(missed.missedOn)}{" "}
         <span className="text-muted-foreground">

@@ -308,14 +308,15 @@ model LoggedSession {
   /// Owning account (Multi-User Foundation). Required and immutable (DB triggers,
   /// 9_account_ownership_2_enforce); every owned parent it references has the same owner.
   userId       String              @map("user_id") @db.Uuid
-  /// planned (gymId null; its session and mesocycle written by
+  /// planned (gymId set from 9x, equal to its exercises'; its session and mesocycle written by
   /// startOrResumeWorkout) or wing_it (session and mesocycle null, gymId set)
   /// — logged_sessions_kind_shape_check (9t).
   kind         LoggedSessionKind   @default(planned)
   mesocycleId  String?             @map("mesocycle_id") @db.Uuid
   sessionId    String?             @map("session_id") @db.Uuid
-  /// The workout gym of a Wing-It workout (it exists before any exercise).
-  /// Always NULL on a planned workout, whose gym stays on its exercises.
+  /// The workout gym. A Wing-It workout always has it (it exists before any
+  /// exercise). A planned workout has it from 9x (A3b), kept equal to its
+  /// exercises' gym; one started before 9x has NULL.
   gymId        String?             @map("gym_id") @db.Uuid
   performedOn  DateTime            @map("performed_on") @db.Timestamptz
   /// The authored calendar date of the planned occurrence this session fulfills
@@ -379,6 +380,10 @@ model LoggedExercise {
   /// shows (Pitch 27 RD-20). A layout fact, never a target or plan snapshot:
   /// only on open-ended exercises (CHECK logged_exercises_prepared_sets_check, 9u).
   preparedSets      Int?      @map("prepared_sets")
+  /// Added by the lifter to a PLANNED workout (Overload 2.0 A3b): open-ended,
+  /// no plan snapshot, never on the plan. Immutable once written (9x trigger);
+  /// CHECK logged_exercises_added_shape_check.
+  addedAt           DateTime? @map("added_at") @db.Timestamptz
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -474,6 +479,13 @@ model LoggedSet {
   /// or a guessed bodyweight. CHECK weight_lbs IS NULL OR > 0 (migration 8);
   /// which exercises may store NULL is decided by requiresExternalWeight().
   weightLbs        Decimal? @map("weight_lbs") @db.Decimal(6, 2)
+  /// Weight Units (A4c, 9y): the kilograms the lifter typed, exactly. NULL when
+  /// typed in pounds and for a bodyweight set. When set, weightLbs is its
+  /// canonical pound value: weight_lbs = round(weight_kg / 0.45359237, 2)
+  /// (CHECK logged_sets_weight_kg_check, 9y). Written only by
+  /// src/lib/logging/logged-sets.ts. Never read by e1RM, baselines or goals:
+  /// every comparison uses weightLbs.
+  weightKg         Decimal? @map("weight_kg") @db.Decimal(6, 2)
   reps             Int
   /// Reported reps in reserve (RIR Logging & Autoregulation). NULL = not
   /// recorded — never 0, never inferred or backfilled. 0..4, where 4 means
@@ -509,6 +521,11 @@ model Goal {
   /// Measurement gym — set iff the Exercise is gym-variable (machine/cable).
   gymId                    String?            @map("gym_id") @db.Uuid
   targetWeightLbs          Decimal            @map("target_weight_lbs") @db.Decimal(6, 2)
+  /// Weight Units (A4c, 9y): the target kilograms as typed; NULL when typed in
+  /// pounds. CHECK goals_target_weight_kg_check pins targetWeightLbs to it:
+  /// target_weight_lbs = round(target_weight_kg / 0.45359237, 2). Progress
+  /// reads only targetWeightLbs.
+  targetWeightKg           Decimal?           @map("target_weight_kg") @db.Decimal(6, 2)
   targetReps               Int                @map("target_reps")
   status                   GoalStatus         @default(active)
   archiveReason            GoalArchiveReason? @map("archive_reason")
@@ -599,6 +616,15 @@ enum Appearance {
   @@map("appearance")
 }
 
+/// Weight Units (A4c, 9y): the unit an account types and reads weights in.
+/// Display and entry only; never used to interpret a number a client sends.
+enum WeightUnit {
+  lb
+  kg
+
+  @@map("weight_unit")
+}
+
 /// Multi-User Foundation (Pitch 8): one row per account, keyed by the Supabase
 /// auth user id (the account's userId). The ownership root — every owned row's
 /// userId references it (Restrict) — and the home of the account's IANA
@@ -614,57 +640,69 @@ enum SignupCampaign {
 }
 
 model Profile {
-  userId              String              @id @map("user_id") @db.Uuid
-  firstName           String?             @map("first_name")
-  lastName            String?             @map("last_name")
+  userId                 String              @id @map("user_id") @db.Uuid
+  firstName              String?             @map("first_name")
+  lastName               String?             @map("last_name")
   /// Unique handle, stored lowercase (so uniqueness ignores case) and
   /// checked by a database CHECK constraint (^[a-z0-9_]{3,20}$). Nullable only
   /// because accounts created before usernames have none; signup requires it.
-  username            String?             @unique
+  username               String?             @unique
   /// IANA zone name (e.g. "America/Chicago"), validated by isValidTimeZone on write.
-  timeZone            String              @map("time_zone")
+  timeZone               String              @map("time_zone")
   /// Appearance preference (Personalization & Navigation Polish); the only
   /// authority — the browser's first-paint mirror is a copy.
-  appearance          Appearance          @default(system)
+  appearance             Appearance          @default(system)
+  /// Weight Units (A4c, 9y): the only authority for the display and entry
+  /// unit, lb by default. A view preference: changing it writes this column
+  /// only and never a stored weight. Owner-only: never on a profile, friend,
+  /// card or admin surface.
+  weightUnit             WeightUnit          @default(lb) @map("weight_unit")
   /// Admin Center & Feedback: whether the account may use Overload. Changed
   /// only by the admin suspend/reactivate operations (each audited); enforced
   /// by requireAccount() on every authenticated request.
-  status              AccountStatus       @default(active)
+  status                 AccountStatus       @default(active)
   /// The last calendar day (in the account's own timezone) it made an
   /// authenticated request while active. Date only; written at most once a
   /// day; NULL until its first request after this shipped.
-  lastActiveOn        DateTime?           @map("last_active_on") @db.Date
+  lastActiveOn           DateTime?           @map("last_active_on") @db.Date
   /// Public Accounts: when this account proved it owns its email (app-level,
   /// because createConfirmedUser sets Supabase email_confirm=true at signup so
   /// Supabase's own email_confirmed_at is always set and useless as our signal).
   /// NULL = unverified. Gates NOTHING in this build; recorded for a future
   /// first-checkout gate (Billing) to read. Set only by the verification flow,
   /// scoped to the acting account; never cleared in this pitch.
-  emailVerifiedAt     DateTime?           @map("email_verified_at") @db.Timestamptz
+  emailVerifiedAt        DateTime?           @map("email_verified_at") @db.Timestamptz
   /// Public Landing Page & Changelog: the allowlisted campaign this account
   /// signed up from (a first-party cookie set by /blizzy, validated on the
   /// server), or NULL. Written once by signup's profile creation and never
   /// updated by any path. Exported with the profile; deleted with the account.
-  signupCampaign      SignupCampaign?     @map("signup_campaign")
+  signupCampaign         SignupCampaign?     @map("signup_campaign")
   /// Trial notices (OVE-112): when the "trial ends tomorrow" and "trial has
   /// ended" notices were shown to this account, so each appears once per
   /// account across browsers and the app. Presentation state only: never read
   /// by entitlement resolution, never an entitlement change. NULL = not shown.
-  trialEndingNoticeAt DateTime?           @map("trial_ending_notice_at") @db.Timestamptz
-  trialEndedNoticeAt  DateTime?           @map("trial_ended_notice_at") @db.Timestamptz
+  trialEndingNoticeAt    DateTime?           @map("trial_ending_notice_at") @db.Timestamptz
+  trialEndedNoticeAt     DateTime?           @map("trial_ended_notice_at") @db.Timestamptz
   /// Pitch 27B: public profile fields the owner types (never first/last name).
-  displayName         String?             @map("display_name")
-  bio                 String?
+  displayName            String?             @map("display_name")
+  bio                    String?
   /// Pitch 27B: whether username search finds this account. Off by default
   /// (Pitch 27C RD-12, migration 9w).
-  discoverable        Boolean             @default(false)
+  discoverable           Boolean             @default(false)
   /// Pitch 27B: who may send this account workouts (direct invitations).
   /// Friends only by default (Pitch 27C RD-12).
-  incomingShares      IncomingSharePolicy @default(friends) @map("incoming_shares")
+  incomingShares         IncomingSharePolicy @default(friends) @map("incoming_shares")
   /// Pitch 27C RD-14: when the lifter last saved a privacy choice themselves.
-  privacyChosenAt     DateTime?           @map("privacy_chosen_at") @db.Timestamptz
-  createdAt           DateTime            @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt           DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+  /// Search and incoming shares only; Overload 2.0 C's visibility writes
+  /// never touch it (RD-C-60).
+  privacyChosenAt        DateTime?           @map("privacy_chosen_at") @db.Timestamptz
+  /// Overload 2.0 C (9z): who sees each showcase category, Only me by
+  /// default. Read across accounts only by social-access.ts (friendShowcase).
+  recentBestsVisibility  ProfileVisibility   @default(only_me) @map("recent_bests_visibility")
+  workoutCountVisibility ProfileVisibility   @default(only_me) @map("workout_count_visibility")
+  currentBlockVisibility ProfileVisibility   @default(only_me) @map("current_block_visibility")
+  createdAt              DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt              DateTime            @updatedAt @map("updated_at") @db.Timestamptz
 
   mesocycles           Mesocycle[]
   sessions             Session[]
@@ -1314,6 +1352,13 @@ enum IncomingSharePolicy {
   anyone
   friends
   nobody
+}
+
+/// Overload 2.0 C: who sees each showcase category. Only me by default (9z).
+/// There is no Public (RD-C-11).
+enum ProfileVisibility {
+  only_me
+  friends
 }
 
 enum FriendshipStatus {

@@ -17,17 +17,22 @@ jest.mock("@/lib/data/usernames", () => ({
 // always injected as a dep here, so a stub client suffices.
 jest.mock("@/lib/db", () => ({ prisma: {} }));
 
+import fs from "node:fs";
+import path from "node:path";
 import { signUp, type SignUpDeps } from "@/lib/accounts/signup";
 import {
   DEFAULT_SIGNUP_HOURLY_CAP,
   EMAIL_NOT_ACCEPTED,
   isDisposableEmail,
   isReservedUsername,
+  RESERVED_PREFIXES,
+  isRouteReservedUsername,
   isTrialDedupeEnabled,
   normalizeEmailKey,
   signupHourlyCap,
   USERNAME_NOT_AVAILABLE,
 } from "@/lib/accounts/signup-guards";
+import { checkUsername } from "@overload/shared/accounts/validation";
 
 /**
  * Signup hardening (pre-mobile follow-up, items 2a–2d): one trial per person
@@ -130,6 +135,93 @@ describe("disposable domains and reserved usernames (2b, 2c)", () => {
       expect(isReservedUsername(u)).toBe(false);
     },
   );
+
+  it("every static page beside a person's profile is reserved for signup and rename (RD-B-93)", () => {
+    // `/people/{username}` shares its segment with these pages; a username
+    // equal to one could never be opened on the web.
+    const people = path.resolve(__dirname, "../../src/app/(app)/people");
+    const segments = fs
+      .readdirSync(people, { withFileTypes: true })
+      .filter(
+        (d) =>
+          d.isDirectory() &&
+          !d.name.startsWith("[") &&
+          !d.name.startsWith("(") &&
+          // A parallel-route slot (`@list`, E5b) is no URL segment.
+          !d.name.startsWith("@"),
+      )
+      .map((d) => d.name)
+      .sort();
+    expect(segments).toEqual(expect.arrayContaining(["blocked", "find"]));
+    for (const name of segments) {
+      expect({ name, signup: isReservedUsername(name) }).toEqual({
+        name,
+        signup: true,
+      });
+      expect({ name, page: isRouteReservedUsername(name) }).toEqual({
+        name,
+        page: true,
+      });
+    }
+    expect(isRouteReservedUsername("@Find ")).toBe(true);
+    // isRouteReservedUsername is only the page names. A rename checks the
+    // whole reserved set (isReservedUsername, Overload 2.0 D RD-D-52).
+    expect(isRouteReservedUsername("billing")).toBe(false);
+    expect(isRouteReservedUsername("finder")).toBe(false);
+  });
+
+  it.each([
+    "gainpeak",
+    "GainPeak",
+    "GAINPEAK",
+    "gain_peak",
+    "Gain-Peak",
+    "gain.peak",
+    "@GainPeak_Official",
+    "gainpeak2",
+    "gainpeak_team",
+  ])("%s is reserved: the GainPeak prefix in any form (O2-E RD-E-52)", (u) => {
+    expect(isReservedUsername(u)).toBe(true);
+  });
+
+  it.each(["gain", "peak", "gains_daily", "peakgain", "again_peak"])(
+    "%s is not reserved: only the prefix is",
+    (u) => {
+      expect(isReservedUsername(u)).toBe(false);
+    },
+  );
+
+  it("the reserved prefixes are admin, overload and gainpeak, the former name kept (RD-E-52)", () => {
+    expect([...RESERVED_PREFIXES]).toEqual(["admin", "overload", "gainpeak"]);
+  });
+
+  it("the demo handles are reserved, yet the dev tool's shape check accepts them (spec §8.9, RD-D-52)", () => {
+    for (const handle of [
+      "overload_demo_sam",
+      "overload_demo_jordan",
+      // GainPeak 2.0's capture handles (O2-E RD-E-52), made the same way.
+      "gainpeak_demo_sam",
+      "gainpeak_demo_jordan",
+    ]) {
+      expect({ handle, reserved: isReservedUsername(handle) }).toEqual({
+        handle,
+        reserved: true,
+      });
+      expect({ handle, shape: checkUsername(handle) }).toEqual({
+        handle,
+        shape: { ok: true, value: handle },
+      });
+    }
+  });
+
+  it("a rename refuses every name signup reserves, through updateProfile's one check (RD-D-52)", () => {
+    const src = fs.readFileSync(
+      path.resolve(__dirname, "../../src/lib/accounts/profile.ts"),
+      "utf8",
+    );
+    expect(src).toMatch(/isReservedUsername\(username\)/);
+    expect(src).not.toMatch(/isRouteReservedUsername/);
+  });
 });
 
 describe("signup orchestration", () => {
@@ -150,6 +242,18 @@ describe("signup orchestration", () => {
     expect(d.isUsernameAvailable).not.toHaveBeenCalled();
     expect(d.createConfirmedUser).not.toHaveBeenCalled();
   });
+
+  it.each(["find", "Blocked"])(
+    "a page's name (%s) gets the same neutral field message (RD-B-93)",
+    async (username) => {
+      const d = deps();
+      expect(await signUp({ ...valid, username }, d, OPEN)).toEqual({
+        kind: "invalid",
+        fieldErrors: { username: USERNAME_NOT_AVAILABLE },
+      });
+      expect(d.createConfirmedUser).not.toHaveBeenCalled();
+    },
+  );
 
   it("the hourly cap pauses signup, logs it, and creates nothing", async () => {
     const warn = jest.spyOn(console, "warn").mockImplementation(() => {});

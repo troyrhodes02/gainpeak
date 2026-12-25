@@ -16,6 +16,9 @@ import type {
   SessionProgressionSummaryDto,
 } from "./progression";
 import type { IsoDate, IsoDateTime } from "./wire";
+import type { LoadByUnitDto, WeightDto } from "./units";
+import type { Capability } from "../billing/plans";
+import type { ProgressionTag, RecommendationDto } from "../progression/types";
 
 /**
  * The goals block Today shows when no training action is pending (Goals R42,
@@ -86,6 +89,109 @@ export type TodayDto = {
    * predates Wing-It ignores it.
    */
   wingIt?: WingItTodayDto;
+  /**
+   * Overload 2.0 A3: the latest finished workouts, newest first (Today's
+   * Recent section; Free). Optional so an older server's answer still
+   * type-checks; an app that predates it ignores it.
+   */
+  recent?: RecentWorkoutDto[];
+  /**
+   * Overload 2.0 A3 Spotlight (OVE-352; spec §11): the one featured lift.
+   * Null when the account has no finished workout with a logged set, and
+   * when the server could not read it this time (RD-A3-31: Today never
+   * fails because of it). Computed only for the full read: `?fields=core`
+   * leaves it out, and so does an older server; the app shows the failed
+   * line with Retry when the full read failed or came back without it.
+   */
+  spotlight?: SpotlightDto | null;
+};
+
+/** A best set as the Spotlight shows it: `weightLbs` null for bodyweight. */
+export type SpotlightSetDto = {
+  weightLbs: number | null;
+  /** Weight Units (A4c §11.3): the weight in both units and its entered unit. Unit-aware reads only. */
+  weight?: WeightDto | null;
+  reps: number;
+  dateIso: IsoDate;
+  dateLabel: string;
+};
+
+/**
+ * The Progress Spotlight (Overload 2.0 A3; design.md §10, spec §11): one lift
+ * chosen on the server by rules 1–4, built only from the gated reads. Every
+ * Pro field is null on an account without `progression_insights`, with
+ * `locked` set when something was withheld; the client never decides.
+ */
+export type SpotlightDto = {
+  exerciseId: string;
+  exerciseName: string;
+  /** The web path; the app maps it to its own route (`?gym=` is the scope). */
+  historyHref: string;
+  rule: 1 | 2 | 3 | 4;
+  /** "today" for rules 1 and 3, "last_workout" for 2, "recent" for 4. */
+  source: {
+    kind: "today" | "last_workout" | "recent";
+    dateIso: IsoDate | null;
+    dateLabel: string | null;
+  };
+  /**
+   * The card's layout. "hold" (OVE-352) is a lift with a trend whose call is
+   * a plain hold (no tag): the trend layout with an untagged call line.
+   */
+  state:
+    | "progress"
+    | "hold"
+    | "hold_flat"
+    | "deload"
+    | "new_best"
+    | "insufficient"
+    | "free";
+  bodyweight: boolean;
+  /** Free: present when the lift has a loaded or reps record. */
+  bestSet: SpotlightSetDto | null;
+  /** Rule 2 only: the best set the new one beat. Free. */
+  previousBest: SpotlightSetDto | null;
+  /** Pro (progression_insights): the e1RM, or most reps for bodyweight. */
+  value: {
+    amount: number;
+    unit: "lb" | "reps";
+    caption: string;
+    /**
+     * Weight Units (A4c §11.3): the e1RM in each unit (absent for reps, and
+     * on legacy reads). `unit` stays "lb" for an installed app.
+     */
+    amountByUnit?: LoadByUnitDto;
+  } | null;
+  /** Pro: latest minus the first point of the window outside deload weeks. */
+  change: {
+    amount: number;
+    sinceDateIso: IsoDate;
+    sinceLabel: string;
+    /** Weight Units (A4c §11.3): the change in each unit (loaded lifts, unit-aware reads). */
+    amountByUnit?: LoadByUnitDto;
+  } | null;
+  /** Pro: at most 8 trend points, oldest first. */
+  sparkline: { value: number; scheduledDeload: boolean }[] | null;
+  /** Pro: the shipped call (today's for rules 1 and 3, next time's otherwise). */
+  call: {
+    tag: ProgressionTag | null;
+    recommendation: RecommendationDto | null;
+  } | null;
+  locked: Capability | null;
+  /** One sentence for VoiceOver and screen readers, built on the server. */
+  accessibilityLabel: string;
+};
+
+/** One finished workout in Today's Recent list (Overload 2.0 A3). */
+export type RecentWorkoutDto = {
+  loggedSessionId: string;
+  /** The planned session's name, or "Wing-It workout". */
+  name: string;
+  gymName: string | null;
+  /** The day it was trained. */
+  performedOn: IsoDate;
+  /** Every saved set. */
+  sets: number;
 };
 
 /** One Wing-It workout as Today lists it (Pitch 25). */
@@ -154,6 +260,8 @@ export type LoggedSetDto = {
   setNumber: number;
   /** Null for a bodyweight set, never 0. */
   weightLbs: number | null;
+  /** Weight Units (A4c §11.3): the weight in both units and its entered unit. Unit-aware reads only. */
+  weight?: WeightDto | null;
   reps: number;
   /** Null when not recorded, never 0. */
   rir: number | null;

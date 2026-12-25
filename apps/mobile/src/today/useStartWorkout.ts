@@ -63,7 +63,7 @@ export type UnfinishedChoice = "resume" | "start" | "cancel";
  * Pitch 21g (OVE-228): before another workout starts while one from an
  * earlier day is unfinished, ask once — Resume it (first), start today's
  * anyway, or cancel. Warn, never forbid. A system alert: a short, two-way
- * decision (overload-mobile-ui).
+ * decision (gainpeak-mobile-ui).
  */
 export function askAboutUnfinished(
   w: UnfinishedWorkoutDto,

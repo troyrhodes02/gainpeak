@@ -75,7 +75,9 @@ export function FeedbackInbox({
   return (
     <section className="max-w-3xl space-y-4">
       <div className="flex items-baseline justify-between">
-        <h1 className="text-xl font-semibold">Feedback</h1>
+        <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
+          Feedback
+        </h1>
         <span className="text-sm text-muted-foreground tabular-nums">
           {data.openCount} open
         </span>
@@ -151,7 +153,7 @@ export function FeedbackInbox({
               No feedback matches this filter.{" "}
               <Link
                 href={href(data, { category: null, account: null })}
-                className="text-primary underline-offset-4 hover:underline"
+                className="text-accent-text underline-offset-4 hover:underline"
               >
                 Clear filters
               </Link>

@@ -14,7 +14,7 @@ import {
  */
 
 const Label = () => (
-  <p className="text-xs tracking-wide text-muted-foreground uppercase">
+  <p className="text-[12.5px] leading-4 font-medium text-text-secondary">
     Cardio
   </p>
 );
@@ -22,7 +22,7 @@ const Label = () => (
 /** Combined day: a smaller card beneath the lifting workflow. */
 export function CardioCard({ entry }: { entry: CardioOccurrenceDto }) {
   return (
-    <div className="rounded-lg border border-border bg-card p-4">
+    <div className="layered-card rounded-card p-4">
       <Label />
       {entry.log ? (
         <div className="mt-1">
@@ -62,7 +62,7 @@ export function CardioFocal({
   const pending = entries.filter((e) => !e.log);
   if (pending.length === 0) {
     return (
-      <div className="rounded-lg border border-border bg-card p-6">
+      <div className="layered-card rounded-card p-4">
         <p className="font-medium">✓ Cardio complete</p>
         <div className="mt-2 space-y-1">
           {entries.map((e) => (
@@ -80,7 +80,7 @@ export function CardioFocal({
   }
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-border bg-card p-6">
+      <div className="layered-card rounded-card p-4">
         <p className="font-medium">Cardio</p>
         <p className="mt-0.5 text-sm text-muted-foreground tabular-nums">
           Week {week}

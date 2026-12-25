@@ -26,6 +26,11 @@ import {
   isProductionDeployment,
 } from "@/lib/marketing/site";
 
+const mockContext = jest.fn<Promise<MarketingContext>, []>();
+jest.mock("@/lib/marketing/context", () => ({
+  getMarketingContext: () => mockContext(),
+}));
+
 describe("public root routing (RD-4)", () => {
   it("rewrites signed-out / to the landing page and never redirects it", () => {
     expect(routeRewrite("/", false)).toBe(LANDING_PATH);
@@ -104,26 +109,26 @@ describe("CTA matrix (design §6.9; RD-5/RD-6)", () => {
     string | null,
   ][] = [
     // ctx, primary label, primary href, note, pro href
-    [ctx(true, "closed", false), "Open Overload", "/", null, null],
-    [ctx(true, "invite", false), "Open Overload", "/", null, null],
-    [ctx(true, "public", false), "Open Overload", "/", null, null],
+    [ctx(true, "closed", false), "Open GainPeak", "/", null, null],
+    [ctx(true, "invite", false), "Open GainPeak", "/", null, null],
+    [ctx(true, "public", false), "Open GainPeak", "/", null, null],
     [
       ctx(true, "closed", true),
-      "Open Overload",
+      "Open GainPeak",
       "/",
       null,
       "/settings/billing",
     ],
     [
       ctx(true, "invite", true),
-      "Open Overload",
+      "Open GainPeak",
       "/",
       null,
       "/settings/billing",
     ],
     [
       ctx(true, "public", true),
-      "Open Overload",
+      "Open GainPeak",
       "/",
       null,
       "/settings/billing",
@@ -280,7 +285,7 @@ describe("robots.txt (RD-15)", () => {
       "/$",
       "/pricing",
       "/changelog",
-      "/support",
+      "/help", // Overload 2.0 A5: Help & guides replaced /support
       "/privacy", // OVE-265
       // Assets public pages need (review finding 1): JS/CSS, social card,
       // icons, brand images, and the landing screenshots.
@@ -291,6 +296,7 @@ describe("robots.txt (RD-15)", () => {
       "/opengraph-image",
       "/icon",
       "/apple-icon",
+      "/favicon.ico",
       "/manifest.webmanifest",
     ]);
     // Still nothing private: no app, auth, admin, or API path is allowed.
@@ -304,8 +310,174 @@ describe("robots.txt (RD-15)", () => {
 
   it("sitemap lists the indexable pages on the canonical origin", async () => {
     const { default: sitemap } = await import("@/app/sitemap");
-    expect(sitemap().map((e) => e.url)).toEqual(
+    const urls = sitemap().map((e) => e.url);
+    expect(urls.slice(0, INDEXABLE_PUBLIC_PATHS.length)).toEqual(
       INDEXABLE_PUBLIC_PATHS.map(canonicalUrl),
     );
+  });
+
+  // Overload 2.0 A5 (spec §10.1, RD-A5-23): every public Help topic and web
+  // article follows, on the canonical origin; never /support or /you/help.
+  it("sitemap adds every public Help topic and web article", async () => {
+    const { default: sitemap } = await import("@/app/sitemap");
+    const { articlesFor } = await import("@overload/shared/help/catalog");
+    const { HELP_TOPICS } = await import("@overload/shared/help/topics");
+    const urls = sitemap().map((e) => e.url);
+    expect(urls).toContain("https://www.overloadtraining.app/help");
+    for (const t of HELP_TOPICS) {
+      expect(urls).toContain(
+        `https://www.overloadtraining.app/help/topic/${t.id}`,
+      );
+    }
+    for (const a of articlesFor("web")) {
+      expect(urls).toContain(`https://www.overloadtraining.app/help/${a.id}`);
+    }
+    // The two web-only billing articles are on the web, so they are listed.
+    expect(urls).toContain(
+      "https://www.overloadtraining.app/help/subscribe-on-iphone",
+    );
+    // 62 A5 articles plus Overload 2.0 B's `your-profile` (RD-B-135),
+    // C's `show-to-friends` (RD-C-31) and GainPeak E8c-2's units article.
+    expect(urls).toContain(
+      "https://www.overloadtraining.app/help/your-profile",
+    );
+    expect(urls).toContain(
+      "https://www.overloadtraining.app/help/show-to-friends",
+    );
+    expect(urls).toContain(
+      "https://www.overloadtraining.app/help/use-kilograms-or-pounds",
+    );
+    expect(urls).toHaveLength(
+      INDEXABLE_PUBLIC_PATHS.length + HELP_TOPICS.length + 65,
+    );
+    expect(new Set(urls).size).toBe(urls.length);
+    expect(urls.some((u) => /\/support|\/you\//.test(u))).toBe(false);
+  });
+});
+
+/**
+ * Overload 2.0 D (spec §8.5; RD-D-9, RD-D-67): the phone header has no menu
+ * button. Its `header-compact` placement shows "Sign in" and the primary
+ * action with short labels so both fit at 390 px; the hrefs are resolveCta's,
+ * and each accessible name is its visible label.
+ */
+describe("header-compact placement (RD-D-67)", () => {
+  async function compact(ctx: MarketingContext) {
+    mockContext.mockResolvedValue(ctx);
+    const React = await import("react");
+    const { renderToReadableStream } = await import("react-dom/server");
+    const { ModeCta } = await import("@/components/marketing/mode-cta");
+    const stream = await renderToReadableStream(
+      React.createElement(ModeCta, { placement: "header-compact" }),
+    );
+    await stream.allReady;
+    const html = await new Response(stream).text();
+    return [...html.matchAll(/<a ([^>]*)>([\s\S]*?)<\/a>/g)].map((m) => ({
+      href: /href="([^"]+)"/.exec(m[1])?.[1],
+      label: m[2].replace(/<[^>]+>/g, "").trim(),
+      ariaLabel: /aria-label=/.test(m[1]),
+    }));
+  }
+
+  const base: MarketingContext = {
+    signedIn: false,
+    signupMode: "public",
+    billingEnabled: false,
+  };
+
+  it.each<[string, MarketingContext, { href: string; label: string }[]]>([
+    [
+      "public",
+      base,
+      [
+        { href: "/login", label: "Sign in" },
+        { href: "/signup", label: "Create account" },
+      ],
+    ],
+    [
+      "invite (legacy)",
+      { ...base, signupMode: "invite" },
+      [
+        { href: "/login", label: "Sign in" },
+        { href: "/signup", label: "Join" },
+      ],
+    ],
+    [
+      "closed",
+      { ...base, signupMode: "closed" },
+      [{ href: "/login", label: "Sign in" }],
+    ],
+    [
+      "signed in",
+      { ...base, signedIn: true },
+      [{ href: "/", label: "Open GainPeak" }],
+    ],
+  ])("%s", async (_name, ctx, expected) => {
+    const links = await compact(ctx);
+    expect(links.map(({ href, label }) => ({ href, label }))).toEqual(expected);
+    // The accessible name is the visible label: no aria-label overrides it.
+    expect(links.every((l) => !l.ariaLabel)).toBe(true);
+    // The hrefs are resolveCta's.
+    const cta = resolveCta(ctx);
+    expect(links.at(-1)?.href).toBe(cta.primary.href);
+  });
+
+  it("shortens only the two long labels, and never changes resolveCta", async () => {
+    const { COMPACT_LABELS } = await import("@/components/marketing/mode-cta");
+    expect(COMPACT_LABELS).toEqual({
+      "Create an account": "Create account",
+      "Join with an invite code": "Join",
+    });
+    expect(resolveCta(base).primary.label).toBe("Create an account");
+  });
+
+  it("below 390 px the capsule header shows the mark alone, so 320–389 px never scroll sideways (RD-D-93, RD-F-32)", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const src = fs.readFileSync(
+      path.resolve(
+        __dirname,
+        "..",
+        "..",
+        "src/components/marketing/marketing-frame.tsx",
+      ),
+      "utf8",
+    );
+    // The capsule floats 12 px in from each edge with 12 px inside it, so it
+    // has 48 px less than the viewport: the full lockup needs 390 px.
+    expect(src).toContain(
+      '<GainPeakLockup size="md" className="max-[389px]:hidden" />',
+    );
+    expect(src).toMatch(
+      /<GainPeakLockup\s+size="md"\s+markOnly\s+className="hidden max-\[389px\]:inline-flex"\s+\/>/,
+    );
+    expect(src).toMatch(/<header className="[^"]*\bpx-3\b[^"]*\bmd:px-4\b/);
+    expect(src).toMatch(
+      /className="flex h-13 items-center gap-3 px-3 md:gap-5 md:px-4 lg:px-5"/,
+    );
+    // The mark alone is named for assistive technology.
+    const lockup = fs.readFileSync(
+      path.resolve(
+        __dirname,
+        "..",
+        "..",
+        "src/components/brand/gainpeak-lockup.tsx",
+      ),
+      "utf8",
+    );
+    expect(lockup).toContain('alt={markOnly ? "GainPeak" : ""}');
+  });
+
+  it("the public header has no menu button or sheet (RD-D-9)", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const dir = path.resolve(__dirname, "..", "..", "src/components/marketing");
+    for (const f of ["marketing-frame.tsx", "marketing-nav.tsx"]) {
+      const src = fs.readFileSync(path.join(dir, f), "utf8");
+      expect(src).not.toMatch(/SiteMobileNav|Sheet|Open menu|\bMenu\b/);
+    }
+    expect(
+      fs.readFileSync(path.join(dir, "marketing-frame.tsx"), "utf8"),
+    ).toContain('placement="header-compact"');
   });
 });

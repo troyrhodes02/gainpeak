@@ -39,9 +39,12 @@ export function WingItToday({
   return (
     <section
       aria-labelledby="wing-it-heading"
-      className="rounded-lg border border-border bg-card p-6"
+      className="layered-card rounded-card p-4"
     >
-      <h2 id="wing-it-heading" className="text-sm font-medium">
+      <h2
+        id="wing-it-heading"
+        className="text-[17px] leading-[22px] font-medium tracking-[-0.01em]"
+      >
         {WING_IT_COPY.heading}
       </h2>
       {open ? (
@@ -62,7 +65,7 @@ export function WingItToday({
               <span>{wingItFinishedLine(w)}</span>
               <Link
                 href={`/history/${w.loggedSessionId}`}
-                className="text-primary"
+                className="text-accent-text"
               >
                 View workout
               </Link>
@@ -84,7 +87,7 @@ export function WingItToday({
         // Nothing starts and nothing is discarded (RD-5): the lifter resumes
         // (and can finish) the workout that holds saved sets. /log/wing-it
         // says the same if Start is chosen anyway.
-        <div className="mt-3 rounded-md border border-border p-3 text-sm text-muted-foreground">
+        <div className="layered-panel mt-3 rounded-panel p-3 text-sm text-text-secondary">
           {wingItBlockedMessage(blocked.sessionName)}{" "}
           <Link
             href={`/log/${blocked.loggedSessionId}`}

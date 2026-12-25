@@ -1,10 +1,10 @@
-# Overload — Mobile Roadmap (sub-roadmap for Pitch 21)
+# GainPeak — Mobile Roadmap (sub-roadmap for Pitch 21)
 
 **Status: revised from `docs/planning/mobile-audit.md`.** The main roadmap, `docs/planning/pitch-roadmap.md`, owns Pitch 21's place in the overall plan. This document owns how the mobile app is built, slice by slice. If the audit and this document disagree about a fact in the code, the audit wins and this document should be corrected.
 
 ## Purpose
 
-Overload's iPhone app is React Native with Expo, rebuilt feature by feature on top of the existing backend. Each existing web feature is rebuilt natively one slice at a time, and each slice is reviewed on a device before the next begins. Android is deferred.
+GainPeak's iPhone app is React Native with Expo, rebuilt feature by feature on top of the existing backend. Each existing web feature is rebuilt natively one slice at a time, and each slice is reviewed on a device before the next begins. Android is deferred.
 
 ## Principles
 
@@ -30,7 +30,7 @@ These apply to slices 21c onward.
 - **Token verification uses `getUser(token)`** on a cookie-less anon client, never local JWT checking, because the web profile loader lazily recreates a missing profile and a locally valid token for a deleted account would recreate an orphan.
 - **The proxy must exempt `/api/mobile`**, or every cookie-less request is redirected to the login page.
 - **Never call an ungated progression builder** from a handler (`gatherRows`, `describeScope`, `getExerciseProgression`). Use the gated queries and serialize the gated result as-is, including `locked`.
-- **Errors:** a failed request returns a status code and `{ error: { code, message, details? } }`, reusing the existing error codes. A request below the minimum app version, sent in the `X-Overload-App-Version` header, gets 426 `upgrade_required`.
+- **Errors:** a failed request returns a status code and `{ error: { code, message, details? } }`, reusing the existing error codes. A request below the minimum app version, sent in the `X-Overload-App-Version` header, gets 426 `upgrade_required`. The header name is a technical contract and keeps its original spelling after the rebrand unless an approved pitch renames it.
 - **App config:** a public `GET /app-config` returns the minimum and latest app version and kill switches.
 - **Retry safety:** natural-key writes (logging a set, starting a workout, logging cardio, absolute edits) are retry-safe already. Create endpoints (goals, gyms, custom exercises, mesocycles, feedback) need an `Idempotency-Key`, stored in a new owned table with RLS, scope-layer coverage, and isolation-suite coverage. Never use client-supplied primary keys, because a collision would reveal that another account's row exists.
 - **Extraction before the endpoints:** the Today view and the workout view are composed in pages today, goal reconciliation is duplicated across actions and pages, and a few reads have side effects on GET (billing sync, import retention). Extract these into account-scoped modules in 21c, so every later slice is mostly a route handler plus native UI.
@@ -41,13 +41,13 @@ These apply to slices 21c onward.
 1. A normal pipeline run builds the slice, merges it into `staging`, and, if the Expo update token is configured for the staging channel only, publishes an over-the-air update to the `staging` channel.
 2. You open the development build on your iPhone, load the staging update, and review the slice against the checklist below.
 3. Findings go back as fixes in the same slice. When the slice is right, you approve it, and the next slice starts.
-4. Slices that are mobile-only skip the web UI preview. Their visual contract is the Mobile design section of the slice's design doc, built with `overload-mobile-ui`.
+4. Slices that are mobile-only skip the web UI preview. Their visual contract is the Mobile design section of the slice's design doc, built with `gainpeak-mobile-ui`.
 
 **Review checklist for every slice:** it gives the same capability as the web feature; it feels native; set entry works one-handed with the right keyboard; safe areas and the keyboard do not hide controls; light and dark both work; loading, empty, error, and unreachable states exist; Free and Pro behave correctly; a second account cannot see the first account's data; and nothing crashes on backgrounding and resuming.
 
 ## Web-only for now
 
-Admin, billing and checkout, public pages, the plan builder, and plan import. Plan import is a long synchronous model call with file uploads and does not survive the app going to the background. The plan builder is dense forms used rarely, and one of its writes (moving an exercise up or down) is relative and unsafe to retry. Sign-in, sign-up, and the password-reset request are built natively. The reset itself completes on the web through the email link. A mobile light edit of planned sets and rep range (an absolute write) may follow the beta.
+Admin, billing and checkout, public pages, and plan import. Plan import is a long synchronous model call with file uploads and does not survive the app going to the background. The plan builder was web-only through slice 21l, because one of its writes (moving an exercise up or down) is relative and unsafe to retry. Overload 2.0 slice A4b brings it to iPhone (owner decision 2026-12-08; planned, not yet shipped): the phone reorders through a new absolute write, every create and remove is keyed, the server applies the same plan rules as on the web, and replacing a session onto an occupied day is an explicit, confirmed choice on a draft block and refused on an active one. Sign-in, sign-up, and the password-reset request are built natively. The reset itself completes on the web through the email link. A mobile light edit of planned sets and rep range (an absolute write) may follow the beta.
 
 ## Slices
 

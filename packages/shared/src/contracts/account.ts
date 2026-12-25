@@ -6,6 +6,7 @@
  * about the acting account only; nothing here names or reveals another.
  */
 import type { Appearance } from "../appearance/appearance";
+import type { WeightUnit } from "../units/weight-unit";
 import type { Capability, Plan } from "../billing/plans";
 import type {
   DisplayState,
@@ -96,7 +97,18 @@ export type EntitlementDto = {
 };
 
 /** Whether the onboarding tour should start on its own (once per account). */
-export type TourStateDto = { autoStart: boolean };
+export type TourStateDto = {
+  autoStart: boolean;
+  /**
+   * Overload 2.0 A5 (spec §6.2, RD-A5-26): the account is eligible for the
+   * one-time "Overload 2.0 is here" invitation on Today, computed on read
+   * (never stored). Always present from an A5 server; optional so an older
+   * server's answer still type-checks, and a missing field means "not
+   * eligible". Installed builds that predate it ignore it. Spent through the
+   * shipped `PUT /me/tour/outcome`.
+   */
+  overload2Invitation?: boolean;
+};
 
 /** `PUT /me/tour/outcome` (Pitch 21k): the outcome now recorded. */
 export type TourOutcomeResponseDto = { outcome: TourOutcomeValue };
@@ -118,6 +130,12 @@ export type MeDto = {
   email: string;
   emailVerified: boolean;
   appearance: Appearance;
+  /**
+   * Weight Units (A4c RD-U11): the account's unit preference, the only
+   * authority for display and entry. Optional so an older server's answer
+   * still type-checks; a missing field means pounds.
+   */
+  weightUnit?: WeightUnit;
   entitlement: EntitlementDto;
   tour: TourStateDto;
   whatsNew: WhatsNewDialogData | null;

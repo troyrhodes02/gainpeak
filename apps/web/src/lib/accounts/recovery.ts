@@ -28,7 +28,7 @@ export { PASSWORD_ERRORS };
  *     and both BEFORE any account lookup, so neither reveals membership.
  *
  *   - setNewPassword — run under the short-lived recovery auth session that
- *     /auth/confirm established. It updates the password, ends every session,
+ *     /auth/confirm/recovery established. It updates the password, ends every session,
  *     and hands the lifter back to /login to sign in fresh. It never touches
  *     Profile.status: suspension is enforced on the next authenticated request
  *     by requireAccount(), so a suspended account can never reset its way back
@@ -116,7 +116,7 @@ export type RequestResetDeps = {
   /** Builds the Supabase auth client bound to this request's cookies. */
   auth: () => Promise<RecoverySupabaseAuth>;
   /**
-   * This deployment's /auth/confirm, passed as Supabase `redirectTo` so the
+   * This deployment's /auth/confirm/recovery, passed as Supabase `redirectTo` so the
    * email link returns to the reset flow, never the bare Site URL (21d QA).
    */
   redirectUrl: () => Promise<string>;
@@ -132,7 +132,7 @@ const defaultRequestDeps: RequestResetDeps = {
   checkAndIncrement,
   throttleKey: "unknown",
   auth: defaultAuth,
-  redirectUrl: requestAuthConfirmUrl,
+  redirectUrl: () => requestAuthConfirmUrl("recovery"),
 };
 
 /**
@@ -192,13 +192,13 @@ export async function requestPasswordReset(
   // scope. See docs/runs/18-public-accounts-recovery-support-report.md (removed in the docs reorganization; see git history).
   if (allowed) {
     // Trigger the Supabase recovery email. Its template links to
-    // `{{ .RedirectTo }}` (this deployment's /auth/confirm),
+    // `{{ .RedirectTo }}` (this deployment's /auth/confirm/recovery),
     // which exchanges the one-time token for the recovery session and continues
     // to /reset-password. Failures are logged by code only — NEVER the address
     // — and never change the result the lifter sees.
     try {
       const authClient = await auth();
-      // The link must come back to /auth/confirm on this deployment. The URL
+      // The link must come back to /auth/confirm/recovery on this deployment. The URL
       // depends only on the request, never on the email (no enumeration).
       const { error } = await authClient.resetPasswordForEmail(email.value, {
         redirectTo: await redirectUrl(),

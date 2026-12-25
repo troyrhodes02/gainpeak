@@ -10,6 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { AccessibilityInfo } from "react-native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { HELP_CONTEXTS } from "@overload/shared/help/contextual";
 import { ApiError } from "../src/api/errors";
 import { ShareWorkoutScreen } from "../src/sharing/ShareWorkoutScreen";
 import { SendInOverloadScreen } from "../src/social/SendInOverloadScreen";
@@ -112,7 +113,7 @@ describe("N9 share screen: three actions", () => {
         <ShareWorkoutScreen kind="template" id="sess1" />
       </Providers>,
     );
-    await fireEvent.press(await screen.findByText("Send in Overload"));
+    await fireEvent.press(await screen.findByText("Send in GainPeak"));
     expect(mockRouter.push).toHaveBeenCalledWith(
       "/share-send?kind=template&id=sess1&title=Upper%20A",
     );
@@ -233,8 +234,10 @@ describe("N4 Person", () => {
     );
     expect(await screen.findByText("Push / Pull / Legs.")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Add friend" }));
+    // Overload 2.0 B (design §6.9): an outgoing request is "Requested ▾",
+    // whose menu holds Cancel request and Block.
     expect(
-      await screen.findByRole("button", { name: "Cancel request" }),
+      await screen.findByRole("button", { name: "Requested" }),
     ).toBeTruthy();
   });
 
@@ -363,10 +366,19 @@ describe("N7 Shared with me / by me", () => {
       createdAt: "2026-11-28T00:00:00.000Z",
       respondedAt: null,
     };
+    // GainPeak 2.0 E5b (RD-E-81): each direction one page of 20.
+    const page = <T,>(items: T[]) => ({
+      items,
+      page: 1,
+      pageSize: 20,
+      total: items.length,
+      totalPages: 1,
+    });
     serve({
-      "GET /invitations": {
-        incoming: [item],
-        outgoing: [{ ...item, id: "o1" }],
+      "GET /invitations?incomingPage=1&outgoingPage=1": {
+        incoming: page([item]),
+        outgoing: page([{ ...item, id: "o1" }]),
+        pendingIncoming: 1,
       },
     });
     await render(
@@ -380,6 +392,62 @@ describe("N7 Shared with me / by me", () => {
     expect(
       await screen.findByRole("button", { name: "Withdraw" }),
     ).toBeTruthy();
+    // One page each: no pager.
+    expect(screen.queryByTestId("shared-by-pager")).toBeNull();
+  });
+
+  it("a long inbox pages: the next page is read with the other list's page kept (E5b)", async () => {
+    const item = (n: number, status = "pending") => ({
+      id: `i${n}`,
+      kind: "template",
+      title: `Workout ${n}`,
+      summary: "2 exercises · sets and rep ranges",
+      status,
+      person: sam,
+      createdAt: "2026-11-28T00:00:00.000Z",
+      respondedAt: null,
+    });
+    const incoming = (p: number) => ({
+      items:
+        p === 1
+          ? Array.from({ length: 20 }, (_, i) => item(i + 1))
+          : [item(21, "accepted")],
+      page: p,
+      pageSize: 20,
+      total: 21,
+      totalPages: 2,
+    });
+    const outgoing = {
+      items: [],
+      page: 1,
+      pageSize: 20,
+      total: 0,
+      totalPages: 1,
+    };
+    serve({
+      "GET /invitations?incomingPage=1&outgoingPage=1": {
+        incoming: incoming(1),
+        outgoing,
+        pendingIncoming: 20,
+      },
+      "GET /invitations?incomingPage=2&outgoingPage=1": {
+        incoming: incoming(2),
+        outgoing,
+        pendingIncoming: 20,
+      },
+    });
+    await render(
+      <Providers>
+        <InvitationsScreen />
+      </Providers>,
+    );
+    expect(await screen.findByText("Workout 20")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("shared-with-pager-next"));
+    expect(await screen.findByText("Workout 21")).toBeTruthy();
+    expect(screen.queryByText("Workout 20")).toBeNull();
+    // Page 2 holds only an earlier one: Earlier, no Pending section.
+    expect(screen.getByText("Earlier")).toBeTruthy();
+    expect(screen.queryByText("Pending")).toBeNull();
   });
 });
 
@@ -451,6 +519,23 @@ describe("My profile saves only what changed (post-TestFlight cleanup)", () => {
     // Saving again with nothing changed sends nothing to overwrite.
     await fireEvent.press(screen.getByRole("button", { name: "Save" }));
     expect(patches).toEqual([{ bio: "Lifting since 2019." }, {}]);
+  });
+
+  it("Overload 2.0 A5 CX3: the footer's ? opens Profile & privacy help and sends nothing", async () => {
+    const patches = serveProfile();
+    await render(
+      <Providers>
+        <MyProfileScreen />
+      </Providers>,
+    );
+    await screen.findByLabelText("Bio");
+    const b = screen.getByTestId("help-button-settings.privacy");
+    expect(b.props.accessibilityLabel).toBe(
+      HELP_CONTEXTS["settings.privacy"].label,
+    );
+    await fireEvent.press(b);
+    expect(screen.getByTestId("help-sheet")).toBeTruthy();
+    expect(patches).toEqual([]);
   });
 
   it("a privacy change on this screen is sent, and only it", async () => {

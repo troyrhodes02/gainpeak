@@ -10,8 +10,9 @@ import type {
   LoggedSessionStatusValue as LoggedSessionStatus,
   ResolvableMissedDayOutcome,
 } from "../enums";
-import type { MuscleGroupValue } from "../exercises/taxonomy";
+import type { EquipmentValue, MuscleGroupValue } from "../exercises/taxonomy";
 import type { CardioOccurrenceDto } from "./cardio";
+import type { WeightDto } from "./units";
 
 export type DashboardExercisePreview = {
   name: string;
@@ -20,6 +21,12 @@ export type DashboardExercisePreview = {
   /** Performed/planned exercise identity, so the dashboard can derive its tag (OVE-28). */
   exerciseId: string;
   isGymVariable: boolean;
+  /**
+   * Overload 2.0 A3: the working sets planned and saved, for the workout
+   * card's set ring. Optional so an older server's answer still type-checks.
+   */
+  plannedSets?: number;
+  setsDone?: number;
 };
 
 export type MissedDayInfo = {
@@ -42,6 +49,11 @@ export type DashboardTodayDto = {
   gymName: string | null;
   exercises: DashboardExercisePreview[];
   setsLogged: number;
+  /**
+   * Overload 2.0 A3: when this session was last finished, and where ("last
+   * trained Mon, Nov 30"), or null if never. Absent from an older server.
+   */
+  lastTrained?: { on: string; gymName: string | null } | null;
   /** Today's cardio (Cardio Logging): independent of the lifting state. */
   cardio: CardioOccurrenceDto[];
 };
@@ -74,6 +86,11 @@ export type ExerciseCardDto = {
   isGymVariable: boolean;
   /** False for a pure bodyweight exercise: sets are reps only, no weight input. */
   requiresExternalWeight: boolean;
+  /**
+   * Overload 2.0 A3 workout: the performed exercise's equipment, for the
+   * editor's step sizes only (OD-13). Absent from an older server.
+   */
+  equipmentType?: EquipmentValue;
   gymName: string | null;
   plannedSets: number;
   plannedRepRange: { min: number; max: number };
@@ -86,6 +103,11 @@ export type ExerciseCardDto = {
    * Display/prefill only — never written on its own.
    */
   suggestedWeightLbs: number | null;
+  /**
+   * Weight Units (A4c §11.3): the offered weight in both units and the unit
+   * it was typed in (it is a stored set's weight). Unit-aware reads only.
+   */
+  suggestedWeight?: WeightDto | null;
   /**
    * Always false since Prescription-Aware Intelligence (RD-9): the gym
    * baseline is no longer a weight source. Kept so older readers parse.
@@ -125,6 +147,12 @@ export type ExerciseCardDto = {
    */
   openEnded?: boolean;
   /**
+   * Overload 2.0 A3b: the lifter added this open-ended exercise to a planned
+   * workout; it belongs to this workout only, never to the plan. Absent from
+   * an older server: treat as false.
+   */
+  added?: boolean;
+  /**
    * Pitch 27: on an open-ended exercise of a workout prepared from a shared
    * workout's structure, how many set rows it starts with. While the workout
    * is open the server already sends rows up to max(preparedSets, saved + 1),
@@ -138,6 +166,8 @@ export type ExerciseCardDto = {
     /** The LoggedSet's id when saved (in-card correction); null otherwise. */
     loggedSetId: string | null;
     weightLbs: number | null;
+    /** Weight Units (A4c §11.3): the weight in both units and its entered unit. Unit-aware reads only. */
+    weight?: WeightDto | null;
     reps: number | null;
     /** Recorded reps in reserve; null when not recorded or not saved (never 0). */
     rir: number | null;
@@ -157,7 +187,13 @@ export type PreviousPerformanceDto = {
   /** True for a gym-variable exercise: only this gym's history counts. */
   gymScoped: boolean;
   /** Set-number order, extras included. Null weight = a bodyweight set. */
-  sets: { setNumber: number; weightLbs: number | null; reps: number }[];
+  sets: {
+    setNumber: number;
+    weightLbs: number | null;
+    /** Weight Units (A4c §11.3): the weight in both units and its entered unit. Unit-aware reads only. */
+    weight?: WeightDto | null;
+    reps: number;
+  }[];
   /** The workout it was logged in ("Push"); null when it had no session. */
   sessionName: string | null;
   /** That occurrence's planned rep range (its copied plan context). */
@@ -264,17 +300,29 @@ export type LoggedWorkoutDetailDto = {
     plannedSets: number;
     /** Pitch 25: a Wing-It exercise — no plan, no "x of y planned sets". */
     openEnded?: boolean;
+    /** Overload 2.0 A3b: added to a planned workout (this workout only). */
+    added?: boolean;
     /**
      * Workout Corrections & Recovery (additive): the performed exercise's
      * muscle group, where Edit workout's picker starts. Absent from an older
      * server.
      */
     primaryMuscle?: MuscleGroupValue;
+    /**
+     * Overload 2.0 A4 (spec §6.4, RD-A4-23): present only on a finished
+     * workout's exercise whose best working set here beat every earlier
+     * finished performance's best set, in the same scope (the gym for a
+     * machine). `loggedSetId` is the set a progress card opens on. Absent
+     * from an older server.
+     */
+    newBestSet?: NewBestSetDto;
     sets: {
       loggedSetId: string;
       setNumber: number;
       /** Null for a bodyweight (reps-only) set — shown as reps, never "0 lbs". */
       weightLbs: number | null;
+      /** Weight Units (A4c §11.3): the weight in both units and its entered unit. Unit-aware reads only. */
+      weight?: WeightDto | null;
       reps: number;
       /** Recorded reps in reserve; null = not recorded (never shown as 0). */
       rir: number | null;
@@ -282,6 +330,23 @@ export type LoggedWorkoutDetailDto = {
       extra: boolean;
     }[];
   }[];
+};
+
+/** A new best set and the best it beat (A4 spec §6.4). Free. */
+export type NewBestSetDto = {
+  loggedSetId: string;
+  /** Null for a bodyweight lift's set (most reps). */
+  weightLbs: number | null;
+  /** Weight Units (A4c §11.3): the weight in both units and its entered unit. Unit-aware reads only. */
+  weight?: WeightDto | null;
+  reps: number;
+  previousBest: {
+    weightLbs: number | null;
+    /** Weight Units (A4c §11.3): the weight in both units and its entered unit. Unit-aware reads only. */
+    weight?: WeightDto | null;
+    reps: number;
+    dateIso: string;
+  };
 };
 
 export type MissedDayResolutionDto = {
@@ -425,6 +490,11 @@ export type AddExerciseCandidateDto = {
  */
 export type AddExerciseContextDto = {
   loggedSessionId: string;
+  /**
+   * A planned workout (Overload 2.0 A3b): the exercise is added to this
+   * workout only, never to the plan. Absent from servers before A3b.
+   */
+  planned?: boolean;
   selectedMuscle: MuscleGroupValue | "all";
   selectedMuscleLabel: string;
   candidates: AddExerciseCandidateDto[];

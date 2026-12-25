@@ -180,14 +180,15 @@ for (const [label, viewport] of [
     const p = await newPage(browser, viewport);
     await signIn(p);
     await expect(whatsNewDialog(p)).toHaveCount(0);
-    // OVE-119: What's New is a navigation destination (Account & app),
-    // in the sidebar on desktop and the menu sheet on a phone.
+    // Overload 2.0 A2: in the sidebar on desktop; on a phone, You → the
+    // gear → Settings.
     if (label === "375") {
-      await p.getByRole("button", { name: "Open navigation" }).click();
       await p
-        .getByRole("dialog")
-        .getByRole("link", { name: "What's New" })
+        .getByRole("navigation", { name: "Primary" })
+        .getByRole("link", { name: "You" })
         .click();
+      await p.getByRole("link", { name: "Settings" }).click();
+      await p.getByRole("link", { name: "What's New" }).click();
     } else {
       await p
         .getByRole("navigation", { name: "Primary" })
@@ -195,18 +196,18 @@ for (const [label, viewport] of [
         .click();
     }
     await expect(p).toHaveURL(/\/settings\/whats-new$/);
-    await expect(p).toHaveTitle("What's New · Overload");
+    await expect(p).toHaveTitle("What's New · GainPeak");
     await expect(
       p.getByRole("heading", { level: 1, name: "What's New" }),
     ).toBeVisible();
     await expect(
       // The previous route stays mounted (hidden); assert the visible one.
       p
-        .getByText("Every update to Overload, newest first.")
+        .getByText("Every update to GainPeak, newest first.")
         .filter({ visible: true }),
     ).toHaveCount(1);
     const empty = p.getByText(
-      "No updates yet. When something changes in Overload, it's listed here.",
+      "No updates yet. When something changes in GainPeak, it's listed here.",
     );
     if (NEWEST) {
       // Every shipped entry is listed, newest first.

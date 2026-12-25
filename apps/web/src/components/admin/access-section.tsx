@@ -72,7 +72,7 @@ export function AccessSection({
         toast.success(
           suspend
             ? `${target.label} is suspended.`
-            : `${target.label} can use Overload again.`,
+            : `${target.label} can use GainPeak again.`,
         );
       }
     });
@@ -85,8 +85,8 @@ export function AccessSection({
       <h2 className="text-base font-semibold">Access</h2>
       <p className="text-sm text-muted-foreground">
         {suspend
-          ? "This account can use Overload."
-          : "Suspended accounts can't use Overload. Their training history is kept."}
+          ? "This account can use GainPeak."
+          : "Suspended accounts can't use GainPeak. Their training history is kept."}
       </p>
       <AlertDialog
         open={open}
@@ -114,8 +114,8 @@ export function AccessSection({
             </AlertDialogTitle>
             <AlertDialogDescription>
               {suspend
-                ? `${who} won't be able to use Overload, starting with their next request, even if they're signed in now. Nothing in the account is deleted, and you can reactivate it any time.`
-                : `${who} will be able to sign in and use Overload again, with everything as they left it.`}
+                ? `${who} won't be able to use GainPeak, starting with their next request, even if they're signed in now. Nothing in the account is deleted, and you can reactivate it any time.`
+                : `${who} will be able to sign in and use GainPeak again, with everything as they left it.`}
             </AlertDialogDescription>
             <p className="text-sm text-muted-foreground">
               This is recorded in the audit log.

@@ -75,7 +75,7 @@ export const LATE_CLAUSES: Record<"planned" | "underway", string> = {
 };
 
 export const WELCOMES: readonly string[] = [
-  "Welcome to Overload, {N}.",
+  "Welcome to GainPeak, {N}.",
   "Welcome, {N}.",
 ];
 

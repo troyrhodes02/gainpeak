@@ -12,13 +12,14 @@ export function Toaster(props: ToasterProps) {
     <Sonner
       theme="system"
       position="bottom-center"
-      // Sit above the phone thumb-reach action bars (fixed to the bottom edge).
+      // Sit above the phone thumb-reach action bars, which sit above the tab
+      // bar while it shows (--tabbar-space, Overload 2.0 A2).
       offset={{ bottom: 80 }}
-      mobileOffset={{ bottom: 80 }}
+      mobileOffset={{ bottom: "calc(80px + var(--tabbar-space, 0px))" }}
       toastOptions={{
         classNames: {
           toast:
-            "!bg-popover !text-popover-foreground !border-border !shadow-md",
+            "!bg-popover !text-popover-foreground !border-border !shadow-float",
           description: "!text-muted-foreground",
           actionButton: "!bg-primary !text-primary-foreground",
         },

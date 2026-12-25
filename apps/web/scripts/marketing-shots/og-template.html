@@ -1,0 +1,76 @@
+<!doctype html>
+<!--
+  The social image (Overload 2.0 D, design §8; spec §9.6; RD-D-20, RD-D-21,
+  RD-D-58). Rendered by og.ts at 1200 x 630, DPR 1. Every placeholder is filled
+  by og-compose.ts: colors from packages/shared/src/design/tokens.ts (dark),
+  the lockup, and the committed dark desktop Today capture.
+
+  LOCKUP: an element capture of the shipped GainPeakLockup (the mark
+  /brand/gainpeak-mark.svg beside the word in the deployment's own Geist),
+  taken from the preview's dark /welcome header with a transparent
+  background and scaled so the mark is 48 px tall (RD-E-125). The word is never typed
+  here. No glow, no tagline, no claim text.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        background-color: {{CANVAS}};
+      }
+      body {
+        position: relative;
+        background-image: radial-gradient(
+          80% 60% at 50% 0%,
+          {{CANVAS_WASH}},
+          transparent 70%
+        );
+      }
+      .lockup {
+        position: absolute;
+        left: 80px;
+        top: 50%;
+        transform: translateY(-50%);
+        display: block;
+      }
+      .frame {
+        position: absolute;
+        left: {{FRAME_LEFT}}px;
+        top: {{FRAME_TOP}}px;
+        width: {{FRAME_WIDTH}}px;
+        height: {{FRAME_HEIGHT}}px;
+        border-radius: {{RADIUS_CARD}}px;
+        overflow: hidden;
+        background-color: {{SURFACE}};
+        box-shadow:
+          0 0 0 1px {{CARD_RING}},
+          {{ELEVATION_CARD}};
+      }
+      .frame img {
+        position: absolute;
+        left: {{SHOT_LEFT}}px;
+        top: {{SHOT_TOP}}px;
+        width: {{SHOT_WIDTH}}px;
+        height: auto;
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <img
+      class="lockup"
+      src="{{LOCKUP_SRC}}"
+      width="{{LOCKUP_WIDTH}}"
+      height="{{LOCKUP_HEIGHT}}"
+      alt=""
+    />
+    <div class="frame">
+      <img src="{{SHOT_SRC}}" width="{{SHOT_WIDTH}}" alt="" />
+    </div>
+  </body>
+</html>

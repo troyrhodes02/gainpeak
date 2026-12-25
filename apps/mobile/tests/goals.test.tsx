@@ -32,17 +32,20 @@ import {
   resetCelebrated,
   scopeFootnote,
 } from "../src/goals/goal-model";
+import { goalCardSentence } from "@overload/shared/goals/goal-card";
 import { resetNotices, useNotice } from "../src/ui/notice-store";
 import { haptic } from "../src/ui/haptics";
 import { Providers } from "./harness";
 
 const mockApi = { request: jest.fn() };
 jest.mock("../src/api/ApiProvider", () => ({ useApi: () => mockApi }));
+const mockSetParams = jest.fn();
 const mockRouter = {
   push: jest.fn(),
   replace: jest.fn(),
   back: jest.fn(),
   dismissTo: jest.fn(),
+  setParams: (p: unknown) => mockSetParams(p),
 };
 jest.mock("expo-router", () => ({
   Stack: { Screen: () => null },
@@ -203,12 +206,19 @@ describe("G1 Goals", () => {
     );
     expect(await screen.findByText("Goal reached")).toBeTruthy();
     expect(screen.getByText("Deadlift · 405 lb × 1")).toBeTruthy();
+    // GoalCards with one-line rings replace the flat bars (A4 RD-A4-14).
     expect(screen.getByText("85%")).toBeTruthy();
-    expect(screen.getByText("No performance recorded yet")).toBeTruthy();
-    expect(screen.getByText("Leg Press · Downtown Gym")).toBeTruthy();
+    expect(screen.getByText("—")).toBeTruthy();
+    expect(screen.queryByText("0%")).toBeNull();
+    expect(screen.queryByTestId("goal-progress-fill")).toBeNull();
+    expect(
+      screen.getByText("No performance recorded yet · Downtown Gym"),
+    ).toBeTruthy();
+    expect(screen.getByText("Goal · Leg Press")).toBeTruthy();
+    expect(screen.getAllByTestId("goal-card")).toHaveLength(2);
     expect(haptic.success).toHaveBeenCalledTimes(1);
     await fireEvent.press(
-      screen.getByRole("button", { name: activeGoalLabel(BENCH) }),
+      screen.getByRole("button", { name: goalCardSentence(BENCH) }),
     );
     expect(mockRouter.push).toHaveBeenCalledWith("/goals/goal-bench");
     await fireEvent.press(screen.getByRole("button", { name: "New goal" }));
@@ -311,9 +321,14 @@ describe("G3 Goal", () => {
         <NoticeProbe />
       </Providers>,
     );
-    expect(await screen.findByText("224 lb e1RM")).toBeTruthy();
-    expect(screen.getByText("from 195 × 5 · Nov 18")).toBeTruthy();
+    expect(
+      await screen.findByText("224 lb e1RM · from 195 × 5 · Nov 18"),
+    ).toBeTruthy();
     expect(screen.getByText("263 lb e1RM")).toBeTruthy();
+    expect(screen.getByLabelText("85 percent of goal")).toBeTruthy();
+    expect(
+      screen.getByText("Barbell Bench Press · set Oct 12, 2026"),
+    ).toBeTruthy();
     await fireEvent.press(
       screen.getByRole("button", { name: "Exercise history" }),
     );
@@ -403,9 +418,10 @@ describe("G3 Goal", () => {
 
 describe("G2 Goal history", () => {
   it("lists reached and archived goals with their outcomes", async () => {
+    // GainPeak 2.0 E5b (RD-E-77): one page of 10 from `?page=`.
     serve({
-      "GET /goals/history": {
-        goals: [
+      "GET /goals/history?page=1": {
+        items: [
           {
             ...LEG_PRESS,
             outcome: "completed",
@@ -414,6 +430,10 @@ describe("G2 Goal history", () => {
             gymArchived: true,
           },
         ],
+        page: 1,
+        pageSize: 10,
+        total: 1,
+        totalPages: 1,
       },
     });
     await render(
@@ -421,10 +441,46 @@ describe("G2 Goal history", () => {
         <GoalHistoryScreen />
       </Providers>,
     );
-    expect(
-      await screen.findByText("Leg Press · Downtown Gym (archived)"),
-    ).toBeTruthy();
+    expect(await screen.findByText("Leg Press · Downtown Gym")).toBeTruthy();
     expect(screen.getByText("400 lb × 10 · Reached Nov 20, 2026")).toBeTruthy();
+    expect(screen.getByText("Archived")).toBeTruthy();
+    // One page: no pager.
+    expect(screen.queryByTestId("goal-history-pager")).toBeNull();
+  });
+
+  it("pages of 10: the pager reads the next page and keeps it in the route (E5b)", async () => {
+    const goal = (n: number) => ({
+      ...LEG_PRESS,
+      goalId: `g-${n}`,
+      exerciseName: `Lift ${n}`,
+      outcome: "completed" as const,
+      archivedAtIso: "2026-11-20T15:00:00.000Z",
+      archivedLabel: "Nov 20, 2026",
+      gymArchived: false,
+    });
+    const pageOf = (p: number) => ({
+      items: Array.from({ length: p === 1 ? 10 : 2 }, (_, i) =>
+        goal((p - 1) * 10 + i + 1),
+      ),
+      page: p,
+      pageSize: 10,
+      total: 12,
+      totalPages: 2,
+    });
+    serve({
+      "GET /goals/history?page=1": pageOf(1),
+      "GET /goals/history?page=2": pageOf(2),
+    });
+    await render(
+      <Providers>
+        <GoalHistoryScreen />
+      </Providers>,
+    );
+    expect(await screen.findByTestId("goal-history-pager")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("goal-history-pager-next"));
+    expect(await screen.findByText(/Lift 12/)).toBeTruthy();
+    expect(screen.queryByText(/Lift 1 /)).toBeNull();
+    expect(mockSetParams).toHaveBeenLastCalledWith({ page: "2" });
   });
 });
 
@@ -448,7 +504,7 @@ describe("G5 Set goal", () => {
 
   async function fill(weight: string, reps: string) {
     await fireEvent.changeText(
-      await screen.findByLabelText("Target weight (lb)"),
+      await screen.findByLabelText("Target weight in pounds"),
       weight,
     );
     await fireEvent.changeText(screen.getByLabelText("Target reps"), reps);
@@ -498,7 +554,7 @@ describe("G5 Set goal", () => {
       body: {
         exerciseId: "ex-leg",
         gymId: "gym-downtown",
-        targetWeightLbs: 400,
+        targetWeight: { value: 400, unit: "lb" },
         targetReps: 10,
       },
       headers: { "Idempotency-Key": expect.stringMatching(/^ovl-/) },
@@ -621,7 +677,7 @@ describe("G5 Set goal", () => {
         "Barbell Bench Press already has an active goal.",
       ),
     ).toBeTruthy();
-    expect(screen.queryByLabelText("Target weight (lb)")).toBeNull();
+    expect(screen.queryByLabelText("Target weight in pounds")).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "View goal" }));
     expect(mockRouter.push).toHaveBeenCalledWith("/goals/goal-bench");
   });

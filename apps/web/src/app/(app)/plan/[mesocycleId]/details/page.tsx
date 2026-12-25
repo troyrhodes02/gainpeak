@@ -5,7 +5,7 @@ import { getMesocycleWeek } from "@/lib/plan/queries";
 import { updateMesocycleDetailsAction } from "../../actions";
 import { requireAccount } from "@/lib/data/account";
 
-export const metadata = { title: "Edit details · Overload" };
+export const metadata = { title: "Edit details · GainPeak" };
 
 type PageProps = { params: Promise<{ mesocycleId: string }> };
 
@@ -21,8 +21,10 @@ export default async function EditDetailsPage({ params }: PageProps) {
     <section className="space-y-6 pb-24 md:pb-0">
       <div className="space-y-1">
         <BackLink href={`/plan/${m.id}`} label={m.name} />
-        <h1 className="text-lg font-semibold">Edit details</h1>
-        <p className="text-sm text-muted-foreground">
+        <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
+          Edit details
+        </h1>
+        <p className="text-sm text-text-secondary">
           Started from {m.splitLabel}
         </p>
       </div>
@@ -41,7 +43,7 @@ export default async function EditDetailsPage({ params }: PageProps) {
         }}
       />
       {m.status === "draft" && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-text-secondary">
           A draft can be saved incomplete. It won&apos;t activate until the
           checklist on its week is clear.
         </p>

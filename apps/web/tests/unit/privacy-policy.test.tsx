@@ -53,6 +53,12 @@ describe("where the policy lives", () => {
     expect(PRIVACY_POLICY_URL).toBe("https://www.overloadtraining.app/privacy");
   });
 
+  it("names the website by the canonical origin's host (follows the domain cutover)", async () => {
+    const host = new URL(PUBLIC_SITE_ORIGIN).host;
+    expect(text(await renderPage())).toContain(`use the website (${host})`);
+    expect(read(PAGE)).not.toMatch(/overloadtraining\.app|gainpeak\.app/);
+  });
+
   it("is public signed in and signed out, never bounced to /login", () => {
     expect(MARKETING_PATHS).toContain(PRIVACY_POLICY_PATH);
     expect(isPublicPath(PRIVACY_POLICY_PATH)).toBe(true);
@@ -89,7 +95,7 @@ describe("the page", () => {
   it("has a title, a real publication date, and canonical metadata", async () => {
     const mod = await import("@/app/(marketing)/privacy/page");
     expect(mod.PRIVACY_POLICY_UPDATED_ON).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(mod.metadata.title).toBe("Privacy Policy · Overload");
+    expect(mod.metadata.title).toBe("Privacy Policy · GainPeak");
     expect(mod.metadata.alternates?.canonical).toBe(
       canonicalUrl(PRIVACY_POLICY_PATH),
     );
@@ -111,7 +117,7 @@ describe("the page", () => {
   it("covers every section Apple and the owner asked for", async () => {
     const t = text(await renderPage());
     for (const heading of [
-      "Who runs Overload",
+      "Who runs GainPeak",
       "What we collect",
       "Account information",
       "Training records",
@@ -173,6 +179,27 @@ describe("the page", () => {
   });
 });
 
+describe("who can see your data matches Overload 2.0 C (RD-C-34, RD-C-122)", () => {
+  it("names exactly what other accounts can see, and no longer says nobody can", async () => {
+    const t = text(await renderPage());
+    expect(t).toContain(
+      "No other GainPeak account can see your data, except your username, display name and bio, to people who can open your profile; the workouts and blocks you choose to send; and anything you turn on under Shown to friends, which only your friends see.",
+    );
+    expect(t).not.toContain(
+      "No other GainPeak account can see your data. We share",
+    );
+    // What you choose to show is collected, and listed with the account.
+    expect(t).toContain(
+      "Your profile and friends: an optional display name and bio, whether people can find you by username, who can send you workouts, what you choose to show friends, and your friends and the accounts you block.",
+    );
+  });
+
+  it("moved its date with the change", async () => {
+    const mod = await import("@/app/(marketing)/privacy/page");
+    expect(mod.PRIVACY_POLICY_UPDATED_ON).toBe("2026-12-15");
+  });
+});
+
 describe("progress cards: the media claims match the app (OVE-315)", () => {
   // The iPhone app's permission strings and plugins live in app.config.ts.
   // Whatever the app can ask iOS for, the policy must describe, and the
@@ -222,13 +249,13 @@ describe("progress cards: the media claims match the app (OVE-315)", () => {
     expect(t).toContain("iOS may also ask for the microphone");
     expect(t).toContain("the card video is made without sound");
     expect(t).toContain("Save Image and Save Video in the share sheet");
-    expect(t).toContain("doesn't let Overload read your library");
+    expect(t).toContain("doesn't let GainPeak read your library");
   });
 
   it("says media stays on the device, backed by the cards guards", async () => {
     const t = text(await renderPage());
     expect(t).toContain(
-      "Overload doesn't upload your photo, your video, or the finished card to its servers",
+      "GainPeak doesn't upload your photo, your video, or the finished card to its servers",
     );
     // cards-guards.test.ts pins the code side: no card file uploads or
     // touches Storage, and the web composer and recorder make no network

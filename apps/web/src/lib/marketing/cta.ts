@@ -63,13 +63,13 @@ const SIGN_IN: CtaAction = { label: "Sign in", href: "/login" };
 /** The CTA's trial note (OVE-118): short; /pricing explains the trial in full. */
 export const TRIAL_NOTE = TRIAL_NOTE_TEXT;
 export const INVITE_NOTE =
-  "Overload is invite-only right now. You'll need an invite code to create an account.";
-export const CLOSED_NOTE = "Overload isn't taking new accounts right now.";
+  "GainPeak is invite-only right now. You'll need an invite code to create an account.";
+export const CLOSED_NOTE = "GainPeak isn't taking new accounts right now.";
 
 export function resolveCta(ctx: MarketingContext): ResolvedCta {
   if (ctx.signedIn) {
     return {
-      primary: { label: "Open Overload", href: "/" },
+      primary: { label: "Open GainPeak", href: "/" },
       secondary: null,
       note: null,
       closed: false,

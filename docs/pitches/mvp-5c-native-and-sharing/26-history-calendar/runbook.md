@@ -13,7 +13,7 @@ What the owner does outside the codebase. The run delivered Pitch 26 to staging;
 | Expo **staging** update (runtime `2e4a65d9cd…`, unchanged) | Published — group `dfb608c8…` (§4) |
 | Owner device check 1 — calendar history navigation | **Passed** (owner, physical iPhone, 2026-11-28) |
 | Owner device check 2 — Wing-It and planned on the same day | **Passed** (owner, physical iPhone, 2026-11-28) |
-| Production release (web + API) | Approved by the owner 2026-11-28; release branch `release/26-history-calendar`, record `docs/releases/2026-11-pitch-26-history-calendar-production.md` |
+| Production release (web + API) | **Released 2026-11-28**: #386 squash `f7d7624`, deployment `dpl_FzeymNwzhzEsahDEYquXh3KSCVuV` Ready on `www.overloadtraining.app`; synced into staging. Record `docs/releases/2026-11-pitch-26-history-calendar-production.md` |
 | Production Expo update / iOS build / TestFlight | **Not authorized** and not done. TestFlight 1.0.0 (2) is untouched. Pitch 25 and Pitch 26 native screens are candidates for the next combined, separately approved native release |
 
 ## 2. Owner device checks (one at a time, on Overload Dev)

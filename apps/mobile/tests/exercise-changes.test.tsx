@@ -7,11 +7,15 @@
  */
 import { ActionSheetIOS } from "react-native";
 import {
+  act,
   fireEvent,
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react-native";
+import { helpArticle } from "@overload/shared/help/catalog";
+import { HELP_CONTEXTS } from "@overload/shared/help/contextual";
 import type { SwapContextDto } from "@overload/shared/contracts/logging";
 import { ApiError } from "../src/api/errors";
 import {
@@ -30,8 +34,24 @@ import { card, rows, view, workout } from "./fixtures/workout";
 const mockApi = { request: jest.fn() };
 jest.mock("../src/api/ApiProvider", () => ({ useApi: () => mockApi }));
 const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };
+// The header's right item, kept for the A5 "?" checks (still drawn as nothing).
+let mockHeaderRight: React.ReactNode = null;
 jest.mock("expo-router", () => ({
-  Stack: { Screen: () => null },
+  Stack: {
+    Screen: ({
+      options,
+    }: {
+      options?: {
+        unstable_headerRightItems?: (
+          p: object,
+        ) => { element?: React.ReactNode }[];
+      };
+    }) => {
+      mockHeaderRight =
+        options?.unstable_headerRightItems?.({})[0]?.element ?? null;
+      return null;
+    },
+  },
   get router() {
     return mockRouter;
   },
@@ -138,8 +158,8 @@ describe("which actions a card offers", () => {
 });
 
 describe("marking an exercise not done", () => {
-  it("More ▸ Didn't do this exercise sends one request and shows the server's answer", async () => {
-    const sheet = sheetPicks("Didn't do this exercise");
+  it("Didn't do this exercise sends one request and shows the server's answer", async () => {
+    const sheet = sheetPicks("Cancel");
     serve({
       "/workouts/ls-1": view(),
       "/logged-exercises/le-bench/skipped": ({ body }: { body?: unknown }) => ({
@@ -148,19 +168,20 @@ describe("marking an exercise not done", () => {
       }),
     });
     await open();
+    // A3 (RD-A3-15): Swap, Correct and Didn't do are the card's own actions;
+    // More keeps only the details here.
     await fireEvent.press(
       screen.getByRole("button", { name: "More for Barbell Bench Press" }),
     );
     expect(sheet.mock.calls[0]![0]).toMatchObject({
       title: "Barbell Bench Press",
-      options: [
-        "About this exercise",
-        "Swap exercise",
-        "Didn't do this exercise",
-        "Cancel",
-      ],
-      cancelButtonIndex: 3,
+      options: ["About this exercise", "Cancel"],
+      cancelButtonIndex: 1,
     });
+    expect(writes()).toEqual([]);
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Didn't do this exercise" }),
+    );
     expect(
       await screen.findByText(
         "Not done today. It won't count toward progression.",
@@ -195,18 +216,17 @@ describe("marking an exercise not done", () => {
   });
 
   it("a failed request leaves the card as it was and says why", async () => {
-    sheetPicks("Didn't do this exercise");
     serve({
       "/workouts/ls-1": view(),
       "/logged-exercises/le-bench/skipped": new ApiError("network", "offline"),
     });
     await open();
     await fireEvent.press(
-      screen.getByRole("button", { name: "More for Barbell Bench Press" }),
+      screen.getByRole("button", { name: "Didn't do this exercise" }),
     );
     expect(
       await screen.findByText(
-        "Couldn't update this exercise — Overload needs a connection.",
+        "Couldn't update this exercise — GainPeak needs a connection.",
       ),
     ).toBeTruthy();
     // Still loggable: nothing was marked.
@@ -215,7 +235,6 @@ describe("marking an exercise not done", () => {
   });
 
   it("a refusal shows the server's words and re-reads the workout", async () => {
-    sheetPicks("Didn't do this exercise");
     let reads = 0;
     serve({
       "/workouts/ls-1": () => {
@@ -230,7 +249,7 @@ describe("marking an exercise not done", () => {
     });
     await open();
     await fireEvent.press(
-      screen.getByRole("button", { name: "More for Barbell Bench Press" }),
+      screen.getByRole("button", { name: "Didn't do this exercise" }),
     );
     expect(
       await screen.findByText(
@@ -240,7 +259,7 @@ describe("marking an exercise not done", () => {
     await waitFor(() => expect(reads).toBeGreaterThan(1));
   });
 
-  it("with every set saved the sheet says what Change exercise does and offers it (OVE-319)", async () => {
+  it("with every set saved Correct is offered, and Swap and Didn't do say why not (OVE-319, A3)", async () => {
     const sheet = sheetPicks("Cancel");
     serve({
       "/workouts/ls-1": view(
@@ -255,19 +274,38 @@ describe("marking an exercise not done", () => {
       screen.getByRole("button", { name: "More for Barbell Bench Press" }),
     );
     expect(sheet.mock.calls[0]![0]).toMatchObject({
-      message: SETS_LOGGED_MESSAGE,
-      options: ["About this exercise", "Change exercise", "Cancel"],
+      options: ["About this exercise", "Cancel"],
     });
+    const correct = screen.getByRole("button", { name: "Correct exercise" });
+    expect(correct.props.accessibilityState.disabled).toBe(false);
+    const swap = screen.getByRole("button", { name: "Swap exercise" });
+    expect(swap.props.accessibilityState.disabled).toBe(true);
+    expect(swap.props.accessibilityHint).toBe(
+      "Swap is for an exercise with no logged sets. Use Correct.",
+    );
+    const skip = screen.getByRole("button", {
+      name: "Didn't do this exercise",
+    });
+    expect(skip.props.accessibilityState.disabled).toBe(true);
+    expect(skip.props.accessibilityHint).toBe(
+      "This exercise has logged sets, so it counts as done.",
+    );
+    await fireEvent.press(correct);
+    expect(mockRouter.push).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /^\/workout\/ls-1\/change\?loggedExerciseId=le-bench/,
+      ),
+    );
+    expect(writes()).toEqual([]);
   });
 });
 
 describe("opening the swap picker", () => {
-  it("More ▸ Swap exercise opens the modal for this occurrence", async () => {
-    sheetPicks("Swap exercise");
+  it("Swap exercise opens the modal for this occurrence", async () => {
     serve({ "/workouts/ls-1": view() });
     await open();
     await fireEvent.press(
-      screen.getByRole("button", { name: "More for Barbell Bench Press" }),
+      screen.getByRole("button", { name: "Swap exercise" }),
     );
     await waitFor(() =>
       expect(mockRouter.push).toHaveBeenCalledWith(
@@ -346,12 +384,15 @@ describe("changing the gym", () => {
       options: ["Downtown Gym (current)", "Riverside Fitness", "Cancel"],
     });
     // The server's answer, not a guess: the line and the machine card follow.
-    expect(
-      await screen.findByText(
-        "Exercise 1 of 1 · Saturday, November 14 · Riverside Fitness",
-      ),
-    ).toBeTruthy();
-    expect(screen.getByText("3 × 3–5 · Riverside Fitness")).toBeTruthy();
+    // A3: the gym is in the header's second line (workoutSubtitle) and in
+    // Change gym's hint, which the test can read.
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Change gym" }).props
+          .accessibilityHint,
+      ).toContain("This workout is at Riverside Fitness."),
+    );
+    expect(screen.getByText("Target 3 × 3–5 · Riverside Fitness")).toBeTruthy();
   });
 
   it("Cancel on the sheet sends nothing", async () => {
@@ -396,11 +437,14 @@ describe("changing the gym", () => {
     expect(
       await screen.findByText("The gym is locked once sets are logged."),
     ).toBeTruthy();
-    expect(
-      screen.getByText(
-        "Exercise 1 of 1 · Saturday, November 14 · Downtown Gym",
-      ),
-    ).toBeTruthy();
+    // A3: the gym is in the header's second line (workoutSubtitle) and in
+    // Change gym's hint, which the test can read.
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Change gym" }).props
+          .accessibilityHint,
+      ).toContain("This workout is at Downtown Gym."),
+    );
   });
 });
 
@@ -452,6 +496,37 @@ describe("X1 Swap exercise", () => {
     );
   }
 
+  it("Overload 2.0 A5 CX3: the header's ? explains Swap over the picker", async () => {
+    serve({ [CANDIDATES]: context() });
+    await openSwap();
+    await screen.findByText("Instead of Barbell Bench Press");
+    const header = mockHeaderRight;
+    expect(header).toBeTruthy();
+    await render(<Providers>{header}</Providers>);
+    const b = screen.getByTestId("help-button-workout.swap");
+    expect(b.props.accessibilityLabel).toBe(
+      HELP_CONTEXTS["workout.swap"].label,
+    );
+    await act(async () => fireEvent.press(b));
+    const sheet = within(screen.getByTestId("help-sheet"));
+    await act(async () => {
+      for (let i = 0; i < 5; i += 1) await Promise.resolve();
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(
+      sheet.getByRole("header", {
+        name: helpArticle(HELP_CONTEXTS["workout.swap"].articleId, "ios")!
+          .title,
+      }),
+    ).toBeTruthy();
+    expect(
+      sheet.getByRole("button", { name: "Read the full guide" }),
+    ).toBeTruthy();
+    expect(sheet.getByRole("button", { name: "Close" })).toBeTruthy();
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    expect(mockRouter.back).not.toHaveBeenCalled();
+  });
+
   it("opens on the planned group and says the plan stays the same", async () => {
     serve({ [CANDIDATES]: context() });
     await openSwap();
@@ -461,7 +536,10 @@ describe("X1 Swap exercise", () => {
     expect(
       screen.getByText("Planned: Chest · today only, your plan stays the same"),
     ).toBeTruthy();
-    const tabs = screen.getAllByRole("tab");
+    // The muscle groups are tabs: buttons on iOS (A6 RD-A6-117).
+    const tabs = within(screen.getByLabelText("Muscle group")).getAllByRole(
+      "button",
+    );
     expect(tabs[0]!.props.accessibilityLabel).toBe("Chest");
     expect(tabs[0]!.props.accessibilityState).toMatchObject({
       selected: true,
@@ -486,18 +564,18 @@ describe("X1 Swap exercise", () => {
     });
     await openSwap();
     await screen.findByText("Instead of Barbell Bench Press");
-    await fireEvent.press(screen.getByRole("tab", { name: "Back" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Back" }));
     expect(
       await screen.findByRole("button", { name: "Seated Cable Rows" }),
     ).toBeTruthy();
     expect(
-      screen.getByRole("tab", { name: "Back" }).props.accessibilityState,
+      screen.getByRole("button", { name: "Back" }).props.accessibilityState,
     ).toMatchObject({ selected: true });
     expect(
-      screen.getByRole("tab", { name: "Chest" }).props.accessibilityState,
+      screen.getByRole("button", { name: "Chest" }).props.accessibilityState,
     ).toMatchObject({ selected: false });
     // Back to the planned group reads the default list again (no parameter).
-    await fireEvent.press(screen.getByRole("tab", { name: "Chest" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Chest" }));
     expect(
       await screen.findByRole("button", { name: "Dumbbell Fly" }),
     ).toBeTruthy();
@@ -572,7 +650,7 @@ describe("X1 Swap exercise", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Dumbbell Fly" }));
     expect(
       await screen.findByText(
-        "Couldn't swap the exercise — Overload needs a connection.",
+        "Couldn't swap the exercise — GainPeak needs a connection.",
       ),
     ).toBeTruthy();
     expect(mockRouter.back).not.toHaveBeenCalled();
@@ -587,7 +665,7 @@ describe("X1 Swap exercise", () => {
       await screen.findByText("Sets are logged — this exercise is locked."),
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Dumbbell Fly" })).toBeNull();
-    expect(screen.queryByRole("tab")).toBeNull();
+    expect(screen.queryByLabelText("Muscle group")).toBeNull();
   });
 
   it("a failed load is an error with a retry, never an empty list", async () => {

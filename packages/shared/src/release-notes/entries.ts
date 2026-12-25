@@ -5,7 +5,7 @@ import type { ReleaseNoteEntry } from "./types";
  * nowhere else: the What's New dialog, the What's New page, and any future
  * public changelog read this list through catalog.ts.
  *
- * Adding an entry is a data change (the `overload-onboarding` skill describes
+ * Adding an entry is a data change (the `gainpeak-onboarding` skill describes
  * it): put a new object at the TOP of the list, dated the day the change
  * reaches production. Nothing else changes. CI validates the list
  * (tests/unit/release-notes-catalog.test.ts):
@@ -35,7 +35,238 @@ import type { ReleaseNoteEntry } from "./types";
  */
 export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
   {
-    // Pitch 28 (OVE-298, overload-onboarding): Shareable Progress Cards, on
+    // GainPeak 2.0 E5 and E6 (O2-E E9b closeout, gainpeak-onboarding), web
+    // and iPhone: the entry the E4 entry below promised for list pages and
+    // the tour changes. E5 (PAG-01, PROFILE-01 to 03): History → Workouts
+    // gains All workouts with Year and Month filters, long lists page with
+    // numbered pages instead of growing without end, and You shows the
+    // three latest blocks and four latest workouts with View all rows. E6
+    // (HELP-01): a tour started from Help returns to Help. Not significant,
+    // as every GainPeak 2.0 entry (RD-A5-25, RD-C-33): the one-time
+    // "GainPeak 2.0 is here" invitation is the 2.0 announcement. No tour
+    // step: the pagers and filters sit on screens the tours already cover,
+    // and a returning tour is a fix, not a new surface; the History help
+    // articles describe them. No unit words (unit-word guard) and no
+    // purchase words (it reaches iPhone through GET /release-notes).
+    // PROVISIONAL date: written 2026-12-17 at staging delivery; re-date it
+    // (and its id) to the day it reaches Production with GainPeak 2.0.
+    id: "2026-12-17-find-any-workout",
+    date: "2026-12-17",
+    title: "Find any workout, and tidier long lists",
+    body: "History → Workouts has All workouts, with year and month filters, and long lists now turn in numbered pages. You shows your latest blocks and workouts with a View all link, and a tour you start from Help brings you back to Help.",
+    significant: false,
+    audience: "internal",
+  },
+  {
+    // Weight Units (A4c design §12, S6; GainPeak E8c-2, gainpeak-onboarding),
+    // web and iPhone: Settings → Units, and every weight typed, stepped and
+    // read in the chosen unit; logged sets keep the unit they were typed in.
+    // Copy is A4c design §12's, with "on the web or iPhone" added now that
+    // both clients have the row. Not significant, as every GainPeak 2.0 entry
+    // (RD-A5-25, RD-C-33, the E4 entry above): the one-time "GainPeak 2.0 is
+    // here" invitation is the 2.0 announcement and a significant entry would
+    // hold it back; nothing changes for a lifter until they choose kilograms.
+    // No tour step (A4c RD-U16: a one-time setting, not the core loop); the
+    // "Use kilograms or pounds" help article explains it. It reaches iPhone
+    // through GET /release-notes, so it passes the iPhone purchase-word
+    // guard. PROVISIONAL date: written 2026-12-17 at staging delivery;
+    // re-date it (and its id) to the day it reaches Production with
+    // GainPeak 2.0.
+    id: "2026-12-17-weight-units",
+    date: "2026-12-17",
+    title: "Kilograms are here",
+    body: "Choose pounds or kilograms in Settings → Units, on the web or iPhone. Every weight you type, step and read follows it, and your logged sets stay exactly as you entered them.",
+    significant: false,
+    audience: "internal",
+  },
+  {
+    // GainPeak 2.0 (O2-E E4, gainpeak-onboarding), web and iPhone: the new
+    // name, the new icon and the Balanced look (RD-E-1, RD-E-50). Only what
+    // has shipped: weight units have their own entry above (E8c-2), and list
+    // pages and the tour changes get theirs at E9. Not significant, as RD-B-35 and RD-C-33: the one-time
+    // "GainPeak 2.0 is here" invitation is the 2.0 announcement, so no dialog
+    // competes with it. No tour step (a rename and a restyle; every step's
+    // target is unchanged). It reaches iPhone through GET /release-notes, so
+    // it passes the iPhone purchase-word guard. The older entries keep their
+    // original words: they are dated history (RD-E-50). PROVISIONAL date:
+    // written 2026-12-16 at staging delivery; re-date it (and its id) to the
+    // day it reaches Production with GainPeak 2.0.
+    id: "2026-12-16-gainpeak-2-0",
+    date: "2026-12-16",
+    title: "GainPeak 2.0: a new name and a new look",
+    body: "Overload is now GainPeak, with a new icon and a new look on the web and iPhone. Your account, your sign-in and everything you've logged are the same.",
+    significant: false,
+    audience: "internal",
+  },
+  {
+    // Overload 2.0 C Granular Social Privacy (O2-C, PR 4, overload-
+    // onboarding), web and iPhone: Shown to friends in Profile & privacy
+    // (New best sets as lift names only, the current block's week, the
+    // workout count; each Only me by default, friends only), a friend's
+    // "Shown by" section, and What friends see on You. Copy is C design §17,
+    // verbatim. Not significant (RD-C-33): the A5 "Overload 2.0 is here"
+    // invitation is the 2.0 announcement, so no dialog competes with it. No
+    // new tour step; the `friends` step's body changes (RD-C-32). It reaches
+    // iPhone through GET /release-notes, so it passes the iPhone
+    // purchase-word guard. PROVISIONAL date: written 2026-12-15 at staging
+    // delivery; re-date it (and its id) to the day it reaches Production
+    // with Overload 2.0 (runbook §5).
+    id: "2026-12-15-choose-what-friends-see",
+    date: "2026-12-15",
+    title: "Choose what friends see",
+    body: "In Profile & privacy you can now show friends the lifts where you set a new best set (names only), the week of your current block, or your workout count, one at a time. Everything starts at Only me, only friends see what you turn on, and nothing beyond what each row says. Your profile shows exactly what friends see.",
+    significant: false,
+    audience: "internal",
+  },
+  {
+    // Overload 2.0 B Profile & Friends (O2-B, PR 7, gainpeak-onboarding), web
+    // and iPhone: You opens on your own profile (counts, and Highlights,
+    // Blocks and Workouts, which only you see), Friends is one list with requests,
+    // and a friend's profile shows Between you and Send a workout. Copy is
+    // B design §17, verbatim. Not significant (RD-B-35): the A5 "Overload
+    // 2.0 is here" invitation is the 2.0 announcement, so no dialog competes
+    // with it. No new tour step: the `you-profile` step's body gains one
+    // sentence. It reaches iPhone through GET /release-notes, so it passes
+    // the iPhone purchase-word guard. PROVISIONAL date: written 2026-12-14
+    // at staging delivery; re-date it (and its id) to the day it reaches
+    // Production with Overload 2.0 (spec §12). Overload 2.0 C (design §17,
+    // RD-C-33, RD-C-123) reworded it in place before it was published:
+    // only Highlights, Blocks and Workouts are yours alone, and friends see
+    // only what you choose to show them.
+    id: "2026-12-14-your-profile-and-friends",
+    date: "2026-12-14",
+    title: "Your profile, and friends in one place",
+    body: "You now opens on your profile: your workouts, friends and goals reached, and Highlights, Blocks and Workouts, which only you see. Friends shows requests and friends together, and a friend's profile shows what you've shared with each other. Friends see only what you choose to show them.",
+    significant: false,
+    audience: "internal",
+  },
+  {
+    // Overload 2.0 A6 Entitlement & Accessibility (OVE-368, PR 7,
+    // gainpeak-onboarding), web and iPhone: one form and one set of words for
+    // the Pro notes and locks, the "Couldn't check your plan." line instead
+    // of an error page, keyboard focus and Skip to content on the web,
+    // VoiceOver announcements on iPhone, and Reduce Motion and Increase
+    // Contrast on both. Copy from A6 design §17, tightened to three
+    // sentences. Not significant (RD-A6-36): a change in form, not a new
+    // capability, and the A5 "Overload 2.0 is here" invitation is the 2.0
+    // announcement, so no dialog competes with it. No tour step (design §17:
+    // no step targets a note). It reaches iPhone through GET /release-notes,
+    // so it passes the iPhone purchase-word guard (no price, plan purchase or
+    // upgrade words). PROVISIONAL date: written 2026-12-10 at staging
+    // delivery; re-date it (and its id) to the day it reaches Production with
+    // Overload 2.0 (spec §12).
+    // Reworded in the E4 review (O2-E): "Overload" became "GainPeak". It has
+    // never reached Production, so no lifter has read the old words; this is
+    // not a change to published history (RD-E-50). Its id is unchanged.
+    id: "2026-12-10-clearer-free-and-pro",
+    date: "2026-12-10",
+    title: "Clearer Free and Pro, and easier to use",
+    body: "Pro notes and locks now look and read the same on the web and iPhone. If GainPeak can't check your plan, it says so, and logging and your history work as usual. Keyboard focus is clearer on the web, VoiceOver announces more on iPhone, and both follow Reduce Motion and Increase Contrast.",
+    significant: false,
+    audience: "internal",
+  },
+  {
+    // Overload 2.0 A5 Help & Learning Center (OVE-361..366, overload-
+    // onboarding and gainpeak-help-content), web and iPhone: Help & guides,
+    // contextual "?" help, and the short replayable tours. The body is the
+    // interim words of O2-D RD-D-61 (release A ships the web before the 2.0
+    // TestFlight build); release B restores A5 design §23's words, verbatim
+    // ("Tap ? on You for Help & guides: …"). Not significant (RD-A5-25):
+    // the one-time "Overload 2.0 is here" invitation on Today is the 2.0
+    // announcement, so no dialog competes with it. THIS ENTRY'S DATE IS THE
+    // INVITATION'S CUTOVER (spec §5.1, RD-A5-38): `OVERLOAD_2_NOTE_ID` in
+    // help/invitation.ts names it, and accounts created before 00:00 UTC on
+    // this date are invited.
+    // PROVISIONAL date: written 2026-12-09 at staging delivery; re-date it
+    // (its id, and OVERLOAD_2_NOTE_ID with it) to the day Overload 2.0
+    // reaches Production, which moves the cutover to that day.
+    id: "2026-12-09-help-and-guides",
+    date: "2026-12-09",
+    title: "Help & guides",
+    body: "Help & guides is on the web: open ? on You to search in your own words, follow short guides with links into the app, or replay a short tour. It comes to iPhone with the next TestFlight build.",
+    significant: false,
+    audience: "internal",
+  },
+  {
+    // Overload 2.0 A4 supporting screens (OVE-354..358), guidance OVE-359
+    // (gainpeak-onboarding), web and iPhone: History → Exercises and the new
+    // best set. Copy is the A4 spec §12, verbatim. Not significant (design
+    // §19: "one entry, not the modal"; the A5 Overload 2.0 invitation covers
+    // the redesign). No new tour step: the History step's words now name
+    // Exercises (RD-A4-29). The list and new bests are Free; the exercise
+    // page's Pro records and trends stay gated as shipped (RD-A4-9).
+    // PROVISIONAL date: written 2026-12-09 at staging delivery; re-date it
+    // (and its id) to the day it reaches Production with Overload 2.0.
+    id: "2026-12-09-every-lift-in-history",
+    date: "2026-12-09",
+    title: "Every lift in History",
+    body: "History now has an Exercises tab: every lift you've logged, with its best set, records and trend. A new best set shows in History and on your workout summary, with a shortcut to make a progress card.",
+    significant: false,
+    audience: "internal",
+  },
+  {
+    // Overload 2.0 A4b (OVE-350, OVE-351) and the A3 Progress Spotlight
+    // (OVE-352), guidance OVE-353 (gainpeak-onboarding): one entry for both.
+    // Significant (A4b design §13): the iPhone gains the plan builder, a new
+    // capability. No new tour step: Plan is already toured and its native
+    // words now say you build there; the Spotlight sits on Today, which the
+    // first step already tours, and opens on a tap. Free and Pro are named
+    // honestly, with no price or purchase link (CLAUDE.md, mobile rules).
+    // PROVISIONAL date: written 2026-12-09 at staging delivery; re-date it
+    // (and its id) to the day it reaches Production with Overload 2.0.
+    id: "2026-12-09-iphone-plan-builder-spotlight",
+    date: "2026-12-09",
+    title: "Build your plan on iPhone, and the Progress Spotlight",
+    body: "In Plan on iPhone you can now build and edit a block: sessions on their days, exercises in your order with sets and reps, planned cardio, and the start date. An active block keeps its training days, so weeks you've trained never turn into missed days. Today features one lift in a Progress Spotlight that opens its history: your best set on Free, plus the e1RM trend and today's call with Pro.",
+    significant: true,
+    audience: "internal",
+  },
+  {
+    // Overload 2.0 A3b (OVE-342..344, gainpeak-onboarding), web and iPhone:
+    // Add exercise on a planned workout, for that workout only. Not
+    // significant: it extends the Wing-It add to planned workouts. No tour
+    // step: Add exercise sits in the action row the workout already shows.
+    // PROVISIONAL date: written 2026-12-08 at staging delivery; re-date it
+    // (and its id) to the day it reaches Production with Overload 2.0.
+    id: "2026-12-08-add-exercise-any-workout",
+    date: "2026-12-08",
+    title: "Add an exercise to any workout",
+    body: "Add exercise now works in planned workouts too. The exercise is added to that workout only, tagged Added, and your plan stays the same. Its sets count in its history and records.",
+    significant: false,
+    audience: "internal",
+  },
+  {
+    // Pitch 28 R5 (OVE-325..328, gainpeak-onboarding), web and iPhone: card
+    // videos up to 60 s, a line that says what will export, Change media,
+    // and Trim. Not significant: a refinement of an existing feature. No tour
+    // step (design §19): Change and Trim sit in the Media row beside Adjust.
+    // PROVISIONAL date: written 2026-12-06 at staging delivery; re-date it
+    // (and its id) to the day it reaches Production, and hold it out of a
+    // web-only release until the iPhone build with Trim ships.
+    id: "2026-12-06-card-video-trim",
+    date: "2026-12-06",
+    title: "Longer card videos, and Trim",
+    body: "A progress card video can now run up to 60 seconds, and the composer says exactly what it will export. Change swaps the photo or video without leaving the card, and Trim chooses which part of a video the card uses.",
+    significant: false,
+    audience: "internal",
+  },
+  {
+    // Workout Corrections & Recovery (OVE-316..320, OVE-322,
+    // gainpeak-onboarding), web and iPhone. Significant: lifters can now fix a
+    // finished workout and correct an exercise that already has sets. No tour
+    // step (spec RD-26): Edit lives on the History record, where corrections
+    // already are. PROVISIONAL date: written 2026-12-06 at staging delivery;
+    // re-date it (and its id) to the day it reaches Production, and hold it
+    // out of a web-only release until the iPhone build with Edit workout ships.
+    id: "2026-12-06-workout-corrections",
+    date: "2026-12-06",
+    title: "Fix a workout after you log it",
+    body: "Open a finished workout in History and tap Edit workout to change an exercise, correct or add sets, or add an exercise to a Wing-It workout; nothing changes until you save, and nothing is deleted. In a workout, Change exercise moves logged sets to the right exercise exactly as logged, Finish always asks first, and an unfinished workout in History offers Resume.",
+    significant: true,
+    audience: "internal",
+  },
+  {
+    // Pitch 28 (OVE-298, gainpeak-onboarding): Shareable Progress Cards, on
     // the web and the iPhone. Significant: a new capability lifters will want
     // to know about. Internal, like every pre-launch entry. Worded so no
     // reader thinks anything is made public: the lifter chooses what is on the
@@ -54,7 +285,7 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
     audience: "internal",
   },
   {
-    // Pitch 21l (OVE-260, overload-onboarding), the reserved "Overload on
+    // Pitch 21l (OVE-260, gainpeak-onboarding), the reserved "Overload on
     // iPhone" note, released with TestFlight build 1.0.0 (3): the first
     // Production iPhone build with Pitches 25, 26, 27A-27C and the dark-mode
     // contrast chore. Significant (21l RD-24): it opens the dialog once, on the
@@ -75,7 +306,7 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
     audience: "internal",
   },
   {
-    // Pitch 27A + 27B + 27C (overload-onboarding): sharing, friends and
+    // Pitch 27A + 27B + 27C (gainpeak-onboarding): sharing, friends and
     // profiles, in-app sharing, and the Plan Library reach Production on the
     // WEB only (with migrations 9u, 9v, 9w). The approved TestFlight build
     // keeps its screens until the owner authorizes a native release, so the
@@ -93,7 +324,7 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
     audience: "internal",
   },
   {
-    // Pitch 26 (OVE-279, overload-onboarding): History Calendar reaches
+    // Pitch 26 (OVE-279, gainpeak-onboarding): History Calendar reaches
     // Production on the WEB only; the approved TestFlight build keeps its
     // History screen until the owner authorizes native distribution (with
     // Pitch 25's Wing-It screens). So the note names the website and is NOT
@@ -110,7 +341,7 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
     audience: "internal",
   },
   {
-    // Pitch 25 (OVE-272, overload-onboarding): Wing-It workouts reach
+    // Pitch 25 (OVE-272, gainpeak-onboarding): Wing-It workouts reach
     // Production on the WEB only; the approved TestFlight build keeps its UI
     // until the owner authorizes native distribution. So the note names the
     // website and is NOT significant: the installed iPhone app reads What's
@@ -126,7 +357,7 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
     audience: "internal",
   },
   {
-    // This week's schedule on Today (OVE-240, overload-onboarding). Not
+    // This week's schedule on Today (OVE-240, gainpeak-onboarding). Not
     // significant: an optional tool on Today, not a change to any call or
     // number. No tour step: the strip sits on Today in plain view and the
     // Today steps still read correctly. PROVISIONAL date: written 2026-11-24.
@@ -140,7 +371,7 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
     audience: "internal",
   },
   {
-    // Prescription-Aware Intelligence (OVE-192–196, overload-onboarding).
+    // Prescription-Aware Intelligence (OVE-192–196, gainpeak-onboarding).
     // Significant: it changes the weight the card offers and the progress
     // calls lifters act on (the skill's correctness rule). No tour step: the
     // logging card's anatomy is unchanged and its step still reads correctly.
@@ -166,7 +397,7 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
   //     fix anything, and create the plan. Part of Pro."
   //   significant: true, audience: "internal" (or "public" after launch)
   {
-    // All-time history (OVE-141–146, overload-onboarding). Significant: it adds
+    // All-time history (OVE-141–146, gainpeak-onboarding). Significant: it adds
     // a capability (browsing every past week). Dated the Production release day
     // (2026-11-11, the owner's local day); published, so never re-dated. No tour
     // step: History is already toured (page-history) and the anchor stays on
@@ -179,7 +410,7 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
     audience: "internal",
   },
   {
-    // Navigation regrouping (OVE-119, overload-onboarding). Not significant:
+    // Navigation regrouping (OVE-119, gainpeak-onboarding). Not significant:
     // the new layout is visible the moment it ships and changes no behavior;
     // list only. The Settings tour step was updated in the same change.
     id: "2026-11-11-navigation-regrouped",
@@ -190,7 +421,7 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
     audience: "internal",
   },
   {
-    // Workout Logging Refinements (Pitch 24; OVE-117, overload-onboarding).
+    // Workout Logging Refinements (Pitch 24; OVE-117, gainpeak-onboarding).
     // SIGNIFICANT (opens the dialog): it fixes advice that was wrong after a
     // failed set (a correctness fix to recommendations), and changes how a
     // lifter plans and swaps. No tour step: no new surface, and the existing
@@ -208,7 +439,7 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
   },
   {
     // Public Landing Page & Changelog (Pitch 21 / slug 20; OVE-103,
-    // overload-onboarding). Changes nothing about how a lifter trains, so NOT
+    // gainpeak-onboarding). Changes nothing about how a lifter trains, so NOT
     // significant: list only, no dialog. No tour step (design doc §13).
     // PROVISIONAL date: written during the pipeline run on 2026-11-04 while the
     // feature PR waits for human approval. Before merging, set `date` and the
@@ -217,12 +448,14 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
     id: "2026-11-04-public-changelog",
     date: "2026-11-04",
     title: "Overload's changelog is now public",
-    body: "The same updates you see here are now listed on Overload's public changelog, next to the pricing, privacy, and terms pages. Find the links at the bottom of Settings.",
+    // Corrected in place (A6 PR 7, RD-A6-125): the iPhone shows this entry and
+    // has no pricing page or Settings links, so the wording names neither.
+    body: "The same updates you see here are now listed on Overload's public changelog on the web, next to the privacy and terms pages.",
     significant: false,
     audience: "internal",
   },
   {
-    // Plans, Billing & Promo Codes (Pitch 19; OVE-95, overload-onboarding).
+    // Plans, Billing & Promo Codes (Pitch 19; OVE-95, gainpeak-onboarding).
     // Free and Pro are a major change to the offering, so this is significant
     // (opens the dialog). It describes only what shipped — capture stays free,
     // Pro adds interpretation, new accounts get a 14-day trial — and never says
@@ -238,7 +471,7 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
     audience: "internal",
   },
   {
-    // Public Accounts, Recovery & Support (Pitch 18; OVE-88, overload-onboarding).
+    // Public Accounts, Recovery & Support (Pitch 18; OVE-88, gainpeak-onboarding).
     // Password recovery restores a capability lifters expect and will look for,
     // so it is significant (opens the dialog). PROVISIONAL date: written during
     // the pipeline run on 2026-10-29 while the feature PR is not yet merged.
@@ -253,7 +486,7 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
     audience: "internal",
   },
   {
-    // Public Accounts, Recovery & Support (Pitch 18; OVE-88, overload-onboarding).
+    // Public Accounts, Recovery & Support (Pitch 18; OVE-88, gainpeak-onboarding).
     // A quiet Settings addition that changes no existing behavior, so NOT
     // significant: it belongs in the What's New list, not the modal. Same
     // provisional dating as the entry above; re-date to the ship day at merge.
@@ -265,7 +498,7 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
     audience: "internal",
   },
   {
-    // Public Accounts, Recovery & Support (Pitch 18; OVE-88, overload-onboarding).
+    // Public Accounts, Recovery & Support (Pitch 18; OVE-88, gainpeak-onboarding).
     // A small addition to the signed-out screens, NOT significant: list only.
     // Same provisional dating as the entries above; re-date at merge.
     id: "2026-10-29-help-when-signed-out",
@@ -276,7 +509,7 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
     audience: "internal",
   },
   {
-    // Projected e1RM overlay (OVE-80; overload-onboarding). An opt-in extra on
+    // Projected e1RM overlay (OVE-80; gainpeak-onboarding). An opt-in extra on
     // an existing chart that changes no existing behavior, so it is NOT
     // significant: it belongs in the What's New list, not the modal. Dated the
     // day it reaches production (the merge day); re-date if the merge slips.
@@ -288,7 +521,7 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
     audience: "internal",
   },
   {
-    // Admin Center & Feedback (Pitch 17; overload-onboarding, OVE-78): the
+    // Admin Center & Feedback (Pitch 17; gainpeak-onboarding, OVE-78): the
     // lifter-facing change only — the owner-only admin area is never
     // announced. PROVISIONAL date: written 2026-10-22 while the feature PR
     // waits for human approval (stop before merge). Before merging, set `date`

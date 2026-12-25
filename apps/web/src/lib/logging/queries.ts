@@ -2,6 +2,11 @@ import "server-only";
 import { isUuid } from "@/lib/actions/result";
 import { formatRepTarget } from "@overload/shared/plan/rep-target";
 import { accountToday, type Account } from "@/lib/data/account";
+import {
+  decimalOrNull,
+  nullableWeightField,
+  weightViewOf,
+} from "@/lib/units/view";
 import type { LoggedSessionStatus } from "@prisma/client";
 import {
   addDays,
@@ -16,6 +21,11 @@ import { isScheduledDeloadWeek } from "@overload/shared/progression/deload";
 import { cardWeightContext, type CardHistoryRow } from "./card-context";
 import { exerciseHistoryHref } from "@/lib/progression/history-href";
 import {
+  newBestSetsFor,
+  toNewBestSetDto,
+  type NewBestSetFact,
+} from "@/lib/progression/logged-exercise-list";
+import {
   isMuscleGroup,
   muscleGroupLabel,
 } from "@overload/shared/exercises/taxonomy";
@@ -29,7 +39,10 @@ import { loggedWorkoutName, planSnapshot } from "./snapshot";
 export { loggedWorkoutName, planSnapshot } from "./snapshot";
 import { getCardioWeek, getCardioWeeks } from "@/lib/cardio/queries";
 import { loadScheduleContext } from "./schedule-context";
-import type { UnfinishedWorkoutDto } from "@overload/shared/contracts/views";
+import type {
+  RecentWorkoutDto,
+  UnfinishedWorkoutDto,
+} from "@overload/shared/contracts/views";
 import {
   effectiveWeekSchedule,
   occurrenceOnDate,
@@ -82,6 +95,8 @@ function scheme(sets: number, min: number, max: number): string {
 /** The active mesocycle and its effective-schedule context, or null if none. */
 export async function activeContext(account: Account): Promise<{
   mesocycleId: string;
+  /** The block's own name (Overload 2.0 A3's block card). */
+  name: string;
   lengthWeeks: number;
   deloadEveryWeeks: number;
   startDate: string;
@@ -106,6 +121,7 @@ export async function activeContext(account: Account): Promise<{
   );
   return {
     mesocycleId: meso.id,
+    name: meso.name,
     lengthWeeks: meso.lengthWeeks,
     deloadEveryWeeks: meso.deloadEveryWeeks,
     startDate,
@@ -130,6 +146,8 @@ async function plannedPreview(
     done: false,
     exerciseId: s.exercise.id,
     isGymVariable: isGymVariable(s.exercise),
+    plannedSets: s.plannedSets,
+    setsDone: 0,
   }));
 }
 
@@ -141,7 +159,7 @@ async function loggedPreview(
   setsLogged: number;
   gymName: string | null;
 }> {
-  const les = await account.db.loggedExercise.findMany({
+  const rows = await account.db.loggedExercise.findMany({
     where: { loggedSessionId },
     orderBy: { position: "asc" },
     include: {
@@ -150,6 +168,11 @@ async function loggedPreview(
       sets: { select: { setNumber: true } },
     },
   });
+  // A removed open-ended exercise (Wing-It, or added to a planned workout,
+  // A3b) is not part of the workout, as on its screen.
+  const les = rows.filter(
+    (le) => le.plannedSets !== null || isShownOpenEnded(le),
+  );
   let setsLogged = 0;
   const exercises = les.map((le) => {
     const valid = workingSetCount(le.sets, le.plannedSets);
@@ -163,9 +186,24 @@ async function loggedPreview(
       done: plan ? valid >= plan.plannedSets : valid > 0,
       exerciseId: le.exercise.id,
       isGymVariable: isGymVariable(le.exercise),
+      // Open-ended (Wing-It): what was done is the plan. A lift marked
+      // "didn't do" counts only what was logged, so the ring can still fill
+      // (A3 review).
+      plannedSets: plan && !le.skippedAt ? plan.plannedSets : valid,
+      setsDone: valid,
     };
   });
-  return { exercises, setsLogged, gymName: les[0]?.gym?.name ?? null };
+  // An empty planned session holds its gym only on the workout (9x).
+  const gymName =
+    rows[0]?.gym?.name ??
+    (
+      await account.db.loggedSession.findUnique({
+        where: { id: loggedSessionId },
+        select: { gym: { select: { name: true } } },
+      })
+    )?.gym?.name ??
+    null;
+  return { exercises, setsLogged, gymName };
 }
 
 /**
@@ -267,12 +305,89 @@ export async function listUnfinishedWorkouts(
     }));
 }
 
+/** How many finished workouts Today's Recent section lists (Overload 2.0 A3). */
+export const RECENT_WORKOUT_LIMIT = 4;
+
+/**
+ * The latest finished workouts, newest first (Overload 2.0 A3: Today's
+ * Recent section). Planned and Wing-It alike, any block. Read only, through
+ * the account-scoped client; archived exercises and gyms are not filtered
+ * (history keeps them).
+ */
+export async function listRecentWorkouts(
+  account: Account,
+  limit: number = RECENT_WORKOUT_LIMIT,
+): Promise<RecentWorkoutDto[]> {
+  const sessions = await account.db.loggedSession.findMany({
+    where: { status: "complete" },
+    orderBy: [{ performedOn: "desc" }, { completedAt: "desc" }],
+    take: limit,
+    select: {
+      id: true,
+      kind: true,
+      performedOn: true,
+      session: { select: { name: true } },
+      gym: { select: { name: true } },
+      loggedExercises: {
+        orderBy: { position: "asc" },
+        select: {
+          gym: { select: { name: true } },
+          plannedSets: true,
+          sets: { select: { setNumber: true } },
+        },
+      },
+    },
+  });
+  return sessions.map((ls) => ({
+    loggedSessionId: ls.id,
+    name: loggedWorkoutName(ls),
+    gymName:
+      ls.gym?.name ??
+      ls.loggedExercises.find((le) => le.gym)?.gym?.name ??
+      null,
+    performedOn: toIsoDate(ls.performedOn),
+    // Working sets, as the complete card counts them (A3 review).
+    sets: ls.loggedExercises.reduce(
+      (n, le) => n + workingSetCount(le.sets, le.plannedSets),
+      0,
+    ),
+  }));
+}
+
+/**
+ * When a planned session was last finished, and where (Overload 2.0 A3: the
+ * workout card's "last trained" line), or null if never.
+ */
+async function lastTrained(
+  account: Account,
+  sessionId: string,
+): Promise<{ on: string; gymName: string | null } | null> {
+  const ls = await account.db.loggedSession.findFirst({
+    where: { sessionId, status: "complete" },
+    orderBy: [{ performedOn: "desc" }, { completedAt: "desc" }],
+    select: {
+      performedOn: true,
+      gym: { select: { name: true } },
+      loggedExercises: {
+        orderBy: { position: "asc" },
+        take: 1,
+        select: { gym: { select: { name: true } } },
+      },
+    },
+  });
+  if (!ls) return null;
+  return {
+    on: toIsoDate(ls.performedOn),
+    gymName: ls.gym?.name ?? ls.loggedExercises[0]?.gym?.name ?? null,
+  };
+}
+
 /**
  * Saved planned (working) sets: setNumber 1..plannedSets. One rule for
  * Today's previews. An open-ended Wing-It exercise (plannedSets NULL) has no
  * extra sets: every saved set counts.
  */
-function workingSetCount(
+export function workingSetCount(
   sets: readonly { setNumber: number }[],
   plannedSets: number | null,
 ): number {
@@ -360,6 +475,10 @@ async function buildTodayState(
   });
 
   if (!logged) {
+    const [exercises, last] = await Promise.all([
+      plannedPreview(account, occ.sessionId),
+      lastTrained(account, occ.sessionId),
+    ]);
     return {
       kind: "pending",
       sessionId: occ.sessionId,
@@ -369,15 +488,16 @@ async function buildTodayState(
       week,
       scheduledDeloadWeek,
       gymName: null,
-      exercises: await plannedPreview(account, occ.sessionId),
+      exercises,
       setsLogged: 0,
+      lastTrained: last,
     };
   }
 
-  const { exercises, setsLogged, gymName } = await loggedPreview(
-    account,
-    logged.id,
-  );
+  const [{ exercises, setsLogged, gymName }, last] = await Promise.all([
+    loggedPreview(account, logged.id),
+    lastTrained(account, occ.sessionId),
+  ]);
   return {
     kind: logged.status === "complete" ? "complete" : "in_progress",
     sessionId: occ.sessionId,
@@ -389,6 +509,7 @@ async function buildTodayState(
     gymName,
     exercises,
     setsLogged,
+    lastTrained: last,
   };
 }
 
@@ -412,10 +533,11 @@ async function loadCardHistory(
   account: Account,
   exerciseId: string,
 ): Promise<CardHistoryRow[]> {
-  // Planned workouts only (Pitch 25 RD-27): a planned card's offer and its
-  // reference lines are exactly as before Wing-It workouts existed.
+  // Exercises with a plan only (Pitch 25 RD-27; A3b RD-A3b-3): a planned
+  // card's offer and its reference lines are exactly as before open-ended
+  // exercises existed.
   const les = await account.db.loggedExercise.findMany({
-    where: { exerciseId, loggedSession: { kind: "planned" } },
+    where: { exerciseId, plannedSets: { not: null } },
     select: {
       id: true,
       createdAt: true,
@@ -425,7 +547,12 @@ async function loadCardHistory(
       targetRepMax: true,
       sets: {
         orderBy: { setNumber: "asc" },
-        select: { setNumber: true, weightLbs: true, reps: true },
+        select: {
+          setNumber: true,
+          weightLbs: true,
+          weightKg: true,
+          reps: true,
+        },
       },
       loggedSession: {
         select: {
@@ -455,6 +582,7 @@ async function loadCardHistory(
         setNumber: x.setNumber,
         // A pure bodyweight (NULL) set is never read back as 0.
         weightLbs: x.weightLbs === null ? null : Number(x.weightLbs),
+        weightKg: decimalOrNull(x.weightKg),
         reps: x.reps,
       })),
     };
@@ -491,11 +619,12 @@ export async function getWorkout(
   const open = ls.status === "in_progress";
   const scheduledForIso = toIsoDate(ls.scheduledFor);
   const scheduledDeloadWeek = isDeloadOccurrence(ls.mesocycle, scheduledForIso);
-  // A Wing-It exercise removed from the workout (marked not done with no
-  // sets, spec RD-23) is not a card.
-  const loggedExercises = wingIt
-    ? ls.loggedExercises.filter((le) => isShownOpenEnded(le))
-    : ls.loggedExercises;
+  // An open-ended exercise removed from the workout (marked not done with no
+  // sets, spec RD-23) is not a card: a Wing-It workout's, or since A3b one
+  // added to a planned workout. A planned exercise is always a card.
+  const loggedExercises = ls.loggedExercises.filter(
+    (le) => le.plannedSets !== null || isShownOpenEnded(le),
+  );
   // One history read per performed exercise (an exercise appears once per
   // workout, but a swap can repeat one across cards).
   const histories = new Map<string, Promise<CardHistoryRow[]>>();
@@ -510,10 +639,11 @@ export async function getWorkout(
 
   const totalSets = loggedExercises.reduce((n, le) => n + le.sets.length, 0);
   const gymLocked = totalSets > 0;
-  // A Wing-It workout holds its gym on the session (it may have no exercise).
+  // A Wing-It workout holds its gym on the session (it may have no exercise);
+  // since 9x a planned one does too, which an empty planned session needs.
   const gymName = wingIt
     ? (ls.gym?.name ?? null)
-    : (ls.loggedExercises[0]?.gym?.name ?? null);
+    : (ls.loggedExercises[0]?.gym?.name ?? ls.gym?.name ?? null);
 
   // Each exercise's two context reads run in parallel, and the exercises run
   // in parallel too: this read sits between a confirmed set and the next set
@@ -527,6 +657,12 @@ export async function getWorkout(
         setNumber: s.setNumber,
         loggedSetId: s.id,
         weightLbs: s.weightLbs === null ? null : Number(s.weightLbs),
+        ...nullableWeightField(
+          account,
+          "weight",
+          decimalOrNull(s.weightLbs),
+          decimalOrNull(s.weightKg),
+        ),
         reps: s.reps,
         rir: s.rir,
         saved: true,
@@ -536,6 +672,7 @@ export async function getWorkout(
         setNumber: n,
         loggedSetId: null,
         weightLbs: null,
+        ...nullableWeightField(account, "weight", null),
         reps: null,
         rir: null,
         saved: false,
@@ -568,19 +705,23 @@ export async function getWorkout(
         ? // This recurring workout's comparable history only (Prescription-
           // Aware Intelligence §7.2): never another workout's weight, never
           // the gym baseline.
-          cardWeightContext(await historyOf(le.exerciseId), {
-            id: le.id,
-            dateIso: scheduledForIso,
-            createdAtIso: le.createdAt.toISOString(),
-            exerciseId: le.exerciseId,
-            gymId: le.gymId,
-            lineageId: ls.session?.lineageId ?? null,
-            repMin: plan.repMin,
-            repMax: plan.repMax,
-            scheduledDeload: scheduledDeloadWeek,
-            gymVariable: variable,
-            externalLoad,
-          })
+          cardWeightContext(
+            await historyOf(le.exerciseId),
+            {
+              id: le.id,
+              dateIso: scheduledForIso,
+              createdAtIso: le.createdAt.toISOString(),
+              exerciseId: le.exerciseId,
+              gymId: le.gymId,
+              lineageId: ls.session?.lineageId ?? null,
+              repMin: plan.repMin,
+              repMax: plan.repMax,
+              scheduledDeload: scheduledDeloadWeek,
+              gymVariable: variable,
+              externalLoad,
+            },
+            { byUnit: weightViewOf(account).byUnit },
+          )
         : // No recurring workout and no target (RD-26): last time as
           // reference only, never an offered weight.
           await openEndedCardContext(account, {
@@ -601,6 +742,7 @@ export async function getWorkout(
         performedArchived: le.exercise.deletedAt !== null,
         isGymVariable: variable,
         requiresExternalWeight: externalLoad,
+        equipmentType: le.exercise.equipmentType,
         gymName: variable ? gymName : null,
         // Open-ended: the rows sent and the logged-reps limit, only so an
         // installed app that predates Wing-It keeps working (spec §8).
@@ -609,9 +751,17 @@ export async function getWorkout(
           ? { min: plan.repMin, max: plan.repMax }
           : { ...LEGACY_OPEN_REP_RANGE },
         openEnded: !plan,
+        // A3b: added to a planned workout, this workout only (9x).
+        added: le.addedAt !== null,
         preparedSets: plan ? null : le.preparedSets,
         skipped: le.skippedAt !== null,
         suggestedWeightLbs: context.suggestedWeightLbs,
+        ...nullableWeightField(
+          account,
+          "suggestedWeight",
+          context.suggestedWeightLbs,
+          context.suggestedWeightKg,
+        ),
         workingWeightFromBaseline: false,
         previousPerformance: context.previousPerformance,
         referencePerformance: context.referencePerformance,
@@ -668,10 +818,11 @@ async function openEndedCardContext(
     | "previousPerformance"
     | "referencePerformance"
     | "weightContext"
-  >
+  > & { suggestedWeightKg: number | null }
 > {
   const none = {
     suggestedWeightLbs: null,
+    suggestedWeightKg: null,
     previousPerformance: null,
     referencePerformance: null,
     weightContext: "none" as const,
@@ -692,7 +843,12 @@ async function openEndedCardContext(
       targetRepMax: true,
       sets: {
         orderBy: { setNumber: "asc" },
-        select: { setNumber: true, weightLbs: true, reps: true },
+        select: {
+          setNumber: true,
+          weightLbs: true,
+          weightKg: true,
+          reps: true,
+        },
       },
       loggedSession: {
         select: {
@@ -728,6 +884,7 @@ async function openEndedCardContext(
   const plan = planSnapshot(latest.r);
   return {
     suggestedWeightLbs: null,
+    suggestedWeightKg: null,
     previousPerformance: null,
     referencePerformance: {
       dateIso: latest.dateIso,
@@ -736,6 +893,12 @@ async function openEndedCardContext(
         setNumber: x.setNumber,
         // A pure bodyweight (NULL) set is never read back as 0.
         weightLbs: x.weightLbs === null ? null : Number(x.weightLbs),
+        ...nullableWeightField(
+          account,
+          "weight",
+          decimalOrNull(x.weightLbs),
+          decimalOrNull(x.weightKg),
+        ),
         reps: x.reps,
       })),
       sessionName: loggedWorkoutName(latest.r.loggedSession),
@@ -1006,6 +1169,12 @@ export async function getLoggedWorkoutDetail(
     : null;
   const dateIso = toIsoDate(move ? ls.performedOn : ls.scheduledFor);
   const wingIt = ls.kind === "wing_it";
+  // Overload 2.0 A4 (spec §6.4): a finished workout's new best sets, on the
+  // records' rule; computed on read, Free.
+  const newBest =
+    ls.status === "complete"
+      ? ((await newBestSetsFor(account, [ls.id])).get(ls.id) ?? null)
+      : null;
 
   return {
     loggedSessionId: ls.id,
@@ -1016,40 +1185,56 @@ export async function getLoggedWorkoutDetail(
     dateLabel: formatPlanDate(dateIso),
     gymName: wingIt
       ? (ls.gym?.name ?? null)
-      : (ls.loggedExercises[0]?.gym?.name ?? null),
-    // A Wing-It exercise removed (or left untouched at Finish) has no sets
-    // and is not part of the record (spec RD-23).
-    exercises: (wingIt
-      ? ls.loggedExercises.filter((le) => le.sets.length > 0)
-      : ls.loggedExercises
-    ).map((le) => ({
-      loggedExerciseId: le.id,
-      exerciseId: le.exerciseId,
-      historyHref: exerciseHistoryHref(
-        le.exerciseId,
-        isGymVariable(le.exercise) ? { gymId: le.gymId } : null,
-      ),
-      performedName: le.exercise.name,
-      plannedName: le.plannedExercise.name,
-      // A Wing-It exercise was chosen, not planned: never "swapped" (OVE-317).
-      swapped:
-        le.plannedSets !== null && le.exerciseId !== le.plannedExerciseId,
-      archived: le.exercise.deletedAt !== null,
-      skipped: le.skippedAt !== null || le.sets.length === 0,
-      requiresExternalWeight: requiresExternalWeight(le.exercise),
-      // Open-ended: the sets logged, so no "x of y planned sets" (spec §8).
-      plannedSets: le.plannedSets ?? le.sets.length,
-      openEnded: le.plannedSets === null,
-      // Additive (OVE-320): where Edit workout's picker starts.
-      primaryMuscle: le.exercise.primaryMuscle,
-      sets: le.sets.map((s) => ({
-        loggedSetId: s.id,
-        setNumber: s.setNumber,
-        weightLbs: s.weightLbs === null ? null : Number(s.weightLbs),
-        reps: s.reps,
-        rir: s.rir,
-        extra: le.plannedSets !== null && s.setNumber > le.plannedSets,
+      : (ls.loggedExercises[0]?.gym?.name ?? ls.gym?.name ?? null),
+    // An open-ended exercise removed (or left untouched at Finish) has no
+    // sets and is not part of the record (spec RD-23): a Wing-It workout's,
+    // or one added to a planned workout (A3b). A planned one always is.
+    exercises: ls.loggedExercises
+      .filter((le) => le.plannedSets !== null || le.sets.length > 0)
+      .map((le) => ({
+        loggedExerciseId: le.id,
+        exerciseId: le.exerciseId,
+        historyHref: exerciseHistoryHref(
+          le.exerciseId,
+          isGymVariable(le.exercise) ? { gymId: le.gymId } : null,
+        ),
+        performedName: le.exercise.name,
+        plannedName: le.plannedExercise.name,
+        // A Wing-It exercise was chosen, not planned: never "swapped" (OVE-317).
+        swapped:
+          le.plannedSets !== null && le.exerciseId !== le.plannedExerciseId,
+        archived: le.exercise.deletedAt !== null,
+        skipped: le.skippedAt !== null || le.sets.length === 0,
+        requiresExternalWeight: requiresExternalWeight(le.exercise),
+        // Open-ended: the sets logged, so no "x of y planned sets" (spec §8).
+        plannedSets: le.plannedSets ?? le.sets.length,
+        openEnded: le.plannedSets === null,
+        // A3b: added to a planned workout, this workout only (9x).
+        added: le.addedAt !== null,
+        // Additive (OVE-320): where Edit workout's picker starts.
+        primaryMuscle: le.exercise.primaryMuscle,
+        ...(newBest?.has(le.id)
+          ? {
+              newBestSet: toNewBestSetDto(
+                account,
+                newBest.get(le.id) as NewBestSetFact,
+              ),
+            }
+          : {}),
+        sets: le.sets.map((s) => ({
+          loggedSetId: s.id,
+          setNumber: s.setNumber,
+          weightLbs: s.weightLbs === null ? null : Number(s.weightLbs),
+          ...nullableWeightField(
+            account,
+            "weight",
+            decimalOrNull(s.weightLbs),
+            decimalOrNull(s.weightKg),
+          ),
+          reps: s.reps,
+          rir: s.rir,
+          extra: le.plannedSets !== null && s.setNumber > le.plannedSets,
+        })),
       })),
-    })),
   };
 }

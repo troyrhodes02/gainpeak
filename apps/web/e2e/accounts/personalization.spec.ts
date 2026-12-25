@@ -59,21 +59,6 @@ const backgroundToken = (p: Page) =>
       .getPropertyValue("--background")
       .trim(),
   );
-/**
- * Wait for the sheet's slide-in to finish, as a person's tap would. (A scrim
- * tap within the first few hundred ms of re-opening, right after a quick
- * close, can be ignored by Radix's dismiss layer — the run report records it.)
- */
-async function openSheet(p: Page) {
-  await p.getByRole("button", { name: "Open navigation" }).click();
-  const sheet = p.getByRole("dialog");
-  await expect(sheet).toBeVisible();
-  await sheet.evaluate((el) =>
-    Promise.all(el.getAnimations().map((a) => a.finished)),
-  );
-  return sheet;
-}
-
 const checkedAppearance = (p: Page) =>
   p.getByRole("radio", { checked: true }).getAttribute("value");
 
@@ -151,7 +136,7 @@ test("a first visit without a plan gets a welcome that implies no workout", asyn
   await signUp(page, P, "Robin");
   const heading = page.getByRole("heading", { level: 1 });
   await expect(heading).toHaveText(
-    /^(Welcome to Overload, Robin\.|Welcome, Robin\.)$/,
+    /^(Welcome to GainPeak, Robin\.|Welcome, Robin\.)$/,
   );
   const text = await heading.textContent();
   expect(text).not.toMatch(/ up|today|done|logged|session|workout/i);
@@ -174,7 +159,7 @@ test("appearance: System by default, Dark applies at once and persists", async (
   await page.getByText("Dark", { exact: true }).click();
   // Immediately — before any navigation or reload.
   expect(await htmlClass(page)).toBe("dark");
-  expect(await backgroundToken(page)).toBe("#0b0b0c");
+  expect(await backgroundToken(page)).toBe("#101114");
   await expect(page.getByText("Appearance: Dark.")).toBeAttached();
 
   // A reload paints Dark from the first frame (boot script), not after hydration.
@@ -205,13 +190,13 @@ test("appearance: System follows the device live; Light overrides a dark device"
   await expect(page.getByText("Appearance: System.")).toBeAttached();
 
   await page.emulateMedia({ colorScheme: "light" });
-  await expect.poll(() => backgroundToken(page)).toBe("#f7f7f8");
+  await expect.poll(() => backgroundToken(page)).toBe("#f5f5f5");
   await page.emulateMedia({ colorScheme: "dark" });
-  await expect.poll(() => backgroundToken(page)).toBe("#0b0b0c");
+  await expect.poll(() => backgroundToken(page)).toBe("#101114");
 
   await page.getByText("Light", { exact: true }).click();
   await expect.poll(() => htmlClass(page)).toBe("light");
-  await expect.poll(() => backgroundToken(page)).toBe("#f7f7f8");
+  await expect.poll(() => backgroundToken(page)).toBe("#f5f5f5");
   await page.reload();
   expect(await checkedAppearance(page)).toBe("light");
   await page.emulateMedia({ colorScheme: "light" });
@@ -232,115 +217,80 @@ test("another account's appearance is its own", async ({ browser }) => {
   expect(await checkedAppearance(page)).toBe("light");
 });
 
-test("phone: no bottom bar; the sheet lists every destination and closes on choice", async () => {
+test("phone: the five-tab bar; no menu; it steps aside in a workout (Overload 2.0 A2)", async () => {
   await page.setViewportSize(PHONE);
   await page.goto("/");
-  // The rail (and the old bottom bar) is not shown on a phone.
-  await expect(page.getByRole("navigation", { name: "Primary" })).toBeHidden();
-
-  const menu = page.getByRole("button", { name: "Open navigation" });
-  await expect(menu).toBeVisible();
-  await menu.click();
-  const sheet = page.getByRole("dialog");
-  await expect(sheet).toBeVisible();
-  await expect(sheet.getByRole("link")).toHaveText([
+  await expect(
+    page.getByRole("button", { name: "Open navigation" }),
+  ).toHaveCount(0);
+  const tabs = page.locator('nav[data-tabbar="visible"]');
+  await expect(tabs).toBeVisible();
+  await expect(tabs.getByRole("link")).toHaveText([
     "Today",
-    "Plan",
     "History",
+    "Plan",
     "Goals",
-    "Exercises",
-    "Gyms",
-    // OVE-119: the Account & app group. Admin appears only for admins.
-    "Settings",
-    "Plan & Billing",
-    "What's New",
-    "Send feedback",
+    "You",
   ]);
-  await expect(sheet.getByRole("link", { name: "Today" })).toHaveAttribute(
+  await expect(tabs.getByRole("link", { name: "Today" })).toHaveAttribute(
     "aria-current",
     "page",
   );
-  await expect(sheet.getByRole("link", { name: "Today" })).toBeFocused();
 
-  await sheet.getByRole("link", { name: "Goals" }).click();
+  await tabs.getByRole("link", { name: "Goals" }).click();
   await expect(page).toHaveURL(/\/goals$/);
-  await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  // Escape closes and returns focus to the menu button.
-  await menu.click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(menu).toBeFocused();
+  // You holds the gear to Settings, which holds the old sheet's pages.
+  await tabs.getByRole("link", { name: "You" }).click();
+  await expect(page).toHaveURL(/\/you$/);
+  await page.getByRole("link", { name: "Settings" }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  for (const name of ["Plan & Billing", "What's New", "Send feedback"]) {
+    await expect(page.getByRole("link", { name })).toBeVisible();
+  }
+  await expect(page.getByRole("link", { name: /admin/i })).toHaveCount(0);
+  // Settings sits inside You: the tab says it holds the current page.
+  await expect(tabs.getByRole("link", { name: "You" })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
 
-  // The scrim closes it too.
-  await openSheet(page);
-  await page.mouse.click(360, 400);
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // Exercises and Gyms are under Plan → Training resources.
+  await page.goto("/plan");
+  await page.getByRole("link", { name: /Gyms/ }).last().click();
+  await expect(page).toHaveURL(/\/gyms$/);
 
-  // On Settings, Settings is the current item.
-  await page.goto("/settings");
-  await menu.click();
-  await expect(
-    page.getByRole("dialog").getByRole("link", { name: "Settings" }),
-  ).toHaveAttribute("aria-current", "page");
-  await page.keyboard.press("Escape");
-
-  // Thumb-reach bars sit at the bottom edge now.
-  await page.goto("/gyms");
+  // Thumb-reach bars sit above the tab bar.
   const bar = page.locator("div.fixed", {
     has: page.getByRole("link", { name: /Add gym/ }),
   });
   await expect(bar).toBeVisible();
-  expect(await bar.evaluate((el) => getComputedStyle(el).bottom)).toBe("0px");
+  const [barBottom, tabsTop] = await Promise.all([
+    bar.evaluate((el) => el.getBoundingClientRect().bottom),
+    tabs.evaluate((el) => el.getBoundingClientRect().top),
+  ]);
+  expect(barBottom).toBeLessThanOrEqual(tabsTop);
 });
 
-test("desktop: the rail and header are unchanged; no menu button", async () => {
+test("desktop: the sidebar lists the five destinations and Plan's sub-pages", async () => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/");
+  await page.goto("/exercises");
+  await expect(page.locator("nav[data-tabbar]")).toBeHidden();
+  // The tab bar is display:none here, so the one visible Primary is the sidebar.
+  const side = page.getByRole("navigation", { name: "Primary" });
+  await expect(side).toBeVisible();
+  for (const name of ["Today", "History", "Plan", "Goals", "You"]) {
+    await expect(side.getByRole("link", { name, exact: true })).toBeVisible();
+  }
+  // Plan is active and shows its sub-pages; Exercises is the page.
   await expect(
-    page.getByRole("button", { name: "Open navigation" }),
-  ).toBeHidden();
-  const rail = page.getByRole("navigation", { name: "Primary" });
-  await expect(rail).toBeVisible();
-  await expect(rail.getByRole("link")).toHaveText([
-    "Today",
-    "Plan",
-    "History",
-    "Goals",
-    "Exercises",
-    "Gyms",
-  ]);
-  const railStyle = await rail.evaluate((el) => {
-    const s = getComputedStyle(el);
-    return {
-      width: s.width,
-      position: s.position,
-      borderRight: s.borderRightWidth,
-      borderTop: s.borderTopWidth,
-    };
-  });
-  // md:w-56 md:sticky md:border-r md:border-t-0 — Foundation's rail.
-  expect(railStyle).toEqual({
-    width: "224px",
-    position: "sticky",
-    borderRight: "1px",
-    borderTop: "0px",
-  });
-  const headerPadding = await page
-    .locator("header")
-    .first()
-    .evaluate((el) => {
-      const s = getComputedStyle(el);
-      return [
-        s.paddingTop,
-        s.paddingRight,
-        s.paddingBottom,
-        s.paddingLeft,
-        s.position,
-      ];
-    });
-  expect(headerPadding).toEqual(["12px", "16px", "12px", "16px", "static"]);
+    side.getByRole("link", { name: "Exercises", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(
+    side.getByRole("link", { name: "Gyms", exact: true }),
+  ).toBeVisible();
+  await expect(side.getByRole("link", { name: "Help & guides" })).toBeVisible();
+  await expect(side.getByRole("link", { name: "Settings" })).toBeVisible();
 });
 
 test("a missing timezone still gets a sensible greeting, not an error", async () => {
@@ -370,7 +320,7 @@ async function clearOwnUsername(email: string) {
 
 test("an account from before usernames can still save Settings without one (OVE-50)", async () => {
   await clearOwnUsername(P.email);
-  await page.goto("/settings");
+  await page.goto("/settings/account");
   await expect(page.getByLabel("Username")).toHaveValue("");
   await page.getByLabel("Timezone").selectOption("Europe/Berlin");
   await page.getByRole("button", { name: "Save" }).click();

@@ -806,7 +806,7 @@ describe("the web view page and its bridge", () => {
         p.draws.filter((d) => d.canvas === c).map((d) => d.text),
       ).toContain(lines.eyebrow);
     }
-    expect(p.draws.filter((d) => d.text === "Overload")).toHaveLength(4);
+    expect(p.draws.filter((d) => d.text === "GainPeak")).toHaveLength(4);
   });
 
   it("a draw sends each page its own template; a swipe needs nothing", async () => {
@@ -943,10 +943,10 @@ describe("sharing the image file", () => {
   it("writes, shares without Save Image, then deletes", async () => {
     const outcome = await shareCardImage(
       "QUJD",
-      "overload-goal-2026-11-29.png",
+      "gainpeak-goal-2026-11-29.png",
     );
     expect(outcome).toBe("shared");
-    const file = "file:///cache/progress-cards/overload-goal-2026-11-29.png";
+    const file = "file:///cache/progress-cards/gainpeak-goal-2026-11-29.png";
     expect(mockFs).toEqual([
       "rmdir file:///cache/progress-cards",
       "mkdir file:///cache/progress-cards",
@@ -1266,7 +1266,7 @@ describe("M3 composer", () => {
     const calls = mockApi.request.mock.calls.map(([p]) => p);
     expect(calls.filter((p) => p === "/cards/goals/goal-1")).toHaveLength(2);
     expect(requestsOf("export").at(-1)).toMatchObject({ mime: "image/png" });
-    const file = "file:///cache/progress-cards/overload-goal-2026-11-29.png";
+    const file = "file:///cache/progress-cards/gainpeak-goal-2026-11-29.png";
     expect(mockFs).toContain(`write ${file} base64 IMG(image/png)`);
     expect(mockFs.indexOf(`share ${file}`)).toBeGreaterThan(
       mockFs.indexOf(`write ${file} base64 IMG(image/png)`),
@@ -1498,7 +1498,7 @@ describe("M3 photo", () => {
       quality: 0.92,
     });
     expect(mockFs).toContain(
-      "share file:///cache/progress-cards/overload-goal-2026-11-29.jpg",
+      "share file:///cache/progress-cards/gainpeak-goal-2026-11-29.jpg",
     );
     // The photo never went to the server.
     expect(JSON.stringify(mockApi.request.mock.calls)).not.toContain(
@@ -2012,7 +2012,7 @@ describe("R1 video cards (design §16.7, spec §21.3)", () => {
       expect.objectContaining({
         sourceUri: CLIP.uri,
         overlayBase64: "IMG(image/png)",
-        fileName: "overload-goal-2026-11-29.mp4",
+        fileName: "gainpeak-goal-2026-11-29.mp4",
       }),
     );
     // The preview holds still while the video is made.

@@ -1,29 +1,32 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Geist } from "next/font/google";
 import "./globals.css";
 import { THEME_COLORS } from "@overload/shared/appearance/appearance";
+import { PUBLIC_SITE_ORIGIN } from "@overload/shared/site/origin";
 import { APPEARANCE_BOOT_SCRIPT } from "@/lib/appearance/boot-script";
 import { SITE_DESCRIPTION } from "@/lib/marketing/site";
 
-const inter = Inter({
-  variable: "--font-inter",
+// Geist, the Overload 2.0 Layered typeface (RD-2), self-hosted by next/font.
+const geist = Geist({
+  variable: "--font-geist",
   subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
-  ),
-  title: "Overload",
+  // The canonical public origin (GAIN-373), so a relative og:image always
+  // resolves to the public site on every deployment.
+  metadataBase: new URL(PUBLIC_SITE_ORIGIN),
+  title: "GainPeak",
   description: SITE_DESCRIPTION,
-  applicationName: "Overload",
-  // icon.png / apple-icon.png / opengraph-image.png in this directory are
-  // picked up automatically by Next's file conventions and wired into the
-  // favicon, Apple touch icon, and social preview — no manual <link> config.
+  applicationName: "GainPeak",
+  // favicon.ico / icon.svg / apple-icon.png / opengraph-image.png in this
+  // directory are picked up automatically by Next's file conventions and
+  // wired into the favicon, Apple touch icon, and social preview — no manual
+  // <link> config. The icons are derived by `npm run brand:derive`.
   openGraph: {
-    title: "Overload",
+    title: "GainPeak",
     description: SITE_DESCRIPTION,
-    siteName: "Overload",
+    siteName: "GainPeak",
     type: "website",
   },
 };
@@ -47,7 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             no account data — the shell re-applies the stored value. */}
         <script dangerouslySetInnerHTML={{ __html: APPEARANCE_BOOT_SCRIPT }} />
       </head>
-      <body className={`${inter.variable} font-sans antialiased`}>
+      <body className={`${geist.variable} font-sans antialiased`}>
         {children}
       </body>
     </html>

@@ -16,9 +16,17 @@ import {
   anchorFor,
   argsProblem,
   credentialsFileFor,
+  overload2InviteSetup,
   parseArgs,
+  trialDaysFrom,
   usernameFor,
 } from "../../scripts/dev-test-account/profiles";
+import {
+  OVERLOAD_2_NOTE_ID,
+  overload2Cutover,
+  overload2InvitationEligible,
+} from "@overload/shared/help/invitation";
+import { RELEASE_NOTES } from "@overload/shared/release-notes/entries";
 import { DEMO_VARIANTS, demoFixture } from "../../scripts/demo/fixture";
 import {
   compareCall,
@@ -256,6 +264,7 @@ describe("arguments", () => {
       profile: "gym",
       username: undefined,
       confirmRef: "vdxrmfadikwzodjljbdi",
+      overload2Invite: false,
       execute: true,
       unexpected: [],
     });
@@ -268,6 +277,16 @@ describe("arguments", () => {
   it("accepts a complete request", () => {
     expect(argsProblem(ok())).toBeNull();
     expect(argsProblem(ok("--username", "gym_tester"))).toBeNull();
+  });
+
+  it("sets the GainPeak capture handles on a test account, though signup reserves them (O2-E RD-E-52, D RD-D-52)", () => {
+    // The sanctioned way the demo accounts get a reserved handle: this
+    // overload-dev-only tool on a reserved test domain, which checks the
+    // username's shape (checkUsername) and never the signup prefix rule.
+    // Public signup and a username change still refuse both.
+    for (const handle of ["gainpeak_demo_sam", "gainpeak_demo_jordan"]) {
+      expect(argsProblem(ok("--username", handle))).toBeNull();
+    }
   });
 
   it("always needs an explicit email and a known profile", () => {
@@ -372,7 +391,9 @@ describe("--access (Pitch 21g RD-16)", () => {
   it("switches an existing test account: needs pro or free, and no profile", () => {
     expect(argsProblem(access("--access", "free"))).toBeNull();
     expect(argsProblem(access("--access", "PRO"))).toBeNull();
-    expect(argsProblem(access("--access", "admin"))).toMatch(/pro or free/);
+    expect(argsProblem(access("--access", "admin"))).toMatch(
+      /pro, free or trial/,
+    );
     expect(
       argsProblem(access("--access", "free", "--profile", "progress")),
     ).toMatch(/takes no --profile/);
@@ -381,6 +402,182 @@ describe("--access (Pitch 21g RD-16)", () => {
     expect(
       argsProblem(args("--email", "someone@gmail.com", "--access", "free")),
     ).toMatch(/reserved test domain/);
+  });
+});
+
+describe("--access trial (Overload 2.0 A6, RD-A6-34)", () => {
+  const access = (...extra: string[]) =>
+    args("--email", "a6-trial@example.com", ...extra);
+
+  it("parses --access trial and --trial-days, and is a dry run unless --execute", () => {
+    const a = access("--access", "Trial", "--trial-days", " 3 ");
+    expect(a).toMatchObject({
+      email: "a6-trial@example.com",
+      access: "trial",
+      trialDays: "3",
+      execute: false,
+      unexpected: [],
+    });
+    expect(argsProblem(a)).toBeNull();
+    expect(access("--access", "trial", "--execute").execute).toBe(true);
+    // Without --trial-days the field is absent, and the default applies.
+    expect("trialDays" in access("--access", "trial")).toBe(false);
+    expect(argsProblem(access("--access", "trial"))).toBeNull();
+  });
+
+  it("--trial-days is a whole number from 1 to 14, default 9", () => {
+    expect(trialDaysFrom(undefined)).toBe(9);
+    expect(trialDaysFrom("1")).toBe(1);
+    expect(trialDaysFrom("14")).toBe(14);
+    for (const bad of ["0", "15", "-1", "2.5", "1e1", "nine", "", " 3"]) {
+      expect(trialDaysFrom(bad)).toBeNull();
+    }
+    for (const bad of ["0", "15", "x"]) {
+      expect(
+        argsProblem(access("--access", "trial", "--trial-days", bad)),
+      ).toMatch(/whole number of days from 1 to 14/);
+    }
+  });
+
+  it("--trial-days goes only with --access trial", () => {
+    for (const other of ["free", "pro"]) {
+      expect(
+        argsProblem(access("--access", other, "--trial-days", "3")),
+      ).toMatch(/only with --access trial/);
+    }
+    expect(argsProblem(ok("--trial-days", "3"))).toMatch(
+      /only with --access trial/,
+    );
+  });
+
+  it("like every --access, it takes no profile, no username and no --overload2-invite", () => {
+    expect(
+      argsProblem(access("--access", "trial", "--profile", "standard")),
+    ).toMatch(/takes no --profile/);
+    expect(
+      argsProblem(access("--access", "trial", "--username", "abc")),
+    ).toMatch(/takes no --profile or --username/);
+    expect(
+      argsProblem(access("--access", "trial", "--overload2-invite")),
+    ).toMatch(/--overload2-invite creates a new account/);
+  });
+
+  it("still refuses a non-test email, and any Production override flag", () => {
+    expect(
+      argsProblem(args("--email", "someone@gmail.com", "--access", "trial")),
+    ).toMatch(/reserved test domain/);
+    const prod = access("--access", "trial", "--production");
+    expect(prod.unexpected).toEqual(["--production"]);
+    expect(argsProblem(prod)).toMatch(/Unexpected argument/);
+  });
+
+  it("the command reads the trial's length before any connection and passes it to the switch", () => {
+    const src = code(cli());
+    expect(src).toMatch(
+      /access === "trial" \? trialDaysFrom\(args\.trialDays\)!/,
+    );
+    expect(src.indexOf("trialDaysFrom(")).toBeLessThan(
+      src.indexOf("new PrismaClient"),
+    );
+    expect(src).toMatch(/planAccess\(\s*direct,\s*userId,\s*access,/);
+    expect(src).toMatch(/\{ trialDays \}/);
+    // The access path still runs only after the guards and the marker check.
+    expect(src.indexOf("verifyTargetMarker(")).toBeLessThan(
+      src.indexOf("planAccess("),
+    );
+    // It never names the billing mirror's writer or Stripe.
+    expect(src).not.toMatch(/billingAccount\.(create|update|upsert)/);
+    expect(src).not.toMatch(/["']stripe["']|\bstripe\./i);
+  });
+});
+
+describe("--overload2-invite (Overload 2.0 A5, RD-A5-35)", () => {
+  it("is off unless given, and parses as a flag with any profile", () => {
+    expect(ok().overload2Invite).toBe(false);
+    const on = ok("--overload2-invite");
+    expect(on.overload2Invite).toBe(true);
+    expect(on.unexpected).toEqual([]);
+    expect(argsProblem(on)).toBeNull();
+    expect(
+      argsProblem(
+        args(
+          "--email",
+          "a5-invite@example.com",
+          "--profile",
+          "standard",
+          "--overload2-invite",
+          "--execute",
+        ),
+      ),
+    ).toBeNull();
+  });
+
+  it("can't be combined with --access (it creates; --access changes an existing account)", () => {
+    expect(
+      argsProblem(
+        args(
+          "--email",
+          "21g-entitlement@example.com",
+          "--access",
+          "free",
+          "--overload2-invite",
+        ),
+      ),
+    ).toMatch(/--overload2-invite creates a new account/);
+  });
+
+  it("still refuses a non-test email", () => {
+    expect(
+      argsProblem(
+        args(
+          "--email",
+          "someone@gmail.com",
+          "--profile",
+          "gym",
+          "--overload2-invite",
+        ),
+      ),
+    ).toMatch(/reserved test domain/);
+  });
+
+  it("dates the account one day before the cutover and catches What's New up to the newest note", () => {
+    const cutover = overload2Cutover()!;
+    const setup = overload2InviteSetup()!;
+    expect(cutover.toISOString()).toBe(
+      `${RELEASE_NOTES.find((e) => e.id === OVERLOAD_2_NOTE_ID)!.date}T00:00:00.000Z`,
+    );
+    expect(cutover.getTime() - setup.createdAt.getTime()).toBe(
+      24 * 60 * 60 * 1000,
+    );
+    expect(setup.seenReleaseId).toBe(RELEASE_NOTES[0].id);
+    // Such an account, with no tour outcome and nothing pending, is eligible.
+    expect(
+      overload2InvitationEligible({
+        createdAt: setup.createdAt,
+        whatsNewPending: false,
+        tourOutcomeAt: null,
+        cutover,
+      }),
+    ).toBe(true);
+  });
+
+  it("follows a re-dated cutover, and refuses when the cutover can't be read", () => {
+    const later = new Date("2027-01-15T00:00:00.000Z");
+    expect(overload2InviteSetup(later, "x")?.createdAt.toISOString()).toBe(
+      "2027-01-14T00:00:00.000Z",
+    );
+    expect(overload2InviteSetup(null, "x")).toBeNull();
+    expect(overload2InviteSetup(later, "")).toBeNull();
+  });
+
+  it("the command refuses an existing account and never runs a missing cutover", () => {
+    const src = code(cli());
+    expect(src).toMatch(/args\.overload2Invite \? overload2InviteSetup\(\)/);
+    expect(src).toMatch(/plan\.profile === "exists"/);
+    expect(src).toMatch(/needs a NEW account/);
+    expect(src.indexOf("overload2InviteSetup()")).toBeLessThan(
+      src.indexOf("new PrismaClient"),
+    );
   });
 });
 

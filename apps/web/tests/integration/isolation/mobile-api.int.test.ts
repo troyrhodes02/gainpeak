@@ -24,6 +24,10 @@ jest.mock("@/lib/data/access-token", () => ({
   },
 }));
 
+/** Any UUID in an answer's text (masked before a small-number search). */
+const UUID_ANYWHERE =
+  /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+
 // Pitch 21d: native signup and the reset request run the web's own modules
 // against this real database. Only Supabase Auth's admin create and the
 // stateless sign-in / reset email are faked, at their seams.
@@ -89,6 +93,7 @@ import { mobileBotChallenge } from "@/lib/api/mobile/version";
 import { POST as signUpRoute } from "@/app/api/mobile/v1/accounts/route";
 import { POST as passwordReset } from "@/app/api/mobile/v1/password-reset/route";
 import { PUT as putAppearance } from "@/app/api/mobile/v1/me/appearance/route";
+import { PUT as putWeightUnit } from "@/app/api/mobile/v1/me/weight-unit/route";
 import { PUT as putTourOutcome } from "@/app/api/mobile/v1/me/tour/outcome/route";
 import { POST as postTourOffered } from "@/app/api/mobile/v1/me/tour/offered/route";
 import { POST as startWorkoutRoute } from "@/app/api/mobile/v1/workouts/route";
@@ -97,9 +102,13 @@ import { POST as completeWorkoutRoute } from "@/app/api/mobile/v1/workouts/[logg
 import { GET as historyWeekRoute } from "@/app/api/mobile/v1/history/route";
 import { GET as historyMonthRoute } from "@/app/api/mobile/v1/history/calendar/route";
 import { GET as historyWorkoutRoute } from "@/app/api/mobile/v1/history/[loggedSessionId]/route";
+import { GET as historyExercisesRoute } from "@/app/api/mobile/v1/history/exercises/route";
+import { GET as workoutArchiveRoute } from "@/app/api/mobile/v1/history/workouts/route";
+import type { LoggedExerciseListDto } from "@overload/shared/contracts/exercise-history";
 import type {
   HistoryMonthDto,
   HistoryWeekDto,
+  WorkoutArchiveDto,
 } from "@overload/shared/contracts/history";
 import { PUT as resolveMissedDayRoute } from "@/app/api/mobile/v1/mesocycles/[mesocycleId]/missed-days/[missedOn]/route";
 import { PUT as putSetRoute } from "@/app/api/mobile/v1/logged-exercises/[loggedExerciseId]/sets/[setNumber]/route";
@@ -186,6 +195,7 @@ import { GET as deletionInventoryRoute } from "@/app/api/mobile/v1/me/deletion-i
 import { POST as deleteAccountRoute } from "@/app/api/mobile/v1/me/delete/route";
 import { POST as feedbackRoute } from "@/app/api/mobile/v1/feedback/route";
 import { orderedReleaseNotes } from "@overload/shared/release-notes/catalog";
+import { overload2Cutover } from "@overload/shared/help/invitation";
 import { activePlan, library, today as todayIso, type Lib } from "./fixtures";
 import { snapshotAccount } from "./support";
 import {
@@ -203,6 +213,10 @@ import {
 } from "@/app/api/mobile/v1/me/social/route";
 import { GET as peopleRoute } from "@/app/api/mobile/v1/people/route";
 import { GET as personRoute } from "@/app/api/mobile/v1/people/[username]/route";
+import { GET as myVisibilityRoute } from "@/app/api/mobile/v1/me/visibility/route";
+import { PUT as putVisibilityRoute } from "@/app/api/mobile/v1/me/visibility/[category]/route";
+import { GET as myShowcaseRoute } from "@/app/api/mobile/v1/me/showcase/route";
+import { GET as personShowcaseRoute } from "@/app/api/mobile/v1/people/[username]/showcase/route";
 import {
   GET as friendsGet,
   POST as friendsPost,
@@ -210,9 +224,14 @@ import {
 import { DELETE as friendDelete } from "@/app/api/mobile/v1/friends/[username]/route";
 import { POST as friendAccept } from "@/app/api/mobile/v1/friends/[username]/accept/route";
 import { POST as friendDecline } from "@/app/api/mobile/v1/friends/[username]/decline/route";
-import { POST as blocksPost } from "@/app/api/mobile/v1/blocks/route";
+import {
+  GET as blocksGet,
+  POST as blocksPost,
+} from "@/app/api/mobile/v1/blocks/route";
+import { GET as profileRecentRoute } from "@/app/api/mobile/v1/me/profile-recent/route";
 import { DELETE as blockDelete } from "@/app/api/mobile/v1/blocks/[username]/route";
 import { GET as countsRoute } from "@/app/api/mobile/v1/social/counts/route";
+import { GET as profileSummaryRoute } from "@/app/api/mobile/v1/me/profile-summary/route";
 import {
   GET as invitationsGet,
   POST as invitationsPost,
@@ -235,6 +254,33 @@ import { sendInvitation } from "@/lib/social/invitations";
 import { GET as cardGoalRoute } from "@/app/api/mobile/v1/cards/goals/[goalId]/route";
 import { GET as cardSetRoute } from "@/app/api/mobile/v1/cards/sets/[loggedSetId]/route";
 import { GET as cardWorkoutRoute } from "@/app/api/mobile/v1/cards/workouts/[loggedSessionId]/route";
+import {
+  createMesocycle,
+  duplicateMesocycle as duplicateBlock,
+} from "@/lib/plan/mesocycles";
+import { addSession, addSessionExercise } from "@/lib/plan/sessions";
+import { addPlannedCardio } from "@/lib/plan/cardio";
+import { POST as createBlockRoute } from "@/app/api/mobile/v1/mesocycles/route";
+import { PUT as blockDetailsRoute } from "@/app/api/mobile/v1/mesocycles/[mesocycleId]/details/route";
+import { POST as addSessionRoute } from "@/app/api/mobile/v1/mesocycles/[mesocycleId]/sessions/route";
+import {
+  DELETE as removeSessionRoute,
+  PATCH as renameSessionRoute,
+} from "@/app/api/mobile/v1/mesocycles/[mesocycleId]/sessions/[sessionId]/route";
+import { PUT as sessionDayRoute } from "@/app/api/mobile/v1/mesocycles/[mesocycleId]/sessions/[sessionId]/day/route";
+import { POST as duplicateSessionRoute } from "@/app/api/mobile/v1/mesocycles/[mesocycleId]/sessions/[sessionId]/duplicate/route";
+import { POST as addPlannedExerciseRoute } from "@/app/api/mobile/v1/mesocycles/[mesocycleId]/sessions/[sessionId]/exercises/route";
+import { PUT as reorderPlannedExercisesRoute } from "@/app/api/mobile/v1/mesocycles/[mesocycleId]/sessions/[sessionId]/exercises/order/route";
+import {
+  DELETE as removePlannedExerciseRoute,
+  PATCH as updatePlannedExerciseRoute,
+} from "@/app/api/mobile/v1/mesocycles/[mesocycleId]/sessions/[sessionId]/exercises/[sessionExerciseId]/route";
+import { PUT as replacePlannedExerciseRoute } from "@/app/api/mobile/v1/mesocycles/[mesocycleId]/sessions/[sessionId]/exercises/[sessionExerciseId]/exercise/route";
+import { POST as addPlannedCardioRoute } from "@/app/api/mobile/v1/mesocycles/[mesocycleId]/planned-cardio/route";
+import {
+  DELETE as removePlannedCardioRoute,
+  PUT as updatePlannedCardioRoute,
+} from "@/app/api/mobile/v1/mesocycles/[mesocycleId]/planned-cardio/[plannedCardioId]/route";
 
 /** Any route method: a static route's params are `{}`, a dynamic one's its segments. */
 type Handler = (
@@ -712,6 +758,149 @@ const WORKOUT_CASES: Record<string, () => void> = {
           }),
         ]);
       });
+
+      it("the set counts come from the bearer's own sets only (Overload 2.0 B, E2)", async () => {
+        const { a, b } = await twoAccounts(lib);
+        const day = addDays(todayIso(), -7);
+        const read = () =>
+          call(historyMonthRoute as Handler, {
+            token: tokenFor(a.userId),
+            query: `month=${day.slice(0, 7)}`,
+          });
+        const before = await read();
+        const entry = (before.body as HistoryMonthDto).days.find(
+          (d) => d.dateIso === day,
+        )!.entries[0];
+        // Two exercises of three planned sets, every one logged.
+        expect(entry).toMatchObject({ workingSetCount: 6, plannedSetCount: 6 });
+        // B logs a workout of its own on the same days of the same month.
+        const bPlan = await activePlan(b, lib, "Bravo", { startWeeksAgo: 1 });
+        const { loggedSessionId } = await startOrResumeWorkout(b, {
+          sessionId: bPlan.session.id,
+          scheduledFor: day,
+          gymId: bPlan.gym.id,
+        });
+        const les = await getTestPrisma().loggedExercise.findMany({
+          where: { loggedSessionId },
+        });
+        for (const le of les)
+          for (let n = 1; n <= 4; n++)
+            await logSetAndReconcile(b, {
+              loggedExerciseId: le.id,
+              setNumber: n,
+              weightLbs: 95,
+              reps: 9,
+            });
+        await completeWorkoutAndReconcile(b, { loggedSessionId });
+        const after = await read();
+        expect(after.body).toEqual(before.body);
+        await noIds(after, b.userId, loggedSessionId, bPlan.meso.id);
+      });
+    });
+  },
+
+  "GET api/mobile/v1/history/exercises": () => {
+    accountEndpointMatrix(
+      "GET /history/exercises",
+      historyExercisesRoute as Handler,
+    );
+    describe("GET /history/exercises: isolation", () => {
+      it("B's list holds none of A's lifts, custom exercises, gyms or dates", async () => {
+        const { a, b, plan } = await twoAccounts(lib);
+        const aIds = (
+          await getTestPrisma().loggedExercise.findMany({
+            where: { userId: a.userId },
+            select: { id: true, exerciseId: true, loggedSessionId: true },
+          })
+        ).flatMap((r) => [r.id, r.loggedSessionId]);
+        expect(aIds.length).toBeGreaterThan(0);
+        const r = await call(historyExercisesRoute as Handler, {
+          token: tokenFor(b.userId),
+        });
+        expect(r.status).toBe(200);
+        const list = r.body as LoggedExerciseListDto;
+        expect(list.exercises).toEqual([]);
+        for (const marker of [...aMarkers(a, plan), ...aIds])
+          expect(r.text).not.toContain(marker);
+      });
+
+      it("A reads its own lifts, with links into History", async () => {
+        const { a } = await twoAccounts(lib);
+        const r = await call(historyExercisesRoute as Handler, {
+          token: tokenFor(a.userId),
+        });
+        expect(r.status).toBe(200);
+        const list = r.body as LoggedExerciseListDto;
+        expect(list.exercises.length).toBeGreaterThan(0);
+        for (const e of list.exercises)
+          expect(e.historyHref.startsWith("/history/exercises/")).toBe(true);
+      });
+    });
+  },
+
+  "GET api/mobile/v1/history/workouts": () => {
+    accountEndpointMatrix(
+      "GET /history/workouts",
+      workoutArchiveRoute as Handler,
+    );
+    describe("GET /history/workouts: isolation (GainPeak 2.0 E5a)", () => {
+      it("B's archive holds none of A's workouts, years, months or counts, on any page or filter", async () => {
+        const { a, b, plan } = await twoAccounts(lib);
+        const aIds = (
+          await getTestPrisma().loggedSession.findMany({
+            where: { userId: a.userId },
+            select: { id: true },
+          })
+        ).map((r) => r.id);
+        expect(aIds.length).toBeGreaterThan(0);
+        const year = Number(todayIso().slice(0, 4));
+        const month = Number(todayIso().slice(5, 7));
+        for (const query of [
+          undefined,
+          "page=2",
+          `year=${year}`,
+          `year=${year}&month=${month}`,
+          `month=${month}`,
+          "pageSize=50&page=999",
+        ]) {
+          const r = await call(workoutArchiveRoute as Handler, {
+            token: tokenFor(b.userId),
+            query,
+          });
+          expect(r.status).toBe(200);
+          const page = r.body as WorkoutArchiveDto;
+          expect(page.items).toEqual([]);
+          expect(page.total).toBe(0);
+          expect(page.totalPages).toBe(1);
+          expect(page.page).toBe(1);
+          expect(page.years).toEqual([]);
+          expect(page.hasAnyWorkout).toBe(false);
+          if (page.monthsWithWorkouts !== null)
+            expect(page.monthsWithWorkouts).toEqual([]);
+          for (const marker of [...aMarkers(a, plan), ...aIds])
+            expect(r.text).not.toContain(marker);
+        }
+      });
+
+      it("A reads its own workouts; malformed paging is a 400 naming the field", async () => {
+        const { a } = await twoAccounts(lib);
+        const r = await call(workoutArchiveRoute as Handler, {
+          token: tokenFor(a.userId),
+        });
+        expect(r.status).toBe(200);
+        const page = r.body as WorkoutArchiveDto;
+        expect(page.hasAnyWorkout).toBe(true);
+        expect(page.items.length).toBeGreaterThan(0);
+        expect(page.items.length).toBeLessThanOrEqual(10);
+        expect(r.text).toContain("Alpha Push");
+        const bad = await call(workoutArchiveRoute as Handler, {
+          token: tokenFor(a.userId),
+          query: "page=0",
+        });
+        expect(bad.status).toBe(400);
+        expect(bad.body.error.code).toBe("validation_error");
+        expect(Object.keys(bad.body.error.details)).toEqual(["page"]);
+      });
     });
   },
 
@@ -973,6 +1162,69 @@ const WORKOUT_CASES: Record<string, () => void> = {
           expect(stored.map((s) => [s.setNumber, Number(s.weightLbs)])).toEqual(
             [[1, 137.5]],
           );
+        });
+
+        it("A4c: B's kilogram set on A's exercise is not found; A's kg set is stored exactly, and replays in either unit", async () => {
+          const { a, b, plan } = await twoAccounts(lib);
+          const { loggedExerciseId } = await aStartsToday(a, plan);
+          const aSnap = await snapshotAccount(a.userId);
+          const byB = await call(putSetRoute as Handler, {
+            token: tokenFor(b.userId),
+            method: "PUT",
+            json: { weight: { value: 100, unit: "kg" }, reps: 5 },
+            params: { loggedExerciseId, setNumber: "1" },
+          });
+          expect([byB.status, byB.body.error.code]).toEqual([404, "not_found"]);
+          expect(await snapshotAccount(a.userId)).toEqual(aSnap);
+          const send = (json: unknown) =>
+            call(putSetRoute as Handler, {
+              token: tokenFor(a.userId),
+              method: "PUT",
+              json,
+              params: { loggedExerciseId, setNumber: "1" },
+            });
+          const first = await send({
+            weight: { value: 100, unit: "kg" },
+            reps: 5,
+          });
+          expect(first.status).toBe(200);
+          // The legacy field keeps its meaning: the canonical pounds.
+          expect((first.body as LoggedSetDto).weightLbs).toBe(220.46);
+          const row = await getTestPrisma().loggedSet.findUniqueOrThrow({
+            where: { id: (first.body as LoggedSetDto).id },
+          });
+          expect([Number(row.weightKg), Number(row.weightLbs)]).toEqual([
+            100, 220.46,
+          ]);
+          // A kg replay, and an installed app's pound replay, are the same set.
+          for (const json of [
+            { weight: { value: 100, unit: "kg" }, reps: 5 },
+            { weightLbs: 220.46, reps: 5 },
+          ]) {
+            const r = await send(json);
+            expect([r.status, (r.body as LoggedSetDto).id]).toEqual([
+              200,
+              row.id,
+            ]);
+          }
+          const differs = await send({
+            weight: { value: 100.5, unit: "kg" },
+            reps: 5,
+          });
+          expect([differs.status, differs.body.error.code]).toEqual([
+            409,
+            "conflict",
+          ]);
+          const unknownUnit = await call(putSetRoute as Handler, {
+            token: tokenFor(a.userId),
+            method: "PUT",
+            json: { weight: { value: 100, unit: "st" }, reps: 5 },
+            params: { loggedExerciseId, setNumber: "2" },
+          });
+          expect([unknownUnit.status, unknownUnit.body.error.details]).toEqual([
+            400,
+            { weight: "Choose pounds or kilograms." },
+          ]);
         });
       });
     },
@@ -1380,6 +1632,52 @@ const LOGGING_CASES: Record<string, () => void> = {
       404,
     );
     describe("POST /workouts/{id}/edits: isolation and retries", () => {
+      it("A4c: B can't edit A's set in kilograms; A's own untouched kg view changes nothing", async () => {
+        const { a, b, plan } = await twoAccounts(lib);
+        const aSet = await aLoggedSet(a);
+        const aLe = await getTestPrisma().loggedExercise.findUniqueOrThrow({
+          where: { id: aSet.loggedExerciseId },
+        });
+        const kgEdit = (value: number) => ({
+          edits: [
+            {
+              kind: "edit_set",
+              loggedSetId: aSet.id,
+              weight: { value, unit: "kg" },
+              reps: aSet.reps,
+            },
+          ],
+        });
+        const post = (token: string, id: string, json: unknown) =>
+          call(saveWorkoutEditsRoute as Handler, {
+            token,
+            method: "POST",
+            headers: { "Idempotency-Key": `k-${randomUUID()}` },
+            json,
+            params: { loggedSessionId: id },
+          });
+        await expectLikeMissing(
+          a,
+          plan,
+          () => post(tokenFor(b.userId), aLe.loggedSessionId, kgEdit(100)),
+          () => post(tokenFor(b.userId), randomUUID(), kgEdit(100)),
+        );
+        // 135 lb reads 61.23 kg: an untouched save changes nothing.
+        const sets = () =>
+          getTestPrisma().loggedSet.findMany({
+            where: { userId: a.userId },
+            orderBy: { id: "asc" },
+          });
+        const before = await sets();
+        const same = await post(
+          tokenFor(a.userId),
+          aLe.loggedSessionId,
+          kgEdit(61.23),
+        );
+        expect([same.status, same.body.changed]).toEqual([200, false]);
+        expect(await sets()).toEqual(before);
+      });
+
       it("B can't edit A's finished workout, nor name A's rows from B's own", async () => {
         const { a, b, plan, bGym } = await twoAccounts(lib);
         const aSet = await aLoggedSet(a);
@@ -1619,6 +1917,58 @@ const LOGGING_CASES: Record<string, () => void> = {
           reps: 6,
         });
       });
+
+      it("A4c: B's kilogram correction of A's set is not found; A's own keeps an untouched weight in either unit", async () => {
+        const { a, b, plan } = await twoAccounts(lib);
+        const set = await aLoggedSet(a);
+        const patch = (token: string, id: string, json: unknown) =>
+          call(editSetRoute as Handler, {
+            token,
+            method: "PATCH",
+            json,
+            params: { loggedSetId: id },
+          });
+        await expectLikeMissing(
+          a,
+          plan,
+          () =>
+            patch(tokenFor(b.userId), set.id, {
+              weight: { value: 100, unit: "kg" },
+              reps: 1,
+            }),
+          () =>
+            patch(tokenFor(b.userId), randomUUID(), {
+              weight: { value: 100, unit: "kg" },
+              reps: 1,
+            }),
+        );
+        // 135 lb shown in kg is 61.23: saved untouched, it stays a pound entry.
+        const kgView = await patch(tokenFor(a.userId), set.id, {
+          weight: { value: 61.23, unit: "kg" },
+          reps: 6,
+        });
+        expect(kgView.status).toBe(200);
+        const after = await getTestPrisma().loggedSet.findUniqueOrThrow({
+          where: { id: set.id },
+        });
+        expect([Number(after.weightLbs), after.weightKg, after.reps]).toEqual([
+          135,
+          null,
+          6,
+        ]);
+        // A different kilogram weight is a kilogram entry.
+        const changed = await patch(tokenFor(a.userId), set.id, {
+          weight: { value: 62.5, unit: "kg" },
+          reps: 6,
+        });
+        expect((changed.body as LoggedSetDto).weightLbs).toBe(137.79);
+        const kg = await getTestPrisma().loggedSet.findUniqueOrThrow({
+          where: { id: set.id },
+        });
+        expect([Number(kg.weightKg), Number(kg.weightLbs)]).toEqual([
+          62.5, 137.79,
+        ]);
+      });
     });
   },
 
@@ -1793,6 +2143,22 @@ const GOAL_CASES: Record<string, () => void> = {
           params: { exerciseId: lib.bench.id },
         });
         expect(own.body.history.sessions.rows).toHaveLength(2);
+        // GainPeak 2.0 E5a: a paged read is scoped the same way.
+        const paged = await call(exerciseHistoryRoute as Handler, {
+          token: tokenFor(b.userId),
+          params: { exerciseId: lib.bench.id },
+          query: "sessionsPage=1",
+        });
+        expect(paged.status).toBe(200);
+        expect(paged.body.history.sessions.rows).toEqual([]);
+        expect(paged.body.history.sessions.page).toEqual({
+          page: 1,
+          pageSize: 10,
+          total: 0,
+          totalPages: 1,
+        });
+        for (const marker of aMarkers(a, plan))
+          expect(paged.text).not.toContain(marker);
       });
 
       it("a Free account's answer carries no Pro value, and says what was withheld", async () => {
@@ -1824,6 +2190,45 @@ const GOAL_CASES: Record<string, () => void> = {
       400,
     );
     describe("POST /goals: isolation and retry", () => {
+      it("A4c: a kilogram target on another account's exercise is refused like a pound one; an own kg goal stores both", async () => {
+        const { a, b, plan } = await twoAccounts(lib);
+        const before = await snapshotAccount(a.userId);
+        const onCustom = await call(createGoalRoute as Handler, {
+          token: tokenFor(b.userId),
+          json: {
+            exerciseId: plan.custom.id,
+            targetWeight: { value: 100, unit: "kg" },
+            targetReps: 5,
+          },
+          headers: { "idempotency-key": `ovl-${randomUUID()}` },
+        });
+        expect([onCustom.status, onCustom.body.error.details]).toEqual([
+          400,
+          { exerciseId: "Pick an active exercise." },
+        ]);
+        for (const marker of aMarkers(a, plan))
+          expect(onCustom.text).not.toContain(marker);
+        expect(await snapshotAccount(a.userId)).toEqual(before);
+        const own = await call(createGoalRoute as Handler, {
+          token: tokenFor(b.userId),
+          json: {
+            exerciseId: lib.incline.id,
+            targetWeight: { value: 100, unit: "kg" },
+            targetReps: 5,
+          },
+          headers: { "idempotency-key": `ovl-${randomUUID()}` },
+        });
+        expect(own.status).toBe(201);
+        const goal = await getTestPrisma().goal.findUniqueOrThrow({
+          where: { id: own.body.id },
+        });
+        expect([
+          goal.userId,
+          Number(goal.targetWeightKg),
+          Number(goal.targetWeightLbs),
+        ]).toEqual([b.userId, 100, 220.46]);
+      });
+
       it("B can't set a goal on A's custom exercise or at A's gym; A's goals are unchanged", async () => {
         const { a, b, plan } = await twoAccounts(lib);
         const before = await snapshotAccount(a.userId);
@@ -1954,6 +2359,46 @@ const GOAL_CASES: Record<string, () => void> = {
 
   "GET api/mobile/v1/goals/history": () => {
     accountEndpointMatrix("GET /goals/history", goalHistoryRoute as Handler);
+    describe("GET /goals/history?page=: isolation (GainPeak 2.0 E5b)", () => {
+      it("B's pages never count or list A's goals; A's page is its own; bad paging is a 400", async () => {
+        const { a, b, plan } = await twoAccounts(lib);
+        await reachedGoal(a);
+        for (const query of ["page=1", "page=3", "page=1&pageSize=50"]) {
+          const rb = await call(goalHistoryRoute as Handler, {
+            token: tokenFor(b.userId),
+            query,
+          });
+          expect(rb.status).toBe(200);
+          expect(rb.body).toMatchObject({
+            items: [],
+            page: 1,
+            total: 0,
+            totalPages: 1,
+          });
+          for (const marker of aMarkers(a, plan))
+            expect(rb.text).not.toContain(marker);
+        }
+        const ra = await call(goalHistoryRoute as Handler, {
+          token: tokenFor(a.userId),
+          query: "page=9",
+        });
+        expect(ra.body).toMatchObject({
+          page: 1,
+          pageSize: 10,
+          total: 1,
+          totalPages: 1,
+        });
+        expect(
+          ra.body.items.map((g: { outcome: string }) => g.outcome),
+        ).toEqual(["completed"]);
+        const bad = await call(goalHistoryRoute as Handler, {
+          token: tokenFor(a.userId),
+          query: "page=abc",
+        });
+        expect(bad.status).toBe(400);
+        expect(Object.keys(bad.body.error.details)).toEqual(["page"]);
+      });
+    });
     describe("GET /goals/history: isolation", () => {
       it("B's history never lists A's goals", async () => {
         const { a, b } = await twoAccounts(lib);
@@ -2950,6 +3395,501 @@ const CARD_CASES: Record<string, () => void> = {
   },
 };
 
+/* -------------------------------------------- Overload 2.0 A4b: plan builder */
+
+type PlanLevel =
+  "mesocycleId" | "sessionId" | "sessionExerciseId" | "plannedCardioId";
+type PlanIds = Record<PlanLevel, string>;
+
+/** A's trained active block; B's own draft, and B's second block beside it. */
+async function builderWorld() {
+  const { a, b, plan } = await twoAccounts(lib);
+  const p = getTestPrisma();
+  const idsOf = async (
+    mesocycleId: string,
+    sessionId: string,
+  ): Promise<PlanIds> => ({
+    mesocycleId,
+    sessionId,
+    sessionExerciseId: (
+      await p.sessionExercise.findFirstOrThrow({
+        where: { sessionId },
+        orderBy: { position: "asc" },
+      })
+    ).id,
+    plannedCardioId: (
+      await p.plannedCardio.findFirstOrThrow({ where: { mesocycleId } })
+    ).id,
+  });
+  const bPlan = await activePlan(b, lib, "Bravo", { activate: false });
+  const other = await createMesocycle(b, {
+    name: "Bravo Other",
+    startDate: null,
+    lengthWeeks: 4,
+    deloadEveryWeeks: 4,
+    splitType: "custom",
+  });
+  const otherSession = await addSession(b, {
+    mesocycleId: other.id,
+    name: "Bravo Other Day",
+    dayOfWeek: 2,
+  });
+  await addSessionExercise(b, {
+    sessionId: otherSession.id,
+    exerciseId: lib.incline.id,
+    plannedSets: 3,
+    targetRepMin: 6,
+    targetRepMax: 8,
+  });
+  await addPlannedCardio(b, {
+    mesocycleId: other.id,
+    dayOfWeek: 3,
+    type: "Bike",
+    durationMin: 10,
+  });
+  return {
+    a,
+    b,
+    plan,
+    A: await idsOf(plan.meso.id, plan.session.id),
+    B: await idsOf(bPlan.meso.id, bPlan.session.id),
+    BOther: await idsOf(other.id, otherSession.id),
+  };
+}
+
+/** B's plan rows and stored retry keys: a refused write leaves both as they were. */
+async function planAndKeys(userId: string) {
+  const out: Record<string, unknown[]> = {};
+  for (const t of [
+    "mesocycles",
+    "sessions",
+    "session_exercises",
+    "planned_cardio",
+    "api_idempotency_keys",
+  ]) {
+    out[t] = await getTestPrisma().$queryRawUnsafe(
+      `SELECT to_jsonb(x) AS row FROM "${t}" x WHERE x.user_id = $1::uuid ORDER BY to_jsonb(x)::text`,
+      userId,
+    );
+  }
+  return out;
+}
+
+type BuilderEndpoint = {
+  name: string;
+  handler: Handler;
+  method: "POST" | "PUT" | "PATCH" | "DELETE";
+  levels: PlanLevel[];
+  keyed: boolean;
+  /** A body of the right shape, so a request reaches the path check. */
+  json?: unknown;
+};
+
+const SETS = { plannedSets: 3, targetRepMin: 6, targetRepMax: 8 };
+const CARDIO = { dayOfWeek: 5, type: "Bike", durationMin: 10 };
+const S: PlanLevel[] = ["mesocycleId", "sessionId"];
+const SLOT: PlanLevel[] = [...S, "sessionExerciseId"];
+const PC: PlanLevel[] = ["mesocycleId", "plannedCardioId"];
+
+const BUILDER_ENDPOINTS: Record<string, BuilderEndpoint> = {
+  "PUT api/mobile/v1/mesocycles/[mesocycleId]/details": {
+    name: "PUT /mesocycles/{id}/details",
+    handler: blockDetailsRoute as Handler,
+    method: "PUT",
+    levels: ["mesocycleId"],
+    keyed: false,
+    json: {
+      name: "Hijacked",
+      startDate: null,
+      lengthWeeks: 4,
+      deloadEveryWeeks: 4,
+    },
+  },
+  "POST api/mobile/v1/mesocycles/[mesocycleId]/sessions": {
+    name: "POST /mesocycles/{id}/sessions",
+    handler: addSessionRoute as Handler,
+    method: "POST",
+    levels: ["mesocycleId"],
+    keyed: true,
+    json: { name: "Hijacked", dayOfWeek: null },
+  },
+  "PATCH api/mobile/v1/mesocycles/[mesocycleId]/sessions/[sessionId]": {
+    name: "PATCH /mesocycles/{id}/sessions/{id}",
+    handler: renameSessionRoute as Handler,
+    method: "PATCH",
+    levels: S,
+    keyed: false,
+    json: { name: "Hijacked" },
+  },
+  "DELETE api/mobile/v1/mesocycles/[mesocycleId]/sessions/[sessionId]": {
+    name: "DELETE /mesocycles/{id}/sessions/{id}",
+    handler: removeSessionRoute as Handler,
+    method: "DELETE",
+    levels: S,
+    keyed: true,
+  },
+  "PUT api/mobile/v1/mesocycles/[mesocycleId]/sessions/[sessionId]/day": {
+    name: "PUT /mesocycles/{id}/sessions/{id}/day",
+    handler: sessionDayRoute as Handler,
+    method: "PUT",
+    levels: S,
+    keyed: false,
+    json: { dayOfWeek: null },
+  },
+  "POST api/mobile/v1/mesocycles/[mesocycleId]/sessions/[sessionId]/duplicate":
+    {
+      name: "POST /mesocycles/{id}/sessions/{id}/duplicate",
+      handler: duplicateSessionRoute as Handler,
+      method: "POST",
+      levels: S,
+      keyed: true,
+      json: { dayOfWeek: null },
+    },
+  "POST api/mobile/v1/mesocycles/[mesocycleId]/sessions/[sessionId]/exercises":
+    {
+      name: "POST /mesocycles/{id}/sessions/{id}/exercises",
+      handler: addPlannedExerciseRoute as Handler,
+      method: "POST",
+      levels: S,
+      keyed: true,
+      json: { exerciseId: randomUUID(), ...SETS },
+    },
+  "PUT api/mobile/v1/mesocycles/[mesocycleId]/sessions/[sessionId]/exercises/order":
+    {
+      name: "PUT /mesocycles/{id}/sessions/{id}/exercises/order",
+      handler: reorderPlannedExercisesRoute as Handler,
+      method: "PUT",
+      levels: S,
+      keyed: false,
+      json: { order: [] },
+    },
+  "PATCH api/mobile/v1/mesocycles/[mesocycleId]/sessions/[sessionId]/exercises/[sessionExerciseId]":
+    {
+      name: "PATCH /mesocycles/{id}/sessions/{id}/exercises/{id}",
+      handler: updatePlannedExerciseRoute as Handler,
+      method: "PATCH",
+      levels: SLOT,
+      keyed: false,
+      json: { plannedSets: 9, targetRepMin: 1, targetRepMax: 2 },
+    },
+  "PUT api/mobile/v1/mesocycles/[mesocycleId]/sessions/[sessionId]/exercises/[sessionExerciseId]/exercise":
+    {
+      name: "PUT /mesocycles/{id}/sessions/{id}/exercises/{id}/exercise",
+      handler: replacePlannedExerciseRoute as Handler,
+      method: "PUT",
+      levels: SLOT,
+      keyed: false,
+      json: { exerciseId: randomUUID() },
+    },
+  "DELETE api/mobile/v1/mesocycles/[mesocycleId]/sessions/[sessionId]/exercises/[sessionExerciseId]":
+    {
+      name: "DELETE /mesocycles/{id}/sessions/{id}/exercises/{id}",
+      handler: removePlannedExerciseRoute as Handler,
+      method: "DELETE",
+      levels: SLOT,
+      keyed: true,
+    },
+  "POST api/mobile/v1/mesocycles/[mesocycleId]/planned-cardio": {
+    name: "POST /mesocycles/{id}/planned-cardio",
+    handler: addPlannedCardioRoute as Handler,
+    method: "POST",
+    levels: ["mesocycleId"],
+    keyed: true,
+    json: CARDIO,
+  },
+  "PUT api/mobile/v1/mesocycles/[mesocycleId]/planned-cardio/[plannedCardioId]":
+    {
+      name: "PUT /mesocycles/{id}/planned-cardio/{id}",
+      handler: updatePlannedCardioRoute as Handler,
+      method: "PUT",
+      levels: PC,
+      keyed: true,
+      json: CARDIO,
+    },
+  "DELETE api/mobile/v1/mesocycles/[mesocycleId]/planned-cardio/[plannedCardioId]":
+    {
+      name: "DELETE /mesocycles/{id}/planned-cardio/{id}",
+      handler: removePlannedCardioRoute as Handler,
+      method: "DELETE",
+      levels: PC,
+      keyed: true,
+    },
+};
+
+const pick = (ids: PlanIds, levels: PlanLevel[]) =>
+  Object.fromEntries(levels.map((l) => [l, ids[l]]));
+
+/**
+ * Every path B could send that names something not B's, or B's own ids that
+ * don't belong together: A's ids at every level, A's id at one level, a
+ * malformed id at one level, and B's session, slot, or cardio under B's
+ * OTHER block or session.
+ */
+function foreignPaths(
+  w: Awaited<ReturnType<typeof builderWorld>>,
+  levels: PlanLevel[],
+): Record<string, string>[] {
+  const own = pick(w.B, levels);
+  const paths: Record<string, string>[] = [pick(w.A, levels)];
+  for (const l of levels) {
+    paths.push({ ...own, [l]: w.A[l] });
+    paths.push({ ...own, [l]: "not-a-uuid" });
+  }
+  if (levels.includes("sessionId")) {
+    paths.push({ ...own, mesocycleId: w.BOther.mesocycleId });
+  }
+  if (levels.includes("sessionExerciseId")) {
+    paths.push({ ...own, sessionExerciseId: w.BOther.sessionExerciseId });
+  }
+  if (levels.includes("plannedCardioId")) {
+    paths.push({ ...own, mesocycleId: w.BOther.mesocycleId });
+    paths.push({ ...own, plannedCardioId: w.BOther.plannedCardioId });
+  }
+  return paths;
+}
+
+function builderCase(e: BuilderEndpoint) {
+  const randomPath = () =>
+    Object.fromEntries(e.levels.map((l) => [l, randomUUID()]));
+  const send = (
+    token: string,
+    params: Record<string, string>,
+    json: unknown = e.json,
+  ) =>
+    call(e.handler, {
+      token,
+      method: e.method,
+      params,
+      ...(json === undefined ? {} : { json }),
+      ...(e.keyed
+        ? { headers: { "Idempotency-Key": `k-${randomUUID()}` } }
+        : {}),
+    });
+
+  accountEndpointMatrix(
+    e.name,
+    e.handler,
+    {
+      method: e.method,
+      params: randomPath(),
+      ...(e.json === undefined ? {} : { json: e.json }),
+      ...(e.keyed
+        ? { headers: { "Idempotency-Key": `k-${randomUUID()}` } }
+        : {}),
+    },
+    404,
+  );
+  describe(`${e.name}: isolation`, () => {
+    it("another account's ids at any level, and own ids that don't belong together, answer the missing-id 404 and change nothing", async () => {
+      const w = await builderWorld();
+      const token = tokenFor(w.b.userId);
+      const aSnap = await snapshotAccount(w.a.userId);
+      const bRows = await planAndKeys(w.b.userId);
+      const missing = await send(token, randomPath());
+      expect(missing.status).toBe(404);
+      for (const params of foreignPaths(w, e.levels)) {
+        const res = await send(token, params);
+        expect([params, res.status, res.body]).toEqual([
+          params,
+          404,
+          missing.body,
+        ]);
+        for (const marker of aMarkers(w.a, w.plan)) {
+          expect(res.text).not.toContain(marker);
+        }
+      }
+      expect(await snapshotAccount(w.a.userId)).toEqual(aSnap);
+      expect(await planAndKeys(w.b.userId)).toEqual(bRows);
+    });
+  });
+}
+
+const PLAN_BUILDER_CASES: Record<string, () => void> = {
+  ...Object.fromEntries(
+    Object.entries(BUILDER_ENDPOINTS).map(([k, e]) => [
+      k,
+      () => builderCase(e),
+    ]),
+  ),
+
+  "POST api/mobile/v1/mesocycles": () => {
+    const body = {
+      name: "New Block",
+      splitType: "custom",
+      lengthWeeks: 4,
+      deloadEveryWeeks: 4,
+    };
+    accountEndpointMatrix(
+      "POST /mesocycles",
+      createBlockRoute as Handler,
+      { json: body, headers: { "Idempotency-Key": `k-${randomUUID()}` } },
+      201,
+    );
+    describe("POST /mesocycles: isolation", () => {
+      it("the block is the acting account's, whatever the body names; A is untouched", async () => {
+        const { a, b } = await twoAccounts(lib);
+        const aSnap = await snapshotAccount(a.userId);
+        const res = await call(createBlockRoute as Handler, {
+          token: tokenFor(b.userId),
+          json: { ...body, userId: a.userId, accountId: a.userId },
+          headers: { "Idempotency-Key": `k-${randomUUID()}` },
+        });
+        expect(res.status).toBe(201);
+        expect(
+          (
+            await getTestPrisma().mesocycle.findUniqueOrThrow({
+              where: { id: res.body.id },
+            })
+          ).userId,
+        ).toBe(b.userId);
+        expect(await snapshotAccount(a.userId)).toEqual(aSnap);
+      });
+
+      it("the same key runs separately per account; a replay inside one account returns its first id", async () => {
+        const { a, b } = await twoAccounts(lib);
+        const k = `k-${randomUUID()}`;
+        const send = (userId: string) =>
+          call(createBlockRoute as Handler, {
+            token: tokenFor(userId),
+            json: body,
+            headers: { "Idempotency-Key": k },
+          });
+        const fromA = await send(a.userId);
+        const fromB = await send(b.userId);
+        expect([fromA.status, fromB.status]).toEqual([201, 201]);
+        expect(fromA.headers.get("idempotent-replayed")).toBeNull();
+        expect(fromB.headers.get("idempotent-replayed")).toBeNull();
+        expect(fromA.body.id).not.toBe(fromB.body.id);
+        const replay = await send(b.userId);
+        expect([
+          replay.headers.get("idempotent-replayed"),
+          replay.body,
+        ]).toEqual(["true", fromB.body]);
+        for (const [who, id] of [
+          [a, fromA.body.id],
+          [b, fromB.body.id],
+        ] as const) {
+          expect(
+            (
+              await getTestPrisma().mesocycle.findUniqueOrThrow({
+                where: { id },
+              })
+            ).userId,
+          ).toBe(who.userId);
+        }
+      });
+    });
+  },
+};
+
+/* Extra A4b cases on top of the generic ones above. */
+const builderExtras: Record<string, () => void> = {
+  "POST api/mobile/v1/mesocycles/[mesocycleId]/sessions": () => {
+    describe("POST /mesocycles/{id}/sessions: per-account keys", () => {
+      it("the same key used by A and B adds one session to each account's own block", async () => {
+        const w = await builderWorld();
+        const k = `k-${randomUUID()}`;
+        const json = { name: "Same Key", dayOfWeek: null };
+        const fromA = await call(addSessionRoute as Handler, {
+          token: tokenFor(w.a.userId),
+          params: { mesocycleId: w.A.mesocycleId },
+          json,
+          headers: { "Idempotency-Key": k },
+        });
+        const fromB = await call(addSessionRoute as Handler, {
+          token: tokenFor(w.b.userId),
+          params: { mesocycleId: w.B.mesocycleId },
+          json,
+          headers: { "Idempotency-Key": k },
+        });
+        expect([fromA.status, fromB.status]).toEqual([201, 201]);
+        const rows = await getTestPrisma().session.findMany({
+          where: { id: { in: [fromA.body.id, fromB.body.id] } },
+        });
+        expect(rows.map((r) => [r.userId, r.mesocycleId]).sort()).toEqual(
+          [
+            [w.a.userId, w.A.mesocycleId],
+            [w.b.userId, w.B.mesocycleId],
+          ].sort(),
+        );
+      });
+    });
+  },
+  "POST api/mobile/v1/mesocycles/[mesocycleId]/sessions/[sessionId]/exercises":
+    () => {
+      describe("POST /mesocycles/{id}/sessions/{id}/exercises: the picker", () => {
+        it("another account's custom exercise is a 404 like a missing one; the library is fine", async () => {
+          const w = await builderWorld();
+          const token = tokenFor(w.b.userId);
+          const bRows = await planAndKeys(w.b.userId);
+          const add = (exerciseId: string) =>
+            call(addPlannedExerciseRoute as Handler, {
+              token,
+              params: pick(w.B, S),
+              json: { exerciseId, ...SETS },
+              headers: { "Idempotency-Key": `k-${randomUUID()}` },
+            });
+          const foreign = await add(w.plan.custom.id);
+          const missing = await add(randomUUID());
+          expect([foreign.status, foreign.body]).toEqual([404, missing.body]);
+          expect(await planAndKeys(w.b.userId)).toEqual(bRows);
+          expect((await add(lib.incline.id)).status).toBe(201);
+        });
+      });
+    },
+  "PUT api/mobile/v1/mesocycles/[mesocycleId]/sessions/[sessionId]/exercises/[sessionExerciseId]/exercise":
+    () => {
+      describe("PUT …/exercises/{id}/exercise: the picker", () => {
+        it("another account's custom exercise is a 404 like a missing one", async () => {
+          const w = await builderWorld();
+          const token = tokenFor(w.b.userId);
+          const bRows = await planAndKeys(w.b.userId);
+          const replace = (exerciseId: string) =>
+            call(replacePlannedExerciseRoute as Handler, {
+              token,
+              method: "PUT",
+              params: pick(w.B, SLOT),
+              json: { exerciseId },
+            });
+          const foreign = await replace(w.plan.custom.id);
+          const missing = await replace(randomUUID());
+          expect([foreign.status, foreign.body]).toEqual([404, missing.body]);
+          expect(await planAndKeys(w.b.userId)).toEqual(bRows);
+        });
+      });
+    },
+  "POST api/mobile/v1/mesocycles/[mesocycleId]/sessions/[sessionId]/duplicate":
+    () => {
+      describe("POST …/sessions/{id}/duplicate: drafts copied from A", () => {
+        it("B can't duplicate a session of A's draft either", async () => {
+          const w = await builderWorld();
+          const draft = await duplicateBlock(w.a, {
+            sourceMesocycleId: w.A.mesocycleId,
+          });
+          const draftSession = await getTestPrisma().session.findFirstOrThrow({
+            where: { mesocycleId: draft.id },
+          });
+          const aSnap = await snapshotAccount(w.a.userId);
+          const res = await call(duplicateSessionRoute as Handler, {
+            token: tokenFor(w.b.userId),
+            params: { mesocycleId: draft.id, sessionId: draftSession.id },
+            json: { dayOfWeek: null },
+            headers: { "Idempotency-Key": `k-${randomUUID()}` },
+          });
+          expect(res.status).toBe(404);
+          expect(await snapshotAccount(w.a.userId)).toEqual(aSnap);
+        });
+      });
+    },
+};
+for (const [k, extra] of Object.entries(builderExtras)) {
+  const base = PLAN_BUILDER_CASES[k];
+  PLAN_BUILDER_CASES[k] = () => {
+    base();
+    extra();
+  };
+}
+
 const CASES: Record<string, () => void> = {
   // ---------------------------------------------------------------- Pitch 27
   "POST api/mobile/v1/shares": () => {
@@ -3024,6 +3964,36 @@ const CASES: Record<string, () => void> = {
 
   "GET api/mobile/v1/shares": () => {
     accountEndpointMatrix("GET /shares", sharesListRoute as Handler);
+    describe("GET /shares?page=: isolation (GainPeak 2.0 E5b)", () => {
+      it("B's page lists and counts none of A's links", async () => {
+        const { a, b, plan } = await twoAccounts(lib);
+        const aShare = await shareWorkout(a, {
+          kind: "template",
+          sessionId: plan.session.id,
+        });
+        const r = await call(sharesListRoute as Handler, {
+          token: tokenFor(b.userId),
+          query: "page=1",
+        });
+        expect(r.body).toEqual({
+          items: [],
+          page: 1,
+          pageSize: 20,
+          total: 0,
+          totalPages: 1,
+        });
+        expect(r.text).not.toContain(aShare.code);
+        const own = await call(sharesListRoute as Handler, {
+          token: tokenFor(a.userId),
+          query: "page=2&pageSize=1",
+        });
+        expect(own.body.page).toBe(1);
+        expect(own.body.total).toBe(1);
+        expect(own.body.items.map((x: { id: string }) => x.id)).toEqual([
+          aShare.id,
+        ]);
+      });
+    });
     describe("GET /shares: isolation", () => {
       it("B lists none of A's links", async () => {
         const { a, b, plan } = await twoAccounts(lib);
@@ -3133,10 +4103,20 @@ const CASES: Record<string, () => void> = {
             aDone.id,
             t.id,
             s.id,
-            "135",
           ]) {
             expect([marker, text.includes(marker)]).toEqual([marker, false]);
           }
+          // A's numbers (135 lb) never travel. Every id left in the answer is
+          // one B may see (library ids, B's own options; A's ids were refused
+          // just above), as are the codes; their characters can hold "135" by
+          // chance, so mask them and look for 135 as a number of its own.
+          const masked = text
+            .replace(UUID_ANYWHERE, "<id>")
+            .split(t.code)
+            .join("<code>")
+            .split(s.code)
+            .join("<code>");
+          expect(masked).not.toMatch(/\b135(\.0+)?\b/);
         }
         expect(await snapshotAccount(a.userId)).toEqual(aSnap);
         expect(await snapshotAccount(b.userId)).toEqual(
@@ -3350,9 +4330,68 @@ const CASES: Record<string, () => void> = {
             "profile",
             "tour",
             "trialNotice",
+            // A4c Weight Units (E8a): additive, optional on the contract.
+            "weightUnit",
             "whatsNew",
           ].sort(),
         );
+      });
+
+      // Overload 2.0 A5 (OVE-366; spec §14): the computed invitation field.
+      it("tour.overload2Invitation is the token's account's own: B's outcome and What's New never move A's", async () => {
+        const { a, b } = await twoAccounts(lib);
+        const cutover = overload2Cutover()!;
+        for (const acct of [a, b]) {
+          await getTestPrisma().profile.update({
+            where: { userId: acct.userId },
+            data: {
+              createdAt: new Date(cutover.getTime() - 24 * 60 * 60 * 1000),
+            },
+          });
+          await getTestPrisma().releaseSeen.upsert({
+            where: { userId: acct.userId },
+            create: {
+              userId: acct.userId,
+              lastSeenReleaseId: orderedReleaseNotes()[0].id,
+              lastSeenAt: new Date(),
+            },
+            update: { lastSeenReleaseId: orderedReleaseNotes()[0].id },
+          });
+          await getTestPrisma().tourProgress.deleteMany({
+            where: { userId: acct.userId },
+          });
+        }
+        const invitation = async (userId: string) =>
+          (
+            (await call(me as Handler, { token: tokenFor(userId) }))
+              .body as MeDto
+          ).tour.overload2Invitation;
+        expect(await invitation(a.userId)).toBe(true);
+        expect(await invitation(b.userId)).toBe(true);
+        // B's What's New falling behind holds back B's, never A's.
+        await getTestPrisma().releaseSeen.update({
+          where: { userId: b.userId },
+          data: { lastSeenReleaseId: orderedReleaseNotes().at(-1)!.id },
+        });
+        await getTestPrisma().profile.update({
+          where: { userId: b.userId },
+          data: { createdAt: new Date("2026-01-01T12:00:00Z") },
+        });
+        expect(await invitation(b.userId)).toBe(false);
+        expect(await invitation(a.userId)).toBe(true);
+        // B records a tour outcome, naming A in the body: A's is never spent.
+        const r = await call(putTourOutcome as Handler, {
+          token: tokenFor(b.userId),
+          method: "PUT",
+          json: { outcome: "skipped", userId: a.userId },
+        });
+        expect(r.status).toBe(200);
+        expect(await invitation(a.userId)).toBe(true);
+        expect(
+          await getTestPrisma().tourProgress.findUnique({
+            where: { userId: a.userId },
+          }),
+        ).toBeNull();
       });
     });
   },
@@ -3444,6 +4483,46 @@ const CASES: Record<string, () => void> = {
         expect((ra.body as PlanOverviewDto).block?.summary.id).toBe(
           plan.meso.id,
         );
+      });
+
+      it("A4 plannedSetCount counts only the acting account's planned sets", async () => {
+        const { a, b, plan } = await twoAccounts(lib);
+        // B gets its own block; its counts never include A's sessions.
+        await activePlan(b, lib, "Bee", { startWeeksAgo: 1 });
+        const counts = async (userId: string) => {
+          const r = await call(planRoute as Handler, {
+            token: tokenFor(userId),
+          });
+          expect(r.status).toBe(200);
+          const block = (r.body as PlanOverviewDto).block!;
+          return [...block.template, ...block.unscheduled]
+            .filter((s) => s !== null)
+            .map((s) => ({ id: s.id, sets: s.plannedSetCount }));
+        };
+        const expected = async (userId: string, mesocycleId: string) => {
+          const rows = await getTestPrisma().sessionExercise.findMany({
+            where: { userId, session: { mesocycleId } },
+            select: { sessionId: true, plannedSets: true },
+          });
+          const sums = new Map<string, number>();
+          for (const r of rows)
+            sums.set(r.sessionId, (sums.get(r.sessionId) ?? 0) + r.plannedSets);
+          return sums;
+        };
+        const aSums = await expected(a.userId, plan.meso.id);
+        for (const row of await counts(a.userId))
+          expect(row.sets).toBe(aSums.get(row.id) ?? 0);
+        const bRows = await counts(b.userId);
+        expect(bRows.length).toBeGreaterThan(0);
+        const bMeso = await getTestPrisma().mesocycle.findFirstOrThrow({
+          where: { userId: b.userId, status: "active" },
+          select: { id: true },
+        });
+        const bSums = await expected(b.userId, bMeso.id);
+        for (const row of bRows) {
+          expect(aSums.has(row.id)).toBe(false);
+          expect(row.sets).toBe(bSums.get(row.id) ?? 0);
+        }
       });
 
       it("a Free account gets the same plan as Pro, with no progression field", async () => {
@@ -4102,6 +5181,79 @@ const CASES: Record<string, () => void> = {
       });
     });
   },
+  "PUT api/mobile/v1/me/weight-unit": () => {
+    accountEndpointMatrix("PUT /me/weight-unit", putWeightUnit as Handler, {
+      method: "PUT",
+      json: { weightUnit: "kg" },
+    });
+    describe("PUT /me/weight-unit: isolation (A4c §14.1)", () => {
+      it("changes only the token's account, and only its weight_unit", async () => {
+        const { a, b } = await twoAccounts(lib);
+        const profile = (userId: string) =>
+          getTestPrisma().profile.findUnique({ where: { userId } });
+        const beforeA = await profile(a.userId);
+        const beforeB = await profile(b.userId);
+        const r = await call(putWeightUnit as Handler, {
+          token: tokenFor(b.userId),
+          method: "PUT",
+          json: { weightUnit: "kg", userId: a.userId },
+        });
+        expect([r.status, r.body]).toEqual([200, { weightUnit: "kg" }]);
+        expect(r.text).not.toContain(a.userId);
+        const afterB = await profile(b.userId);
+        expect(afterB?.weightUnit).toBe("kg");
+        // Nothing else on B's profile changed (bar the @updatedAt stamp and
+        // the request pipeline's once-a-day last-active date).
+        const rest = (p: typeof afterB) => ({
+          ...p,
+          weightUnit: null,
+          updatedAt: null,
+          lastActiveOn: null,
+        });
+        expect(rest(afterB)).toEqual(rest(beforeB));
+        expect(await profile(a.userId)).toEqual(beforeA);
+        // A retry sets the same value again.
+        const again = await call(putWeightUnit as Handler, {
+          token: tokenFor(b.userId),
+          method: "PUT",
+          json: { weightUnit: "kg" },
+        });
+        expect([again.status, again.body]).toEqual([200, { weightUnit: "kg" }]);
+      });
+
+      it("an unknown value is a validation error and changes nothing", async () => {
+        const a = await createTestAccount();
+        for (const weightUnit of ["st", "KG", null, 1]) {
+          const r = await call(putWeightUnit as Handler, {
+            token: tokenFor(a.userId),
+            method: "PUT",
+            json: { weightUnit },
+          });
+          expect([r.status, r.body.error.code]).toEqual([
+            400,
+            "validation_error",
+          ]);
+        }
+        const p = await getTestPrisma().profile.findUnique({
+          where: { userId: a.userId },
+        });
+        expect(p?.weightUnit).toBe("lb");
+      });
+
+      it("GET /me carries the caller's own preference only", async () => {
+        const { a, b } = await twoAccounts(lib);
+        await call(putWeightUnit as Handler, {
+          token: tokenFor(a.userId),
+          method: "PUT",
+          json: { weightUnit: "kg" },
+        });
+        const meA = await call(me as Handler, { token: tokenFor(a.userId) });
+        const meB = await call(me as Handler, { token: tokenFor(b.userId) });
+        expect(meA.body.weightUnit).toBe("kg");
+        expect(meB.body.weightUnit).toBe("lb");
+      });
+    });
+  },
   ...WORKOUT_CASES,
   ...LOGGING_CASES,
   ...GOAL_CASES,
@@ -4110,6 +5262,7 @@ const CASES: Record<string, () => void> = {
   ...ACCOUNT_DELETION_CASES,
   ...WING_IT_CASES,
   ...CARD_CASES,
+  ...PLAN_BUILDER_CASES,
 
   /* ---------------------------- Pitch 27B: profiles, friends, invitations */
 
@@ -4205,8 +5358,207 @@ const CASES: Record<string, () => void> = {
     });
   },
 
+  /* ------------------- Overload 2.0 C: visibility and the showcase (§14.6) */
+
+  "GET api/mobile/v1/me/visibility": () => {
+    accountEndpointMatrix("GET /me/visibility", myVisibilityRoute as Handler);
+    describe("GET /me/visibility: isolation", () => {
+      it("answers the bearer's own three settings, never another's", async () => {
+        const { a, b } = await socialWorld();
+        await getTestPrisma().profile.update({
+          where: { userId: a.userId },
+          data: {
+            recentBestsVisibility: "friends",
+            workoutCountVisibility: "friends",
+            currentBlockVisibility: "friends",
+          },
+        });
+        const res = await call(myVisibilityRoute as Handler, {
+          token: tokenFor(b.userId),
+        });
+        expect([res.status, res.body]).toEqual([
+          200,
+          {
+            recentBests: "only_me",
+            workoutCount: "only_me",
+            currentBlock: "only_me",
+          },
+        ]);
+        await noIds(res, a.userId, b.userId);
+      });
+    });
+  },
+
+  "PUT api/mobile/v1/me/visibility/[category]": () => {
+    accountEndpointMatrix(
+      "PUT /me/visibility/{category}",
+      putVisibilityRoute as Handler,
+      {
+        method: "PUT",
+        params: { category: "workout-count" },
+        json: { visibility: "friends" },
+      },
+    );
+    describe("PUT /me/visibility/{category}: isolation", () => {
+      it("writes only the bearer's row; a body naming another account changes nothing of it", async () => {
+        const { a, b, names } = await socialWorld();
+        const before = await snapshotAccount(a.userId);
+        const res = await call(putVisibilityRoute as Handler, {
+          token: tokenFor(b.userId),
+          method: "PUT",
+          params: { category: "recent-bests" },
+          json: { visibility: "friends", userId: a.userId, username: names.a },
+        });
+        expect([res.status, res.body.recentBests]).toEqual([200, "friends"]);
+        expect(await snapshotAccount(a.userId)).toEqual(before);
+        await noIds(res, a.userId, b.userId);
+      });
+    });
+  },
+
+  "GET api/mobile/v1/me/showcase": () => {
+    accountEndpointMatrix("GET /me/showcase", myShowcaseRoute as Handler);
+    describe("GET /me/showcase: isolation", () => {
+      it("is the bearer's own preview: another account's training never reaches it", async () => {
+        const { a, b } = await socialWorld();
+        for (const acc of [a, b])
+          await getTestPrisma().profile.update({
+            where: { userId: acc.userId },
+            data: {
+              recentBestsVisibility: "friends",
+              workoutCountVisibility: "friends",
+              currentBlockVisibility: "friends",
+            },
+          });
+        // B has no finished workout and no started block: nothing of A's.
+        const asB = await call(myShowcaseRoute as Handler, {
+          token: tokenFor(b.userId),
+        });
+        expect([asB.status, asB.body]).toEqual([200, {}]);
+        await noIds(asB, a.userId, b.userId);
+      });
+    });
+  },
+
+  "GET api/mobile/v1/people/[username]/showcase": () => {
+    accountEndpointMatrix(
+      "GET /people/{username}/showcase",
+      personShowcaseRoute as Handler,
+      { params: { username: "nobody_zz" } },
+      404,
+    );
+    describe("GET /people/{username}/showcase: isolation", () => {
+      it("a blocked viewer and a requester: the profile's 404 and `{}`, nothing of A's", async () => {
+        const { a, b, d, names } = await socialWorld();
+        await getTestPrisma().profile.update({
+          where: { userId: a.userId },
+          data: {
+            recentBestsVisibility: "friends",
+            workoutCountVisibility: "friends",
+            currentBlockVisibility: "friends",
+          },
+        });
+        // A blocked D: the same 404 body as a missing username, and as
+        // GET /people/{A} gives D.
+        const blocked = await call(personShowcaseRoute as Handler, {
+          token: tokenFor(d.userId),
+          params: { username: names.a },
+        });
+        const missing = await call(personShowcaseRoute as Handler, {
+          token: tokenFor(d.userId),
+          params: { username: "nobody_zz" },
+        });
+        const profile = await call(personRoute as Handler, {
+          token: tokenFor(d.userId),
+          params: { username: names.a },
+        });
+        expect([blocked.status, blocked.text]).toEqual([404, missing.text]);
+        expect(profile.text).toBe(missing.text);
+        // A asked B (pending): related, so 200 `{}`; never A's training.
+        const asB = await call(personShowcaseRoute as Handler, {
+          token: tokenFor(b.userId),
+          params: { username: names.a },
+        });
+        expect([asB.status, asB.body]).toEqual([200, {}]);
+        await noIds(asB, a.userId, b.userId);
+      });
+    });
+  },
+
   "GET api/mobile/v1/friends": () => {
     accountEndpointMatrix("GET /friends", friendsGet as Handler);
+    describe("GET /friends?friendsPage=: isolation (GainPeak 2.0 E5b)", () => {
+      const empty = {
+        items: [],
+        page: 1,
+        pageSize: 20,
+        total: 0,
+        totalPages: 1,
+      };
+      it("a stranger's and a blocked account's pages count and list nothing of A's", async () => {
+        const { a, b, c, d, names, plan } = await socialWorld();
+        for (const who of [c, d]) {
+          for (const query of [
+            "friendsPage=1",
+            `requestsPage=2&q=${names.a}`,
+            `sentPage=1&q=${names.b}`,
+          ]) {
+            const res = await call(friendsGet as Handler, {
+              token: tokenFor(who.userId),
+              query,
+            });
+            expect(res.status).toBe(200);
+            expect(res.body.friends).toEqual(empty);
+            expect(res.body.incoming).toEqual(empty);
+            expect(res.body.outgoing).toEqual(empty);
+            expect(res.body.blockedCount).toBe(0);
+            await noIds(res, a.userId, b.userId, plan.session.id);
+          }
+        }
+      });
+
+      it("each side sees its own direction; search narrows on the server; bad paging is a 400", async () => {
+        const { a, b, names } = await socialWorld();
+        const asB = await call(friendsGet as Handler, {
+          token: tokenFor(b.userId),
+          query: "requestsPage=1",
+        });
+        expect(
+          asB.body.incoming.items.map((p: { username: string }) => p.username),
+        ).toEqual([names.a]);
+        expect(asB.body.incoming.total).toBe(1);
+        expect(asB.body.outgoing.total).toBe(0);
+        expect(asB.body.blockedCount).toBe(0);
+        const asA = await call(friendsGet as Handler, {
+          token: tokenFor(a.userId),
+          query: `sentPage=1&q=${names.b.toUpperCase()}`,
+        });
+        expect(
+          asA.body.outgoing.items.map((p: { username: string }) => p.username),
+        ).toEqual([names.b]);
+        expect(asA.body.blockedCount).toBe(1);
+        expect(asA.body.q).toBe(names.b.toUpperCase());
+        // A search is a substring of the username or display name, and a
+        // LIKE wildcard matches only itself.
+        const none = await call(friendsGet as Handler, {
+          token: tokenFor(a.userId),
+          query: "q=%25",
+        });
+        expect(none.body.outgoing.total).toBe(0);
+        const bad = await call(friendsGet as Handler, {
+          token: tokenFor(a.userId),
+          query: "friendsPage=0",
+        });
+        expect(bad.status).toBe(400);
+        expect(Object.keys(bad.body.error.details)).toEqual(["friendsPage"]);
+        const long = await call(friendsGet as Handler, {
+          token: tokenFor(a.userId),
+          query: `q=${"x".repeat(65)}`,
+        });
+        expect(long.status).toBe(400);
+        expect(Object.keys(long.body.error.details)).toEqual(["q"]);
+      });
+    });
     describe("GET /friends: isolation", () => {
       it("a stranger sees none of A's and B's relationship", async () => {
         const { c } = await socialWorld();
@@ -4323,6 +5675,49 @@ const CASES: Record<string, () => void> = {
     });
   },
 
+  "GET api/mobile/v1/blocks": () => {
+    accountEndpointMatrix("GET /blocks", blocksGet as Handler);
+    describe("GET /blocks: isolation (GainPeak 2.0 E5b)", () => {
+      it("lists only the acting account's own blocks; the blocked account learns nothing", async () => {
+        const { a, b, c, d, names } = await socialWorld();
+        const own = await call(blocksGet as Handler, {
+          token: tokenFor(a.userId),
+        });
+        expect(own.status).toBe(200);
+        expect(own.body).toEqual({
+          items: [
+            { username: names.d, displayName: null, relationship: "blocked" },
+          ],
+          page: 1,
+          pageSize: 20,
+          total: 1,
+          totalPages: 1,
+        });
+        await noIds(own, d.userId);
+        for (const who of [b, c, d]) {
+          const res = await call(blocksGet as Handler, {
+            token: tokenFor(who.userId),
+            query: "page=2",
+          });
+          expect(res.body).toEqual({
+            items: [],
+            page: 1,
+            pageSize: 20,
+            total: 0,
+            totalPages: 1,
+          });
+          expect(res.text).not.toContain(names.a);
+        }
+        const bad = await call(blocksGet as Handler, {
+          token: tokenFor(a.userId),
+          query: "pageSize=51",
+        });
+        expect(bad.status).toBe(400);
+        expect(Object.keys(bad.body.error.details)).toEqual(["pageSize"]);
+      });
+    });
+  },
+
   "POST api/mobile/v1/blocks": () => {
     accountEndpointMatrix(
       "POST /blocks",
@@ -4406,8 +5801,141 @@ const CASES: Record<string, () => void> = {
     });
   },
 
+  /* ------------------------- Overload 2.0 B: your own profile's summary */
+
+  "GET api/mobile/v1/me/profile-summary": () => {
+    accountEndpointMatrix(
+      "GET /me/profile-summary",
+      profileSummaryRoute as Handler,
+    );
+    describe("GET /me/profile-summary: isolation", () => {
+      it("answers the bearer's own summary only, with none of the other account's ids", async () => {
+        const { a, b, plan } = await twoAccounts(lib);
+        const aSummary = await call(profileSummaryRoute as Handler, {
+          token: tokenFor(a.userId),
+        });
+        expect(aSummary.status).toBe(200);
+        expect(aSummary.body.counts).toEqual({
+          workouts: 2,
+          friends: 0,
+          goalsReached: 0,
+        });
+        const bSummary = await call(profileSummaryRoute as Handler, {
+          token: tokenFor(b.userId),
+        });
+        expect(bSummary.status).toBe(200);
+        expect(bSummary.body).toEqual({
+          counts: { workouts: 0, friends: 0, goalsReached: 0 },
+          achievements: [],
+          blockWorkouts: {},
+          highlights: [],
+        });
+        const aWorkouts = (
+          await getTestPrisma().loggedSession.findMany({
+            where: { userId: a.userId },
+            select: { id: true },
+          })
+        ).map((r) => r.id);
+        await noIds(bSummary, ...aMarkers(a, plan), ...aWorkouts);
+        // A's answer names A's own rows; B's never changes it.
+        expect(aSummary.text).toContain(plan.meso.id);
+        await noIds(aSummary, b.userId);
+      });
+
+      it("ignores any query or account id the request names", async () => {
+        const { a, b } = await twoAccounts(lib);
+        const own = await call(profileSummaryRoute as Handler, {
+          token: tokenFor(b.userId),
+        });
+        const named = await call(profileSummaryRoute as Handler, {
+          token: tokenFor(b.userId),
+          query: `userId=${a.userId}&username=x&month=2026-01`,
+        });
+        expect(named.status).toBe(200);
+        expect(named.body).toEqual(own.body);
+      });
+    });
+  },
+
+  "GET api/mobile/v1/me/profile-recent": () => {
+    accountEndpointMatrix(
+      "GET /me/profile-recent",
+      profileRecentRoute as Handler,
+    );
+    describe("GET /me/profile-recent: isolation (GainPeak 2.0 E5b)", () => {
+      it("answers the bearer's own blocks and finished workouts only", async () => {
+        const { a, b, plan } = await twoAccounts(lib);
+        const own = await call(profileRecentRoute as Handler, {
+          token: tokenFor(a.userId),
+        });
+        expect(own.status).toBe(200);
+        expect(own.body.blocks.map((m: { id: string }) => m.id)).toEqual([
+          plan.meso.id,
+        ]);
+        expect(own.body.totalBlocks).toBe(1);
+        expect(own.body.workouts.length).toBeGreaterThan(0);
+        expect(own.body.workouts.length).toBeLessThanOrEqual(4);
+        for (const w of own.body.workouts) expect(w.state).toBe("complete");
+        const other = await call(profileRecentRoute as Handler, {
+          token: tokenFor(b.userId),
+          query: `userId=${a.userId}`,
+        });
+        expect(other.status).toBe(200);
+        expect(other.body.blocks).toEqual([]);
+        expect(other.body.totalBlocks).toBe(0);
+        expect(other.body.workouts).toEqual([]);
+        const aWorkouts = (
+          await getTestPrisma().loggedSession.findMany({
+            where: { userId: a.userId },
+            select: { id: true },
+          })
+        ).map((r) => r.id);
+        await noIds(other, ...aMarkers(a, plan), ...aWorkouts);
+      });
+    });
+  },
+
   "GET api/mobile/v1/invitations": () => {
     accountEndpointMatrix("GET /invitations", invitationsGet as Handler);
+    describe("GET /invitations?incomingPage=: isolation (GainPeak 2.0 E5b)", () => {
+      it("a stranger's pages are empty; each side pages its own direction with no ids", async () => {
+        const { a, b, c, plan } = await socialWorld();
+        const asC = await call(invitationsGet as Handler, {
+          token: tokenFor(c.userId),
+          query: "incomingPage=1&outgoingPage=1",
+        });
+        const none = {
+          items: [],
+          page: 1,
+          pageSize: 20,
+          total: 0,
+          totalPages: 1,
+        };
+        expect(asC.body).toEqual({
+          incoming: none,
+          outgoing: none,
+          pendingIncoming: 0,
+        });
+        const asB = await call(invitationsGet as Handler, {
+          token: tokenFor(b.userId),
+          query: "incomingPage=5",
+        });
+        expect(asB.body.incoming.total).toBe(1);
+        expect(asB.body.incoming.page).toBe(1);
+        expect(asB.body.incoming.items).toHaveLength(1);
+        expect(asB.body.outgoing.total).toBe(0);
+        expect(asB.body.pendingIncoming).toBe(1);
+        await noIds(asB, a.userId, b.userId, plan.session.id);
+        const asA = await call(invitationsGet as Handler, {
+          token: tokenFor(a.userId),
+          query: "outgoingPage=1",
+        });
+        expect(asA.body.outgoing.total).toBe(1);
+        expect(asA.body.incoming.total).toBe(0);
+        expect(asA.body.pendingIncoming).toBe(0);
+        await noIds(asA, a.userId, b.userId);
+      });
+    });
     describe("GET /invitations: isolation", () => {
       it("a stranger lists nothing; the recipient's list carries no ids", async () => {
         const { a, b, c, plan } = await socialWorld();
@@ -4632,6 +6160,40 @@ const CASES: Record<string, () => void> = {
   // route, and nothing of A's changes, whatever B sends.
   "GET api/mobile/v1/mesocycles": () => {
     accountEndpointMatrix("GET /mesocycles", libraryRoute as Handler);
+    describe("GET /mesocycles?page=: isolation (GainPeak 2.0 E5b)", () => {
+      it("B's page counts and lists none of A's blocks; A's page is its own", async () => {
+        const { a, b, plan } = await twoAccounts(lib);
+        const draft = await duplicateMesocycle(a, {
+          sourceMesocycleId: plan.meso.id,
+        });
+        const res = await call(libraryRoute as Handler, {
+          token: tokenFor(b.userId),
+          query: "page=2",
+        });
+        expect(res.status).toBe(200);
+        expect(res.body.active).toBeNull();
+        expect(res.body.drafts).toEqual([]);
+        expect(res.body.archived).toEqual([]);
+        expect(res.body.libraryPage).toEqual({
+          page: 1,
+          pageSize: 10,
+          total: 0,
+          totalPages: 1,
+        });
+        expect([res.body.draftCount, res.body.archivedCount]).toEqual([0, 0]);
+        expect(res.text).not.toContain(plan.meso.id);
+        expect(res.text).not.toContain(draft.id);
+        const own = await call(libraryRoute as Handler, {
+          token: tokenFor(a.userId),
+          query: "page=1",
+        });
+        expect(own.body.active.id).toBe(plan.meso.id);
+        expect(own.body.drafts.map((m: { id: string }) => m.id)).toEqual([
+          draft.id,
+        ]);
+        expect(own.body.libraryPage.total).toBe(1);
+      });
+    });
     describe("GET /mesocycles: isolation", () => {
       it("lists only the acting account's blocks", async () => {
         const { a, b, plan } = await twoAccounts(lib);

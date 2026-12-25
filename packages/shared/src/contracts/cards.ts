@@ -13,6 +13,7 @@
  * not reached, or a workout that is not finished, is 400
  * invalid_state_transition.
  */
+import type { WeightDto } from "./units";
 
 /** The acting account's own public profile fields (Pitch 27B). Never first or last name or email. */
 export type CardIdentityDto = {
@@ -27,12 +28,19 @@ export type GoalCardSourceDto = {
   /** As recorded; an archived exercise keeps its name. */
   exerciseName: string;
   targetWeightLbs: number;
+  /** Weight Units (A4c §11.3): the target in both units and its entered unit. Unit-aware reads only. */
+  targetWeight?: WeightDto;
   targetReps: number;
   /**
    * The earliest qualifying performance, dated on or before the completion
    * date, that meets the target (spec RD-4). Null when none does any more.
    */
-  achieved: { weightLbs: number; reps: number } | null;
+  achieved: {
+    weightLbs: number;
+    /** Weight Units (A4c §11.3): the weight in both units and its entered unit. Unit-aware reads only. */
+    weight?: WeightDto;
+    reps: number;
+  } | null;
   /** The completion date (YYYY-MM-DD) on the account's calendar. */
   reachedOnIso: string;
   identity: CardIdentityDto;
@@ -48,6 +56,8 @@ export type SetCardSourceDto = {
   exerciseName: string;
   /** Null = a bodyweight set (reps only). */
   weightLbs: number | null;
+  /** Weight Units (A4c §11.3): the weight in both units and its entered unit. Unit-aware reads only. */
+  weight?: WeightDto | null;
   reps: number;
   /** The date History shows for this workout (YYYY-MM-DD). */
   performedOnIso: string;
@@ -60,6 +70,8 @@ export type CardSetChoiceDto = {
   loggedSetId: string;
   setNumber: number;
   weightLbs: number | null;
+  /** Weight Units (A4c §11.3): the weight in both units and its entered unit. Unit-aware reads only. */
+  weight?: WeightDto | null;
   reps: number;
 };
 

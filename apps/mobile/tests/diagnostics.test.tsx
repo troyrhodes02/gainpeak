@@ -128,7 +128,7 @@ describe("the Diagnostics route", () => {
     expect(screen.getByText("0.1.0 (7)")).toBeTruthy();
     expect(
       screen.getByText(
-        "This build is for runtime f98506f7aa, but the JavaScript it is running needs a2f8b0386b. Install the latest Overload Dev build.",
+        "This build is for runtime f98506f7aa, but the JavaScript it is running needs a2f8b0386b. Install the latest GainPeak Dev build.",
       ),
     ).toBeTruthy();
     const json = JSON.stringify(r.toJSON());

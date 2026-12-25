@@ -8,7 +8,7 @@ import type { PlannedCardioDto } from "@/lib/plan/queries";
 export function CardioLineContent({ cardio }: { cardio: PlannedCardioDto }) {
   return (
     <>
-      <span className="text-xs tracking-wide text-muted-foreground uppercase">
+      <span className="text-[12.5px] font-medium text-text-secondary">
         Cardio
       </span>
       <span className="min-w-0 flex-1 truncate tabular-nums">

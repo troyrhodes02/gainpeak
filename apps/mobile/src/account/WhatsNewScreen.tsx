@@ -1,4 +1,5 @@
-import { RefreshControl, ScrollView } from "react-native";
+import { ScrollView } from "react-native";
+import { PullRefresh } from "../ui/PullRefresh";
 import { Stack } from "expo-router";
 import { useReleaseNotes } from "../api/account";
 import { LoadErrorState } from "../ui/LoadErrorState";
@@ -9,7 +10,7 @@ import { useTheme } from "../ui/ThemeProvider";
 import { ReleaseNoteList } from "./ReleaseNoteItem";
 
 export const WHATS_NEW_EMPTY =
-  "No updates yet. When something changes in Overload, it's listed here.";
+  "No updates yet. When something changes in GainPeak, it's listed here.";
 
 /**
  * A4 What's New (Pitch 21j design §6 A4; RD-5): every update, newest first,
@@ -43,15 +44,9 @@ export function WhatsNewScreen() {
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: colors.background }}
         contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm }}
-        refreshControl={
-          <RefreshControl
-            refreshing={query.isRefetching}
-            onRefresh={() => void query.refetch()}
-            tintColor={colors.mutedForeground}
-          />
-        }
+        refreshControl={<PullRefresh onRefresh={() => query.refetch()} />}
       >
-        <Text tone="muted">Every update to Overload, newest first.</Text>
+        <Text tone="muted">Every update to GainPeak, newest first.</Text>
         {body}
       </ScrollView>
     </>

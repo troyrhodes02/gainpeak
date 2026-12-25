@@ -12,6 +12,8 @@ import {
 } from "@overload/shared/exercises/taxonomy";
 import { useSwapCandidates, useSwapExercise } from "../api/training";
 import { Banner } from "../ui/Banner";
+import { PickerChip } from "../ui/PickerChip";
+import { tabRowRole } from "../ui/tab-roles";
 import { Button } from "../ui/Button";
 import { haptic } from "../ui/haptics";
 import { LoadErrorState } from "../ui/LoadErrorState";
@@ -23,6 +25,7 @@ import { fontFamily, inputTextSize } from "../ui/theme";
 import { useModalClose } from "../ui/use-modal-close";
 import { useTheme } from "../ui/ThemeProvider";
 import { changeFailureMessage } from "./messages";
+import { HelpButton } from "../help/HelpButton";
 import { headerActions } from "../ui/stackOptions";
 
 /**
@@ -109,6 +112,8 @@ export function SwapScreen({
               onPress={close}
             />
           ),
+          // A5 CX3: what this picker does, over the picker.
+          right: <HelpButton context="workout.swap" place="workout" />,
         }),
       }}
     />
@@ -154,37 +159,22 @@ export function SwapScreen({
             horizontal
             showsHorizontalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
-            accessibilityRole="tablist"
+            accessibilityRole={tabRowRole()}
             accessibilityLabel="Muscle group"
             contentContainerStyle={{ gap: spacing.sm }}
           >
             {muscleChips(context.plannedMuscle).map((m) => {
-              const on = m === selected;
               return (
-                <Pressable
+                <PickerChip
                   key={m}
-                  accessibilityRole="tab"
-                  accessibilityLabel={MUSCLE_GROUP_LABELS[m]}
-                  accessibilityState={{ selected: on }}
+                  label={MUSCLE_GROUP_LABELS[m]}
+                  selected={m === selected}
                   disabled={swap.isPending}
                   onPress={() => {
                     setFailure(null);
                     setMuscle(m === context.plannedMuscle ? null : m);
                   }}
-                  style={{
-                    minHeight: 44,
-                    justifyContent: "center",
-                    paddingHorizontal: spacing.md,
-                    borderRadius: radius.lg,
-                    borderWidth: 1,
-                    borderColor: on ? colors.primary : colors.border,
-                    backgroundColor: on ? colors.primary : colors.card,
-                  }}
-                >
-                  <Text weight="medium" tone={on ? "inverse" : "default"}>
-                    {MUSCLE_GROUP_LABELS[m]}
-                  </Text>
-                </Pressable>
+                />
               );
             })}
           </ScrollView>
@@ -261,17 +251,19 @@ export function SwapScreen({
               minHeight: 56,
               paddingHorizontal: spacing.lg,
               backgroundColor: pressed ? colors.muted : colors.card,
-              borderColor: colors.border,
+              // The rows form one Balanced card (GainPeak design.md §7
+              // rule 1): the `cardRing` edge, `edge` dividers, radius 24.
+              borderColor: colors.cardRing,
               borderLeftWidth: 1,
               borderRightWidth: 1,
               borderTopWidth: 1,
               borderBottomWidth: index === shown.length - 1 ? 1 : 0,
-              borderTopLeftRadius: index === 0 ? radius.xl : 0,
-              borderTopRightRadius: index === 0 ? radius.xl : 0,
+              borderTopLeftRadius: index === 0 ? radius.card : 0,
+              borderTopRightRadius: index === 0 ? radius.card : 0,
               borderBottomLeftRadius:
-                index === shown.length - 1 ? radius.xl : 0,
+                index === shown.length - 1 ? radius.card : 0,
               borderBottomRightRadius:
-                index === shown.length - 1 ? radius.xl : 0,
+                index === shown.length - 1 ? radius.card : 0,
               // The old group's list stays, dimmed, while the new one loads.
               opacity: loadingGroup ? 0.5 : 1,
             })}

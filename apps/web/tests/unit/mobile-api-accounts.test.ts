@@ -359,7 +359,7 @@ describe("mobileRequestPasswordReset keeps the web's non-enumeration rule", () =
     // (21d staging QA: it had opened the landing page).
     expect(known.auth.resetPasswordForEmail).toHaveBeenCalledWith(
       "a@example.com",
-      { redirectTo: `https://${STAGING_HOST}/auth/confirm` },
+      { redirectTo: `https://${STAGING_HOST}/auth/confirm/recovery` },
     );
     expect(throttled.auth.resetPasswordForEmail).not.toHaveBeenCalled();
     expect(known.keys).toEqual(["ip:203.0.113.7"]);

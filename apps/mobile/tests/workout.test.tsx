@@ -3,7 +3,7 @@
  * logged only after the server's 200, failures keep the typed numbers, and
  * the weight box holds only the server's trusted weight or a saved set's.
  */
-import { Alert, Appearance } from "react-native";
+import { AccessibilityInfo, Alert, Appearance } from "react-native";
 import {
   act,
   fireEvent,
@@ -14,7 +14,12 @@ import {
 import type { LoggedSetDto } from "@overload/shared/contracts/views";
 import { ApiError } from "../src/api/errors";
 import { autoConfirmFinish, Providers } from "./harness";
-import { WorkoutScreen } from "../src/workout/WorkoutScreen";
+import { WorkoutScreen, workoutSubtitle } from "../src/workout/WorkoutScreen";
+import {
+  finishFromAllExercises,
+  goPrevious,
+  openAllExercises,
+} from "./workout-nav";
 import { SummaryScreen } from "../src/workout/SummaryScreen";
 import {
   card,
@@ -124,11 +129,13 @@ describe.each(["light", "dark"] as const)(
     it("shows where the lifter is: exercise n of N, the date, and the gym", async () => {
       serve({ "/workouts/ls-1": view() });
       await open();
+      // Overload 2.0 A3 workout (design §9.1–§9.2): the pager says where
+      // the lifter is; the header's second line carries the gym and date.
+      expect(screen.getByText(/^Exercise 1 of \d+$/)).toBeTruthy();
+      expect(workoutSubtitle(workout())).toBe("Downtown Gym · Sat, Nov 14");
       expect(
-        screen.getByText(
-          /^Exercise 1 of \d+ · Saturday, November 14 · Downtown Gym$/,
-        ),
-      ).toBeTruthy();
+        workoutSubtitle(workout({ isHistoricalDate: true, gymName: null })),
+      ).toBe("Sat, Nov 14 · a past day");
     });
 
     it("trusted: the box offers the server's 255, captioned 'last time'", async () => {
@@ -194,15 +201,28 @@ describe("saving a set", () => {
     await fireEvent.changeText(screen.getByLabelText("Set 1 reps"), "5");
     await fireEvent.press(logButton(1));
     expect(await screen.findAllByText("Saving…")).toBeTruthy();
-    expect(put).toHaveBeenCalledWith({ weightLbs: 255, reps: 5 });
-    // Not logged before the server answers.
+    expect(put).toHaveBeenCalledWith({
+      weight: { value: 255, unit: "lb" },
+      reps: 5,
+    });
+    // Not logged before the server answers, and nothing is announced yet.
     expect(
       screen.queryByLabelText("Set 1, 255 pounds, 5 reps, logged"),
     ).toBeNull();
+    expect(
+      AccessibilityInfo.announceForAccessibilityWithOptions,
+    ).not.toHaveBeenCalledWith("Set 1 logged, 255 pounds for 5.", {
+      queue: true,
+    });
     await act(async () => resolve(storedSet()));
     expect(
       await screen.findByLabelText("Set 1, 255 pounds, 5 reps, logged"),
     ).toBeTruthy();
+    // VoiceOver hears the saved set (A6 RD-A6-29), queued behind the focus
+    // move so it is not cut off (RD-A6-119).
+    expect(
+      AccessibilityInfo.announceForAccessibilityWithOptions,
+    ).toHaveBeenCalledWith("Set 1 logged, 255 pounds for 5.", { queue: true });
     expect(screen.getByLabelText("Set 2 weight in pounds").props.value).toBe(
       "255",
     );
@@ -223,7 +243,7 @@ describe("saving a set", () => {
     await fireEvent.press(logButton(1));
     expect(
       await screen.findByText(
-        "Couldn't save — Overload needs a connection. Your numbers are still here.",
+        "Couldn't save — GainPeak needs a connection. Your numbers are still here.",
       ),
     ).toBeTruthy();
     expect(screen.getByLabelText("Set 1 weight in pounds").props.value).toBe(
@@ -311,6 +331,11 @@ describe("saving a set", () => {
     await fireEvent.changeText(screen.getByLabelText("Set 1 reps"), "12");
     await fireEvent.press(logButton(1));
     await waitFor(() => expect(put).toHaveBeenCalledWith({ reps: 12 }));
+    await waitFor(() =>
+      expect(
+        AccessibilityInfo.announceForAccessibilityWithOptions,
+      ).toHaveBeenCalledWith("Set 1 logged, 12 reps.", { queue: true }),
+    );
   });
 });
 
@@ -331,7 +356,7 @@ describe("honest edges (21e RD-21; Pitch 21f gives them their own actions)", () 
     expect(screen.getByText("Unavailable — choose a substitute")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Swap exercise" })).toBeTruthy();
     expect(screen.queryByLabelText("Set 1 reps")).toBeNull();
-    await fireEvent.press(screen.getByRole("button", { name: "Previous" }));
+    await goPrevious();
     expect(
       screen.getByText("Not done today. It won't count toward progression."),
     ).toBeTruthy();
@@ -374,9 +399,8 @@ describe("finishing (F1, RD-13)", () => {
     });
     const alert = jest.spyOn(Alert, "alert");
     await open();
-    await fireEvent.press(
-      screen.getByRole("button", { name: "Finish workout" }),
-    );
+    // Sets are left to log, so Finish is in All exercises (and the header).
+    await finishFromAllExercises();
     expect(alert).toHaveBeenCalledWith(
       "Finish with unfinished exercises?",
       expect.stringContaining("Barbell Bench Press — 1 of 3 sets"),
@@ -421,7 +445,7 @@ describe("finishing (F1, RD-13)", () => {
     );
     expect(
       await screen.findByText(
-        "Couldn't finish — Overload needs a connection. Your sets are saved.",
+        "Couldn't finish — GainPeak needs a connection. Your sets are saved.",
       ),
     ).toBeTruthy();
     expect(mockRouter.replace).not.toHaveBeenCalled();
@@ -430,6 +454,7 @@ describe("finishing (F1, RD-13)", () => {
   it("finish is unavailable before any set is saved", async () => {
     serve({ "/workouts/ls-1": view() });
     await open();
+    await openAllExercises();
     expect(
       screen.getByRole("button", { name: "Finish workout" }).props
         .accessibilityState.disabled,
@@ -493,14 +518,16 @@ describe("the summary (S1, 21e RD-14 → 21g RD-10)", () => {
       </Providers>,
     );
     expect(await screen.findByText("Push complete")).toBeTruthy();
+    // The Layered header (A3 workout design §9.8): gym · date · sets, and
+    // the ring of working sets against what was planned for what was done.
     expect(
-      screen.getByText("Saturday, November 14 · Downtown Gym"),
+      screen.getByText("Downtown Gym · Sat, Nov 14 · 3 sets"),
     ).toBeTruthy();
-    expect(screen.getByText("1 exercise · 3 sets")).toBeTruthy();
+    expect(screen.getByLabelText("3 of 3 sets logged")).toBeTruthy();
     // The saved sets, as History lists them (21g: one line per set).
-    expect(await screen.findByText("1  255 lbs × 5")).toBeTruthy();
-    expect(screen.getByText("2  255 lbs × 5")).toBeTruthy();
-    expect(screen.getByText("3  255 lbs × 4")).toBeTruthy();
+    expect(await screen.findByText("1  255 lb × 5")).toBeTruthy();
+    expect(screen.getByText("2  255 lb × 5")).toBeTruthy();
+    expect(screen.getByText("3  255 lb × 4")).toBeTruthy();
     expect(screen.getByText("Lateral Raise")).toBeTruthy();
     expect(screen.getByText("Not done")).toBeTruthy();
     expect(screen.queryByText(/next time/)).toBeNull();

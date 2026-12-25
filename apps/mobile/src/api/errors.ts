@@ -50,8 +50,8 @@ export function isApiErrorCode(value: unknown): value is ApiErrorCode {
 
 export const MESSAGES = {
   network:
-    "Overload needs a connection. Check your signal or Wi-Fi and try again.",
-  unavailable: "Overload isn't responding right now. Try again in a moment.",
+    "GainPeak needs a connection. Check your signal or Wi-Fi and try again.",
+  unavailable: "GainPeak isn't responding right now. Try again in a moment.",
   staging_protected: "This build needs staging access.",
   signed_out: "You're signed out.",
 } as const;

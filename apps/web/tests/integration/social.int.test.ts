@@ -403,6 +403,106 @@ describe("blocking (case 7, RD-37)", () => {
   });
 });
 
+/* ------------- Overload 2.0 C: the block and suspension fix (RD-C-22) */
+
+describe("an account you blocked always reads as blocked (O2-C RD-C-22, §14.3)", () => {
+  const BLOCKED = (username: string, displayName: string | null) => ({
+    username,
+    displayName,
+    relationship: "blocked",
+    bio: null,
+    canSend: false,
+  });
+  const missing = async (viewer: Account) => {
+    try {
+      await getProfile(viewer, "zz_nobody_c22");
+    } catch (e) {
+      return e;
+    }
+    throw new Error("a missing username was found");
+  };
+
+  it("A blocked F; F blocks back, is suspended, reactivated, hidden: A still reads F as blocked, never F's bio", async () => {
+    const a = await person("c22_a1");
+    const f = await person("c22_f1", {
+      displayName: "Eff",
+      bio: "Canary bio c22",
+    });
+    await block(a, "c22_f1");
+    const first = await getProfile(a, "c22_f1");
+    expect(first).toEqual(BLOCKED("c22_f1", "Eff"));
+    // F blocks A back (written directly: A no longer resolves for F).
+    await db().userBlock.create({
+      data: { userId: f.userId, blockedUserId: a.userId },
+    });
+    expect(await getProfile(a, "c22_f1")).toEqual(first);
+    await db().profile.update({
+      where: { userId: f.userId },
+      data: { status: "suspended" },
+    });
+    expect(await getProfile(a, "c22_f1")).toEqual(first);
+    await db().profile.update({
+      where: { userId: f.userId },
+      data: { status: "active", discoverable: false },
+    });
+    expect(await getProfile(a, "c22_f1")).toEqual(first);
+    expect(JSON.stringify(await getProfile(a, "c22_f1"))).not.toContain(
+      "Canary bio",
+    );
+    // F stays in A's blocked list, and A can still unblock.
+    expect((await listFriends(a)).blocked.map((p) => p.username)).toEqual([
+      "c22_f1",
+    ]);
+    // Sending to F keeps the shipped refusal.
+    const { upper } = await senderPlan(a);
+    await expect(sendUpper(a, "c22_f1", upper.id)).rejects.toMatchObject({
+      message: "Unblock @c22_f1 to send them workouts.",
+    });
+    await unblock(a, "c22_f1");
+    // After unblocking: F blocked A (and is hidden) → the missing answer.
+    const m = await missing(a);
+    await expect(getProfile(a, "c22_f1")).rejects.toEqual(m);
+  });
+
+  it("after unblock, a hidden unrelated account is the missing answer", async () => {
+    const a = await person("c22_a2");
+    const f = await person("c22_f2");
+    await block(a, "c22_f2");
+    await db().profile.update({
+      where: { userId: f.userId },
+      data: { discoverable: false },
+    });
+    expect((await getProfile(a, "c22_f2")).relationship).toBe("blocked");
+    await unblock(a, "c22_f2");
+    // The missing answer first: a rejection must have its handler attached
+    // before anything else is awaited (an unhandled rejection fails the test).
+    const notFound = await missing(a);
+    await expect(getProfile(a, "c22_f2")).rejects.toEqual(notFound);
+  });
+
+  it("a deleted account A had blocked is gone from the list and not found", async () => {
+    const a = await person("c22_a3");
+    const f = await person("c22_f3");
+    await block(a, "c22_f3");
+    await deleteAccount(f, { deleteAuthUser: async () => "deleted" });
+    expect((await listFriends(a)).blocked).toEqual([]);
+    // The missing answer first: a rejection must have its handler attached
+    // before anything else is awaited (an unhandled rejection fails the test).
+    const notFound = await missing(a);
+    await expect(getProfile(a, "c22_f3")).rejects.toEqual(notFound);
+  });
+
+  it("the blocked side's view is unchanged: F reads A as missing", async () => {
+    const a = await person("c22_a4");
+    const f = await person("c22_f4");
+    await block(a, "c22_f4");
+    // The missing answer first: a rejection must have its handler attached
+    // before anything else is awaited (an unhandled rejection fails the test).
+    const notFound = await missing(f);
+    await expect(getProfile(f, "c22_a4")).rejects.toEqual(notFound);
+  });
+});
+
 /* --------------------------------- Pitch 27C: private by default (RD-12–14) */
 
 /** An account with a username and the database's defaults: no choice made. */
@@ -820,7 +920,15 @@ describe("direct invitations", () => {
       kind: "structure",
       sourceId: loggedSessionId,
     });
-    expect(JSON.stringify(sent)).not.toContain("225");
+    // The weight logged (225 lb) isn't in the invitation. Its ids (the
+    // invitation's, the library exercise's) are A's to see and can hold
+    // "225" by chance: mask them, then look for 225 as a number of its own.
+    expect(
+      JSON.stringify(sent).replace(
+        /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi,
+        "<id>",
+      ),
+    ).not.toMatch(/\b225(\.0+)?\b/);
     const version = await versionOf(b, sent.invitation.id);
     await acceptInvitation(b, sent.invitation.id, {
       version,
@@ -1143,5 +1251,14 @@ describe("review fixes", () => {
     ).rejects.toMatchObject({
       code: "validation_error",
     });
+  });
+
+  it("NB5: a display name can't pass for GainPeak or its staff (O2-E RD-E-52)", async () => {
+    const a = await person("rv_a6");
+    for (const displayName of ["GainPeak Support", "Gain Peak", "gain_peak"]) {
+      await expect(updateMySocial(a, { displayName })).rejects.toMatchObject({
+        code: "validation_error",
+      });
+    }
   });
 });

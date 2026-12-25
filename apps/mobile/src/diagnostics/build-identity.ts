@@ -64,8 +64,8 @@ export function footerLine(input: {
   if (env.ok && env.config.environment === "production") {
     const build = input.buildNumber?.trim();
     return build
-      ? `Overload ${input.version} (${build})`
-      : `Overload ${input.version}`;
+      ? `GainPeak ${input.version} (${build})`
+      : `GainPeak ${input.version}`;
   }
-  return `Overload ${input.version} · ${environmentLabel(env)}`;
+  return `GainPeak ${input.version} · ${environmentLabel(env)}`;
 }

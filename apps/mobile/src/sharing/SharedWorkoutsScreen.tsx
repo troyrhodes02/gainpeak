@@ -2,20 +2,25 @@ import { useState } from "react";
 import {
   AccessibilityInfo,
   Alert,
-  RefreshControl,
   ScrollView,
   Share,
+  View,
 } from "react-native";
+import { PullRefresh } from "../ui/PullRefresh";
 import { Stack } from "expo-router";
 import { formatShareCode } from "@overload/shared/sharing/code";
 import {
   SHARE_COPY,
   SHARE_KIND_LABEL,
+  SHARE_PAGES,
   shareExpiryLine,
   shareSheetMessage,
 } from "@overload/shared/sharing/copy";
 import type { ShareDto } from "@overload/shared/contracts/sharing";
-import { useRevokeShare, useShares } from "../api/sharing";
+import { useRevokeShare, useSharesPage } from "../api/sharing";
+import { Pager } from "../ui/Pager";
+import { usePageParam } from "../ui/usePageParam";
+import { usePageScroll } from "../ui/usePageScroll";
 import { Banner } from "../ui/Banner";
 import { GroupedList, ListRow } from "../ui/GroupedList";
 import { haptic } from "../ui/haptics";
@@ -29,13 +34,21 @@ import { changeFailureMessage } from "../workout/messages";
  * M5 Shared workouts (Pitch 27 design §15): the live links, each with a
  * choice to send it again or stop sharing (confirmed). Nothing about who
  * opened or used a link exists to show.
+ *
+ * GainPeak 2.0 E5b (RD-E-70, RD-E-81): 20 a page (`GET /shares?page=`), the
+ * pager under the list, the page in the route's `page` param.
  */
 export function SharedWorkoutsScreen() {
   const { colors, spacing } = useTheme();
-  const query = useShares();
+  const [page, setPage] = usePageParam("page");
+  const query = useSharesPage(page);
   const revoke = useRevokeShare();
   const [failure, setFailure] = useState<string | null>(null);
-  const shares = query.data?.shares ?? null;
+  const shares = query.data?.items ?? null;
+  const { scrollRef, onListLayout } = usePageScroll(
+    String(query.data?.page ?? page),
+    query.data !== undefined && !query.isPlaceholderData,
+  );
 
   function choose(s: ShareDto) {
     Alert.alert(
@@ -88,18 +101,13 @@ export function SharedWorkoutsScreen() {
     <>
       <Stack.Screen options={{ title: SHARE_COPY.listTitle }} />
       <ScrollView
+        ref={scrollRef}
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: colors.background }}
-        contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}
-        refreshControl={
-          <RefreshControl
-            refreshing={query.isRefetching}
-            onRefresh={() => void query.refetch()}
-            tintColor={colors.mutedForeground}
-          />
-        }
+        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
+        refreshControl={<PullRefresh onRefresh={() => query.refetch()} />}
       >
-        <Text size="sm" tone="muted">
+        <Text variant="callout" tone="muted">
           {SHARE_COPY.listHelp}
         </Text>
         {failure ? <Banner message={failure} /> : null}
@@ -118,18 +126,28 @@ export function SharedWorkoutsScreen() {
         ) : shares.length === 0 ? (
           <Text tone="muted">{SHARE_COPY.listEmpty}</Text>
         ) : (
-          <GroupedList>
-            {shares.map((s) => (
-              <ListRow
-                key={s.id}
-                title={s.title}
-                subtitle={`${SHARE_KIND_LABEL[s.kind]} · ${shareExpiryLine(s.expiresAt)}`}
-                accessory="chevron"
-                accessibilityHint="Send it again or stop sharing"
-                onPress={() => choose(s)}
+          <View onLayout={onListLayout} style={{ gap: spacing.md }}>
+            <GroupedList>
+              {shares.map((s) => (
+                <ListRow
+                  key={s.id}
+                  title={s.title}
+                  subtitle={`${SHARE_KIND_LABEL[s.kind]} · ${shareExpiryLine(s.expiresAt)}`}
+                  accessory="chevron"
+                  accessibilityHint="Send it again or stop sharing"
+                  onPress={() => choose(s)}
+                />
+              ))}
+            </GroupedList>
+            {query.data ? (
+              <Pager
+                meta={query.data}
+                onChange={setPage}
+                label={SHARE_PAGES.links}
+                testID="shares-pager"
               />
-            ))}
-          </GroupedList>
+            ) : null}
+          </View>
         )}
       </ScrollView>
     </>

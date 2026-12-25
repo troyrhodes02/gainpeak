@@ -1,9 +1,10 @@
 # Supabase CLI config for LOCAL development (`npx supabase start`).
 # This drives the local Docker stack (Postgres + Auth + Studio) that stands in
-# for a cloud project during development. The CLOUD projects are `overload-dev`
-# (Vercel Preview only, synthetic data) and `overload-prod` (production). Their
-# auth and storage settings are configured in each project's dashboard, not here;
-# see docs/technical/environment-isolation.md.
+# for a cloud project during development. The CLOUD projects are `gainpeak-dev`
+# (formerly `overload-dev`, same project ref: the permanent `staging` branch and
+# Vercel Preview, synthetic data) and `gainpeak-prod` (formerly `overload-prod`,
+# production). Their auth, email-template and storage settings are configured in
+# each project's dashboard, not here; see docs/technical/environment-isolation.md.
 #
 # If your installed CLI needs a different `[db].major_version` image than below,
 # change it to match (or run `npx supabase init` to regenerate a full config and
@@ -28,7 +29,7 @@ enabled = true
 port = 54323
 
 # Auth mirrors production: Supabase's own public signups are OFF, always.
-# Accounts (Pitch 9) creates invite-gated accounts on the server with the
+# Signup (`src/lib/accounts/signup.ts`) creates accounts on the server with the
 # admin API, so the anon key can never create one. (A local user can still be
 # added by hand in Studio, http://127.0.0.1:54323 → Authentication → Add user.)
 [auth]
@@ -48,8 +49,8 @@ enable_confirmations = false
 # Accounts (review fix): the auth service itself refuses a password change
 # from a session that didn't sign in recently, so a stolen or unattended
 # auth session can't change the password by calling Supabase directly. The
-# app has no password change of its own (password reset was removed: it needs
-# an email provider, and Overload sends no email).
+# app's only password change is the email-link recovery flow (Public Accounts),
+# whose mail Supabase Auth sends; the app itself sends no email.
 secure_password_change = true
 
 # ------------------------------------------------------------------------------
@@ -84,8 +85,23 @@ secure_password_change = true
 # port = 587
 # user = "env(SMTP_USER)"          # Resend: the literal "resend"
 # pass = "env(SMTP_PASS)"          # Resend API key — SERVER-ONLY, never committed
-# admin_email = "env(SMTP_SENDER)" # authentication identity, e.g. no-reply@<auth domain>
-# sender_name = "Overload"
+# admin_email = "env(SMTP_SENDER)" # authentication identity, e.g. noreply@gainpeak.app
+# sender_name = "GainPeak"
+
+# GAIN-373: the auth email templates (LOCAL stack only). The canonical copies
+# live in supabase/templates/; the cloud projects use the same files, pasted into
+# Authentication -> Email Templates in each dashboard (subjects below). The
+# "Magic Link" template is the email verification (signInWithOtp); "Reset
+# Password" is recovery. Both link to the RedirectTo URL the app passes
+# (/auth/confirm/verify or /auth/confirm/recovery). content_path is relative to
+# the directory that holds supabase/ (apps/web).
+[auth.email.template.magic_link]
+subject = "Confirm your GainPeak email"
+content_path = "./supabase/templates/magic-link.html"
+
+[auth.email.template.recovery]
+subject = "Reset your GainPeak password"
+content_path = "./supabase/templates/recovery.html"
 
 # Library & Gyms Setup: the exercise-image bucket. PUBLIC-READ (imported,
 # public-domain free-exercise-db images only). Written ONLY by the catalog

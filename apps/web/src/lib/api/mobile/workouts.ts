@@ -1,5 +1,6 @@
 import "server-only";
 import type { Account } from "@/lib/data/account";
+import type { WeightInput } from "@overload/shared/contracts/units";
 import { startOrResumeWorkout } from "@/lib/logging/sessions";
 import {
   completeWorkoutAndReconcile,
@@ -8,6 +9,9 @@ import {
 import { getWorkoutView } from "@/lib/views/workout";
 import { getHistoryWeek } from "@/lib/logging/history-week";
 import { getHistoryMonth } from "@/lib/logging/history-month";
+import { listWorkoutArchive } from "@/lib/logging/workout-archive";
+import type { WorkoutArchiveDto } from "@overload/shared/contracts/history";
+import { pageParam, pageSizeParam, workoutFilterParams } from "./paging";
 import { resolveMissedDay } from "@/lib/logging/missed-days";
 import { getLoggedWorkoutDetail } from "@/lib/logging/queries";
 import { getSessionProgressionSummary } from "@/lib/progression/queries";
@@ -114,10 +118,15 @@ export async function logSetFromRequest(
     loggedExerciseId: params.loggedExerciseId,
     setNumber: Number(params.setNumber),
     weightLbs: body.weightLbs as number | null | undefined,
+    // Weight Units (A4c RD-U8): the typed weight with its unit, passed only
+    // when sent; it wins over weightLbs, and logSet checks its shape.
+    ...(body.weight !== undefined
+      ? { weight: body.weight as WeightInput | null }
+      : {}),
     reps: body.reps as number,
     rir: body.rir as number | null | undefined,
   });
-  return toLoggedSetDto(set);
+  return toLoggedSetDto(account, set);
 }
 
 /** E4 `POST /workouts/{loggedSessionId}/complete`. */
@@ -135,6 +144,21 @@ export async function readHistoryWeek(
   week: string | null,
 ): Promise<HistoryWeekDto> {
   return getHistoryWeek(account, week);
+}
+
+/**
+ * GainPeak 2.0 E5a `GET /history/workouts?page=&pageSize=&year=&month=`: one
+ * page of the all-time workout archive (read-only, Free). Malformed
+ * parameters are a 400 before anything is read.
+ */
+export async function readWorkoutArchive(
+  account: Account,
+  params: URLSearchParams,
+): Promise<WorkoutArchiveDto> {
+  const page = pageParam(params, "page");
+  const pageSize = pageSizeParam(params);
+  const filter = workoutFilterParams(params);
+  return listWorkoutArchive(account, { page, pageSize, filter });
 }
 
 /**

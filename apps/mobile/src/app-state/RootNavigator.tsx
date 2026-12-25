@@ -17,6 +17,17 @@ export const SIGNED_OUT_HOME = "/";
  * no index route, so after sign-in (or a cold launch at `/` with a saved
  * session) the app showed "Unmatched Route" at `/`.
  */
+/**
+ * The workout screen's back gestures (OVE-339): off. On iOS 26 the system's
+ * swipe-back works from anywhere on the screen and took every rightward
+ * swipe, so swiping to the previous exercise left the workout. The card
+ * swipe owns horizontal gestures; Back is the header's back button.
+ */
+export const WORKOUT_GESTURES = {
+  gestureEnabled: false,
+  fullScreenGestureEnabled: false,
+} as const;
+
 export function RootNavigator({
   signedIn,
   background,
@@ -51,7 +62,8 @@ export function RootNavigator({
         <Stack.Screen name="(tabs)" />
         <Stack.Screen
           name="workout/[loggedSessionId]/index"
-          options={workoutHeader}
+          // No swipe-back over the card swipe (OVE-339).
+          options={{ ...workoutHeader, ...WORKOUT_GESTURES }}
         />
         <Stack.Screen
           name="workout/[loggedSessionId]/summary"
@@ -95,6 +107,18 @@ export function RootNavigator({
         {/* Pitch 21h: a new exercise, a modal with header actions. */}
         <Stack.Screen name="exercise-new" options={modalHeader} />
         <Stack.Screen name="gym-new" options={modalHeader} />
+        {/* Overload 2.0 A4b: the plan builder's forms, root modals (RD-11). */}
+        <Stack.Screen name="plan-new" options={modalHeader} />
+        <Stack.Screen name="plan-details" options={modalHeader} />
+        <Stack.Screen name="plan-session-new" options={modalHeader} />
+        <Stack.Screen name="plan-day" options={modalHeader} />
+        <Stack.Screen name="plan-rename" options={modalHeader} />
+        <Stack.Screen name="plan-exercise-pick" options={modalHeader} />
+        <Stack.Screen name="plan-exercise" options={modalHeader} />
+        <Stack.Screen name="plan-cardio" options={modalHeader} />
+        {/* Overload 2.0 A4: Plan → Change this week, the shipped week
+            controls in a sheet (RD-A4-12). */}
+        <Stack.Screen name="plan-this-week" options={modalHeader} />
         {/* Pitch 21i: G5 Set goal, one form for every entry point. */}
         <Stack.Screen name="goal-new" options={modalHeader} />
         {/* Pitch 21j: A6 Send feedback, from More and Get help. */}
@@ -108,6 +132,9 @@ export function RootNavigator({
         {/* Pitch 27B: Send in Overload (a modal over the share modal), and
             one invitation with its imports, pushed over the tabs. */}
         <Stack.Screen name="share-send" options={modalHeader} />
+        {/* Overload 2.0 B: Send a workout from a person's profile, a sheet
+            whose confirmation is Send in Overload over it (RD-B-119). */}
+        <Stack.Screen name="send-to/[username]" options={modalHeader} />
         {/* Pitch 28: a progress card (a modal; the set flow picks a set first). */}
         {/* Pitch 28 R4 (RD-66): the card composer covers the screen, so no
             sheet can be dragged, bounced, or swiped away while a photo is

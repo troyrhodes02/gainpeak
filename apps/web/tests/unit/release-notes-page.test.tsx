@@ -48,7 +48,7 @@ it("shows the empty state when there are no entries", async () => {
   // A navigation destination of its own since OVE-119: no "‹ Settings" link.
   expect(html).not.toContain('href="/settings"');
   expect(html).toContain(
-    "No updates yet. When something changes in Overload, it&#x27;s listed here.",
+    "No updates yet. When something changes in GainPeak, it&#x27;s listed here.",
   );
   expect(html).not.toContain("<ol");
 });

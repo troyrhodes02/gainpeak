@@ -1,9 +1,11 @@
 "use client";
 
+import { LoggedAsLine } from "@/components/logging/logged-as-line";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, PencilLine, Plus, Star } from "lucide-react";
+import { ChevronLeft, CirclePlus, PencilLine, Plus, Star } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { HelpButton } from "@/components/help/help-button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -60,6 +62,9 @@ export {
   buildEdits,
   initialDraft,
 } from "@overload/shared/logging/workout-draft";
+import { AddedTag } from "@/components/workout/added-tag";
+import { unitLabel, unitSpokenName } from "@overload/shared/units/format";
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 
 /**
  * Edit workout (Workout Corrections & Recovery, OVE-320, design §6.6): a
@@ -78,12 +83,19 @@ type Picker = { mode: "change"; key: string } | { mode: "add" } | null;
 export function WorkoutEditor({
   detail,
   candidates,
+  unit,
 }: {
   detail: LoggedWorkoutDetailDto;
   candidates: EditCandidate[];
+  /**
+   * Weight Units (A4c design Screen 5): the account's unit. Weights are shown
+   * and typed in it; a saved weight left as shown is sent back as it was
+   * entered, and a changed one as typed, with this unit.
+   */
+  unit: WeightUnit;
 }) {
   const router = useRouter();
-  const [draft, setDraft] = useState(() => initialDraft(detail));
+  const [draft, setDraft] = useState(() => initialDraft(detail, unit));
   const [picker, setPicker] = useState<Picker>(null);
   const [discardOpen, setDiscardOpen] = useState(false);
   const [failure, setFailure] = useState<
@@ -91,13 +103,12 @@ export function WorkoutEditor({
   >(null);
   const [pending, startTransition] = useTransition();
   const leaving = useRef(false);
-  const wingIt = detail.kind === "wing_it";
   const backHref = `/history/${detail.loggedSessionId}`;
 
-  const edits = useMemo(() => buildEdits(draft), [draft]);
+  const edits = useMemo(() => buildEdits(draft, unit), [draft, unit]);
   const errors = useMemo(
-    () => draft.map((ex) => ex.sets.map((_, i) => rowErrors(ex, i))),
-    [draft],
+    () => draft.map((ex) => ex.sets.map((_, i) => rowErrors(ex, i, unit))),
+    [draft, unit],
   );
   const invalid = errors.some((rows) => rows.some((e) => e !== null));
   const dirty = edits.length > 0;
@@ -185,6 +196,8 @@ export function WorkoutEditor({
           plannedSets: null,
           notDone: false,
           archived: false,
+          // A3b: on a planned workout it's added to this workout only.
+          added: detail.kind === "planned",
           sets: [
             {
               key: newKey(),
@@ -273,16 +286,25 @@ export function WorkoutEditor({
       </button>
 
       <div
-        className="rounded-lg border border-border bg-card p-4"
+        className="layered-card rounded-card p-4"
         aria-label={`${EDIT_COPY.editing(detail.sessionName, detail.dateLabel)}. ${EDIT_COPY.nothingUntilSave}`}
       >
-        <p className="flex items-center gap-2 text-sm font-medium">
-          <PencilLine aria-hidden className="size-4" />
-          Editing {headerLine}
-        </p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {EDIT_COPY.nothingUntilSave}
-        </p>
+        <div className="flex items-start gap-2">
+          <div className="min-w-0 flex-1">
+            <h1 className="flex items-center gap-2 text-sm font-medium">
+              <PencilLine aria-hidden className="size-4" />
+              Editing {headerLine}
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {EDIT_COPY.nothingUntilSave}
+            </p>
+          </div>
+          {/* A5 CX3: what Edit workout changes and what it never does. */}
+          <HelpButton
+            context="history.editWorkout"
+            className="-mt-2.5 -mr-2.5"
+          />
+        </div>
       </div>
 
       {failure ? (
@@ -315,12 +337,11 @@ export function WorkoutEditor({
           const draftsOnNotDone =
             ex.notDone && ex.sets.some((s) => !s.loggedSetId);
           return (
-            <div
-              key={ex.key}
-              className="rounded-lg border border-border bg-card p-4"
-            >
+            <div key={ex.key} className="layered-card rounded-card p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
+                  {/* A3b (design §5): added to this workout only. */}
+                  {ex.added ? <AddedTag className="mb-1" /> : null}
                   <p className="text-sm font-medium">
                     {ex.name}
                     {ex.archived ? (
@@ -329,6 +350,7 @@ export function WorkoutEditor({
                         · archived
                       </span>
                     ) : null}
+
                     {ex.notDone && !draftsOnNotDone ? (
                       <span className="font-normal text-muted-foreground">
                         {` · ${EDIT_COPY.notDone}`}
@@ -365,6 +387,15 @@ export function WorkoutEditor({
                   const extra =
                     ex.plannedSets !== null && s.setNumber > ex.plannedSets;
                   const id = `${ex.key}-${s.key}`;
+                  // Saved in the other unit and still as shown: say how it
+                  // was entered (A4c design Screen 4).
+                  const loggedAs =
+                    s.stored &&
+                    s.stored.unit !== unit &&
+                    s.original &&
+                    s.weight === s.original.weight
+                      ? s.stored
+                      : null;
                   return (
                     <div key={s.key} className="space-y-2">
                       <div className="flex items-center justify-between text-sm">
@@ -380,7 +411,7 @@ export function WorkoutEditor({
                             <span className="ml-2 inline-flex items-center gap-1 text-xs font-normal text-muted-foreground">
                               <span
                                 aria-hidden
-                                className="size-1.5 rounded-full bg-primary"
+                                className="size-1.5 rounded-full bg-brand"
                               />
                               {EDIT_COPY.edited}
                             </span>
@@ -407,7 +438,7 @@ export function WorkoutEditor({
                         {ex.requiresExternalWeight ? (
                           <div className="flex-1 space-y-1">
                             <Label htmlFor={`${id}-w`} className="sr-only">
-                              Set {s.setNumber} weight in pounds
+                              Set {s.setNumber} weight in {unitSpokenName(unit)}
                             </Label>
                             <div className="flex items-center gap-1.5">
                               <Input
@@ -415,6 +446,9 @@ export function WorkoutEditor({
                                 inputMode="decimal"
                                 value={s.weight}
                                 aria-invalid={err?.weight ? true : undefined}
+                                aria-describedby={
+                                  loggedAs ? `${id}-w-logged-as` : undefined
+                                }
                                 onChange={(e) =>
                                   setValue(ex.key, s.key, {
                                     weight: e.target.value,
@@ -423,9 +457,15 @@ export function WorkoutEditor({
                                 className="h-11 tabular-nums"
                               />
                               <span className="text-sm text-muted-foreground">
-                                lbs
+                                {unitLabel(unit)}
                               </span>
                             </div>
+                            {loggedAs ? (
+                              <LoggedAsLine
+                                id={`${id}-w-logged-as`}
+                                stored={loggedAs}
+                              />
+                            ) : null}
                             {err?.weight ? (
                               <p className="text-xs text-destructive">
                                 {err.weight}
@@ -477,7 +517,7 @@ export function WorkoutEditor({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-11 px-0 text-primary"
+                  className="h-11 px-0 text-accent-text"
                   disabled={
                     !canAddDraftSet(
                       ex.plannedSets,
@@ -493,18 +533,17 @@ export function WorkoutEditor({
           );
         })}
 
-        {wingIt ? (
-          <Button
-            variant="outline"
-            className="h-11 w-full"
-            onClick={() => setPicker({ mode: "add" })}
-          >
-            <Plus aria-hidden className="size-4" /> {EDIT_COPY.addExercise}
-          </Button>
-        ) : null}
+        {/* Every workout (A3b): on a planned one, this workout only. */}
+        <Button
+          variant="outline"
+          className="h-11 w-full"
+          onClick={() => setPicker({ mode: "add" })}
+        >
+          <CirclePlus aria-hidden className="size-4" /> {EDIT_COPY.addExercise}
+        </Button>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-10 flex gap-3 border-t border-border bg-background/95 px-4 py-3 backdrop-blur md:static md:border-0 md:bg-transparent md:p-0 md:pt-2 md:backdrop-blur-none">
+      <div className="fixed inset-x-0 bottom-(--tabbar-space) z-10 flex gap-3 border-t border-border px-4 py-3 max-md:glass md:static md:border-0 md:p-0 md:pt-2">
         <Button
           variant="outline"
           className="h-11 flex-1"
@@ -640,7 +679,7 @@ function ExerciseChoiceDialog({
             </Select>
           </div>
           {inGroup.length === 0 ? (
-            <p className="rounded-lg border border-border p-4 text-sm">
+            <p className="layered-panel rounded-panel p-4 text-sm">
               {CORRECTION_COPY.noMatches}
             </p>
           ) : (
@@ -657,13 +696,13 @@ function ExerciseChoiceDialog({
                   No exercises match “{query.trim()}”.
                 </p>
               ) : (
-                <ul className="divide-y divide-border rounded-lg border border-border">
+                <ul className="layered-card divide-y divide-edge overflow-hidden rounded-card">
                   {ordered.map((c) => (
                     <li key={c.id}>
                       <button
                         type="button"
                         onClick={() => onChoose(c)}
-                        className="flex min-h-12 w-full items-center gap-2 px-4 text-left text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                        className="flex min-h-12 w-full items-center gap-2 px-4 text-left text-sm focus-visible:-outline-offset-2"
                       >
                         <span className="w-4 text-muted-foreground">
                           {c.isFavorite ? (

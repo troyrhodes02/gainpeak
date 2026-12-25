@@ -97,6 +97,7 @@ export function GymScreen({ gymId }: { gymId: string }) {
         {archived ? (
           <Banner
             tone="info"
+            announce
             message="Archived. Past workouts keep it."
             action={{
               label: "Undo",
@@ -106,21 +107,22 @@ export function GymScreen({ gymId }: { gymId: string }) {
           />
         ) : null}
         {restored && !archived ? (
-          <Banner tone="info" message="Restored." />
+          <Banner tone="info" announce message="Restored." />
         ) : null}
         <View style={{ gap: spacing.xs }}>
           <Text
-            size="xl"
-            weight="semibold"
+            variant="title2"
             tone={archived ? "muted" : "default"}
             accessibilityRole="header"
           >
             {gym.name}
           </Text>
-          <Text tone="muted">{gym.address ?? "No location"}</Text>
+          <Text variant="callout" tone="muted">
+            {gym.address ?? "No location"}
+          </Text>
           {archived ? <Chip label="Archived" /> : null}
         </View>
-        <Text size="sm" tone="muted">
+        <Text variant="caption" tone="muted">
           {GYM_DETAIL_NOTE}
         </Text>
         {!archived ? (
@@ -143,7 +145,7 @@ export function GymScreen({ gymId }: { gymId: string }) {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: colors.background }}
-        contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}
+        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
       >
         {body}
       </ScrollView>

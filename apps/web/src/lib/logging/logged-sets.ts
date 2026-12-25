@@ -10,7 +10,14 @@ import { requiresExternalWeight } from "@overload/shared/exercises/loading-mode"
 import type { EquipmentValue } from "@overload/shared/exercises/taxonomy";
 import { checkLoggedReps } from "@overload/shared/logging/reps";
 import { isRir } from "@overload/shared/logging/rir";
-import { checkWeightLbs } from "@overload/shared/logging/weight";
+import { checkWeight } from "@overload/shared/logging/weight";
+import { kgToLbs } from "@overload/shared/units/convert";
+import { typedWeightOf } from "@overload/shared/units/input";
+import {
+  isUnchangedWeight,
+  type StoredWeight,
+} from "@overload/shared/units/unchanged";
+import type { WeightInput } from "@overload/shared/contracts/units";
 import { isAllowedOpenEndedSetNumber } from "@overload/shared/logging/wing-it";
 import { MAX_EXTRA_SETS } from "@overload/shared/logging/corrections";
 import type {
@@ -40,27 +47,53 @@ export type {
 type Db = AccountTx;
 
 /**
+ * The weight to store (Weight Units, A4c spec §11.1): the canonical pounds
+ * every comparison reads, and the kilograms exactly as typed (null for a
+ * pound entry). `typed` is the validated input with its own unit.
+ */
+type ValidatedWeight = {
+  lbs: Prisma.Decimal;
+  kg: Prisma.Decimal | null;
+  typed: WeightInput;
+};
+
+/**
  * Validates against the PERFORMED exercise's loading mode (Decision 11, extended
  * for bodyweight). External load: weight > 0 and reps > 0. Bodyweight: reps > 0
  * and no weight at all — a supplied weight (including 0) is rejected rather
  * than silently dropped. RIR, when given, must be on the 0..4 scale; its
  * absence is never an error. Returns the weight to store.
+ *
+ * Weight Units (A4c RD-U8): the typed weight is `input.weight` when the
+ * request has it (it wins), else the legacy `weightLbs` as a pound entry. It
+ * is checked in its own unit (at most 9,999.99 lb or 4,535.92 kg, at most two
+ * decimals, never rounded). A kilogram entry's canonical pounds come from the
+ * one shared `kgToLbs`, the same function 9y's CHECK pins, in the same insert.
+ * The account's unit preference is never read here.
  */
 function validateValues(
   exercise: { equipmentType: EquipmentValue },
-  weightLbs: number | null | undefined,
+  input: { weight?: unknown; weightLbs?: unknown },
   reps: number,
   rir: number | null | undefined,
-): Prisma.Decimal | null {
+): ValidatedWeight | null {
   const details: Record<string, string> = {};
   const external = requiresExternalWeight(exercise);
+  const typed = typedWeightOf(input);
+  let checked: WeightInput | null = null;
   if (external) {
-    // One shared rule: above 0, at most 9,999.99, at most two decimals
-    // (OVE-135 / audit F-D3) — never silently rounded by the database.
-    const checked = checkWeightLbs(weightLbs);
-    if (!checked.ok) details.weightLbs = checked.message;
-  } else if (weightLbs !== null && weightLbs !== undefined) {
-    details.weightLbs = "This is a bodyweight exercise — log reps only.";
+    if (!typed.ok) {
+      details[typed.field] = typed.message;
+    } else {
+      // One shared rule per unit (OVE-135 / audit F-D3; A4c §12) — never
+      // silently rounded by the database.
+      const unit = typed.typed?.unit ?? "lb";
+      const result = checkWeight(typed.typed?.value, unit);
+      if (!result.ok) details[typed.field] = result.message;
+      else checked = { value: result.value, unit };
+    }
+  } else if (!typed.ok || typed.typed !== null) {
+    details[typed.field] = "This is a bodyweight exercise — log reps only.";
   }
   // One shared rule: a whole number from 1 to 1,000 (Pitch 21b, audit D-13).
   const checkedReps = checkLoggedReps(reps);
@@ -75,15 +108,40 @@ function validateValues(
       details,
     );
   }
-  return external ? new Prisma.Decimal(weightLbs as number) : null;
+  if (!checked) return null;
+  return checked.unit === "kg"
+    ? {
+        lbs: new Prisma.Decimal(kgToLbs(checked.value)),
+        kg: new Prisma.Decimal(checked.value),
+        typed: checked,
+      }
+    : { lbs: new Prisma.Decimal(checked.value), kg: null, typed: checked };
 }
 
+/** A stored set's weight as numbers, for unchanged-detection (null: bodyweight). */
+function storedWeight(set: {
+  weightLbs: Prisma.Decimal | null;
+  weightKg: Prisma.Decimal | null;
+}): StoredWeight | null {
+  if (set.weightLbs === null) return null;
+  return {
+    lbs: Number(set.weightLbs),
+    kg: set.weightKg === null ? null : Number(set.weightKg),
+  };
+}
+
+/**
+ * A typed weight equals what is stored (A4c spec §10.3): equal to the stored
+ * weight shown in the typed unit, so a prefilled form or a retry in either
+ * unit is the same weight. Two bodyweight values (null) are equal.
+ */
 function sameWeight(
-  stored: Prisma.Decimal | null,
-  next: Prisma.Decimal | null,
+  stored: { weightLbs: Prisma.Decimal | null; weightKg: Prisma.Decimal | null },
+  next: ValidatedWeight | null,
 ): boolean {
-  if (stored === null || next === null) return stored === next;
-  return stored.equals(next);
+  const s = storedWeight(stored);
+  if (s === null || next === null) return s === null && next === null;
+  return isUnchangedWeight(s, next.typed);
 }
 
 /** At most this many sets beyond the plan in one exercise (input sanity). */
@@ -230,7 +288,7 @@ async function writeSetInTx(
   // Mode comes from the PERFORMED exercise (swap is locked once a set exists).
   const weight = validateValues(
     loggedExercise.exercise,
-    input.weightLbs,
+    input,
     input.reps,
     input.rir,
   );
@@ -252,7 +310,10 @@ async function writeSetInTx(
   }
 
   // Retry conflict on (loggedExerciseId, setNumber): idempotent if identical
-  // (weight, reps, and RIR — a retry carries the same draft), otherwise a
+  // (weight, reps, and RIR — a retry carries the same draft; a weight is
+  // identical when it equals the stored weight shown in the unit it was sent
+  // in, A4c §11.1, so a legacy pound replay of a kilogram set is identical
+  // too), otherwise a
   // conflict — deliberate changes go through editLoggedSet (Decision 14,
   // RIR Logging R10). Checked up front because catching a unique violation would abort the
   // surrounding transaction (Postgres cannot continue an errored transaction).
@@ -273,7 +334,7 @@ async function writeSetInTx(
     : null;
   if (existing) {
     if (
-      sameWeight(existing.weightLbs, weight) &&
+      sameWeight(existing, weight) &&
       existing.reps === input.reps &&
       existing.rir === rir
     ) {
@@ -300,7 +361,10 @@ async function writeSetInTx(
       userId: account.userId,
       loggedExerciseId: input.loggedExerciseId,
       setNumber: input.setNumber,
-      weightLbs: weight,
+      // Stored exactly as entered: the typed kilograms (or null for a pound
+      // entry) and the canonical pounds, in this one insert (A4c RD-U1).
+      weightLbs: weight?.lbs ?? null,
+      weightKg: weight?.kg ?? null,
       reps: input.reps,
       rir,
     },
@@ -345,6 +409,8 @@ export async function editLoggedSet(
     where: { id: input.loggedSetId },
     select: {
       id: true,
+      weightLbs: true,
+      weightKg: true,
       loggedExercise: {
         select: { exercise: { select: { equipmentType: true } } },
       },
@@ -355,14 +421,23 @@ export async function editLoggedSet(
   }
   const weight = validateValues(
     existing.loggedExercise.exercise,
-    input.weightLbs,
+    input,
     input.reps,
     input.rir,
   );
+  // Weight Units (A4c §10.3, integrity review R3/R4): a weight left as shown
+  // (equal to the stored weight in the unit it was sent in) is not written,
+  // so the stored value and the unit it was typed in stay exactly as they
+  // were. A different weight writes both columns from the typed input: a
+  // pound entry clears weight_kg, a kilogram entry sets it with its
+  // canonical pounds (9y's CHECK refuses any other pair).
+  const unchanged = sameWeight(existing, weight);
   return tx.loggedSet.update({
     where: { id: input.loggedSetId },
     data: {
-      weightLbs: weight,
+      ...(unchanged
+        ? {}
+        : { weightLbs: weight?.lbs ?? null, weightKg: weight?.kg ?? null }),
       reps: input.reps,
       ...(input.rir !== undefined ? { rir: input.rir } : {}),
     },

@@ -59,6 +59,8 @@ export type TourOverlayView =
       readonly body: string;
       readonly position: number;
       readonly total: number;
+      /** The running tour's title, shown before "n of N" (A5 preview TR1). */
+      readonly tourTitle?: string | null;
       readonly rect: Rect | null;
       /** VoiceOver: what is highlighted ("the Start workout button"). */
       readonly targetLabel: string | null;
@@ -75,25 +77,8 @@ export type TourOverlayActions = {
   onSkip: () => void;
 };
 
-/** Reduce Motion, read once and followed while it changes. */
-export function useReduceMotion(): boolean {
-  const [reduce, setReduce] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then((v) => alive && setReduce(v))
-      .catch(() => {});
-    const sub = AccessibilityInfo.addEventListener(
-      "reduceMotionChanged",
-      (v: boolean) => setReduce(v),
-    );
-    return () => {
-      alive = false;
-      sub?.remove();
-    };
-  }, []);
-  return reduce;
-}
+/** Moved to `ui/` (Overload 2.0 A6 RD-A6-28); kept here for the tour. */
+export { useReduceMotion } from "../ui/useReduceMotion";
 
 /**
  * `view` null means the run has ended: the Modal is told to dismiss
@@ -182,7 +167,8 @@ export function TourOverlay({
                     height: spot.height,
                     borderRadius: theme.radius.lg,
                     borderWidth: 2,
-                    borderColor: theme.colors.primary,
+                    // The focus colour (`ring`, brand), never a glow (OD-15).
+                    borderColor: theme.colors.ring,
                   }}
                 />
               </>
@@ -323,10 +309,12 @@ function Card({
         }
         style={{
           maxHeight: Math.max(placement.maxHeight, 0) || undefined,
-          backgroundColor: colors.card,
-          borderColor: colors.border,
+          // The Balanced card (GainPeak design.md §3.4): `surface`, the 1 pt
+          // `cardRing`, radius 24.
+          backgroundColor: colors.surface,
+          borderColor: colors.cardRing,
           borderWidth: 1,
-          borderRadius: radius.xl,
+          borderRadius: radius.card,
           overflow: "hidden",
         }}
       >
@@ -335,7 +323,11 @@ function Card({
           contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
         >
           {view.kind === "step" ? (
-            <Eyebrow>{`Step ${view.position} of ${view.total}`}</Eyebrow>
+            <Eyebrow>
+              {view.tourTitle
+                ? `${view.tourTitle} · ${view.position} of ${view.total}`
+                : `Step ${view.position} of ${view.total}`}
+            </Eyebrow>
           ) : null}
           <Text
             ref={titleRef}

@@ -71,9 +71,9 @@ export function OverviewTiles({ data }: { data: AdminOverviewDto }) {
         caption={ofRegistered(data.pct.loggedWorkout)}
       />
       <MetricTile
-        label="Signed up via /blizzy"
+        label="Creator campaign signups"
         value={data.fromBlizzy}
-        caption="historical: the page was retired"
+        caption="Historical: recorded until the campaign page closed"
       />
     </dl>
   );

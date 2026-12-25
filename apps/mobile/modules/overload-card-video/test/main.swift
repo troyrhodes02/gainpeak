@@ -237,7 +237,7 @@ check("position moves the frames (red at x 800)", isColor(movedPx, 255, 0, 0), "
 let fit = try await framed("fit", CardFraming(mode: "fit"))
 let above = try await pixel(fit, at: 1, 540, 200), inside = try await pixel(fit, at: 1, 300, 960)
 let insideRight = try await pixel(fit, at: 1, 800, 960)
-check("fit: backdrop above, whole frame inside", isColor(above, 11, 11, 12) && isColor(inside, 255, 0, 0) && isColor(insideRight, 0, 0, 255),
+check("fit: backdrop above, whole frame inside", isColor(above, 16, 17, 20) && isColor(inside, 255, 0, 0) && isColor(insideRight, 0, 0, 255),
   "above \(above) left \(inside) right \(insideRight)")
 // Zoom 2 about the center: the red/blue edge stays at the center.
 let zoomed = try await framed("zoom", CardFraming(zoom: 2))
@@ -248,7 +248,7 @@ check("zoom keeps the center (red | blue at 540)", isColor(zl, 255, 0, 0) && isC
 // Fit moved up 500: the 607.5-px band spans y 156-764, not 656-1264.
 let fitUp = try await framed("fit-up", CardFraming(mode: "fit", y: -500))
 let upIn = try await pixel(fitUp, at: 1, 300, 460), upOut = try await pixel(fitUp, at: 1, 300, 1000)
-check("fit moved up: the band is above the center", isColor(upIn, 255, 0, 0) && isColor(upOut, 11, 11, 12), "y460 \(upIn) y1000 \(upOut)")
+check("fit moved up: the band is above the center", isColor(upIn, 255, 0, 0) && isColor(upOut, 16, 17, 20), "y460 \(upIn) y1000 \(upOut)")
 // Moved right 500 and flipped: mirrored about the clip's own center (x 1040),
 // so blue is left of it and red right of it.
 let flipMoved = try await framed("flip-moved", CardFraming(x: 500, flip: true))
@@ -296,7 +296,7 @@ if CommandLine.arguments.count > 3 {
     }
     check("positioned overlay: \(samples.count) text pixels white at \(t)s", off.isEmpty, off.joined(separator: " "))
     let below = try await pixel(out, at: t, 540, 1500)
-    check("positioned overlay: the frame below the panel is the clip at \(t)s", !isColor(below, 255, 255, 255) && !isColor(below, 11, 11, 12), "\(below)")
+    check("positioned overlay: the frame below the panel is the clip at \(t)s", !isColor(below, 255, 255, 255) && !isColor(below, 16, 17, 20), "\(below)")
   }
 }
 

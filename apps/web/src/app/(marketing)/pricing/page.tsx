@@ -18,12 +18,15 @@ import { cn } from "@/lib/utils";
 
 export const metadata = publicPageMetadata({
   path: "/pricing",
-  title: "Pricing · Overload",
+  title: "Pricing · GainPeak",
   description: `Free: plans, logging, history, goals, and export, with no ads. Pro: the progress, hold, and deload calls and the trends, ${PRICING.monthly} a month or ${PRICING.annual} a year.`,
 });
 
 /**
- * Pricing (design doc Screen 2; spec RD-5, RD-6). Free first. Pro's prices
+ * Pricing (design doc Screen 2; spec RD-5, RD-6). Overload 2.0 D (spec §8.7)
+ * changes only its Free list (the shared ten lines) and its two non-Layered
+ * classes (`bg-card` → `bg-surface`, the Pro edge → `ring-accent-edge`); GainPeak
+ * E3 makes both the Balanced card (`layered-card`, radius 24). Free first. Pro's prices
  * come from the billing display constants; while billing is off the Pro card
  * says "Not on sale yet" and offers no way to pay. With billing on, the Pro
  * action routes to the existing Plan & Billing flow — never to Checkout from
@@ -57,10 +60,7 @@ function Billed({
 
 function TrialExplainer() {
   return (
-    <section
-      aria-labelledby="trial"
-      className="rounded-lg border border-border bg-card p-6"
-    >
+    <section aria-labelledby="trial" className="layered-card rounded-card p-6">
       <h2 id="trial" className="text-lg font-semibold tracking-tight">
         {TRIAL.title}
       </h2>
@@ -109,8 +109,8 @@ function PlanCard({
   return (
     <div
       className={cn(
-        "flex flex-col rounded-lg border bg-card p-6",
-        pro ? "border-primary/40" : "border-border",
+        "layered-card flex flex-col rounded-card p-6",
+        pro && "ring-1 ring-accent-edge",
       )}
     >
       <h2 className="font-medium">{title}</h2>

@@ -1,28 +1,39 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
-import { Search } from "lucide-react";
+import { useEffect, useId, useState, useTransition } from "react";
 import { searchPeopleAction } from "@/app/(app)/shared/actions";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import type { PersonDto } from "@overload/shared/contracts/social";
-import { SOCIAL_COPY } from "@overload/shared/social/copy";
+import { PROFILE_COPY, personName } from "@overload/shared/profile/copy";
+import { SOCIAL_COPY, relationshipHint } from "@overload/shared/social/copy";
 import { PEOPLE_QUERY_MIN } from "@overload/shared/social/limits";
 import { normalizeUsernameQuery } from "@overload/shared/social/validate";
-import { PeopleList, PersonRow } from "./person-row";
+import { PlaceholderAvatar } from "@/components/layered/avatar";
+import { ROW_TITLE } from "@/components/layered/grouped-list";
+import { Tag } from "@/components/layered/tag";
+import { cn } from "@/lib/utils";
+import { PeopleList, PERSON_SUBTITLE, PersonRow } from "./person-row";
+import { RelationshipPill } from "./relationship-actions";
+import { SearchField } from "./search-field";
 
 /**
- * Find people (W1, RD-21): a username prefix, searched on the server after a
- * short pause. `onPick` turns rows into buttons (the Send in Overload picker);
- * without it rows open the profile.
+ * Find people (Pitch 27B W1, RD-21; Overload 2.0 B design §6.7,
+ * `p3s-states-*` frame 6): a username prefix, searched on the server after a
+ * short pause, with the shipped rules unchanged (3+ characters, 10 results,
+ * discoverable accounts only, never anyone blocked either way). Results
+ * show the relationship: a "Friends" (or "Requested") tag, or an Add pill
+ * that sends the shipped friend request. `onPick` turns rows into buttons
+ * (the Send in Overload picker); without it rows open the profile.
  */
 export function PeopleSearch({
   onPick,
-  id = "people-q",
+  id,
 }: {
   onPick?: (p: PersonDto) => void;
   id?: string;
 }) {
+  const generated = useId();
+  const statusId = `${id ?? generated}-status`;
+  const hintId = `${id ?? generated}-hint`;
   const [q, setQ] = useState("");
   const [results, setResults] = useState<PersonDto[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -48,67 +59,111 @@ export function PeopleSearch({
     return () => clearTimeout(t);
   }, [query]);
 
+  const setRelationship = (username: string, rel: PersonDto["relationship"]) =>
+    setResults((rs) =>
+      rs
+        ? rs.map((p) =>
+            p.username === username ? { ...p, relationship: rel } : p,
+          )
+        : rs,
+    );
+
+  const status = error
+    ? error
+    : query.length < PEOPLE_QUERY_MIN
+      ? onPick
+        ? SOCIAL_COPY.searchHint
+        : ""
+      : pending
+        ? "Searching…"
+        : shown && shown.length === 0
+          ? SOCIAL_COPY.noResults
+          : "";
+
   return (
-    <div className="space-y-2">
-      <Label htmlFor={id}>{SOCIAL_COPY.findPeople}</Label>
-      <div className="relative">
-        <Search
-          aria-hidden
-          className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-        />
-        <Input
-          id={id}
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder={SOCIAL_COPY.searchPlaceholder}
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          className="pl-9"
-          aria-describedby={`${id}-status`}
-        />
-      </div>
+    <div className="grid gap-3">
+      {onPick ? (
+        <p className="text-sm font-medium">{SOCIAL_COPY.findPeople}</p>
+      ) : null}
+      <SearchField
+        label={SOCIAL_COPY.findPeople}
+        placeholder={SOCIAL_COPY.searchPlaceholder}
+        value={q}
+        onChange={setQ}
+        describedBy={onPick ? statusId : `${statusId} ${hintId}`}
+        autoCapitalize="none"
+      />
       <p
-        id={`${id}-status`}
+        id={statusId}
         aria-live="polite"
-        className="text-sm text-muted-foreground"
+        className={cn(
+          "px-1 text-sm leading-5 text-text-secondary",
+          !status && "sr-only",
+        )}
       >
-        {error
-          ? error
-          : query.length < PEOPLE_QUERY_MIN
-            ? SOCIAL_COPY.searchHint
-            : pending
-              ? "Searching…"
-              : shown && shown.length === 0
-                ? SOCIAL_COPY.noResults
-                : ""}
+        {status}
       </p>
       {shown && shown.length > 0 ? (
-        <PeopleList>
-          {shown.map((p) =>
-            onPick ? (
+        onPick ? (
+          <PeopleList label={SOCIAL_COPY.findPeople}>
+            {shown.map((p) => (
               <li key={p.username}>
                 <button
                   type="button"
                   onClick={() => onPick(p)}
-                  className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left outline-none hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  className="flex min-h-[60px] w-full items-center gap-3 px-4 py-2 text-left hover:bg-surface-raised focus-visible:-outline-offset-2"
                 >
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">
-                      {p.displayName ?? `@${p.username}`}
+                  <PlaceholderAvatar size={40} />
+                  <span className="grid min-w-0 flex-1 gap-0.5">
+                    <span className={cn(ROW_TITLE, "truncate")}>
+                      {personName(p)}
                     </span>
-                    <span className="block truncate text-sm text-muted-foreground">
-                      @{p.username}
-                    </span>
+                    <span className={PERSON_SUBTITLE}>@{p.username}</span>
                   </span>
                 </button>
               </li>
-            ) : (
-              <PersonRow key={p.username} person={p} />
-            ),
-          )}
-        </PeopleList>
+            ))}
+          </PeopleList>
+        ) : (
+          <PeopleList title={PROFILE_COPY.results}>
+            {shown.map((p) => (
+              <PersonRow
+                key={p.username}
+                person={p}
+                subtitle={`@${p.username}`}
+                trailing={
+                  p.relationship === "none" ? (
+                    <RelationshipPill
+                      username={p.username}
+                      op="request"
+                      label={PROFILE_COPY.add}
+                      ariaLabel={PROFILE_COPY.addLabel(personName(p))}
+                      tone="soft"
+                      icon="addFriend"
+                      onDone={(rel) => setRelationship(p.username, rel)}
+                    />
+                  ) : (
+                    <Tag>
+                      {p.relationship === "outgoing"
+                        ? PROFILE_COPY.requested
+                        : relationshipHint(p.relationship)}
+                    </Tag>
+                  )
+                }
+              />
+            ))}
+          </PeopleList>
+        )
       ) : null}
+      {onPick ? null : (
+        <p
+          id={hintId}
+          data-testid="find-hint"
+          className="px-1 text-[13.5px] leading-[18px] text-text-secondary"
+        >
+          {PROFILE_COPY.findOnlyDiscoverable} {SOCIAL_COPY.searchHint}
+        </p>
+      )}
     </div>
   );
 }

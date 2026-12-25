@@ -52,7 +52,7 @@ import {
 } from "../api/cards";
 import { ApiError } from "../api/errors";
 import { deleteLocalImage } from "../account/screenshot-files";
-import { useReduceMotion } from "../tour/TourOverlay";
+import { useReduceMotion } from "../ui/useReduceMotion";
 import { Banner } from "../ui/Banner";
 import { Button } from "../ui/Button";
 import { GroupedList, ListRow } from "../ui/GroupedList";
@@ -63,6 +63,8 @@ import { StateView } from "../ui/StateView";
 import { Text } from "../ui/Text";
 import { useModalClose } from "../ui/use-modal-close";
 import { useTheme } from "../ui/ThemeProvider";
+import { useWeightUnit } from "../units/weight-unit";
+import { setWeightIn } from "@overload/shared/units/dto";
 import { headerActions } from "../ui/stackOptions";
 import { changeFailureMessage } from "../workout/messages";
 import {
@@ -348,6 +350,8 @@ function SetPicker({
   onPick: (loggedSetId: string) => void;
   onClose: () => void;
 }) {
+  // Weight Units (A4c design Screen 8): the card prints in the account's unit.
+  const unit = useWeightUnit();
   const { colors, spacing } = useTheme();
   const q = useWorkoutCardSets(loggedSessionId);
   const title = CARD_COPY.pickerTitle;
@@ -385,7 +389,7 @@ function SetPicker({
         style={{ backgroundColor: colors.background }}
         contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}
       >
-        <Text size="sm" tone="muted">
+        <Text variant="callout" tone="muted">
           {CARD_COPY.pickerIntro}
         </Text>
         {data.exercises
@@ -396,7 +400,7 @@ function SetPicker({
                 <ListRow
                   key={s.loggedSetId}
                   title={`Set ${s.setNumber}`}
-                  value={formatCardSet(s.weightLbs, s.reps)}
+                  value={formatCardSet(setWeightIn(s, unit), s.reps, unit)}
                   accessory="chevron"
                   accessibilityHint="Makes a card of this set"
                   onPress={() => onPick(s.loggedSetId)}
@@ -514,6 +518,8 @@ function Composer({
   onClose: () => void;
   kit: CardMediaKit;
 }) {
+  // Weight Units (A4c design Screen 8): the card prints in the account's unit.
+  const unit = useWeightUnit();
   const { colors, spacing } = useTheme();
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
@@ -569,8 +575,8 @@ function Composer({
   const sharing = useRef(false);
 
   const lines = useMemo(
-    () => cardLines(source, selection),
-    [source, selection],
+    () => cardLines(source, selection, unit),
+    [source, selection, unit],
   );
   const summary = useMemo(() => cardSummary(lines), [lines]);
   const pageWidth = window.width - spacing.lg * 2;
@@ -716,7 +722,7 @@ function Composer({
         });
       return false;
     }
-    if (!sameCardContent(source, fresh)) {
+    if (!sameCardContent(source, fresh, unit)) {
       // The saved values moved: redraw, say so, and export nothing yet.
       setSource(fresh);
       setChanged(true);
@@ -883,6 +889,7 @@ function Composer({
           {changed ? (
             <Banner
               tone="info"
+              announce
               message={
                 source.kind === "goal"
                   ? CARD_COPY.goalChanged
@@ -1048,7 +1055,11 @@ function Composer({
                     ) : null}
                   </ChipRow>
                   {isVideo && videoClip && media.kind === "video" ? (
-                    <Text size="sm" tone="muted" testID="card-export-line">
+                    <Text
+                      variant="caption"
+                      tone="muted"
+                      testID="card-export-line"
+                    >
                       {cardExportLine(videoClip, media.seconds, CARD_COPY)}
                     </Text>
                   ) : null}
@@ -1060,7 +1071,7 @@ function Composer({
                 disabled={busy}
               />
               {kit.pick && !kit.support.video ? (
-                <Text size="sm" tone="muted">
+                <Text variant="caption" tone="muted">
                   {CARD_COPY.needsUpdate}
                 </Text>
               ) : null}
@@ -1092,11 +1103,15 @@ function Composer({
                 ))}
               </ChipRow>
               {!hasDisplayName && !hasUsername ? (
-                <Text size="sm" tone="muted">
+                <Text variant="caption" tone="muted">
                   {CARD_COPY.identityMissing}
                 </Text>
               ) : null}
-              <Text size="sm" tone="muted">
+              <Text
+                variant="caption"
+                tone="muted"
+                style={{ paddingHorizontal: spacing.xs }}
+              >
                 {isVideo ? CARD_COPY.exportNoteVideo : CARD_COPY.exportNote}
               </Text>
             </>
@@ -1110,9 +1125,10 @@ function Composer({
             paddingHorizontal: spacing.lg,
             paddingTop: spacing.sm,
             paddingBottom: Math.max(insets.bottom, spacing.lg),
+            // Pinned chrome (A4 design §10): the solid glass and its edge.
             borderTopWidth: 1,
-            borderTopColor: colors.border,
-            backgroundColor: colors.background,
+            borderTopColor: colors.glassEdge,
+            backgroundColor: colors.glassSolid,
           }}
         >
           {inTrim && media?.kind === "video" && videoClip && trimFrom ? (

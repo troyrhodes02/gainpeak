@@ -11,7 +11,7 @@ import {
   wingItBlockedResume,
 } from "@overload/shared/logging/wing-it";
 
-export const metadata = { title: "Start Wing-It workout · Overload" };
+export const metadata = { title: "Start Wing-It workout · GainPeak" };
 
 /**
  * Pitch 25 (design §6.6): where a Wing-It workout starts. An open one is
@@ -27,7 +27,7 @@ export default async function StartWingItPage() {
   if (wingIt.blockedBy) {
     return (
       <section className="space-y-4">
-        <p className="font-medium">{WING_IT_COPY.start}</p>
+        <h1 className="font-medium">{WING_IT_COPY.start}</h1>
         <Alert role="alert">
           <AlertDescription>
             {wingItBlockedMessage(wingIt.blockedBy.sessionName)}{" "}
@@ -46,8 +46,8 @@ export default async function StartWingItPage() {
   const gyms = await listActiveGyms(account);
   return (
     <section className="space-y-4">
-      <p className="font-medium">Where are you training?</p>
-      <div className="rounded-lg border border-border bg-card p-4">
+      <h1 className="font-medium">Where are you training?</h1>
+      <div className="layered-card rounded-card p-4">
         <GymPicker
           mode="wing_it"
           gyms={gyms.map((g) => ({ id: g.id, name: g.name }))}

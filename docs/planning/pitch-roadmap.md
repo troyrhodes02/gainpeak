@@ -1,10 +1,10 @@
-# Overload — Pitch Roadmap
+# GainPeak — Pitch Roadmap
 
 ## Sequencing Logic
 
 Pitches 1 to 16 are complete (MVP 1 to 3). MVP 4, the web commercial foundation, is largely built: Admin Center & Feedback, Public Accounts, Plans & Billing, the Public Landing Page, and Workout Plan Import are shipped, and Pitch 23, now Paid-Launch Safeguards, sits in MVP 6. It no longer gates the first payment: web subscriptions through Stripe Checkout can go live before it is complete, and the owner switches Stripe to live mode and sets the production keys. Real friends already have accounts on the web app, and the Discord is ready. Signup is open to everyone, with no invite code. The closed signup mode stays only as an emergency stop, and the signup defenses are a bot challenge, a per-IP throttle, a disposable-email blocklist, reserved usernames, and an hourly cap.
 
-**Decision: the mobile app is React Native with Expo, iOS first.** Overload's iPhone app will be a native interface rebuilt on top of the existing backend, not a wrapper around the website. The Capacitor approach is dropped. Android is deferred and becomes cheap later because the code is shared. Overload is operated by an individual with no LLC, and the Apple Developer account is individual.
+**Decision: the mobile app is React Native with Expo, iOS first.** GainPeak's iPhone app will be a native interface rebuilt on top of the existing backend, not a wrapper around the website. The Capacitor approach is dropped. Android is deferred and becomes cheap later because the code is shared. GainPeak is operated by an individual with no LLC, and the Apple Developer account is individual.
 
 **Order of work**
 
@@ -26,6 +26,7 @@ Pitches 1 to 16 are complete (MVP 1 to 3). MVP 4, the web commercial foundation,
 | MVP 5C | Features on both clients | 25 to 30 | `mvp-5c-native-and-sharing` |
 | MVP 6 | Paid-launch safeguards and public mobile distribution | 23, 31 | `mvp-6-public-mobile` |
 | MVP 7+ | Expansion | 32 to 39+ | `mvp-7-expansion` |
+| Overload 2.0 | Redesign program (staging only), with phase E, GainPeak 2.0 | Slices A1 to E, including A4c Weight Units (lb/kg), implemented in phase E (E8) | `overload-2-0` (A4c: `o2-a4c-weight-units`; phase E: `o2-e-gainpeak`) |
 
 Each pitch's documents live in `docs/pitches/<docs folder>/<NN-pitch-name>/`.
 
@@ -33,13 +34,13 @@ Each pitch's documents live in `docs/pitches/<docs folder>/<NN-pitch-name>/`.
 
 - The mobile app is React Native with Expo, iOS only for now. It lives in the same repository as the web app, with a shared package, so one run can change both clients. No wrapper, no SwiftUI rewrite, and Android later.
 - Mobile talks to the backend only through a secure, versioned mobile API over the existing business logic. It never reads the database directly. Web stays server-first and unchanged.
-- Parity means equivalent user capability, not identical screens. Native screens should feel native. Web-only for now: admin, billing and checkout, public pages, the plan builder, and plan import. Sign-in, sign-up, and the password-reset request are built natively, and the reset itself completes on the web through the email link.
+- Parity means equivalent user capability, not identical screens. Native screens should feel native. Web-only for now: admin, billing and checkout, public pages, and plan import (the plan builder comes to iPhone in Overload 2.0 slice A4b, planned). Sign-in, sign-up, and the password-reset request are built natively, and the reset itself completes on the web through the email link.
 - The mobile app is online-only. Offline logging is not planned.
 - Signup is open to everyone, so the mobile app includes sign-up and the password-reset request, with the bot challenge decided in slice 21d. The reset itself completes on the web through the email link.
 - History is all-time: any earlier week can be browsed, and the mobile history reuses the same account-scoped query.
 - Existing Stripe web billing stays as built. Web subscriptions can go live before Pitch 23 is complete; going live is an owner step that follows `docs/planning/payments-go-live-checklist.md`, and a run never uses live keys or makes a real charge. No purchase flow is added inside the app until Pitch 31 decides the store billing path. Existing account holders see their access read-only.
 - Beta users are the existing friends, using their existing accounts, invite-only through external TestFlight. The development build connects to staging. The friends' build connects to Production deliberately.
-- Overload is operated by an individual. No LLC is planned, and legal, tax, and payout handling stay lean and are owner items on the Paid-Launch Safeguards checklist, checked before web subscriptions go live. This roadmap is not legal or tax advice.
+- GainPeak is operated by an individual. No LLC is planned, and legal, tax, and payout handling stay lean and are owner items on the Paid-Launch Safeguards checklist, checked before web subscriptions go live. This roadmap is not legal or tax advice.
 - Workout Plan Import (Pitch 22) is built, and the model provider stays disabled in Production until its Production approvals pass.
 - A built-in social network is future exploration, not a pitch. Limited, user-initiated sharing (Pitches 27 and 28) is planned and deliberately amends the earlier "no social features" boundary.
 
@@ -94,7 +95,7 @@ Each pitch's documents live in `docs/pitches/<docs folder>/<NN-pitch-name>/`.
 ### Pitch 8: Multi-User Foundation
 - **Type:** Foundational
 - **Status:** Complete, in production
-- **Value delivered:** Overload can hold more than one person's data safely, and the existing production data is intact and still William's.
+- **Value delivered:** GainPeak can hold more than one person's data safely, and the existing production data is intact and still William's.
 - **Detail:** see the pitch's spec and run report for what shipped.
 
 ### Pitch 9: Accounts — Signup, Login & Password Reset
@@ -112,7 +113,7 @@ Each pitch's documents live in `docs/pitches/<docs folder>/<NN-pitch-name>/`.
 ### Pitch 11: Onboarding Tour
 - **Type:** Feature
 - **Status:** Complete, in production
-- **Value delivered:** A new lifter learns what each part of Overload does the first time they sign in, and can revisit it later.
+- **Value delivered:** A new lifter learns what each part of GainPeak does the first time they sign in, and can revisit it later.
 - **Detail:** see the pitch's spec and run report for what shipped.
 
 ### Pitch 12: What's New
@@ -152,7 +153,7 @@ Each pitch's documents live in `docs/pitches/<docs folder>/<NN-pitch-name>/`.
 ### Pitch 17: Admin Center & Feedback
 - **Type:** Feature
 - **Status:** Complete, in production
-- **Value delivered:** The owner can operate Overload: see who is using it, manage accounts, and read feedback, without seeing anyone's training content.
+- **Value delivered:** The owner can operate GainPeak: see who is using it, manage accounts, and read feedback, without seeing anyone's training content.
 - **Detail:** see the pitch's spec.
 
 ### Pitch 18: Public Accounts, Recovery & Support
@@ -170,13 +171,13 @@ Each pitch's documents live in `docs/pitches/<docs folder>/<NN-pitch-name>/`.
 ### Pitch 20: Public Landing Page & Changelog
 - **Type:** Feature
 - **Status:** Complete
-- **Value delivered:** A credible place for a visitor to land, understand Overload, and sign up.
+- **Value delivered:** A credible place for a visitor to land, understand GainPeak, and sign up.
 - **Detail:** see the pitch's spec.
 
 ### Pitch 22: Workout Plan Import & Review
 - **Type:** Feature
 - **Status:** Complete, with the model provider disabled in Production
-- **Value delivered:** A lifter can paste the plan they already keep in Notes and get a structured Overload plan after reviewing it.
+- **Value delivered:** A lifter can paste the plan they already keep in Notes and get a structured GainPeak plan after reviewing it.
 - **Detail:** see the pitch's spec. The provider stays off in Production until the owner approves activation.
 
 ---
@@ -211,7 +212,7 @@ Each pitch's documents live in `docs/pitches/<docs folder>/<NN-pitch-name>/`.
 - **Delivery (amended by Pitch 24):** the two chores below were first listed as separate chores. They are included items of Pitch 24, not independent shipping units: all six items (the four refinements above and the two chores) ship together in one implementation run and one feature PR. Each keeps its name below. The four refinements remain the Workout Logging Refinements feature in the PRD; the chores are not PRD features.
 - **Supersedes:** the earlier same-muscle-group-only swap rule (Guided Workout Logging). Swap opens on the planned exercise's muscle group and can reach any group.
 
-**Chore: landing page trial wording.** Tiara's feedback is that the "no card" wording confused her and read as if it were talking to friends. State the trial plainly and briefly, for example: "Try Pro free for 14 days. No credit card needed. After that, keep using Overload on the free plan or upgrade for $4.99 a month." Copy only. Included in Pitch 24 (originally a standalone chore).
+**Chore: landing page trial wording.** Tiara's feedback is that the "no card" wording confused her and read as if it were talking to friends. State the trial plainly and briefly, for example: "Try Pro free for 14 days. No credit card needed. After that, keep using GainPeak on the free plan or upgrade for $4.99 a month." Copy only. Included in Pitch 24 (originally a standalone chore).
 
 **Chore: admin membership visibility.** The admin account list shows each account's plan (Pro, Free, or comped). It shows account metadata only and never any training content. Included in Pitch 24 (originally a standalone chore).
 
@@ -223,14 +224,14 @@ Each pitch's documents live in `docs/pitches/<docs folder>/<NN-pitch-name>/`.
 
 ### Pitch 21: Mobile App (React Native + Expo)
 - **Type:** Foundational (a parent pitch with a sub-roadmap)
-- **Status:** Planned (next). The web fixes, the audit, and the pre-mobile hardening are done.
-- **Value delivered:** Overload is a native iPhone app on the existing backend, rebuilt feature by feature to equivalent capability, reviewed on a device at every step, and delivered to the existing friends through TestFlight.
+- **Status:** Complete, in production. Slices 21a to 21l are released, and the friends use the iPhone app through TestFlight (release records in `docs/releases/`).
+- **Value delivered:** GainPeak is a native iPhone app on the existing backend, rebuilt feature by feature to equivalent capability, reviewed on a device at every step, and delivered to the existing friends through TestFlight.
 - **Includes:**
   - A React Native app using Expo, in the same repository as the web app with a shared package for types, validation, and the pure training logic that needs no database. The web app's behavior is unchanged.
   - A secure, versioned mobile API in the existing backend over the same business logic: token authentication, the acting account taken from the token, capability enforcement, retry-safe writes, a minimum-supported-version check with a force-update screen, and the cross-account isolation suite extended to every endpoint.
-  - Native screens designed with `overload-mobile-ui` that give equivalent capability, not identical screens.
+  - Native screens designed with `gainpeak-mobile-ui` that give equivalent capability, not identical screens.
   - The rebuild order, sizing, and gates in `docs/planning/mobile-roadmap.md`, finalized from the audit. Each slice is reviewed on a device before the next begins.
-  - Web-only for now: admin, billing and checkout, public pages, the plan builder, and plan import. Sign-in, sign-up, and the password-reset request are built natively, and the reset itself completes on the web through the email link.
+  - Web-only for now: admin, billing and checkout, public pages, and plan import (the plan builder comes to iPhone in Overload 2.0 slice A4b, planned). Sign-in, sign-up, and the password-reset request are built natively, and the reset itself completes on the web through the email link.
   - Online-only operation. A development build against staging, and a build against Production for the friends. Over-the-air updates through an Expo staging channel for review.
   - No purchase flow and no in-app purchase. The app shows an account's access read-only.
 - **Human steps (in the runbooks):** set up Expo and EAS accounts and the staging update token, enroll in the Apple Developer Program as an individual, register the iPhone, create the App Store Connect record, review each slice on the device, and invite the friends.
@@ -251,7 +252,7 @@ From here on, every feature is built for web and mobile in one run and left for 
 
 ### Pitch 25: Wing-It Workouts
 - **Type:** Feature
-- **Status:** Planned (built for both clients after the mobile app exists)
+- **Status:** Complete, in production (web and API 2026-11-28; iPhone in TestFlight 1.0.0 (3))
 - **Value delivered:** A lifter can start a workout without a plan, choose exercises as they go, and have it saved to history.
 - **Includes:** A Start workout action that needs no mesocycle, choosing exercises while training, logging sets with the existing logging card, saving to history, using the existing gym-aware baselines where applicable, and never altering the scheduled plan or the missed-day logic. How progression treats an exercise with no planned rep range is decided in the spec. The default is that it adds to history and the e1RM trend but receives no progress or deload tag.
 - **Plan placement:** Free.
@@ -264,7 +265,7 @@ From here on, every feature is built for web and mobile in one run and left for 
 
 ### Pitch 26: History Calendar
 - **Type:** Feature
-- **Status:** Planned (order decided by beta feedback)
+- **Status:** Complete, in production (web and API 2026-11-28; iPhone in TestFlight 1.0.0 (3))
 - **Value delivered:** A visual calendar view of training history, in addition to the week-at-a-glance list.
 - **Includes:** A calendar of logged, planned, skipped, and wing-it days that opens the logged workout for a day, usable one-handed on a phone.
 - **Plan placement:** Free.
@@ -276,7 +277,7 @@ From here on, every feature is built for web and mobile in one run and left for 
 
 ### Pitch 27: Friends & Workout Sharing
 - **Type:** Feature
-- **Status:** Planned (order decided by beta feedback)
+- **Status:** Complete, in production (web and API 2026-11-29; iPhone in TestFlight 1.0.0 (3))
 - **Value delivered:** A lifter can send a workout to a friend, who reviews it and adds their own copy.
 - **Includes:** A short planning step that settles what a friend is and what is shareable. The first scope is sharing a workout template (a session with its exercises and planned sets and rep ranges) by link or code. The recipient reviews and imports a copy into their own plan, so no account ever reads another account's data live. Sharing is user-initiated and revocable, and logged history is never shared this way, with one exception: a lifter may also share a standalone snapshot of a completed workout's structure (exercise identities, their order, and per-exercise set counts, never weights, reps, RIR, records, or any other performance), so a friend who trained alongside can prepare and log their own workout (owner-approved amendment, 2026-11-28). This deliberately amends the earlier no-social boundary, and the amendment is recorded in the Brief, PRD, and `CLAUDE.md` before the pitch runs.
 - **Defers:** A feed, following, comments, direct messages, leaderboards, and content creators.
@@ -289,8 +290,8 @@ From here on, every feature is built for web and mobile in one run and left for 
 
 ### Pitch 27B: Profiles, Friends & In-App Sharing
 - **Type:** Feature
-- **Status:** On staging (owner acceptance pending)
-- **Value delivered:** Lifters find each other by username, become friends, and send a workout or a whole block directly inside Overload; the recipient accepts an independent copy.
+- **Status:** Complete, in production (with Pitch 27 and the plan library, 27C; iPhone in TestFlight 1.0.0 (3))
+- **Value delivered:** Lifters find each other by username, become friends, and send a workout or a whole block directly inside GainPeak; the recipient accepts an independent copy.
 - **Includes:** Minimal profiles on the existing username (optional display name and bio), username search with discoverability, friend requests, blocking, an incoming-share preference, direct invitations with an inbox (template, finished-workout structure, whole block), whole-block import as a draft, and Copy link / Share via… for links. Owner-approved amendment, 2026-11-28: one account may see another's username, display name, and bio, and the relationship between them; never training content.
 - **Defers:** Feeds, following, messaging, comments, likes, avatars, and notifications.
 - **Depends on:** Pitch 27.
@@ -298,7 +299,7 @@ From here on, every feature is built for web and mobile in one run and left for 
 
 ### Pitch 28: Shareable Progress Cards
 - **Type:** Feature
-- **Status:** Planned
+- **Status:** Complete, in production (web 2026-12-06; iPhone in TestFlight 1.0.0 (4))
 - **Value delivered:** A lifter can share a goal hit or a set from the app, for example to an Instagram Story.
 - **Includes:** A generated card for a goal reached or a logged set, an optional photo background, and the phone's native share sheet, so the lifter can resize and position it in the destination app. The lifter chooses what the card shows. Nothing posts automatically. The web gets a download fallback.
 - **Plan placement:** Free.
@@ -311,7 +312,7 @@ From here on, every feature is built for web and mobile in one run and left for 
 ### Pitch 29: Gym Location Awareness
 - **Type:** Feature
 - **Status:** Planned
-- **Value delivered:** Overload suggests the right gym on arrival so machine baselines are not polluted.
+- **Value delivered:** GainPeak suggests the right gym on arrival so machine baselines are not polluted.
 - **Includes:** Pinned gym coordinates stored on the lifter's own gyms, region-based (geofence) arrival detection with no continuous tracking, a suggestion that can be overridden, and no silent assignment when detection is uncertain. Coordinates are personal location data, private to the account.
 - **Defers:** Always-on location tracking.
 - **Depends on:** Pitch 21.
@@ -363,7 +364,7 @@ Pitch 23 is a lean checklist the owner works through before and alongside switch
 ### Pitch 31: App Store Release
 - **Type:** Foundational
 - **Status:** Planned
-- **Value delivered:** Overload is available in the App Store.
+- **Value delivered:** GainPeak is available in the App Store.
 - **Includes:** The store listing, privacy details, and review notes. A decision on how paid access works in the app, checked against Apple's guidelines at that time (a link out to the web checkout opened in the external browser on the US storefront, in-app purchase, or sign-in for existing subscribers only). Confirmation that the app offers native value beyond a website wrapper, which the native features in MVP 5C support. In-app account deletion, and TestFlight feedback addressed.
 - **Defers:** Other storefronts.
 - **Depends on:** Pitches 19 and 21, and at least some of Pitches 26 to 30.
@@ -389,7 +390,7 @@ Pitch 23 is a lean checklist the owner works through before and alongside switch
 ### Pitch 33: Google Play Release
 - **Type:** Foundational
 - **Status:** Planned
-- **Value delivered:** Overload is available on Google Play.
+- **Value delivered:** GainPeak is available on Google Play.
 - **Includes:** The store listing, data-safety disclosure, and review notes; Google's closed-testing requirement for new personal developer accounts (check the current tester count and days); a decision on how paid access works in the app under Google's current billing policy; and native value beyond a website wrapper.
 - **Depends on:** Pitches 19 and 32.
 - **Definition of done:**
@@ -426,7 +427,7 @@ Pitch 23 is a lean checklist the owner works through before and alongside switch
 - **Type:** Feature, discovery first
 - **Status:** Planned
 - **Value delivered:** A lifter can keep a video with a logged set.
-- **Includes:** A discovery step on storage, privacy, and cost before any build, because video changes what Overload stores and who could see it.
+- **Includes:** A discovery step on storage, privacy, and cost before any build, because video changes what GainPeak stores and who could see it.
 - **Depends on:** Pitch 21.
 - **Definition of done:** A recommendation covering storage, cost, retention, and privacy is approved before any build starts.
 
@@ -451,7 +452,7 @@ Pitch 23 is a lean checklist the owner works through before and alongside switch
 
 ## Dependency Map
 
-Pitches 1 to 20 and 22 are complete. Pitch 24, the two chores, the audit, and the pre-mobile hardening are complete. Pitch 21 (and its slices 21a to 21l, in the order in the mobile roadmap) depends on the audit and blocks everything native: 26 to 31 and 32 to 38. Pitch 25 depends on 4 and 5 and is built for both clients after 21. Pitch 26 depends on 4 and 21. Pitch 27 depends on 3 and 21. Pitch 28 depends on 6 and 21. Pitches 29 and 30 depend on 21, and 30 uses 29. Pitch 23's before-live items depend on 17 to 20 and 22, and its iPhone journey depends on 21; it does not block web subscriptions going live. Pitch 31 depends on 19 and 21 and at least some of 26 to 30.
+Pitches 1 to 20 and 22 are complete. Pitch 24, the two chores, the audit, and the pre-mobile hardening are complete. Pitch 21 (slices 21a to 21l) and Pitches 25 to 28 are complete and in production. Pitch 21 (and its slices 21a to 21l, in the order in the mobile roadmap) depends on the audit and blocks everything native: 26 to 31 and 32 to 38. Pitch 25 depends on 4 and 5 and is built for both clients after 21. Pitch 26 depends on 4 and 21. Pitch 27 depends on 3 and 21. Pitch 28 depends on 6 and 21. Pitches 29 and 30 depend on 21, and 30 uses 29. Pitch 23's before-live items depend on 17 to 20 and 22, and its iPhone journey depends on 21; it does not block web subscriptions going live. Pitch 31 depends on 19 and 21 and at least some of 26 to 30.
 
 Pitch 32 depends on 21 and ships after the iOS app. Pitch 33 depends on 19 and 32. Pitch 34 depends on 21. Pitch 35 depends on 21 and 34. Pitches 36 and 37 depend on 21 and begin with discovery. Pitch 38 depends on 21 and 32, and the nutrition pitches depend on 38.
 

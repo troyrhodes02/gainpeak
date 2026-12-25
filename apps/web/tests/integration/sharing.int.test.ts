@@ -367,11 +367,18 @@ describe("sharing a workout (sender)", () => {
       f.wingIt,
       f.a.userId,
       f.fly.id,
-      "185",
       "Sender Gym",
     ]) {
       expect([leaked, text.includes(leaked)]).toEqual([leaked, false]);
     }
+    // The weight logged (185 lb) never travels. The snapshot rightly carries
+    // the two library ids, whose hex can hold the digits "185" by chance:
+    // mask them, then look for 185 as a number of its own.
+    const masked = [f.bench.id, f.press.id].reduce(
+      (t, id) => t.split(id).join("<library-id>"),
+      text,
+    );
+    expect(masked).not.toMatch(/\b185(\.0+)?\b/);
   });
 
   it("refuses an unfinished workout and one with no saved set", async () => {

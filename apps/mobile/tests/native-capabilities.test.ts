@@ -51,7 +51,7 @@ describe("the owner's iPhone on 2026-12-05 (OVE-307)", () => {
     expect(value(d.rows, "Card camera and video")).toBe("Not in this build");
     expect(value(d.rows, "Video playback")).toBe("Not in this build");
     expect(d.mismatch).toMatch(/^This build is for runtime 2e4a65d9cd/);
-    expect(d.footer).toMatch(/Install the latest Overload Dev build\.$/);
+    expect(d.footer).toMatch(/Install the latest GainPeak Dev build\.$/);
   });
 
   it("the same binary with no JavaScript runtime to compare still says to install", () => {
@@ -67,7 +67,7 @@ describe("the owner's iPhone on 2026-12-05 (OVE-307)", () => {
     });
     expect(d.mismatch).toBeNull();
     expect(d.footer).toBe(
-      "A capability is missing from this build. Install the latest Overload Dev build.",
+      "A capability is missing from this build. Install the latest GainPeak Dev build.",
     );
   });
 });
@@ -80,7 +80,7 @@ describe("describeNativeCapabilities", () => {
       modules: { ...all, cardVideo: false, videoPlayer: false },
     });
     expect(d.mismatch).toBe(
-      "This build is for runtime 2e4a65d9cd, but the JavaScript it is running needs a2f8b0386b. Install the latest Overload Dev build.",
+      "This build is for runtime 2e4a65d9cd, but the JavaScript it is running needs a2f8b0386b. Install the latest GainPeak Dev build.",
     );
     expect(value(d.rows, "Build runtime")).toBe("2e4a65d9cd");
     expect(value(d.rows, "JavaScript runtime")).toBe("a2f8b0386b");
@@ -135,7 +135,7 @@ describe("describeNativeCapabilities", () => {
         modules: { ...all, cardVideo: false },
       }).footer,
     ).toBe(
-      "A capability is missing from this build. Install the latest Overload Dev build.",
+      "A capability is missing from this build. Install the latest GainPeak Dev build.",
     );
   });
 

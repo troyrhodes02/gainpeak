@@ -13,7 +13,9 @@ export default async function AdminOverviewPage() {
   return (
     <section className="space-y-6">
       <header className="space-y-1">
-        <h1 className="text-xl font-semibold">Overview</h1>
+        <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
+          Overview
+        </h1>
         <p className="text-sm text-muted-foreground">
           Counts across every account. Nothing here shows anyone&apos;s
           training.

@@ -4,7 +4,7 @@ import { getLoggedWorkoutDetail } from "@/lib/logging/queries";
 import { listEditCandidates } from "@/lib/logging/corrections";
 import { WorkoutEditor } from "@/components/history/workout-editor";
 
-export const metadata = { title: "Edit workout · Overload" };
+export const metadata = { title: "Edit workout · GainPeak" };
 
 /**
  * Edit workout (Workout Corrections & Recovery, OVE-320, design §6.6): a
@@ -25,9 +25,11 @@ export default async function EditWorkoutPage({
   const candidates = await listEditCandidates(account);
   return (
     <WorkoutEditor
-      key={detail.loggedSessionId}
+      // A unit change starts the draft again in the new unit.
+      key={`${detail.loggedSessionId}:${account.weightUnit}`}
       detail={detail}
       candidates={candidates}
+      unit={account.weightUnit}
     />
   );
 }

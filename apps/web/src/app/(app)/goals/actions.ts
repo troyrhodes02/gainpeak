@@ -23,7 +23,8 @@ export type GoalFormState = {
   values: {
     exerciseId: string;
     gymId: string;
-    targetWeightLbs: string;
+    /** The typed target weight, in the form's unit (Weight Units). */
+    targetWeight: string;
     targetReps: string;
   };
 };
@@ -51,10 +52,16 @@ export async function createGoalAction(
     values: {
       exerciseId: String(raw.exerciseId ?? ""),
       gymId: String(raw.gymId ?? ""),
-      targetWeightLbs: String(raw.targetWeightLbs ?? ""),
+      targetWeight: typedTarget(raw),
       targetReps: String(raw.targetReps ?? ""),
     },
   };
+}
+
+/** The typed target weight as the form sent it, kept after a failed save. */
+function typedTarget(raw: ReturnType<typeof goalInputFromFormData>): string {
+  const typed = raw.targetWeight as { value?: unknown } | undefined;
+  return String(typed?.value ?? raw.targetWeightLbs ?? "");
 }
 
 /** Manually retire an active goal (no undo; R9, R59). */

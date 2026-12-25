@@ -114,6 +114,7 @@ function card(overrides: Partial<ExerciseCardDto> = {}): ExerciseCardDto {
 const render = (dto: ExerciseCardDto) =>
   renderToStaticMarkup(
     <ExerciseCard
+      unit="lb"
       exercise={dto}
       gymLocked={false}
       workoutDateIso="2026-10-20"
@@ -144,8 +145,11 @@ describe("first set, history exists", () => {
   it("has exactly one row with inputs; later sets are dashes", () => {
     expect(inputs(html)).toHaveLength(2);
     expect(html).not.toContain('aria-label="Set 2 weight in pounds"');
-    expect(html).toMatch(/Set 2<\/span><span aria-hidden="true">—/);
+    // A3 workout §9.3: a later set shows the offered weight, muted. UX-03
+    // (RD-E-41): no trailing "Next" on an upcoming row any more.
+    expect(html).toMatch(/Set 2<\/span><span aria-hidden="true"[^>]*>185 /);
     expect(html).toContain("not logged yet");
+    expect(html).not.toMatch(/>Next</);
   });
 
   it("uses phone keypads, Enter hints, and a submit button inside a noValidate form", () => {
@@ -156,10 +160,14 @@ describe("first set, history exists", () => {
     expect(html).toContain('inputMode="numeric"');
     expect(html).toContain('pattern="[0-9]*"');
     expect(html).toContain('enterKeyHint="done"');
+    // A3 workout §9.7: Log set is the pinned pill under the card; Enter in
+    // reps still saves. The fields are the display numerals (§9.4), at 46
+    // for a value of up to four characters (UX-02, RD-E-40), stepped further
+    // down only when the box is too narrow for it (a container-width cap).
+    expect(html).toMatch(/<button[^>]*aria-label="Log set 1"/);
     expect(html).toMatch(
-      /<button[^>]*type="submit"[^>]*aria-label="Log set 1"/,
+      /aria-label="Set 1 weight in pounds"[^>]*font-size:min\(46px, calc\(\(100cqw - 27px\)/,
     );
-    expect(html).toContain("h-12"); // 48px set fields
   });
 });
 
@@ -188,9 +196,14 @@ describe("mid-exercise reuse", () => {
     const chips = html.match(/<button[^>]*role="radio"/g) ?? [];
     const groups = html.match(/role="radiogroup"/g) ?? [];
     const buttons = (html.match(/<button/g) ?? []).length - chips.length;
-    // 2 inputs + Log set + the logged row (Swap/trend/Previous/Next are slots or runner).
+    // 2 inputs + Log set + the logged row, plus the A3 workout editor's four
+    // steppers and step chip (OD-13) and the four soft actions (Swap,
+    // Correct, Didn't do, and since A3b Add exercise on every workout;
+    // design §9.5). Previous/Next are the runner's. Overload 2.0 A5 adds
+    // the RIR control's "What is RIR?" (design §12 CX3), which opens help
+    // and never touches the set.
     expect(inputs(html)).toHaveLength(2);
-    expect(buttons).toBe(2);
+    expect(buttons).toBe(2 + 5 + 4 + 1);
     expect(chips).toHaveLength(5);
     expect(groups).toHaveLength(1);
   });
@@ -272,6 +285,7 @@ describe("progression suggestions stay display-only (R8)", () => {
   it("a +5 recommendation does not become the offered weight", () => {
     const html = renderToStaticMarkup(
       <ExerciseCard
+        unit="lb"
         exercise={card()}
         gymLocked={false}
         workoutDateIso="2026-10-20"
@@ -296,6 +310,7 @@ describe("the recommendation lines (Smarter & Explainable Progression, Screen 1)
   const render = (p: Parameters<typeof ExerciseCard>[0]["progression"]) =>
     renderToStaticMarkup(
       <ExerciseCard
+        unit="lb"
         exercise={card()}
         gymLocked={false}
         workoutDateIso="2026-10-20"
@@ -315,11 +330,13 @@ describe("the recommendation lines (Smarter & Explainable Progression, Screen 1)
       historyHref: "/exercises/ex-1",
     });
     expect(html).toContain(">Progress<");
+    // GainPeak E2 (r3.js 289–290): the call at 16 in the panel, its
+    // evidence at 13.5 / 18 — same tone rules, Balanced sizes.
     expect(html).toContain(
-      'class="text-sm tabular-nums font-medium text-foreground">Try 190 lb today (+5 lb)<',
+      'class="text-[16px] tabular-nums font-semibold">Try 190 lb today (+5 lb)<',
     );
     expect(html).toContain(
-      'class="text-xs tabular-nums text-muted-foreground">8 reps on every set, 2 sessions running<',
+      'class="pr-10 text-[13.5px] leading-[18px] text-text-secondary tabular-nums">8 reps on every set, 2 sessions running<',
     );
   });
 
@@ -338,7 +355,7 @@ describe("the recommendation lines (Smarter & Explainable Progression, Screen 1)
       "Top of the range, but at your limit last time (0 RIR)",
     );
     expect(html).toContain(
-      'class="text-sm tabular-nums text-muted-foreground">Stay at 185 lb today<',
+      'class="text-[16px] tabular-nums text-text-secondary">Stay at 185 lb today<',
     );
     expect(html).not.toContain(">Progress<");
     expect(html).not.toContain("Hold — trend flat");
@@ -408,7 +425,7 @@ describe("the recommendation lines (Smarter & Explainable Progression, Screen 1)
       scheduledDeloadWeek: false,
       historyHref: null,
     });
-    expect(html).not.toContain("space-y-0.5");
+    expect(html).not.toContain("data-call-panel");
   });
 });
 
@@ -416,6 +433,7 @@ describe("RIR on the card (RIR Logging & Autoregulation preview §01–§03)", (
   const renderCard = (overrides: Partial<ExerciseCardDto> = {}) =>
     renderToStaticMarkup(
       <ExerciseCard
+        unit="lb"
         exercise={card(overrides)}
         gymLocked={false}
         workoutDateIso="2026-10-20"
@@ -493,6 +511,7 @@ describe("recurring workouts (Prescription-Aware Intelligence, Screen 1)", () =>
   const renderIn = (dto: ExerciseCardDto, deload = false) =>
     renderToStaticMarkup(
       <ExerciseCard
+        unit="lb"
         exercise={dto}
         gymLocked={false}
         workoutDateIso="2026-10-21"

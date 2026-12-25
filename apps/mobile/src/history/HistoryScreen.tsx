@@ -1,7 +1,8 @@
-import { useState } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
-import { parseIsoDate } from "@overload/shared/plan/calendar";
-import { router } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+import { View } from "react-native";
+import { useQueryClient } from "@tanstack/react-query";
+import { router, useLocalSearchParams } from "expo-router";
+import { parseMonth } from "@overload/shared/history/month";
 import type {
   HistoryWeekDto,
   LoggedHistoryDay,
@@ -16,21 +17,46 @@ import type {
   WeekDayDto,
   WeekDayState,
 } from "@overload/shared/contracts/logging";
+import { useHistoryWeek, useRefetchWhenFocused } from "../api/training";
+import { WeekPager } from "./WeekPager";
 import {
-  TRAINING_KEYS,
-  useHistoryWeek,
-  useRefetchWhenFocused,
-} from "../api/training";
+  HISTORY_COPY,
+  HISTORY_SEGMENTS,
+  historyRowChip,
+  historyRowMeta,
+  historyWeekPagerLabel,
+  dateColumnParts,
+  NEW_BEST_COPY,
+} from "@overload/shared/progression/logged-exercise-list";
 import { CARDIO_LABEL, STATE_LABEL, STATE_TONE } from "./day-state";
+import { useAccountToday } from "./account-today";
 import { HistoryCalendarScreen } from "./HistoryCalendarScreen";
+import { HistoryExercisesView } from "./HistoryExercisesView";
 import { HistoryFrame } from "./HistoryFrame";
-import { setHistoryView, useHistoryView } from "./view-store";
+import {
+  historyViewParam,
+  setHistoryView,
+  useHistoryView,
+  type HistoryView,
+} from "./view-store";
 import { SegmentedControl } from "../ui/SegmentedControl";
+import { parsePositiveInt } from "@overload/shared/pagination/pager";
+import {
+  WORKOUT_ARCHIVE_COPY,
+  parseFilterMonth,
+  parseFilterYear,
+} from "@overload/shared/history/workout-filter";
+import {
+  WorkoutArchiveSection,
+  type ArchiveState,
+} from "./WorkoutArchiveSection";
 import { Banner } from "../ui/Banner";
 import { Button } from "../ui/Button";
+import { DateColumnRow } from "../ui/DateColumnRow";
+import { TourAnchor } from "../tour/anchors";
 import { GroupedList, ListRow } from "../ui/GroupedList";
-import { Chip, Surface, type ChipTone } from "../ui/Surface";
-import { Symbol } from "../ui/Symbol";
+import { NewBestTag } from "../ui/NewBestTag";
+import { Chip, Surface } from "../ui/Surface";
 import { SkeletonCard } from "../ui/Skeleton";
 import { LoadErrorState } from "../ui/LoadErrorState";
 import { StateView } from "../ui/StateView";
@@ -155,12 +181,21 @@ export function historyRows(week: HistoryWeekDto): HistoryRow[] {
     .map(({ order: _o, ...row }) => row as HistoryRow);
 }
 
-/** The week header's second line. */
-export function weekSubtitle(week: HistoryWeekDto): string {
-  if (week.view.kind === "active") {
-    return `${week.view.blockName} · Week ${week.view.weekNumber} of ${week.view.lengthWeeks}`;
-  }
-  return week.view.blocks.map((b) => b.name).join(" · ");
+/**
+ * A week's rows newest date first (A4 design H1: the boards stack the week
+ * newest first); on one date, lifting stays before cardio.
+ */
+export function newestFirst(rows: HistoryRow[]): HistoryRow[] {
+  return rows
+    .map((row, i) => ({ row, i }))
+    .sort((a, b) =>
+      a.row.dateIso === b.row.dateIso
+        ? a.i - b.i
+        : a.row.dateIso < b.row.dateIso
+          ? 1
+          : -1,
+    )
+    .map((x) => x.row);
 }
 
 const openable = (row: HistoryRow) =>
@@ -169,56 +204,156 @@ const openable = (row: HistoryRow) =>
   (row.state === "complete" || row.state === "in_progress");
 
 /**
- * H1 History (Pitch 21e design §6, §15; RD-15): all-time, one week per
- * request, from the server's week (the web's getHistoryWeek). ‹ and › stop
- * where the server says; Earlier blocks jumps to a past block's first week.
+ * H1 History (Pitch 21e design §6; Overload 2.0 A4 design H1, RD-A4-1):
+ * Workouts · Calendar · Exercises. `/history?view=exercises` (the Spotlight's
+ * "All exercises") selects a segment; the choice is then kept for the run.
+ * `/history?view=calendar&month=2026-11` (your profile's Calendar, Overload
+ * 2.0 B RD-B-12) opens the calendar at that month; with no month, at this
+ * month. A link's `link` nonce makes a repeated link take effect again
+ * (RD-B-117): the segment and the month move even if the lifter changed
+ * them since.
  */
 export function HistoryScreen() {
   const view = useHistoryView();
+  const params = useLocalSearchParams<{
+    view?: string;
+    month?: string;
+    link?: string;
+  }>();
+  const fromLink = historyViewParam(params?.view);
+  const nonce = typeof params?.link === "string" ? params.link : "";
+  // A calendar link: its month (null is this month: no month, or not a
+  // month) and what makes it a new link.
+  const calendarLink =
+    fromLink === "calendar"
+      ? {
+          month: parseMonth(params?.month),
+          key: `${String(params?.month ?? "")}|${nonce}`,
+        }
+      : undefined;
+  useEffect(() => {
+    if (fromLink) setHistoryView(fromLink);
+  }, [fromLink, nonce]);
   const viewSwitch = (
-    <SegmentedControl
-      label="History view"
-      options={HISTORY_VIEWS}
+    <SegmentedControl<HistoryView>
+      label={HISTORY_COPY.segmentsLabel}
+      options={HISTORY_SEGMENTS.map((s) => ({ value: s.key, label: s.label }))}
       value={view}
       onChange={setHistoryView}
     />
   );
-  return view === "calendar" ? (
-    <HistoryCalendarScreen viewSwitch={viewSwitch} />
-  ) : (
-    <HistoryListScreen viewSwitch={viewSwitch} />
-  );
+  if (view === "calendar") {
+    return (
+      <HistoryCalendarScreen viewSwitch={viewSwitch} openLink={calendarLink} />
+    );
+  }
+  if (view === "exercises") {
+    return <HistoryExercisesView viewSwitch={viewSwitch} />;
+  }
+  return <HistoryListScreen viewSwitch={viewSwitch} />;
 }
 
-const HISTORY_VIEWS = [
-  { value: "list", label: "List" },
-  { value: "calendar", label: "Calendar" },
-] as const;
+/** A `?week=` route param as a date, or null (this week). */
+function weekParam(raw: unknown): string | null {
+  return typeof raw === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw)
+    ? raw
+    : null;
+}
 
-/** The week list (Pitch 21e), unchanged apart from the switch above it. */
+/**
+ * Workouts (A4 design H1; GainPeak 2.0 E5a, RD-E-73; phase F UX-06): the
+ * week view, ONE week at a time (this week by default; the week pager's
+ * Previous week and Next week replace it, This week returns, each one read
+ * of `GET /history?week=`), then All workouts, the paged
+ * all-time archive with its Year and Month filters, then Earlier blocks
+ * (each moves the week view to a past block's first week). The cumulative
+ * "Show the week before" scroll is gone (PAG-01).
+ *
+ * The week and the archive's page and filters live in the route's params
+ * (`week`, `archivePage`, `archiveYear`, `archiveMonth`; never `month`,
+ * which the calendar's links use), so a workout opened from either and
+ * closed again returns to exactly what was shown.
+ */
 function HistoryListScreen({ viewSwitch }: { viewSwitch: React.ReactNode }) {
   const { spacing } = useTheme();
-  const [week, setWeek] = useState<string | null>(null);
-  const query = useHistoryWeek(week);
-  useRefetchWhenFocused(TRAINING_KEYS.historyWeek(week));
-  const data = query.data;
-  const failure = query.error;
-  const retry = () => void query.refetch();
+  const client = useQueryClient();
+  const today = useAccountToday();
+  const params = useLocalSearchParams<{
+    week?: string;
+    archivePage?: string;
+    archiveYear?: string;
+    archiveMonth?: string;
+  }>();
+  const [week, setWeekState] = useState<string | null>(() =>
+    weekParam(params?.week),
+  );
+  const [archive, setArchiveState] = useState<ArchiveState>(() => ({
+    page: parsePositiveInt(params?.archivePage) ?? 1,
+    year: parseFilterYear(params?.archiveYear),
+    month: parseFilterMonth(params?.archiveMonth),
+  }));
+  const persist = (w: string | null, a: ArchiveState) =>
+    router.setParams?.({
+      week: w ?? undefined,
+      archivePage: a.page > 1 ? String(a.page) : undefined,
+      archiveYear: a.year !== null ? String(a.year) : undefined,
+      archiveMonth: a.month !== null ? String(a.month) : undefined,
+    });
+  const setWeek = (w: string | null) => {
+    setWeekState(w);
+    persist(w, archive);
+  };
+  const setArchive = (a: ArchiveState) => {
+    setArchiveState(a);
+    persist(week, a);
+  };
+
+  const head = useHistoryWeek(week);
+  useRefetchWhenFocused(["history-week"]);
+  useRefetchWhenFocused(["history", "workouts"]);
+  const headData = head.isPlaceholderData ? undefined : head.data;
+  // Overload 2.0 A5 (RD-A5-125): the tour's Open a workout step points at
+  // the week's newest finished workout, else the archive page's.
+  const [weekHasFinished, setWeekHasFinished] = useState<boolean | null>(null);
+  const reportFinished = useCallback(
+    (_key: string, has: boolean | null) => setWeekHasFinished(has),
+    [],
+  );
+
+  const refresh = () =>
+    Promise.all([
+      client.refetchQueries({ queryKey: ["history-week"], type: "active" }),
+      client.refetchQueries({
+        queryKey: ["history", "workouts"],
+        type: "active",
+      }),
+    ]);
+
+  // While another week loads (`keepPreviousData`), the week view stays
+  // mounted on the week it showed, its pager holding still and its rows a
+  // skeleton (WeekSection's own read), so VoiceOver focus stays on the
+  // chevron that was pressed (phase F UX-06, RD-F-6). A failed move is the
+  // error below, never a silent stale week.
+  const loadingNext = !headData && head.isPlaceholderData && !head.isError;
+  const shownData = loadingNext ? head.data : headData;
 
   const body = (() => {
-    if (!data) {
+    if (!shownData) {
       // A failed week never strands the lifter (review #3): retry it, or go
       // back to this week.
-      return query.isError ? (
+      return head.isError ? (
         <LoadErrorState
-          error={failure}
+          error={head.error}
           subject={week ? "That week" : "History"}
           request={week ? `GET /history?week=${week}` : "GET /history"}
-          onRetry={retry}
-          retrying={query.isFetching}
+          onRetry={() => void head.refetch()}
+          retrying={head.isFetching}
           secondaryAction={
             week
-              ? { label: "Back to this week", onPress: () => setWeek(null) }
+              ? {
+                  label: WORKOUT_ARCHIVE_COPY.backToThisWeek,
+                  onPress: () => setWeek(null),
+                }
               : undefined
           }
         />
@@ -226,65 +361,68 @@ function HistoryListScreen({ viewSwitch }: { viewSwitch: React.ReactNode }) {
         <SkeletonCard rows={5} />
       );
     }
-    if (!data.hasAnyHistory) {
+    if (!shownData.hasAnyHistory) {
       return (
         <StateView
           icon="clock.arrow.circlepath"
-          title="No workouts yet."
-          message="Finish your first workout and it shows up here, week by week, for as long as you train."
+          title={HISTORY_COPY.neverTitle}
+          message={HISTORY_COPY.neverBody}
         />
       );
     }
-    const rows = historyRows(data);
-    // Moving to another week: the shown week stays, dimmed, until the new
-    // one arrives (a failure falls through to the state above).
-    const moving = query.isPlaceholderData && query.isFetching;
+    // History looks back: Next week stops at this week (the plan's coming
+    // weeks are on Plan and the calendar); the week after is this week's
+    // own route (no `week`) when it is this week.
+    const later =
+      shownData.nextWeekStart === null || shownData.isThisWeek
+        ? undefined
+        : shownData.nextWeekStart === shownData.thisWeekStart
+          ? null
+          : shownData.nextWeekStart;
+    const previous = shownData.prevWeekStart;
     return (
       <View style={{ gap: spacing.xl }}>
-        <WeekHeader
-          week={data}
-          loading={moving}
-          // This week is the plain read, so its cached answer is reused.
-          onMove={(to) => setWeek(to === data.thisWeekStart ? null : to)}
-        />
-        {query.isError ? (
+        {head.isError ? (
           <Banner message="Couldn't refresh this week. Pull to try again." />
         ) : null}
-        <View style={{ opacity: moving ? 0.5 : 1 }}>
-          {rows.length === 0 ? (
-            <Surface>
-              <Text tone="muted" align="center">
-                Nothing logged this week.
-              </Text>
-            </Surface>
-          ) : (
-            <Surface padded={false}>
-              {rows.map((row, i) => (
-                <HistoryRowView
-                  key={row.key}
-                  row={row}
-                  first={i === 0}
-                  onPress={
-                    openable(row) && row.kind === "workout"
-                      ? () =>
-                          router.push(
-                            loggedWorkoutHref(row.loggedSessionId!) +
-                              (row.state === "in_progress"
-                                ? "?inProgress=1"
-                                : ""),
-                          )
-                      : row.kind === "cardio" && row.target
-                        ? () => router.push(cardioHref(row.target!))
-                        : undefined
-                  }
-                />
-              ))}
-            </Surface>
-          )}
+        <View style={{ gap: spacing.sm }}>
+          <WeekPager
+            label={historyWeekPagerLabel(shownData, today)}
+            busy={loadingNext}
+            onPrevious={previous ? () => setWeek(previous) : null}
+            onNext={later !== undefined ? () => setWeek(later) : null}
+            onThisWeek={shownData.isThisWeek ? null : () => setWeek(null)}
+          />
+          <WeekSection
+            week={week}
+            today={today}
+            tourFirstRow={weekHasFinished === true}
+            onFinished={reportFinished}
+          />
         </View>
-        {data.earlierBlocks.length > 0 ? (
-          <GroupedList header="Earlier blocks">
-            {data.earlierBlocks.map((b) => (
+        <WorkoutArchiveSection
+          state={archive}
+          onChange={setArchive}
+          today={today}
+          tourRow={
+            weekHasFinished === false
+              ? (row, key) => (
+                  <MaybeAnchor key={key} on>
+                    {row}
+                  </MaybeAnchor>
+                )
+              : null
+          }
+          onOpen={(w) =>
+            router.push(
+              loggedWorkoutHref(w.loggedSessionId) +
+                (w.state === "in_progress" ? "?inProgress=1" : ""),
+            )
+          }
+        />
+        {shownData.earlierBlocks.length > 0 ? (
+          <GroupedList header={HISTORY_COPY.earlierBlocks}>
+            {shownData.earlierBlocks.map((b) => (
               <ListRow
                 key={b.mesocycleId}
                 title={b.name}
@@ -301,201 +439,210 @@ function HistoryListScreen({ viewSwitch }: { viewSwitch: React.ReactNode }) {
   })();
 
   return (
-    <HistoryFrame
-      viewSwitch={viewSwitch}
-      refreshing={query.isRefetching && !query.isPlaceholderData}
-      onRefresh={() => void query.refetch()}
-    >
+    <HistoryFrame viewSwitch={viewSwitch} onRefresh={refresh}>
       {body}
     </HistoryFrame>
   );
 }
 
-function WeekHeader({
+/** A loaded week's key ("current" for this week). */
+const weekKey = (week: string | null) => week ?? "current";
+
+/** The newest finished workout's row in a week's rows, or -1. */
+function firstFinishedRow(rows: HistoryRow[]): number {
+  return rows.findIndex(
+    (r) =>
+      r.kind === "workout" &&
+      r.state === "complete" &&
+      r.loggedSessionId !== null,
+  );
+}
+
+/** One week's rows (or its empty line); the week pager above names it. */
+function WeekSection({
   week,
-  loading,
-  onMove,
+  today,
+  tourFirstRow = false,
+  onFinished,
 }: {
-  week: HistoryWeekDto;
-  loading: boolean;
-  onMove: (weekStart: string) => void;
+  week: string | null;
+  today: string;
+  /**
+   * Overload 2.0 A5: this week holds the newest finished workout loaded, so
+   * its row is the Fix a logged workout tour's "Open a workout" target. With
+   * none loaded the step is said in words.
+   */
+  tourFirstRow?: boolean;
+  /** Tells the list whether this week has a finished workout (RD-A5-125). */
+  onFinished?: (key: string, has: boolean | null) => void;
 }) {
-  const { colors, radius, spacing, controlHeight } = useTheme();
-  const subtitle = weekSubtitle(week);
-  const arrow = (direction: "prev" | "next", target: string | null) => {
-    const disabled = target === null || loading;
-    return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={
-          direction === "prev" ? "Previous week" : "Next week"
-        }
-        accessibilityState={{ disabled }}
-        disabled={disabled}
-        onPress={() => target && onMove(target)}
-        style={({ pressed }) => ({
-          width: controlHeight.touchMin,
-          height: controlHeight.touchMin,
-          borderRadius: radius.lg,
-          backgroundColor: colors.secondary,
-          alignItems: "center",
-          justifyContent: "center",
-          opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
-        })}
-      >
-        <Symbol
-          name={direction === "prev" ? "chevron.left" : "chevron.right"}
-          size={16}
-          color={colors.foreground}
-          weight="semibold"
-        />
-      </Pressable>
-    );
-  };
-  return (
-    <View style={{ gap: spacing.sm }}>
-      <Surface
-        padded={false}
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: spacing.sm,
-          padding: spacing.xs + 2,
-        }}
-      >
-        {arrow("prev", week.prevWeekStart)}
-        <View style={{ flex: 1, alignItems: "center", gap: spacing.xxs }}>
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: spacing.xs,
-            }}
-          >
-            <Text weight="semibold" accessibilityRole="header">
-              {week.rangeLabel}
-            </Text>
-            {loading ? (
-              <ActivityIndicator size="small" color={colors.mutedForeground} />
-            ) : null}
-          </View>
-          {subtitle ? (
-            <Text size="xs" tone="muted" align="center">
-              {subtitle}
-            </Text>
-          ) : null}
-        </View>
-        {arrow("next", week.nextWeekStart)}
-      </Surface>
-      {!week.isThisWeek ? (
-        <View style={{ alignItems: "flex-end" }}>
+  const { spacing } = useTheme();
+  const query = useHistoryWeek(week);
+  const data = query.isPlaceholderData ? undefined : query.data;
+  const rows = data ? newestFirst(historyRows(data)) : null;
+  const has = rows ? firstFinishedRow(rows) >= 0 : null;
+  useEffect(() => {
+    onFinished?.(weekKey(week), has);
+  }, [onFinished, week, has]);
+  if (!data || !rows) {
+    return query.isError ? (
+      <View testID="history-week-failed" style={{ gap: spacing.sm }}>
+        <Text variant="callout" tone="muted">
+          {HISTORY_COPY.earlierFailed}
+        </Text>
+        <View style={{ alignItems: "flex-start" }}>
           <Button
-            label="This week"
-            variant="text"
-            onPress={() => onMove(week.thisWeekStart)}
+            label={HISTORY_COPY.retry}
+            variant="secondary"
+            loading={query.isFetching}
+            onPress={() => void query.refetch()}
           />
         </View>
-      ) : null}
+      </View>
+    ) : (
+      <View
+        testID="history-week-loading"
+        accessibilityLabel="Loading"
+        style={{ gap: spacing.sm }}
+      >
+        <SkeletonCard rows={1} />
+      </View>
+    );
+  }
+  const tourRow = tourFirstRow ? firstFinishedRow(rows) : -1;
+  return (
+    <View style={{ gap: spacing.sm }}>
+      {rows.length === 0 ? (
+        <Surface>
+          <Text tone="muted" align="center">
+            {data.view.kind === "active"
+              ? HISTORY_COPY.emptyActiveWeek
+              : HISTORY_COPY.emptyWeek}
+          </Text>
+        </Surface>
+      ) : (
+        <Surface padded={false}>
+          {rows.map((row, i) => (
+            <MaybeAnchor key={row.key} on={i === tourRow}>
+              <HistoryRowView
+                row={row}
+                week={data}
+                today={today}
+                first={i === 0}
+                onPress={
+                  openable(row) && row.kind === "workout"
+                    ? () =>
+                        router.push(
+                          loggedWorkoutHref(row.loggedSessionId!) +
+                            (row.state === "in_progress"
+                              ? "?inProgress=1"
+                              : ""),
+                        )
+                    : row.kind === "cardio" && row.target
+                      ? () => router.push(cardioHref(row.target!))
+                      : undefined
+                }
+              />
+            </MaybeAnchor>
+          ))}
+        </Surface>
+      )}
     </View>
   );
 }
 
-const SHORT_WEEKDAY = new Intl.DateTimeFormat("en-US", {
-  weekday: "short",
-  timeZone: "UTC",
-});
-
-/** A server date's column: "MON" over "9" (the server's date, UTC-formatted). */
-export function dateColumn(iso: string): { weekday: string; day: string } {
-  const date = parseIsoDate(iso);
-  if (!date) return { weekday: "", day: iso };
-  return {
-    weekday: SHORT_WEEKDAY.format(date).toUpperCase(),
-    day: String(date.getUTCDate()),
-  };
+/** The tour's "Open a workout" target (Overload 2.0 A5), or the row alone. */
+function MaybeAnchor({
+  on,
+  children,
+}: {
+  on: boolean;
+  children: React.ReactNode;
+}) {
+  if (!on) return <>{children}</>;
+  return <TourAnchor name="history-first-row">{children}</TourAnchor>;
 }
 
-/** One row of the week: the date column, what it was, and its state as a word. */
+/**
+ * A server date's column: "Mon" over "9" (the server's date, UTC-formatted).
+ * Sentence case since GainPeak E3 (Balanced day cells, design.md §3.2).
+ */
+export function dateColumn(iso: string): { weekday: string; day: string } {
+  const parts = dateColumnParts(iso);
+  return { weekday: parts.weekday, day: parts.day };
+}
+
+/**
+ * One row of the week (A4 design H1): the date column, the name, the meta
+ * line from the server's facts ("Northside Strength · 9 sets"), New best,
+ * and the state chip for anything but Done. Without facts (an older server)
+ * a row shows its name and state only.
+ */
 function HistoryRowView({
   row,
+  week,
+  today,
   first,
   onPress,
 }: {
   row: HistoryRow;
+  week: HistoryWeekDto;
+  today: string;
   first: boolean;
   onPress?: () => void;
 }) {
-  const { colors, spacing } = useTheme();
-  const col = dateColumn(row.dateIso);
-  const title = row.kind === "workout" ? row.sessionName : row.label;
-  const state =
-    row.kind === "workout" ? STATE_LABEL[row.state] : (row.state ?? null);
-  const tone: ChipTone =
-    row.kind === "workout"
-      ? STATE_TONE[row.state]
-      : row.state === "Done"
-        ? "progress"
-        : "muted";
-  const content = (
-    <View
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: spacing.md,
-        minHeight: 60,
-        paddingHorizontal: spacing.md,
-        paddingVertical: spacing.sm,
-        borderTopWidth: first ? 0 : 1,
-        borderTopColor: colors.border,
-      }}
-    >
-      <View style={{ width: 40, alignItems: "center" }}>
-        <Text
-          size="xs"
-          weight="medium"
-          tone="muted"
-          style={{ letterSpacing: 0.6 }}
-        >
-          {col.weekday}
-        </Text>
-        <Text size="lg" weight="semibold">
-          {col.day}
-        </Text>
-      </View>
-      <View style={{ flex: 1, gap: spacing.xxs }}>
-        <Text weight="medium">{title}</Text>
-        {row.kind === "cardio" ? (
-          <Text size="sm" tone="muted">
-            Cardio
-          </Text>
-        ) : null}
-      </View>
-      {state ? <Chip label={state} tone={tone} /> : null}
-      {onPress ? (
-        <Symbol name="chevron.right" size={13} color={colors.mutedForeground} />
-      ) : null}
-    </View>
-  );
-  const label = `${title}, ${row.dateLabel}${state ? `, ${state}` : ""}`;
-  return onPress ? (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityHint={
-        row.kind === "workout"
-          ? "Opens this workout"
-          : row.target?.mode === "edit"
+  if (row.kind === "cardio") {
+    const chip = row.state && row.state !== "Done" ? row.state : null;
+    return (
+      <DateColumnRow
+        dateIso={row.dateIso}
+        title="Cardio"
+        meta={row.label}
+        first={first}
+        trailing={chip ? <Chip label={chip} /> : null}
+        onPress={onPress}
+        accessibilityLabel={`${row.label}, ${row.dateLabel}${row.state ? `, ${row.state}` : ""}`}
+        accessibilityHint={
+          row.target?.mode === "edit"
             ? "Opens this cardio to correct it"
             : "Opens this cardio to log it"
+        }
+      />
+    );
+  }
+  const facts = row.loggedSessionId
+    ? week.rowFacts?.[row.loggedSessionId]
+    : undefined;
+  const isToday = row.dateIso === today;
+  const meta = historyRowMeta({ state: row.state, facts, isToday });
+  const chip = historyRowChip(row.state, isToday);
+  const newBest = facts?.newBest === true;
+  const label = [
+    row.sessionName,
+    row.dateLabel,
+    meta,
+    newBest ? NEW_BEST_COPY.spoken : null,
+    STATE_LABEL[row.state],
+  ]
+    .filter(Boolean)
+    .join(", ");
+  return (
+    <DateColumnRow
+      dateIso={row.dateIso}
+      title={row.sessionName}
+      accentTitle={isToday && row.state === "upcoming"}
+      meta={meta}
+      first={first}
+      trailing={
+        newBest ? (
+          <NewBestTag />
+        ) : chip ? (
+          <Chip label={STATE_LABEL[chip]} tone={STATE_TONE[chip]} />
+        ) : null
       }
       onPress={onPress}
-      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-    >
-      {content}
-    </Pressable>
-  ) : (
-    <View accessible accessibilityLabel={label}>
-      {content}
-    </View>
+      accessibilityLabel={label}
+      accessibilityHint="Opens this workout"
+    />
   );
 }

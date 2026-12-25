@@ -21,8 +21,15 @@ import {
   type DraftExercise,
   type DraftValues,
 } from "@overload/shared/logging/workout-draft";
+import {
+  formatStoredWeightWithUnit,
+  unitLabel,
+  unitSpokenName,
+} from "@overload/shared/units/format";
+import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import { ApiError } from "../api/errors";
 import { useIntentKey } from "../api/idempotency";
+import { useWeightUnit } from "../units/weight-unit";
 import {
   useAddExerciseCandidates,
   useCorrectionCandidates,
@@ -41,12 +48,15 @@ import { Text } from "../ui/Text";
 import { fontFamily, inputTextSize } from "../ui/theme";
 import { useModalClose } from "../ui/use-modal-close";
 import { useTheme } from "../ui/ThemeProvider";
+import { sheetAnimation, useReduceMotion } from "../ui/useReduceMotion";
+import { HelpButton } from "../help/HelpButton";
 import { headerActions } from "../ui/stackOptions";
 import { ADD_CHIPS } from "./AddExerciseScreen";
 import { ExerciseChoiceList, type ExerciseChoice } from "./ExerciseChoiceList";
 import { changeFailureMessage } from "./messages";
 import { RirPicker } from "./RirPicker";
 import { muscleChips } from "./SwapScreen";
+import { AddedTag } from "./AddedTag";
 
 let keySeq = 0;
 const newKey = () => `draft-${++keySeq}`;
@@ -141,23 +151,28 @@ function Editor({
   onReload: () => Promise<LoggedWorkoutDetailDto | null>;
   close: () => void;
 }) {
-  const { colors, spacing } = useTheme();
-  const [draft, setDraft] = useState(() => initialDraft(detail));
+  const { colors, radius, spacing } = useTheme();
+  // Weight Units (A4c design Screen 5): weights are shown and typed in the
+  // account's unit as the editor opened, kept for its life, so a draft is
+  // never read in a unit it wasn't typed in. Every weight is sent with its
+  // unit, and one left as shown goes back exactly as it was entered.
+  const liveUnit = useWeightUnit();
+  const [unit] = useState<WeightUnit>(liveUnit);
+  const [draft, setDraft] = useState(() => initialDraft(detail, unit));
   const [picker, setPicker] = useState<Picker>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
   const save = useSaveWorkoutEdits();
   const sending = useRef(false);
-  const edits = useMemo(() => buildEdits(draft), [draft]);
+  const edits = useMemo(() => buildEdits(draft, unit), [draft, unit]);
   // One save intent, one key: resending the same draft carries the same key.
   const key = useIntentKey(edits);
   const errors = useMemo(
-    () => draft.map((ex) => ex.sets.map((_, i) => rowErrors(ex, i))),
-    [draft],
+    () => draft.map((ex) => ex.sets.map((_, i) => rowErrors(ex, i, unit))),
+    [draft, unit],
   );
   const invalid = errors.some((rows) => rows.some((e) => e !== null));
   const dirty = edits.length > 0;
   const canSave = dirty && !invalid && !save.isPending;
-  const wingIt = detail.kind === "wing_it";
 
   const update = (k: string, fn: (ex: DraftExercise) => DraftExercise) =>
     setDraft((d) => d.map((ex) => (ex.key === k ? fn(ex) : ex)));
@@ -230,6 +245,8 @@ function Editor({
           plannedSets: null,
           notDone: false,
           archived: false,
+          // A3b: on a planned workout it's added to this workout only.
+          added: detail.kind === "planned",
           sets: [
             {
               key: newKey(),
@@ -292,7 +309,7 @@ function Editor({
   async function reload() {
     const latest = await onReload();
     setFailure(null);
-    setDraft(initialDraft(latest ?? detail));
+    setDraft(initialDraft(latest ?? detail, unit));
   }
 
   const shown = new Set(draft.map((ex) => ex.exerciseId));
@@ -346,29 +363,48 @@ function Editor({
         keyboardDismissMode="interactive"
         automaticallyAdjustKeyboardInsets
         style={{ backgroundColor: colors.background }}
-        contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}
+        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
       >
-        <Surface
-          accessible
-          accessibilityLabel={`${EDIT_COPY.editing(detail.sessionName, longDateLabel(detail.dateIso))}. ${EDIT_COPY.nothingUntilSave}`}
-          style={{ gap: spacing.xxs, backgroundColor: colors.muted }}
+        {/* The editing note is the Balanced inner panel (GainPeak
+            design.md §7 rule 1): raised, a 1 pt edge, radius 16. */}
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "flex-start",
+            gap: spacing.xs,
+            padding: spacing.lg,
+            borderRadius: radius.panel,
+            borderWidth: 1,
+            borderColor: colors.edge,
+            backgroundColor: colors.surfaceRaised,
+          }}
         >
           <View
-            style={{
-              flexDirection: "row",
-              gap: spacing.sm,
-              alignItems: "center",
-            }}
+            accessible
+            accessibilityLabel={`${EDIT_COPY.editing(detail.sessionName, longDateLabel(detail.dateIso))}. ${EDIT_COPY.nothingUntilSave}`}
+            style={{ flex: 1, gap: spacing.xxs }}
           >
-            <Symbol name="pencil" size={14} color={colors.foreground} />
-            <Text weight="medium" style={{ flexShrink: 1 }}>
-              Editing {dateLine}
+            <View
+              style={{
+                flexDirection: "row",
+                gap: spacing.sm,
+                alignItems: "center",
+              }}
+            >
+              <Symbol name="pencil" size={14} color={colors.foreground} />
+              <Text weight="medium" style={{ flexShrink: 1 }}>
+                Editing {dateLine}
+              </Text>
+            </View>
+            <Text size="sm" tone="muted">
+              {EDIT_COPY.nothingUntilSave}
             </Text>
           </View>
-          <Text size="sm" tone="muted">
-            {EDIT_COPY.nothingUntilSave}
-          </Text>
-        </Surface>
+          {/* A5 CX3: what Edit workout changes and what it never does. */}
+          <View style={{ margin: -spacing.sm }}>
+            <HelpButton context="history.editWorkout" place="page" />
+          </View>
+        </View>
 
         {failure ? (
           <View style={{ gap: spacing.sm }}>
@@ -399,6 +435,7 @@ function Editor({
             <ExerciseSection
               key={ex.key}
               ex={ex}
+              unit={unit}
               errors={errors[exIndex] ?? []}
               onChange={() =>
                 ex.loggedExerciseId &&
@@ -413,13 +450,12 @@ function Editor({
               onRemoveSet={(setKey) => removeSet(ex.key, setKey)}
             />
           ))}
-          {wingIt ? (
-            <Button
-              label={EDIT_COPY.addExercise}
-              variant="secondary"
-              onPress={() => setPicker({ mode: "add" })}
-            />
-          ) : null}
+          {/* Every workout (A3b): on a planned one, this workout only. */}
+          <Button
+            label={EDIT_COPY.addExercise}
+            variant="secondary"
+            onPress={() => setPicker({ mode: "add" })}
+          />
           <Text size="xs" tone="muted" align="center">
             {EDIT_COPY.footerNote}
           </Text>
@@ -441,6 +477,7 @@ function Editor({
 
 function ExerciseSection({
   ex,
+  unit,
   errors,
   onChange,
   onValue,
@@ -448,6 +485,7 @@ function ExerciseSection({
   onRemoveSet,
 }: {
   ex: DraftExercise;
+  unit: WeightUnit;
   errors: (ReturnType<typeof rowErrors> | undefined)[];
   onChange: () => void;
   onValue: (setKey: string, patch: Partial<DraftValues>) => void;
@@ -482,6 +520,8 @@ function ExerciseSection({
         }}
       >
         <View style={{ flex: 1, gap: 2 }}>
+          {/* A3b (design §5): added to this workout only. */}
+          {ex.added ? <AddedTag /> : null}
           <Text weight="semibold" accessibilityRole="header">
             {[
               ex.name,
@@ -511,6 +551,15 @@ function ExerciseSection({
         {ex.sets.map((s, i) => {
           const err = errors[i] ?? null;
           const edited = isEdited(s);
+          // Saved in the other unit and still as shown: say how it was
+          // entered (A4c design Screen 4; GainPeak RD-E-104).
+          const loggedAs =
+            s.stored &&
+            s.stored.unit !== unit &&
+            s.original &&
+            s.weight === s.original.weight
+              ? `Logged as ${formatStoredWeightWithUnit(s.stored[s.stored.unit], s.stored.unit)}`
+              : null;
           return (
             <View key={s.key} style={{ gap: spacing.sm }}>
               <View
@@ -529,8 +578,8 @@ function ExerciseSection({
                     onChangeText={(t) => onValue(s.key, { weight: t })}
                     keyboardType="decimal-pad"
                     selectTextOnFocus
-                    accessibilityLabel={`Set ${s.setNumber} weight in pounds`}
-                    accessibilityHint={err?.weight}
+                    accessibilityLabel={`Set ${s.setNumber} weight in ${unitSpokenName(unit)}`}
+                    accessibilityHint={err?.weight ?? loggedAs ?? undefined}
                     style={{
                       ...field,
                       borderColor: err?.weight
@@ -541,7 +590,7 @@ function ExerciseSection({
                 ) : null}
                 {ex.requiresExternalWeight ? (
                   <Text size="sm" tone="muted">
-                    lb
+                    {unitLabel(unit)}
                   </Text>
                 ) : null}
                 <TextInput
@@ -570,6 +619,11 @@ function ExerciseSection({
                   />
                 ) : null}
               </View>
+              {loggedAs && !err?.weight ? (
+                <Text size="sm" tone="muted" style={{ fontSize: 13 }}>
+                  {loggedAs}
+                </Text>
+              ) : null}
               {err?.weight || err?.reps ? (
                 <Text size="xs" style={{ color: colors.destructive }}>
                   {err.weight ?? err.reps}
@@ -632,6 +686,7 @@ function PickerSheet({
   onChoose: (c: Choice, muscle: MuscleGroupValue | null) => void;
 }) {
   const { colors, spacing } = useTheme();
+  const reduceMotion = useReduceMotion();
   const [muscle, setMuscle] = useState<MuscleGroupValue | null>(null);
   const open = picker !== null;
   // Each opening starts on the section's group: reset as the sheet closes.
@@ -697,7 +752,7 @@ function PickerSheet({
   return (
     <Modal
       visible={open}
-      animationType="slide"
+      animationType={sheetAnimation(reduceMotion)}
       presentationStyle="pageSheet"
       onRequestClose={dismiss}
     >
@@ -710,7 +765,7 @@ function PickerSheet({
             paddingHorizontal: spacing.lg,
             paddingVertical: spacing.sm,
             borderBottomWidth: 1,
-            borderBottomColor: colors.border,
+            borderBottomColor: colors.edge,
           }}
         >
           <Button label={EDIT_COPY.cancel} variant="text" onPress={dismiss} />

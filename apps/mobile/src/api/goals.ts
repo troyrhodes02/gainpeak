@@ -14,6 +14,7 @@ import type {
   ArchiveGoalResponseDto,
   GoalDetailDto,
   GoalHistoryListDto,
+  GoalHistoryPageDto,
   GoalsOverviewDto,
 } from "@overload/shared/contracts/goals";
 import { useApi } from "./ApiProvider";
@@ -63,6 +64,23 @@ export function useGoalHistory() {
   });
 }
 
+/**
+ * GainPeak 2.0 E5b (RD-E-77): one page of goal history (10 a page) under
+ * the history key, so every goal write's refresh reaches it.
+ */
+export function useGoalHistoryPage(page: number) {
+  const api = useApi();
+  return useQuery<GoalHistoryPageDto, ApiError>({
+    queryKey: [...GOAL_KEYS.history, { page }],
+    queryFn: ({ signal }) =>
+      api.request<GoalHistoryPageDto>(`/goals/history?page=${page}`, {
+        signal,
+      }),
+    staleTime: OVERVIEW_STALE_MS,
+    placeholderData: keepPreviousData,
+  });
+}
+
 /** E3 `GET /goals/{goalId}`. */
 export function useGoal(goalId: string) {
   const api = useApi();
@@ -94,6 +112,9 @@ export function invalidateGoalReads(
       queryKey: GOAL_KEYS.exerciseHistoryAll,
       ...how,
     }),
+    // Overload 2.0 B (RD-B-52): Goals reached and the goal achievements on
+    // your profile (the literal key of api/profile.ts PROFILE_KEYS.summary).
+    client.invalidateQueries({ queryKey: ["profile-summary"], ...how }),
   ]).then(() => undefined);
 }
 
@@ -164,25 +185,28 @@ export function useCreateGoal() {
 }
 
 /**
- * E8 `GET /exercises/{id}/history?scope=&sessions=all`: the web page's gated
- * history and the goals on the lift. A new scope or "all sessions" keeps the
- * shown answer until the next one lands. Training writes mark it stale
+ * E8 `GET /exercises/{id}/history?scope=&sessionsPage=` (GainPeak 2.0 E5a:
+ * one page of sessions, ten a page; this app no longer asks for
+ * `sessions=all`): the web page's gated history and the goals on the lift. A
+ * new scope or page keeps the shown answer until the next one lands. Training writes mark it stale
  * (markDerivedStale), and the screen re-reads when shown.
  */
 export function useExerciseHistory(
   exerciseId: string,
-  opts: { scope: string | null; all: boolean },
+  opts: { scope: string | null; sessionsPage: number },
 ) {
   const api = useApi();
   const q: string[] = [];
   if (opts.scope) q.push(`scope=${enc(opts.scope)}`);
-  if (opts.all) q.push("sessions=all");
+  // GainPeak 2.0 E5a (RD-E-74): one page of sessions, ten a page. The
+  // records, calls and trend are still computed over every session.
+  q.push(`sessionsPage=${opts.sessionsPage}`);
   return useQuery<ExerciseHistoryViewDto, ApiError>({
     queryKey: [
       ...GOAL_KEYS.exerciseHistoryAll,
       exerciseId,
       opts.scope ?? "default",
-      opts.all ? "all" : "recent",
+      `page-${opts.sessionsPage}`,
     ],
     queryFn: ({ signal }) =>
       api.request<ExerciseHistoryViewDto>(

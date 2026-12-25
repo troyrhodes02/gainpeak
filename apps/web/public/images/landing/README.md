@@ -1,3 +1,5 @@
+> Retired by Overload 2.0 D (RD-D-10): these photos are unreferenced and kept until the owner decides (OQ-D-1).
+
 # Landing photography
 
 Drop your gym photos here to make them appear on the public landing page. You

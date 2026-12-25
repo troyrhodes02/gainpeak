@@ -358,12 +358,16 @@ describe("Pro highlights follow the capability model", () => {
     }
   });
 
-  it("covers the calls, the e1RM trends, RIR, and history intelligence", () => {
+  it("covers the calls, the e1RM trend, and history intelligence, in the boards' words (A6, RD-A6-49)", () => {
     const all = proHighlights({ planImportEnabled: false }).join(" ");
     expect(all).toMatch(/progress, hold, and deload/i);
-    expect(all).toMatch(/one-rep max/i);
-    expect(all).toMatch(/RIR/);
+    expect(all).toMatch(/e1RM trend and stall detection/);
     expect(all).toMatch(/rep records/i);
+    expect(proHighlights({ planImportEnabled: false })).toEqual([
+      "Progress, hold, and deload calls, with the weight to try and the reason",
+      "e1RM trend and stall detection",
+      "Rep records and the call each past session led to",
+    ]);
   });
 });
 
@@ -395,7 +399,7 @@ describe("notice copy", () => {
   it("ended, on the web: Upgrade to Pro / Continue with Free", () => {
     const c = trialNoticeCopy({ phase: "ended", purchasable: true });
     expect(c.title).toBe("Your Pro trial has ended");
-    expect(c.body).toContain("You're now on Overload Free");
+    expect(c.body).toContain("You're now on GainPeak Free");
     expect(c.primary).toBe("Upgrade to Pro");
     expect(c.secondary).toBe("Continue with Free");
   });

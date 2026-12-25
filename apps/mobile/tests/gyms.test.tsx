@@ -254,7 +254,7 @@ describe("G3 New gym", () => {
     await save();
     expect(
       await screen.findByText(
-        "Couldn't add the gym — Overload isn't responding. Your entries are still here.",
+        "Couldn't add the gym — GainPeak isn't responding. Your entries are still here.",
       ),
     ).toBeTruthy();
     fail = false;

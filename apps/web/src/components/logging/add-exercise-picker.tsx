@@ -20,6 +20,7 @@ import {
   MUSCLE_GROUP_LABELS,
 } from "@overload/shared/exercises/taxonomy";
 import {
+  ADDED_EXERCISE_COPY,
   WING_IT_COPY,
   filterAddCandidates,
 } from "@overload/shared/logging/wing-it";
@@ -29,7 +30,8 @@ import { cn } from "@/lib/utils";
 const ALL = "all";
 
 /**
- * Add an exercise to a Wing-It workout (Pitch 25 design §6.8; preview.tsx
+ * Add an exercise to a workout: a Wing-It one, or since A3b a planned one,
+ * for that workout only (Pitch 25 design §6.8; preview.tsx
  * "picker"). The swap picker's layout: a muscle-group filter whose first
  * option, and default, is every group (URL state `?muscle=`, so the server
  * lists the group), a search over the listed exercises, favorites first.
@@ -90,6 +92,11 @@ export function AddExercisePicker({
           Cancel
         </Link>
       </div>
+      {context.planned ? (
+        <p className="text-[15px] text-text-secondary">
+          {ADDED_EXERCISE_COPY.pickerNote}
+        </p>
+      ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
@@ -135,7 +142,7 @@ export function AddExercisePicker({
         aria-busy={loading}
       >
         {filtered.length === 0 ? (
-          <div className="rounded-lg border border-border bg-card p-4">
+          <div className="layered-card rounded-card p-4">
             <p className="text-sm">
               {context.candidates.length === 0
                 ? `No active exercises for ${context.selectedMuscleLabel}.`
@@ -143,14 +150,14 @@ export function AddExercisePicker({
             </p>
           </div>
         ) : (
-          <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+          <ul className="layered-card divide-y divide-edge overflow-hidden rounded-card">
             {filtered.map((c) => (
               <li key={c.id}>
                 <button
                   type="button"
                   disabled={pending || loading}
                   onClick={() => select(c.id)}
-                  className="flex min-h-14 w-full items-center gap-2 px-4 text-left text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  className="flex min-h-14 w-full items-center gap-2 px-4 text-left text-sm focus-visible:-outline-offset-2"
                 >
                   <span className="w-4 text-muted-foreground">
                     {c.isFavorite ? (

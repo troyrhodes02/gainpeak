@@ -1,4 +1,5 @@
-import { Alert, RefreshControl, ScrollView, View } from "react-native";
+import { Alert, ScrollView, View } from "react-native";
+import { PullRefresh } from "../ui/PullRefresh";
 import { Stack, router } from "expo-router";
 import type { GoalDetailDto } from "@overload/shared/contracts/goals";
 import { GOAL_KEYS, useArchiveGoal, useGoal } from "../api/goals";
@@ -16,10 +17,21 @@ import { Chip } from "../ui/Surface";
 import { Symbol } from "../ui/Symbol";
 import { Text } from "../ui/Text";
 import { useTheme } from "../ui/ThemeProvider";
+import { useWeightUnit } from "../units/weight-unit";
 import { changeFailureMessage } from "../workout/messages";
-import { GoalProgressBar } from "./GoalProgressBar";
 import { GoalReachedCard } from "./GoalReachedCard";
 import { CARD_COPY } from "@overload/shared/cards/copy";
+import { icons } from "@overload/shared/design/icons";
+import {
+  GOALS_COPY,
+  goalBestLine,
+  goalDetailLine,
+  goalRingLabel,
+  goalRingSpoken,
+  goalRingValue,
+  goalTargetLine,
+} from "@overload/shared/goals/goal-card";
+import { Ring } from "../ui/Ring";
 import { progressCardHref } from "../cards/card-model";
 import { IconButton } from "../ui/IconButton";
 import { headerActions } from "../ui/stackOptions";
@@ -30,6 +42,7 @@ import {
   newGoalTarget,
   outcomeLine,
   scopeFootnote,
+  goalTargetText,
 } from "./goal-model";
 
 /**
@@ -45,10 +58,11 @@ export function goalExerciseHistoryHref(g: {
 }
 
 /**
- * G3 Goal (Pitch 21i design §6, §15): an active goal with the server's
- * percent, best session, and target e1RM, and Archive goal; or a reached or
- * archived one with its outcome, its one-time card, and Set a new goal when
- * the server allows one.
+ * G3 Goal (Pitch 21i design §6, §15; Overload 2.0 A4 design.md §8 G2): an
+ * active goal with a 104 ring (the server's percent on one line, or "—"),
+ * the target, the best session and target e1RM, and Archive goal; or a
+ * reached or archived one with its outcome, its one-time card, and Set a new
+ * goal when the server allows one.
  */
 export function GoalScreen({ goalId }: { goalId: string }) {
   const { colors, spacing } = useTheme();
@@ -87,13 +101,12 @@ export function GoalScreen({ goalId }: { goalId: string }) {
         {query.isError ? (
           <Banner
             tone="info"
-            message="Can't reach Overload. Showing what was last loaded."
+            message="Can't reach GainPeak. Showing what was last loaded."
           />
         ) : null}
         {g.kind === "archived" && g.unacknowledged ? (
           <GoalReachedCard goal={g} canSetNew={g.newGoalHref !== null} />
         ) : null}
-        <Heading goal={g} />
         {g.kind === "active" ? (
           <ActiveBody goal={g} />
         ) : (
@@ -128,14 +141,8 @@ export function GoalScreen({ goalId }: { goalId: string }) {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: colors.background }}
-        contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}
-        refreshControl={
-          <RefreshControl
-            refreshing={query.isRefetching}
-            onRefresh={() => void query.refetch()}
-            tintColor={colors.mutedForeground}
-          />
-        }
+        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
+        refreshControl={<PullRefresh onRefresh={() => query.refetch()} />}
       >
         {body}
       </ScrollView>
@@ -143,45 +150,40 @@ export function GoalScreen({ goalId }: { goalId: string }) {
   );
 }
 
-function Heading({ goal: g }: { goal: GoalDetailDto }) {
+/** The detail ring (design.md G2): 104, its stroke in proportion. */
+const DETAIL_RING = { size: 104, stroke: 7 } as const;
+
+/** The archived exercise or gym, marked with neutral tags, never hidden. */
+function ArchivedTags({ goal: g }: { goal: GoalDetailDto }) {
   const { spacing } = useTheme();
-  const sub =
-    g.kind === "archived"
-      ? [
-          g.gymName
-            ? `${g.gymName}${g.gymArchived ? " (archived)" : ""}`
-            : null,
-          outcomeLine(g),
-        ]
-          .filter(Boolean)
-          .join(" · ")
-      : g.gymName
-        ? `${g.gymName} · set ${g.createdLabel}`
-        : `Goal · set ${g.createdLabel}`;
+  if (!g.exerciseArchived && !g.gymArchived) return null;
   return (
-    <View style={{ gap: spacing.xs }}>
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: spacing.sm,
-          flexWrap: "wrap",
-        }}
-      >
-        <Text size="xl" weight="semibold" accessibilityRole="header">
-          {g.exerciseName}
-        </Text>
-        {g.exerciseArchived ? (
-          <Chip label="Exercise archived" tone="muted" />
-        ) : null}
-        {g.kind === "active" && g.gymArchived ? (
-          <Chip label="Gym archived" tone="muted" />
-        ) : null}
-      </View>
-      <Text size="sm" tone="muted">
-        {sub}
-      </Text>
+    <View
+      style={{
+        flexDirection: "row",
+        flexWrap: "wrap",
+        justifyContent: "center",
+        gap: spacing.xs,
+      }}
+    >
+      {g.exerciseArchived ? (
+        <Chip label="Exercise archived" tone="muted" />
+      ) : null}
+      {g.gymArchived ? <Chip label="Gym archived" tone="muted" /> : null}
     </View>
+  );
+}
+
+function ExerciseHistoryRow({ goal: g }: { goal: GoalDetailDto }) {
+  return (
+    <GroupedList>
+      <ListRow
+        title={GOALS_COPY.exerciseHistory}
+        tone="primary"
+        accessory="chevron"
+        onPress={() => router.push(goalExerciseHistoryHref(g))}
+      />
+    </GroupedList>
   );
 }
 
@@ -191,11 +193,14 @@ function ActiveBody({
   goal: Extract<GoalDetailDto, { kind: "active" }>;
 }) {
   const { spacing } = useTheme();
+  // Weight Units (A4c design Screen 6): the target, best and e1RMs in the
+  // account's unit; the percent is the same in either.
+  const unit = useWeightUnit();
   const archive = useArchiveGoal();
   const note = archivedNote(g);
 
   function confirmArchive() {
-    const ask = archiveGoalConfirmation(g);
+    const ask = archiveGoalConfirmation(g, unit);
     Alert.alert(ask.title, ask.message, [
       { text: "Cancel", style: "cancel" },
       {
@@ -219,55 +224,48 @@ function ActiveBody({
 
   return (
     <View style={{ gap: spacing.lg }}>
-      <View style={{ gap: spacing.md }}>
-        <View
-          accessible
-          accessibilityLabel={`Target ${g.targetLabel}${g.percent !== null ? `, ${g.percent} percent` : ""}`}
-          style={{
-            flexDirection: "row",
-            alignItems: "flex-end",
-            justifyContent: "space-between",
-            gap: spacing.md,
-          }}
+      <View style={{ alignItems: "center", gap: spacing.md }}>
+        <Text
+          variant="caption"
+          tone="muted"
+          align="center"
+          accessibilityRole="header"
         >
-          <Text size="2xl" weight="semibold">
-            {g.targetLabel}
-          </Text>
-          {g.percent !== null ? (
-            <Text weight="semibold" style={{ fontSize: 36, lineHeight: 40 }}>
-              {`${g.percent}%`}
-            </Text>
-          ) : null}
+          {goalDetailLine(g)}
+        </Text>
+        <ArchivedTags goal={g} />
+        <View style={{ paddingVertical: spacing.sm }}>
+          <Ring
+            value={goalRingValue(g.percent)}
+            label={goalRingLabel(g.percent)}
+            accessibilityLabel={goalRingSpoken(g.percent)}
+            size={DETAIL_RING.size}
+            stroke={DETAIL_RING.stroke}
+          />
         </View>
-        {g.percent !== null ? (
-          <GoalProgressBar percent={g.percent} height={8} />
-        ) : (
-          <Text size="sm" tone="muted">
+        <Text variant="title1" align="center">
+          {goalTargetText(g, unit)}
+        </Text>
+        {g.percent === null ? (
+          <Text variant="caption" tone="muted" align="center">
             {`No performance recorded yet${g.gymName ? ` at ${g.gymName}` : ""}.`}
           </Text>
-        )}
+        ) : null}
       </View>
-      <GroupedList>
+      <GroupedList footer={scopeFootnote(g)}>
         {g.best ? (
           <ListRow
-            title="Best"
-            value={`${g.best.e1rm} lb e1RM`}
-            subtitle={`from ${g.best.weightLbs} × ${g.best.reps} · ${g.best.dateLabel}`}
+            title={GOALS_COPY.best}
+            subtitle={goalBestLine(g.best, unit)}
           />
         ) : null}
-        <ListRow title="Target" value={`${g.targetE1rm} lb e1RM`} />
-      </GroupedList>
-      <Text size="sm" tone="muted">
-        {scopeFootnote(g)}
-      </Text>
-      {note ? <Banner tone="info" message={note} /> : null}
-      <GroupedList>
         <ListRow
-          title="Exercise history"
-          accessory="chevron"
-          onPress={() => router.push(goalExerciseHistoryHref(g))}
+          title={GOALS_COPY.target}
+          subtitle={goalTargetLine(g.targetE1rm, unit, g.targetE1rmByUnit)}
         />
       </GroupedList>
+      {note ? <Banner tone="info" message={note} /> : null}
+      <ExerciseHistoryRow goal={g} />
       {archive.isError ? (
         <Banner
           message={changeFailureMessage(
@@ -277,9 +275,9 @@ function ActiveBody({
           )}
         />
       ) : null}
-      <View style={{ alignItems: "flex-start" }}>
+      <View style={{ alignItems: "center" }}>
         <Button
-          label="Archive goal"
+          label={GOALS_COPY.archiveGoal}
           variant="destructive-text"
           loading={archive.isPending}
           onPress={confirmArchive}
@@ -295,42 +293,47 @@ function ArchivedBody({
   goal: Extract<GoalDetailDto, { kind: "archived" }>;
 }) {
   const { colors, spacing } = useTheme();
+  const unit = useWeightUnit();
+  const reached = g.outcome === "completed";
   return (
     <View style={{ gap: spacing.lg }}>
-      <View style={{ gap: spacing.xs }}>
+      <View style={{ alignItems: "center", gap: spacing.sm }}>
+        <Text
+          variant="caption"
+          tone="muted"
+          align="center"
+          accessibilityRole="header"
+        >
+          {[g.exerciseName, g.gymName].filter(Boolean).join(" · ")}
+        </Text>
+        <ArchivedTags goal={g} />
         <View
           style={{
             flexDirection: "row",
             alignItems: "center",
-            gap: spacing.sm,
+            gap: spacing.xs + 2,
           }}
         >
           <Symbol
-            name={g.outcome === "completed" ? "checkmark.circle" : "archivebox"}
+            name={(reached ? icons.goalReached.sf : icons.archive.sf) as never}
             size={16}
-            color={colors.mutedForeground}
+            color={reached ? colors.primaryText : colors.textSecondary}
           />
-          <Text size="sm" tone="muted">
+          <Text variant="callout" tone="muted">
             {outcomeLine(g)}
           </Text>
         </View>
-        <Text size="2xl" weight="semibold">
-          {g.targetLabel}
+        <Text variant="title1" align="center">
+          {goalTargetText(g, unit)}
         </Text>
-        <Text size="sm" tone="muted">
+        <Text variant="caption" tone="muted" align="center">
           {`Set ${g.createdLabel}`}
         </Text>
       </View>
-      <GroupedList>
-        <ListRow
-          title="Exercise history"
-          accessory="chevron"
-          onPress={() => router.push(goalExerciseHistoryHref(g))}
-        />
-      </GroupedList>
+      <ExerciseHistoryRow goal={g} />
       {g.newGoalHref && !g.unacknowledged ? (
         <Button
-          label="Set a new goal"
+          label={GOALS_COPY.setNew}
           size="lg"
           onPress={() => router.push(newGoalHref(newGoalTarget(g)))}
         />

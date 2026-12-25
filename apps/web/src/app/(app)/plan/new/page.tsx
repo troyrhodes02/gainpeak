@@ -6,14 +6,16 @@ import {
 } from "@overload/shared/plan/validation";
 import { createMesocycleAction } from "../actions";
 
-export const metadata = { title: "New mesocycle · Overload" };
+export const metadata = { title: "New mesocycle · GainPeak" };
 
 export default function NewMesocyclePage() {
   return (
     <section className="space-y-6 pb-24 md:pb-0">
       <div className="space-y-1">
         <BackLink href="/plan" label="Plan" />
-        <h1 className="text-lg font-semibold">New mesocycle</h1>
+        <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
+          New mesocycle
+        </h1>
       </div>
       <MesocycleForm
         action={createMesocycleAction}

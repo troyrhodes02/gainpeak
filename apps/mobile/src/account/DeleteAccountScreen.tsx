@@ -8,6 +8,7 @@ import { ApiError } from "../api/errors";
 import { useSession } from "../auth/session";
 import { afterAccountDeleted } from "../accounts/after-deletion";
 import { FINISH_ON_WEB_NOTICE } from "../accounts/signed-out-notice";
+import { HELP_CONTACT_HREF } from "../help/help-model";
 import { Banner } from "../ui/Banner";
 import { Button } from "../ui/Button";
 import { FormScreen } from "../ui/FormScreen";
@@ -26,6 +27,9 @@ import {
   deletionFailure,
   type DeletionView,
 } from "./deletion-model";
+
+/** A link line is 20 points; 12 above and below make a 44-point target. */
+export const LINK_PAD = 12;
 
 /**
  * A9 Delete account (Pitch 21j design §6 A9, §15; RD-16, RD-17, RD-19).
@@ -60,7 +64,7 @@ export function DeleteAccountScreen() {
 }
 
 function DeleteForm({ inventory }: { inventory: AccountInventoryDto }) {
-  const { colors, spacing } = useTheme();
+  const { spacing } = useTheme();
   const api = useApi();
   const session = useSession();
   const remove = useDeleteAccount();
@@ -122,7 +126,7 @@ function DeleteForm({ inventory }: { inventory: AccountInventoryDto }) {
       return;
     }
     Alert.alert(
-      "Delete your Overload account?",
+      "Delete your GainPeak account?",
       "Your training history and everything in your account will be permanently deleted.",
       [
         { text: "Cancel", style: "cancel" },
@@ -219,24 +223,42 @@ function DeleteForm({ inventory }: { inventory: AccountInventoryDto }) {
           <Text size="sm" tone="muted">
             {BILLING_NOTE}
           </Text>
-          <Pressable
-            accessibilityRole="link"
-            onPress={() => router.push("/more/help")}
-            disabled={busy}
+          {/* Two links, each a 44-point touch area with 8 points between
+              them (A6 RD-A6-32, RD-A6-118). The 12 points above and below
+              each 20-point line are padding inside the link, not hitSlop:
+              the New Architecture only hit-tests outside a view's parent
+              when a child overflows it, so slop past the links' container
+              took no touches. The container's -12 margins keep every line
+              where it was: 8 below the billing note, 32 apart, 16 above the
+              password field. Its last 12 points overflow the group, which
+              is the case the New Architecture does hit-test. */}
+          <View
+            testID="delete-links"
+            style={{ gap: 8, marginVertical: -LINK_PAD }}
           >
-            <Text size="sm" tone="primary">
-              Contact support
-            </Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="link"
-            onPress={() => router.push("/more/export")}
-            disabled={busy}
-          >
-            <Text size="sm" tone="primary">
-              Before you go, you can export your data.
-            </Text>
-          </Pressable>
+            <Pressable
+              testID="delete-contact-link"
+              accessibilityRole="link"
+              style={{ paddingVertical: LINK_PAD }}
+              onPress={() => router.push(HELP_CONTACT_HREF)}
+              disabled={busy}
+            >
+              <Text size="sm" tone="primary">
+                Contact support
+              </Text>
+            </Pressable>
+            <Pressable
+              testID="delete-export-link"
+              accessibilityRole="link"
+              style={{ paddingVertical: LINK_PAD }}
+              onPress={() => router.push("/more/export")}
+              disabled={busy}
+            >
+              <Text size="sm" tone="primary">
+                Before you go, you can export your data.
+              </Text>
+            </Pressable>
+          </View>
         </View>
         {formError ? <Banner message={formError} /> : null}
         <TextField
@@ -261,28 +283,15 @@ function DeleteForm({ inventory }: { inventory: AccountInventoryDto }) {
           onSubmitEditing={confirm}
         />
         <View style={{ gap: spacing.xs }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Delete account permanently"
-            accessibilityState={{ disabled: !password || busy, busy }}
-            disabled={!password || busy}
+          {/* The shared pill (OD-15): pressed deepens the fill; disabled and
+              deleting are the inactive look, with a spinner while deleting. */}
+          <Button
+            label="Delete account permanently"
+            variant="destructive"
+            loading={busy}
+            disabled={!password}
             onPress={confirm}
-            style={({ pressed }) => ({
-              minHeight: 48,
-              borderRadius: 12,
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: colors.destructive,
-              opacity: !password || busy ? 0.5 : pressed ? 0.8 : 1,
-            })}
-          >
-            <Text
-              weight="semibold"
-              style={{ color: colors.destructiveForeground }}
-            >
-              {busy ? "Deleting…" : "Delete account permanently"}
-            </Text>
-          </Pressable>
+          />
           <Button
             label="Cancel"
             variant="text"

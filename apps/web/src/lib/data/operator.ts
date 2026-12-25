@@ -25,5 +25,10 @@ export async function accountFor(
   if (!isValidTimeZone(profile.timeZone)) {
     throw new Error("That account's stored timezone is not a valid IANA zone.");
   }
-  return { userId, timeZone: profile.timeZone, db };
+  return {
+    userId,
+    timeZone: profile.timeZone,
+    weightUnit: profile.weightUnit,
+    db,
+  };
 }

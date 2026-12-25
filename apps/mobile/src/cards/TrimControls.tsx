@@ -153,7 +153,8 @@ export function TrimControls({
           width: 6,
           height: TIMELINE_HEIGHT - 8,
           borderRadius: 3,
-          backgroundColor: colors.primary,
+          // Handles and the trim edge are strokes in `brand` (§4.4).
+          backgroundColor: colors.brand,
         }}
       />
     </View>
@@ -208,7 +209,7 @@ export function TrimControls({
             flexDirection: "row",
             overflow: "hidden",
             borderRadius: radius.md,
-            backgroundColor: colors.secondary,
+            backgroundColor: colors.surfaceRaised,
           }}
         >
           {frames
@@ -259,7 +260,7 @@ export function TrimControls({
             width: Math.max(0, right - left),
             borderWidth: 2,
             borderRadius: radius.md,
-            borderColor: colors.primary,
+            borderColor: colors.brand,
           }}
         />
         {handle("start")}

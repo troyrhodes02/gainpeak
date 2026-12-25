@@ -14,7 +14,8 @@ import { serializeAccountExport } from "@overload/shared/accounts/export-file";
  *      own data (OVE-125 / audit F-A7), unlike every other surface;
  *   2. assembles the account's complete export (reads only through account.db);
  *   3. responds with the JSON as an attachment named
- *      overload-export-YYYY-MM-DD.json.
+ *      gainpeak-export-YYYY-MM-DD.json (overload-export-… before GainPeak
+ *      2.0, RD-E-51).
  *
  * It is READ-ONLY: it writes nothing. The acting account is never taken from
  * the request (no query, body, or header is read); it comes from the session

@@ -11,7 +11,9 @@ import { Button } from "@/components/ui/button";
 export function ResetLinkExpired() {
   return (
     <div className="space-y-4">
-      <h1 className="text-lg font-semibold">This link has expired</h1>
+      <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
+        This link has expired
+      </h1>
       <p className="text-sm text-muted-foreground">
         Reset links work once and expire after an hour.
       </p>

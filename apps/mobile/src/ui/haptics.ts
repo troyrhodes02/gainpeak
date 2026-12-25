@@ -2,7 +2,7 @@ import * as Haptics from "expo-haptics";
 
 /**
  * Success and warning, plus the light tap when a set saves (Pitch 21e design
- * §8, overload-mobile-ui); nothing decorative.
+ * §8, gainpeak-mobile-ui); nothing decorative.
  */
 export const haptic = {
   light: () =>

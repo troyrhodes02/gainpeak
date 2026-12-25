@@ -6,6 +6,7 @@ import { useProfile } from "../api/account";
 import { ListRow } from "../ui/GroupedList";
 import { LoadErrorState } from "../ui/LoadErrorState";
 import { SkeletonCard } from "../ui/Skeleton";
+import { Surface } from "../ui/Surface";
 import { Text } from "../ui/Text";
 import { TextField } from "../ui/TextField";
 import { useTheme } from "../ui/ThemeProvider";
@@ -50,24 +51,17 @@ export function TimeZoneScreen() {
   const header = (
     <View style={{ gap: spacing.md, paddingBottom: spacing.md }}>
       <Text size="sm" tone="muted">
-        Overload uses this to decide what today is.
+        GainPeak uses this to decide what today is.
       </Text>
       {suggestion ? (
-        <View
-          style={{
-            backgroundColor: colors.card,
-            borderRadius: 12,
-            borderWidth: 1,
-            borderColor: colors.border,
-            overflow: "hidden",
-          }}
-        >
+        // The Balanced card (GainPeak design.md §7 rule 1).
+        <Surface padded={false}>
           <ListRow
             title={`This iPhone: ${suggestion}`}
             accessory="chevron"
             onPress={() => choose(suggestion)}
           />
-        </View>
+        </Surface>
       ) : null}
       <TextField
         label="Search time zones"
@@ -123,7 +117,8 @@ export function TimeZoneScreen() {
               style={{
                 backgroundColor: colors.card,
                 borderBottomWidth: 1,
-                borderColor: colors.border,
+                // The Balanced list divider (GainPeak design.md §3.4).
+                borderColor: colors.edge,
               }}
             >
               <ListRow

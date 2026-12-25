@@ -1,6 +1,6 @@
 import { OpenSharedForm } from "@/components/sharing/open-shared-form";
 
-export const metadata = { title: "Open a shared workout · Overload" };
+export const metadata = { title: "Open a shared workout · GainPeak" };
 
 /** Pitch 27 S3: paste a link or code someone sent. */
 export default function OpenSharedWorkoutPage() {

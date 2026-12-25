@@ -77,7 +77,7 @@ describe("goal actions re-check auth before doing anything", () => {
       values: {
         exerciseId: "",
         gymId: "",
-        targetWeightLbs: "",
+        targetWeight: "",
         targetReps: "",
       },
     };
@@ -109,7 +109,7 @@ describe("createGoalAction outcomes", () => {
   };
   const prev = {
     result: null,
-    values: { exerciseId: "", gymId: "", targetWeightLbs: "", targetReps: "" },
+    values: { exerciseId: "", gymId: "", targetWeight: "", targetReps: "" },
   };
 
   it("an active goal redirects to its detail with the 'Goal set' flag", async () => {
@@ -144,8 +144,33 @@ describe("createGoalAction outcomes", () => {
       error: { code: "conflict", details: { existingGoalId: ID } },
     });
     expect(state.values).toMatchObject({
-      targetWeightLbs: "315",
+      targetWeight: "315",
       targetReps: "1",
+    });
+  });
+
+  it("Weight Units: a kilogram target goes to the goal module with its unit and survives a failed save", async () => {
+    (goals.createGoal as jest.Mock).mockRejectedValue(
+      new DomainError("conflict", "Bench already has an active goal.", {
+        existingGoalId: ID,
+      }),
+    );
+    const fd = new FormData();
+    fd.set("exerciseId", ID);
+    fd.set("targetWeight", "100");
+    fd.set("targetWeightUnit", "kg");
+    fd.set("targetReps", "5");
+    const state = await goalActions.createGoalAction(prev, fd);
+    expect(goals.createGoal).toHaveBeenCalledWith(
+      TEST_ACCOUNT,
+      expect.objectContaining({
+        targetWeight: { value: "100", unit: "kg" },
+        targetReps: "5",
+      }),
+    );
+    expect(state.values).toMatchObject({
+      targetWeight: "100",
+      targetReps: "5",
     });
   });
 });

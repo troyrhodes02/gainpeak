@@ -36,6 +36,8 @@ export const MOBILE_ENDPOINTS: readonly MobileEndpoint[] = [
   { method: "POST", route: "api/mobile/v1/accounts", auth: "public" },
   { method: "POST", route: "api/mobile/v1/password-reset", auth: "public" },
   { method: "PUT", route: "api/mobile/v1/me/appearance", auth: "account" },
+  // A4c Weight Units (GainPeak 2.0 E8a)
+  { method: "PUT", route: "api/mobile/v1/me/weight-unit", auth: "account" },
   // Pitch 21e
   { method: "POST", route: "api/mobile/v1/workouts", auth: "account" },
   {
@@ -56,6 +58,10 @@ export const MOBILE_ENDPOINTS: readonly MobileEndpoint[] = [
   { method: "GET", route: "api/mobile/v1/history", auth: "account" },
   // Pitch 26
   { method: "GET", route: "api/mobile/v1/history/calendar", auth: "account" },
+  // Overload 2.0 A4: History → Exercises
+  { method: "GET", route: "api/mobile/v1/history/exercises", auth: "account" },
+  // GainPeak 2.0 E5a: History → Workouts, the paged all-time archive
+  { method: "GET", route: "api/mobile/v1/history/workouts", auth: "account" },
   {
     method: "GET",
     route: "api/mobile/v1/history/[loggedSessionId]",
@@ -254,12 +260,39 @@ export const MOBILE_ENDPOINTS: readonly MobileEndpoint[] = [
     auth: "account",
   },
   { method: "POST", route: "api/mobile/v1/blocks", auth: "account" },
+  // GainPeak 2.0 E5b: your own blocks, paged.
+  { method: "GET", route: "api/mobile/v1/blocks", auth: "account" },
   {
     method: "DELETE",
     route: "api/mobile/v1/blocks/[username]",
     auth: "account",
   },
   { method: "GET", route: "api/mobile/v1/social/counts", auth: "account" },
+  // Overload 2.0 B: your own profile's summary (owner-only, computed on read).
+  {
+    method: "GET",
+    route: "api/mobile/v1/me/profile-summary",
+    auth: "account",
+  },
+  // GainPeak 2.0 E5b: You's compact Blocks and Workouts.
+  {
+    method: "GET",
+    route: "api/mobile/v1/me/profile-recent",
+    auth: "account",
+  },
+  // Overload 2.0 C: Granular Social Privacy (spec §9.1 E1–E4).
+  { method: "GET", route: "api/mobile/v1/me/visibility", auth: "account" },
+  {
+    method: "PUT",
+    route: "api/mobile/v1/me/visibility/[category]",
+    auth: "account",
+  },
+  { method: "GET", route: "api/mobile/v1/me/showcase", auth: "account" },
+  {
+    method: "GET",
+    route: "api/mobile/v1/people/[username]/showcase",
+    auth: "account",
+  },
   { method: "GET", route: "api/mobile/v1/invitations", auth: "account" },
   { method: "POST", route: "api/mobile/v1/invitations", auth: "account" },
   { method: "GET", route: "api/mobile/v1/invitations/[id]", auth: "account" },
@@ -328,6 +361,39 @@ export const MOBILE_ENDPOINTS: readonly MobileEndpoint[] = [
     route: "api/mobile/v1/cards/workouts/[loggedSessionId]",
     auth: "account",
   },
+  // Overload 2.0 A4b: the native plan builder (spec §10, E1–E15).
+  ...(
+    [
+      ["POST", "mesocycles"],
+      ["PUT", "mesocycles/[mesocycleId]/details"],
+      ["POST", "mesocycles/[mesocycleId]/sessions"],
+      ["PATCH", "mesocycles/[mesocycleId]/sessions/[sessionId]"],
+      ["DELETE", "mesocycles/[mesocycleId]/sessions/[sessionId]"],
+      ["PUT", "mesocycles/[mesocycleId]/sessions/[sessionId]/day"],
+      ["POST", "mesocycles/[mesocycleId]/sessions/[sessionId]/duplicate"],
+      ["POST", "mesocycles/[mesocycleId]/sessions/[sessionId]/exercises"],
+      ["PUT", "mesocycles/[mesocycleId]/sessions/[sessionId]/exercises/order"],
+      [
+        "PATCH",
+        "mesocycles/[mesocycleId]/sessions/[sessionId]/exercises/[sessionExerciseId]",
+      ],
+      [
+        "PUT",
+        "mesocycles/[mesocycleId]/sessions/[sessionId]/exercises/[sessionExerciseId]/exercise",
+      ],
+      [
+        "DELETE",
+        "mesocycles/[mesocycleId]/sessions/[sessionId]/exercises/[sessionExerciseId]",
+      ],
+      ["POST", "mesocycles/[mesocycleId]/planned-cardio"],
+      ["PUT", "mesocycles/[mesocycleId]/planned-cardio/[plannedCardioId]"],
+      ["DELETE", "mesocycles/[mesocycleId]/planned-cardio/[plannedCardioId]"],
+    ] as const
+  ).map(([method, route]) => ({
+    method,
+    route: `api/mobile/v1/${route}`,
+    auth: "account" as const,
+  })),
   ...(["GET", "POST", "PUT", "PATCH", "DELETE"] as const).map((method) => ({
     method,
     route: CATCH_ALL,

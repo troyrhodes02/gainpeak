@@ -14,14 +14,13 @@ import {
   AdminBadge,
 } from "@/components/admin/account-status-badge";
 import { CompactAuditList } from "@/components/admin/audit-list";
+import {
+  LATEST_TOUR_DESCRIPTION,
+  LATEST_TOUR_LABEL,
+  LATEST_TOUR_VALUE,
+} from "@/components/admin/latest-tour";
 
 type PageProps = { params: Promise<{ id: string }> };
-
-const TOUR = {
-  finished: "Finished",
-  skipped: "Skipped",
-  not_yet: "Not yet",
-} as const;
 
 /**
  * One account (Admin Center & Feedback design doc Screen 5; spec R21):
@@ -53,7 +52,15 @@ export default async function AdminAccountPage({ params }: PageProps) {
       "Last seen",
       account.lastActiveOn ? fullDate(account.lastActiveOn) : "Not seen",
     ],
-    ["Tour", TOUR[account.tour]],
+    [
+      LATEST_TOUR_LABEL,
+      <>
+        {LATEST_TOUR_VALUE[account.tour]}
+        <span className="block text-xs text-muted-foreground">
+          {LATEST_TOUR_DESCRIPTION}
+        </span>
+      </>,
+    ],
     ["Time zone", account.timeZone],
     [
       "Feedback sent",
@@ -62,7 +69,7 @@ export default async function AdminAccountPage({ params }: PageProps) {
           {account.feedbackCount} ·{" "}
           <Link
             href={`/admin/feedback?view=all&account=${account.id}`}
-            className="text-primary underline-offset-4 hover:underline"
+            className="text-accent-text underline-offset-4 hover:underline"
           >
             View in inbox
           </Link>
@@ -85,7 +92,7 @@ export default async function AdminAccountPage({ params }: PageProps) {
 
       <header className="space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-xl font-semibold">
+          <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
             {name ?? <span className="text-muted-foreground">No name</span>}
           </h1>
           {account.status === "suspended" ? (
@@ -133,7 +140,7 @@ export default async function AdminAccountPage({ params }: PageProps) {
         {account.audit.length > 0 ? (
           <Link
             href={`/admin/audit?account=${account.id}`}
-            className="inline-flex items-center gap-1 text-sm text-primary"
+            className="inline-flex items-center gap-1 text-sm text-accent-text"
           >
             View full audit log <ChevronRight aria-hidden className="size-4" />
           </Link>
