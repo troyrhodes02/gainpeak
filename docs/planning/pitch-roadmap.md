@@ -1,4 +1,4 @@
-# GainPeak (formerly Overload) — Pitch Roadmap
+# GainPeak — Pitch Roadmap
 
 ## Sequencing Logic
 
@@ -224,7 +224,7 @@ Each pitch's documents live in `docs/pitches/<docs folder>/<NN-pitch-name>/`.
 
 ### Pitch 21: Mobile App (React Native + Expo)
 - **Type:** Foundational (a parent pitch with a sub-roadmap)
-- **Status:** Planned (next). The web fixes, the audit, and the pre-mobile hardening are done.
+- **Status:** Complete, in production. Slices 21a to 21l are released, and the friends use the iPhone app through TestFlight (release records in `docs/releases/`).
 - **Value delivered:** GainPeak is a native iPhone app on the existing backend, rebuilt feature by feature to equivalent capability, reviewed on a device at every step, and delivered to the existing friends through TestFlight.
 - **Includes:**
   - A React Native app using Expo, in the same repository as the web app with a shared package for types, validation, and the pure training logic that needs no database. The web app's behavior is unchanged.
@@ -252,7 +252,7 @@ From here on, every feature is built for web and mobile in one run and left for 
 
 ### Pitch 25: Wing-It Workouts
 - **Type:** Feature
-- **Status:** Planned (built for both clients after the mobile app exists)
+- **Status:** Complete, in production (web and API 2026-11-28; iPhone in TestFlight 1.0.0 (3))
 - **Value delivered:** A lifter can start a workout without a plan, choose exercises as they go, and have it saved to history.
 - **Includes:** A Start workout action that needs no mesocycle, choosing exercises while training, logging sets with the existing logging card, saving to history, using the existing gym-aware baselines where applicable, and never altering the scheduled plan or the missed-day logic. How progression treats an exercise with no planned rep range is decided in the spec. The default is that it adds to history and the e1RM trend but receives no progress or deload tag.
 - **Plan placement:** Free.
@@ -265,7 +265,7 @@ From here on, every feature is built for web and mobile in one run and left for 
 
 ### Pitch 26: History Calendar
 - **Type:** Feature
-- **Status:** Planned (order decided by beta feedback)
+- **Status:** Complete, in production (web and API 2026-11-28; iPhone in TestFlight 1.0.0 (3))
 - **Value delivered:** A visual calendar view of training history, in addition to the week-at-a-glance list.
 - **Includes:** A calendar of logged, planned, skipped, and wing-it days that opens the logged workout for a day, usable one-handed on a phone.
 - **Plan placement:** Free.
@@ -277,7 +277,7 @@ From here on, every feature is built for web and mobile in one run and left for 
 
 ### Pitch 27: Friends & Workout Sharing
 - **Type:** Feature
-- **Status:** Planned (order decided by beta feedback)
+- **Status:** Complete, in production (web and API 2026-11-29; iPhone in TestFlight 1.0.0 (3))
 - **Value delivered:** A lifter can send a workout to a friend, who reviews it and adds their own copy.
 - **Includes:** A short planning step that settles what a friend is and what is shareable. The first scope is sharing a workout template (a session with its exercises and planned sets and rep ranges) by link or code. The recipient reviews and imports a copy into their own plan, so no account ever reads another account's data live. Sharing is user-initiated and revocable, and logged history is never shared this way, with one exception: a lifter may also share a standalone snapshot of a completed workout's structure (exercise identities, their order, and per-exercise set counts, never weights, reps, RIR, records, or any other performance), so a friend who trained alongside can prepare and log their own workout (owner-approved amendment, 2026-11-28). This deliberately amends the earlier no-social boundary, and the amendment is recorded in the Brief, PRD, and `CLAUDE.md` before the pitch runs.
 - **Defers:** A feed, following, comments, direct messages, leaderboards, and content creators.
@@ -290,7 +290,7 @@ From here on, every feature is built for web and mobile in one run and left for 
 
 ### Pitch 27B: Profiles, Friends & In-App Sharing
 - **Type:** Feature
-- **Status:** On staging (owner acceptance pending)
+- **Status:** Complete, in production (with Pitch 27 and the plan library, 27C; iPhone in TestFlight 1.0.0 (3))
 - **Value delivered:** Lifters find each other by username, become friends, and send a workout or a whole block directly inside GainPeak; the recipient accepts an independent copy.
 - **Includes:** Minimal profiles on the existing username (optional display name and bio), username search with discoverability, friend requests, blocking, an incoming-share preference, direct invitations with an inbox (template, finished-workout structure, whole block), whole-block import as a draft, and Copy link / Share via… for links. Owner-approved amendment, 2026-11-28: one account may see another's username, display name, and bio, and the relationship between them; never training content.
 - **Defers:** Feeds, following, messaging, comments, likes, avatars, and notifications.
@@ -299,7 +299,7 @@ From here on, every feature is built for web and mobile in one run and left for 
 
 ### Pitch 28: Shareable Progress Cards
 - **Type:** Feature
-- **Status:** Planned
+- **Status:** Complete, in production (web 2026-12-06; iPhone in TestFlight 1.0.0 (4))
 - **Value delivered:** A lifter can share a goal hit or a set from the app, for example to an Instagram Story.
 - **Includes:** A generated card for a goal reached or a logged set, an optional photo background, and the phone's native share sheet, so the lifter can resize and position it in the destination app. The lifter chooses what the card shows. Nothing posts automatically. The web gets a download fallback.
 - **Plan placement:** Free.
@@ -452,7 +452,7 @@ Pitch 23 is a lean checklist the owner works through before and alongside switch
 
 ## Dependency Map
 
-Pitches 1 to 20 and 22 are complete. Pitch 24, the two chores, the audit, and the pre-mobile hardening are complete. Pitch 21 (and its slices 21a to 21l, in the order in the mobile roadmap) depends on the audit and blocks everything native: 26 to 31 and 32 to 38. Pitch 25 depends on 4 and 5 and is built for both clients after 21. Pitch 26 depends on 4 and 21. Pitch 27 depends on 3 and 21. Pitch 28 depends on 6 and 21. Pitches 29 and 30 depend on 21, and 30 uses 29. Pitch 23's before-live items depend on 17 to 20 and 22, and its iPhone journey depends on 21; it does not block web subscriptions going live. Pitch 31 depends on 19 and 21 and at least some of 26 to 30.
+Pitches 1 to 20 and 22 are complete. Pitch 24, the two chores, the audit, and the pre-mobile hardening are complete. Pitch 21 (slices 21a to 21l) and Pitches 25 to 28 are complete and in production. Pitch 21 (and its slices 21a to 21l, in the order in the mobile roadmap) depends on the audit and blocks everything native: 26 to 31 and 32 to 38. Pitch 25 depends on 4 and 5 and is built for both clients after 21. Pitch 26 depends on 4 and 21. Pitch 27 depends on 3 and 21. Pitch 28 depends on 6 and 21. Pitches 29 and 30 depend on 21, and 30 uses 29. Pitch 23's before-live items depend on 17 to 20 and 22, and its iPhone journey depends on 21; it does not block web subscriptions going live. Pitch 31 depends on 19 and 21 and at least some of 26 to 30.
 
 Pitch 32 depends on 21 and ships after the iOS app. Pitch 33 depends on 19 and 32. Pitch 34 depends on 21. Pitch 35 depends on 21 and 34. Pitches 36 and 37 depend on 21 and begin with discovery. Pitch 38 depends on 21 and 32, and the nutrition pitches depend on 38.
 

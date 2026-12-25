@@ -1,4 +1,4 @@
-# OVERLOAD — One-Shot Production Promotion
+# GainPeak — One-Shot Production Promotion
 
 Paste into Claude Code after a feature has been tested and approved on staging. Fill in the feature line first.
 

@@ -1,4 +1,4 @@
-# GainPeak (formerly Overload) — Architecture Doc
+# GainPeak — Architecture Doc
 
 ## Tech Stack
 
@@ -144,7 +144,7 @@ No health-data integration (Apple Health/HealthKit or otherwise) exists in this 
 
 ## Environments & Deployment
 
-There are three stages. Production is the `main` branch, deployed on Vercel and connected to the Production Supabase project. Permanent staging is the `staging` branch, connected exclusively to the `gainpeak-dev` Supabase project and served from a stable Vercel Preview URL, and it is where features are developed, tested, and fixed. Feature branches start from `staging` and open PRs into it. Environment identity guards (OVE-111) stop development code from touching Production data. Local development runs against the same development project, with Prisma managing schema migrations across environments.
+There are three stages. Production is the `main` branch, deployed from the Vercel project `gainpeak` and connected to the Production Supabase project (`gainpeak-prod`). The intended canonical production domain is `https://gainpeak.app`; the cutover to it has not happened yet, so the currently deployed Production address differs until the owner performs it. Permanent staging is the `staging` branch, connected exclusively to the `gainpeak-dev` Supabase project and served from a stable Vercel Preview URL (`https://staging.gainpeak.app`), and it is where features are developed, tested, and fixed. Feature branches start from `staging` and open PRs into it. Environment identity guards (OVE-111) stop development code from touching Production data. Local development runs against the same development project, with Prisma managing schema migrations across environments.
 
 A feature reaches Production only through a release branch cut fresh from `main`, containing just the approved feature and its tested fixes, opened as a PR into `main` and never merged automatically. Production schema changes are applied by a human from a runbook with a fresh backup taken immediately before, and risky ones are rehearsed first on a restored copy in the development project. After a release, `main` is synchronized back into `staging`. The full rule is in `docs/pipeline/branching-and-release-workflow.md`.
 

@@ -5,14 +5,15 @@ A permanent rule. It applies to every GainPeak conversation, run prompt, and Cla
 ## Three development stages
 
 **Production (`main`)**
-- Connected to the Production Supabase project.
+- Connected to the Production Supabase project (`gainpeak-prod`).
+- Deployed from the Vercel project `gainpeak`. The intended canonical domain is `https://gainpeak.app`.
 - Contains only approved, released functionality.
 - Never merge untested features directly into `main`.
 - Production migrations, AI-provider activation, billing changes, and destructive operations require explicit owner approval.
 
 **Permanent staging (`staging`)**
 - Connected exclusively to the `gainpeak-dev` Supabase project.
-- Uses a stable Vercel Preview URL.
+- Uses a stable Vercel Preview URL, served at `https://staging.gainpeak.app`.
 - Intended for rapid development, testing, experimentation, and bug fixing.
 - Routine development migrations and disposable test-data changes can proceed using the existing environment identity guards (OVE-111).
 - Staging is persistent. Never delete or recreate it as part of normal feature delivery.
