@@ -61,7 +61,7 @@ const FONTS = [
 const SCREEN_W = 936;
 const SCREEN_H = Math.round((SCREEN_W * OUTPUT.height) / OUTPUT.width);
 const EDGE = 14;
-const TOP = 452;
+const TOP = 476;
 
 function frameHtml(shot: Shot, rawFile: string): string {
   const c = colors[shot.appearance];
@@ -74,10 +74,10 @@ ${FONTS}
 html,body{width:${OUTPUT.width}px;height:${OUTPUT.height}px;overflow:hidden}
 body{background:${c.canvas};font-family:Geist;-webkit-font-smoothing:antialiased;position:relative}
 .wash{position:absolute;inset:0;background:radial-gradient(1100px 760px at 50% 0%,${c.canvasWash},transparent 70%)}
-.copy{position:absolute;left:84px;right:84px;top:132px;text-align:center}
+.copy{position:absolute;left:84px;right:84px;top:120px;text-align:center}
 .mark{display:block;height:44px;margin:0 auto 34px}
 h1{font-weight:600;font-size:88px;line-height:1.04;letter-spacing:-0.035em;color:${c.foreground}}
-p{margin-top:26px;font-weight:400;font-size:40px;line-height:1.25;letter-spacing:-0.01em;color:${c.mutedForeground}}
+p{max-width:800px;margin:24px auto 0;font-weight:400;font-size:46px;line-height:1.22;letter-spacing:-0.012em;text-wrap:balance;color:${c.mutedForeground}}
 .device{position:absolute;left:${(OUTPUT.width - SCREEN_W) / 2 - EDGE}px;top:${TOP}px;
   width:${SCREEN_W + EDGE * 2}px;height:${SCREEN_H + EDGE * 2}px;padding:${EDGE}px;
   border-radius:${screenRadius + EDGE}px;background:${dark ? "#2a2d33" : "#101114"};

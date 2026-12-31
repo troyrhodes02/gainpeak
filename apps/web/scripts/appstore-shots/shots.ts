@@ -24,7 +24,7 @@ export type Shot = {
   id: string;
   /** One line, ideally; at most two at the composed size. */
   headline: string;
-  /** One short supporting line. */
+  /** One short supporting sentence; it may wrap to two balanced lines. */
   subline: string;
   /** The app's appearance in the capture, and the frame's background. */
   appearance: Appearance;
@@ -37,7 +37,7 @@ export const SHOTS: readonly Shot[] = [
     order: 1,
     id: "today",
     headline: "Know what to lift today.",
-    subline: "Every lift gets a call from your own logged sets.",
+    subline: "Training recommendations based on your own logged sets.",
     appearance: "light",
     screen: "Today: Upper A with its calls (progress, deload, hold)",
   },
@@ -45,7 +45,7 @@ export const SHOTS: readonly Shot[] = [
     order: 2,
     id: "call",
     headline: "Progress, hold or deload.",
-    subline: "A clear call per lift, and the reason behind it.",
+    subline: "A recommendation for each lift, with the reason why.",
     appearance: "dark",
     screen: "Exercise history: Next time and the call's evidence",
   },
@@ -53,7 +53,7 @@ export const SHOTS: readonly Shot[] = [
     order: 3,
     id: "workout",
     headline: "Make every set count.",
-    subline: "Weight, reps and RIR, pre-filled from last time.",
+    subline: "Log weight, reps and effort with less typing.",
     appearance: "light",
     screen: "The workout: the call, a logged set and the next set",
   },
@@ -110,8 +110,8 @@ export function sequenceProblems(shots: readonly Shot[]): string[] {
     if (!/^[a-z][a-z-]*$/.test(s.id)) problems.push(`${s.id}: bad id`);
     if (s.headline.length > 30)
       problems.push(`${s.id}: headline over 30 characters`);
-    if (s.subline.length > 52)
-      problems.push(`${s.id}: subline over 52 characters`);
+    if (s.subline.length > 60)
+      problems.push(`${s.id}: subline over 60 characters`);
     for (const re of FORBIDDEN_COPY)
       if (re.test(s.headline) || re.test(s.subline))
         problems.push(`${s.id}: copy matches ${re}`);

@@ -18,16 +18,20 @@ These frames are **genuine native captures** of the iPhone app, taken in the iOS
 
 | # | File | Appearance | Headline | Subline | Screen |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `01-today.png` | light | Know what to lift today. | Every lift gets a call from your own logged sets. | Today: Upper A with its Progress, Deload and Hold calls |
-| 2 | `02-call.png` | dark | Progress, hold or deload. | A clear call per lift, and the reason behind it. | Bench exercise history: Next time expanded ("8 reps on every set, 2 sessions running"), the safety line and the records |
-| 3 | `03-workout.png` | light | Make every set count. | Weight, reps and RIR, pre-filled from last time. | The workout: the call, set 1 logged, set 2 open in the editor |
+| 1 | `01-today.png` | light | Know what to lift today. | Training recommendations based on your own logged sets. | Today: Upper A with its Progress, Deload and Hold calls |
+| 2 | `02-call.png` | dark | Progress, hold or deload. | A recommendation for each lift, with the reason why. | Bench exercise history: Next time expanded ("8 reps on every set, 2 sessions running"), the safety line and the records |
+| 3 | `03-workout.png` | light | Make every set count. | Log weight, reps and effort with less typing. | The workout: the call, set 1 logged, set 2 open in the editor |
 | 4 | `04-plan.png` | dark | Your training. Your plan. | Build your own blocks, sessions and deload weeks. | Plan: Strength Block 2, week 4 of 6, and this week's sessions |
 | 5 | `05-trend.png` | light | See how far you've come. | An estimated 1RM trend for every lift you log. | Bench exercise history: the e1RM trend and its sessions |
 | 6 | `06-goals.png` | dark | Reach your potential. | Target a weight and reps. See how close you are. | Goals: three lift targets with their progress |
 
 **Why this order.** The first three frames carry the differentiator, which is the per-lift call made from the lifter's own logged sets. Frame 1 shows the calls in today's plan, frame 2 the reason behind a call, and frame 3 where the call meets the set being logged. Frames 4 to 6 cover the lifter's own plan, the trend and goals. The headlines describe what each screen shows. They never imply that the app writes a program or acts as a coach, and `shots.ts` refuses that wording, along with claims such as "best", "#1", "free" or medical words.
 
-**Pro results.** Frames 1 to 3 show progression calls, which are a Pro capability. The screenshot account has comp Pro access; a new account gets the 14-day Pro trial, and a Free account sees the quiet Pro note in their place. Whether the listing needs to say this, given that the app has no in-app purchase, is an App Store decision for the owner (see Unresolved below).
+**Marketing words and app words.** The owner approved "recommendation" and "effort" for the sublines (2026-12-31). The app itself still says "call" and "RIR"; the listing copy does not change the app's terms.
+
+**Typography.** The subline is Geist 46 px with balanced wrapping, set to an 800 px measure so every subline sits on two lines and the gap above the phone is the same in all six frames.
+
+**Pro results.** Frames 1 to 3 show progression calls, which are a Pro capability. The screenshot account has comp Pro access; a new account gets the 14-day Pro trial, and a Free account sees the quiet Pro note in their place. The suggested listing wording is in `docs/pitches/mvp-6-public-mobile/launch-readiness/app-store-listing.md`.
 
 ## Files
 
@@ -61,7 +65,7 @@ The manual taps were done with AXe (`brew install cameroncooke/axe/axe`), a comm
 ## Device sizes and App Store Connect
 
 - **iPhone only.** `apps/mobile/app.config.ts` sets `supportsTablet: false` and portrait orientation, and there is no Watch app. So no iPad or Watch screenshots are needed.
-- **One size.** Every frame is 1206 × 2622, the 6.3" iPhone size the brief prefers.
-- **Unresolved, check in App Store Connect:** whether the 1.1.0 version page accepts 6.3" screenshots on their own, or still requires the 6.9" or 6.5" slot. If a larger slot is required, recapture on the **iPhone 18 Pro Max** simulator (installed here). Change `OUTPUT` and `CAPTURE_DEVICE` in `shots.ts`, and re-run capture and compose; the layout scales from `OUTPUT`. This note does not decide the policy.
-- **Unresolved, owner decision:** whether showing Pro results (frames 1 to 3) needs any wording in the listing, given there is no purchase flow in the app.
-- **Not included:** an App Preview video. The brief did not ask for one.
+- **One size, and it is the required one.** Every frame is 1206 × 2622. Apple's [screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications) (read 2026-12-31) say: "To submit your app, you must provide screenshots for the following required display sizes: iPhone: At least one screenshot for iPhone with Dynamic Island (medium display)." That category lists 1179 × 2556 and 1206 × 2622 (portrait) for iPhone 18 Pro, 17 Pro, 17, 16 Pro, 16, 15 Pro, 15 and 14 Pro. No other iPhone size is required. Every other iPhone category is optional and falls back to scaled screenshots from a neighbouring category. The page also says: "Images can't include alpha channels or transparencies"; the frames are opaque RGB.
+- **Optional, not made:** a Dynamic Island (large display) set (1320 × 2868 on iPhone 18 Pro Max). It is not required. To make one, change `OUTPUT` and `CAPTURE_DEVICE` in `shots.ts`, capture on the iPhone 18 Pro Max simulator (installed here) and re-run compose; the layout scales from `OUTPUT`.
+- **Later:** the same page says iPhone Duo screenshots (1398 × 2034 outer, 2007 × 2853 inner) will be required "Starting in April 2027 … for any app using the iOS 27.1 SDK or later". They do not apply to a submission made before then.
+- **Not included, by decision:** app preview videos, header assets and custom search result assets (owner brief, 2026-12-31).
