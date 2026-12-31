@@ -1,4 +1,6 @@
-# Launch readiness — proposed migrations, API, rollout and rollback (FOR OWNER APPROVAL)
+# Launch readiness — migrations, API, rollout and rollback
+
+> **Approved by the owner on 2026-12-30** for `gainpeak-dev` (migrations `a0` and `a1`) together with R-1 to R-11. Production migrations, Production enforcement and publication remain separate approvals. Implementation detail and resolved decisions: `spec.md`.
 
 > **Approval boundary.** Nothing here has been applied to `gainpeak-dev` or Production. Both migrations are additive: new nullable columns, new tables and new enum values. Nothing is dropped, renamed or backfilled. After your approval they are written by hand in the house style (ASCII only, RLS on every new table, the immutable-`user_id` trigger where it applies), rehearsed on the embedded Postgres, and then applied to `gainpeak-dev`. Production is a separate, later approval with a backup (runbook, as for 9x–9z).
 >

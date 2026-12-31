@@ -8,7 +8,7 @@ This is the owner brief "Final Pre-Launch Engineering and Legal Readiness" (2026
 | `migration-proposal.md` | Migrations `a0` and `a1`, API, enforcement switch, rollout, rollback. **Awaiting approval** |
 | `app-privacy-answers.md` | Owner guide for the App Store Connect App Privacy questionnaire, plus native manifest and permission audit (GAIN-378) |
 | `app-review.md` | Reviewer access, draft App Review notes, rejection-risk audit (GAIN-380) |
-| `design.md`, `preview.tsx`, `spec.md` | Next. The UI-bearing parts (eligibility screens, sign-up additions, report sheet, admin queue, safety note) follow the required pitch → design → preview → spec → tickets order before implementation |
+| `design.md`, `preview.tsx`, `spec.md` | Screens and words, the visual contract, and the implementation contract with its resolved decisions |
 | `runbook.md` | Owner steps: migrations, enforcement switch, App Store Connect, build 7. Written with the spec |
 
 ## Tickets
@@ -121,7 +121,9 @@ Today the `main` and `staging` rulesets exist but are **disabled and target no b
 
 Separately, the repository is **public**. That is your decision to confirm. No secret is committed; only the Vercel team slug appears.
 
-## Owner decisions still open
+## Owner decisions (approved 2026-12-30)
+
+All of R-1 to R-11 below were approved on 2026-12-30 as owner implementation policies (not attorney-reviewed conclusions), with the conditions recorded in the owner brief: no Production enforcement by calendar, R-7 seeding reported before it runs, R-9 and R-11 shown before any remote change.
 
 | Ref | Decision | Recommendation |
 |---|---|---|
