@@ -18,7 +18,7 @@
 ## 2. What the reviewer account still needs before submission
 
 1. **Eligibility and acceptance (after GAIN-376 ships).** The account is "undetermined" like every existing account. **Recommended:** after the Production release, you sign in to it on the web and complete the flow (adult date of birth, accept Terms, acknowledge the Privacy Policy), so the reviewer lands straight in the app. The App Review notes explain the flow, and the reviewer can see it by creating their own account.
-2. **Representative synthetic history (needs your approval: an operator task on Production data).** Today the reviewer would see a plan with no history, so calls, trends, records and goals are empty. Proposal: a create-only operator task on this one named account only:
+2. **Representative synthetic history.** R-7 approved it, on condition that the plan is reported before it runs. The tool is built and tested (`scripts/operator/reviewer-demo/`); the planned operation and its commands are in `runbook.md` §6. **It has not been run.** Today the reviewer would see a plan with no history, so calls, trends, records and goals are empty. Proposal: a create-only operator task on this one named account only:
    - a dry run first, then one transaction, using the app's own write functions (as when it was created on 2026-11-26);
    - about 6 weeks of completed Upper and Lower workouts on the existing block (logged sets with reps and RIR), one goal and one cardio entry;
    - every weight and rep synthetic, never copied from another account;
@@ -43,7 +43,7 @@
 >
 > **Pro and billing:** Pro features are currently included for every account at no charge. The app contains no purchases, no subscription offers and no links to buy anything. Paid web subscriptions are not available yet.
 >
-> **User-generated content (Guideline 1.2):** users have a profile (username, optional display name and bio), can add friends, and can share workout templates or blocks with people they choose. There is no feed, chat or messaging. Profiles are private by default. Usernames, display names, bios and shared names are checked against a list of disallowed words. Any profile or shared item can be reported (… menu → Report) and blocked (… menu → Block). Reports go to a moderation queue we aim to review within 24 hours, and we can remove content and suspend accounts. Contact: support@gainpeak.app.
+> **User-generated content (Guideline 1.2):** users have a profile (username, optional display name and bio), can add friends, and can share workout templates or blocks with people they choose. There is no feed, chat or messaging. Profiles are private by default. Usernames, display names, bios and shared names are checked against a list of disallowed words. Any profile can be reported and blocked from the … menu on it (Report @username, Block @username). A received invitation and an opened share link each have a Report action. Reports go to a moderation queue we aim to review within 24 hours, and we can remove content and suspend accounts. Contact: support@gainpeak.app.
 >
 > **Account deletion:** You → Settings → Delete account, confirmed with the account password. It deletes the account and its data.
 >
@@ -57,10 +57,10 @@
 
 | # | Guideline | Finding | Fix |
 |---|---|---|---|
-| C-1 | 1.2 User-Generated Content | No way to report offensive content or users, and no filter on profile text or shared names. Blocking exists but **share links ignore blocks and suspension** (`workout-share-access.ts` `readShareByCode`). | GAIN-377 (report, queue, filter, share-link block check) |
-| C-2 | 5.1.1 purpose strings, and Info.plist accuracy | An unused `NSFaceIDUsageDescription` with Expo's generic text will be in the production Info.plist | `faceIDPermission: false` in build 7 (GAIN-378) |
+| C-1 | 1.2 User-Generated Content | No way to report offensive content or users, and no filter on profile text or shared names. Blocking exists but **share links ignore blocks and suspension** (`workout-share-access.ts` `readShareByCode`). | **Fixed on staging** (#556, #557): reports on web and iPhone, the admin queue, the filter, and share links that respect blocks and suspension |
+| C-2 | 5.1.1 purpose strings, and Info.plist accuracy | An unused `NSFaceIDUsageDescription` with Expo's generic text will be in the production Info.plist | **Fixed for build 7** (#557) |
 | C-3 | 2.1 App Completeness (reviewer can evaluate) | The demo account works (verified) but has no history, so the core value (calls, trends, records) can't be seen | Synthetic history, §2.2 (needs approval) |
-| C-4 | 5.1.1(i) Privacy Policy accuracy | Once age checks, acceptance records and reports ship, the published policy says "Sign-up doesn't ask for or check your age" and doesn't mention reports. ImprovMX isn't listed. | GAIN-378, released together with GAIN-376/377 |
+| C-4 | 5.1.1(i) Privacy Policy accuracy | Once age checks, acceptance records and reports ship, the published policy says "Sign-up doesn't ask for or check your age" and doesn't mention reports. ImprovMX isn't listed. | **Updated on staging** (#556). It is published with the same release. |
 | C-5 | 2.3 Accurate metadata, and age rating | The App Store age rating is **9+**, but the Terms require 13+ and the app refuses under-13 sign-ups. That isn't a guideline violation (stricter is allowed), but it's inconsistent. | **Owner decision:** set the age rating to 13+ to match (recommended) |
 
 **Checked and OK:**
