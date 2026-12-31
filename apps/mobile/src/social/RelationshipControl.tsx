@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActionSheetIOS, Alert, Pressable, View } from "react-native";
-import { useFocusEffect } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { icons } from "@overload/shared/design/icons";
 import { PROFILE_COPY } from "@overload/shared/profile/copy";
 import {
@@ -18,6 +18,7 @@ import { useLargeText } from "../ui/dynamic-type";
 import { useTheme } from "../ui/ThemeProvider";
 import { changeFailureMessage } from "../workout/messages";
 import { focusBack, type FocusTarget } from "./PersonRow";
+import { reportHref } from "./ReportScreen";
 
 /** The relationship states a person's profile draws (design §6.9). */
 export type ProfileRelationship = Exclude<RelationshipValue, "self">;
@@ -427,15 +428,21 @@ export function PersonMenu({
         const label = blocked
           ? SOCIAL_COPY.unblock
           : SOCIAL_COPY.block(username);
+        // Launch readiness (GAIN-377): Report, after Block (design §6).
+        const report = `Report @${username}`;
         ActionSheetIOS.showActionSheetWithOptions(
           {
             title: `@${username}`,
-            options: [label, PROFILE_COPY.cancel],
+            options: [label, report, PROFILE_COPY.cancel],
             destructiveButtonIndex: blocked ? undefined : 0,
-            cancelButtonIndex: 1,
+            cancelButtonIndex: 2,
           },
           (index) => {
             setOpen(false);
+            if (index === 1) {
+              router.push(reportHref("profile", username, username));
+              return;
+            }
             if (index !== 0) {
               focusBack(ref);
               return;

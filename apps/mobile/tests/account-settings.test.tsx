@@ -251,6 +251,7 @@ describe("S1 Settings (Overload 2.0 A4 design §9; was Pitch 27C RD-17)", () => 
       "Send feedback",
       "Export your data",
       "Privacy Policy",
+      "Terms of Service",
       "About this app",
       "Sign out",
       "Delete account",

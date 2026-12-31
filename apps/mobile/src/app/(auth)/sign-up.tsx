@@ -6,7 +6,19 @@ import {
   USERNAME_HELP,
 } from "@overload/shared/accounts/validation";
 import type { SignUpRequest } from "@overload/shared/contracts/requests";
-import { PRIVACY_POLICY_URL } from "@overload/shared/legal/privacy";
+import {
+  AGE_INELIGIBLE,
+  BIRTH_DATE_INVALID,
+  BIRTH_DATE_MISSING,
+  composeBirthDate,
+  GUARDIAN_REQUIRED,
+  PRIVACY_REQUIRED,
+  TERMS_REQUIRED,
+} from "@overload/shared/accounts/age";
+import {
+  PRIVACY_VERSION,
+  TERMS_VERSION,
+} from "@overload/shared/legal/versions";
 import type { SignUpResponseDto } from "@overload/shared/contracts/account";
 import { useApi } from "../../api/ApiProvider";
 import { ApiError, MESSAGES } from "../../api/errors";
@@ -20,6 +32,14 @@ import { FormScreen } from "../../ui/FormScreen";
 import { haptic } from "../../ui/haptics";
 import { Text } from "../../ui/Text";
 import { TextField, type TextInputHandle } from "../../ui/TextField";
+import {
+  checkEligibilityForm,
+  EligibilityFields,
+  EMPTY_ELIGIBILITY,
+  typedMinor,
+  type EligibilityErrors,
+  type EligibilityValues,
+} from "../../eligibility/EligibilityFields";
 
 type Field =
   | "firstName"
@@ -47,6 +67,11 @@ function deviceTimeZone(): string {
  * invite code. The server runs the web's own signUp with every defense and
  * returns the new account's session, which the app adopts. A failed submit
  * keeps every field and resets only the single-use challenge.
+ *
+ * Launch readiness (GAIN-376): the date of birth, the guardian line for 13 to
+ * 17, and the Terms and Privacy acknowledgements, after the password and
+ * before the challenge. Under 13, no account is made and the form gives way
+ * to one plain card.
  */
 export default function SignUpScreen() {
   const api = useApi();
@@ -71,6 +96,13 @@ export default function SignUpScreen() {
   const [token, setToken] = useState<string | null>(null);
   const [challengeReset, setChallengeReset] = useState(0);
   const [pending, setPending] = useState(false);
+  const [eligibility, setEligibility] =
+    useState<EligibilityValues>(EMPTY_ELIGIBILITY);
+  const [eligibilityErrors, setEligibilityErrors] = useState<EligibilityErrors>(
+    {},
+  );
+  const [ineligible, setIneligible] = useState(false);
+  const timeZone = deviceTimeZone();
   const refs = useRef<Partial<Record<Field, TextInputHandle | null>>>({});
 
   const challenge = config?.botChallenge ?? null;
@@ -98,8 +130,20 @@ export default function SignUpScreen() {
     if (!values.password) missing.password = "Enter a password.";
     else if (!values.confirmPassword)
       missing.confirmPassword = "Enter your password again.";
-    if (Object.keys(missing).length > 0) {
+    const eligibilityProblems = checkEligibilityForm(
+      eligibility,
+      { askAge: true, askGuardian: false, timeZone },
+      {
+        birthMissing: BIRTH_DATE_MISSING,
+        birthInvalid: BIRTH_DATE_INVALID,
+        guardian: GUARDIAN_REQUIRED,
+        terms: TERMS_REQUIRED,
+        privacy: PRIVACY_REQUIRED,
+      },
+    );
+    if (Object.keys(missing).length > 0 || eligibilityProblems) {
       setFieldErrors(missing);
+      setEligibilityErrors(eligibilityProblems ?? {});
       haptic.warning();
       return;
     }
@@ -112,8 +156,20 @@ export default function SignUpScreen() {
       email: values.email.trim(),
       password: values.password,
       confirmPassword: values.confirmPassword,
-      timeZone: deviceTimeZone(),
+      timeZone,
       challengeToken: token,
+      birthDate:
+        composeBirthDate(
+          eligibility.month,
+          eligibility.day,
+          eligibility.year,
+        ) ?? undefined,
+      guardianPermission:
+        typedMinor(eligibility, timeZone) && eligibility.guardian,
+      // The server's current texts (app-config), else this build's own.
+      acceptTermsVersion: config?.legal?.termsVersion ?? TERMS_VERSION,
+      acknowledgePrivacyVersion:
+        config?.legal?.privacyVersion ?? PRIVACY_VERSION,
     };
     try {
       const result = await api.request<SignUpResponseDto>("/accounts", {
@@ -140,12 +196,27 @@ export default function SignUpScreen() {
       setChallengeReset((n) => n + 1);
       if (!(error instanceof ApiError)) {
         setFormError({ message: MESSAGES.unavailable });
+      } else if (error.code === "age_ineligible") {
+        setIneligible(true);
       } else if (
         error.code === "validation_error" &&
         Object.keys(error.details).length > 0
       ) {
-        const { challengeToken, ...fields } = error.details;
+        const {
+          challengeToken,
+          birthDate,
+          guardianPermission,
+          acceptTermsVersion,
+          acknowledgePrivacyVersion,
+          ...fields
+        } = error.details;
         setFieldErrors(fields as Partial<Record<Field, string>>);
+        setEligibilityErrors({
+          birthDate,
+          guardianPermission,
+          terms: acceptTermsVersion,
+          privacy: acknowledgePrivacyVersion,
+        });
         if (challengeToken) setFormError({ message: challengeToken });
       } else if (error.code === "conflict") {
         setFieldErrors({ email: undefined });
@@ -183,6 +254,26 @@ export default function SignUpScreen() {
       {...extra}
     />
   );
+
+  if (ineligible) {
+    return (
+      <>
+        <Stack.Screen options={{ title: "Create account" }} />
+        <FormScreen>
+          <Banner tone="info" message={AGE_INELIGIBLE} />
+          <Text tone="muted">
+            We can&apos;t create an account for you, and nothing you entered was
+            saved.
+          </Text>
+          <Button
+            label="Back to welcome"
+            variant="secondary"
+            onPress={() => router.replace("/")}
+          />
+        </FormScreen>
+      </>
+    );
+  }
 
   return (
     <>
@@ -228,6 +319,16 @@ export default function SignUpScreen() {
           textContentType: "newPassword",
           autoComplete: "new-password",
         })}
+        <EligibilityFields
+          askAge
+          values={eligibility}
+          errors={eligibilityErrors}
+          timeZone={timeZone}
+          onChange={(next, f) => {
+            setEligibility(next);
+            setEligibilityErrors((e) => ({ ...e, [f]: undefined }));
+          }}
+        />
         {challenge && challengeUsable ? (
           <BotChallenge
             config={{ siteKey: challenge.siteKey!, origin: challenge.origin! }}
@@ -282,12 +383,6 @@ export default function SignUpScreen() {
             onPress={() => void Linking.openURL(`${webOrigin()}/signup`)}
           />
         ) : null}
-        {/* OVE-265: how Overload handles what this form collects. */}
-        <Button
-          label="Privacy Policy"
-          variant="text"
-          onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}
-        />
       </FormScreen>
     </>
   );

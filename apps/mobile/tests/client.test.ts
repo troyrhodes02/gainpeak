@@ -153,6 +153,36 @@ describe("API client", () => {
     });
   });
 
+  it("declares the eligibility capability on every request (GAIN-376)", async () => {
+    const { client, calls } = setup([json(200, {})]);
+    await client.request("/me");
+    expect(headers(calls[0])["X-Overload-Client-Capabilities"]).toBe(
+      "eligibility-v1",
+    );
+  });
+
+  it("a 403 eligibility refusal asks the root to refresh GET /me (GAIN-376)", async () => {
+    const onEligibilityRequired = jest.fn();
+    const { client } = setup(
+      [
+        json(403, {
+          error: { code: "eligibility_required", message: "Finish." },
+        }),
+        json(403, { error: { code: "age_ineligible", message: "13+." } }),
+        json(403, { error: { code: "forbidden", message: "No." } }),
+      ],
+      { onEligibilityRequired },
+    );
+    await expect(client.request("/today")).rejects.toMatchObject({
+      code: "eligibility_required",
+    });
+    await expect(client.request("/today")).rejects.toMatchObject({
+      code: "age_ineligible",
+    });
+    await expect(client.request("/today")).rejects.toBeTruthy();
+    expect(onEligibilityRequired).toHaveBeenCalledTimes(2);
+  });
+
   it("426 flags the update gate", async () => {
     const { client, deps } = setup([
       json(426, { error: { code: "upgrade_required", message: "Update." } }),

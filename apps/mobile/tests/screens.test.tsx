@@ -128,6 +128,7 @@ describe.each(["light", "dark"] as const)("in %s appearance", (scheme) => {
     await type("Email", "sam@example.com");
     await type("Password", "barbell-315");
     await type("Confirm password", "barbell-315");
+    await fillEligibility();
     await fireEvent.press(
       screen.getByRole("button", { name: "Create account" }),
     );
@@ -138,6 +139,13 @@ describe.each(["light", "dark"] as const)("in %s appearance", (scheme) => {
     expect(opts).toMatchObject({ method: "POST", auth: false });
     expect(opts.body).not.toHaveProperty("inviteCode");
     expect(opts.body.timeZone).toEqual(expect.any(String));
+    // Launch readiness (GAIN-376): the date, and the versions accepted.
+    expect(opts.body).toMatchObject({
+      birthDate: "1990-05-14",
+      guardianPermission: false,
+      acceptTermsVersion: expect.any(String),
+      acknowledgePrivacyVersion: expect.any(String),
+    });
   });
 
   it("S3 adopts the returned session on success", async () => {
@@ -163,12 +171,83 @@ describe.each(["light", "dark"] as const)("in %s appearance", (scheme) => {
     ]) {
       await fireEvent.changeText(screen.getByLabelText(label), v);
     }
+    await fillEligibility();
     await fireEvent.press(
       screen.getByRole("button", { name: "Create account" }),
     );
     await waitFor(() =>
       expect(mockSession.adoptSession).toHaveBeenCalledWith(sessionDto),
     );
+  });
+
+  it("S3 sends nothing without the date of birth and both acknowledgements (GAIN-376)", async () => {
+    await render(
+      <Providers>
+        <SignUpScreen />
+      </Providers>,
+    );
+    for (const [label, v] of [
+      ["First name", "Sam"],
+      ["Last name", "Ortiz"],
+      ["Username", "sam_new"],
+      ["Email", "s@example.com"],
+      ["Password", "barbell-315"],
+      ["Confirm password", "barbell-315"],
+    ]) {
+      await fireEvent.changeText(screen.getByLabelText(label), v);
+    }
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Create account" }),
+    );
+    expect(screen.getByText("Enter your date of birth.")).toBeTruthy();
+    expect(
+      screen.getByText("Agree to the Terms of Service to continue."),
+    ).toBeTruthy();
+    expect(mockApi.request).not.toHaveBeenCalled();
+  });
+
+  it("S3 asks a 13 to 17 year old for a guardian's permission, and shows one card under 13 (GAIN-376)", async () => {
+    const year = new Date().getUTCFullYear();
+    await render(
+      <Providers>
+        <SignUpScreen />
+      </Providers>,
+    );
+    expect(screen.queryByTestId("guardian-switch")).toBeNull();
+    await fireEvent.changeText(screen.getByTestId("birth-month"), "1");
+    await fireEvent.changeText(screen.getByTestId("birth-day"), "1");
+    await fireEvent.changeText(
+      screen.getByTestId("birth-year"),
+      String(year - 15),
+    );
+    expect(screen.getByTestId("guardian-switch")).toBeTruthy();
+    mockApi.request.mockRejectedValue(
+      new ApiError(
+        "age_ineligible",
+        "GainPeak is for people 13 and older.",
+        403,
+      ),
+    );
+    for (const [label, v] of [
+      ["First name", "Sam"],
+      ["Last name", "Ortiz"],
+      ["Username", "sam_new"],
+      ["Email", "s@example.com"],
+      ["Password", "barbell-315"],
+      ["Confirm password", "barbell-315"],
+    ]) {
+      await fireEvent.changeText(screen.getByLabelText(label), v);
+    }
+    await fireEvent(screen.getByTestId("guardian-switch"), "valueChange", true);
+    await fireEvent(screen.getByTestId("terms-switch"), "valueChange", true);
+    await fireEvent(screen.getByTestId("privacy-switch"), "valueChange", true);
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Create account" }),
+    );
+    expect(
+      await screen.findByText("GainPeak is for people 13 and older."),
+    ).toBeTruthy();
+    expect(screen.queryByLabelText("Email")).toBeNull();
   });
 
   it("S3 waits for the challenge when the server requires one, and refuses when it can't be shown", async () => {
@@ -205,7 +284,7 @@ describe.each(["light", "dark"] as const)("in %s appearance", (scheme) => {
     ).toBeDisabled();
   });
 
-  it("S3 links the public privacy policy (OVE-265)", async () => {
+  it("S3 links the public privacy policy (OVE-265) and the Terms (GAIN-104)", async () => {
     const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
     await render(
       <Providers>
@@ -213,9 +292,13 @@ describe.each(["light", "dark"] as const)("in %s appearance", (scheme) => {
       </Providers>,
     );
     await fireEvent.press(
-      screen.getByRole("button", { name: "Privacy Policy" }),
+      screen.getByRole("link", { name: "Read the Privacy Policy" }),
     );
     expect(open).toHaveBeenCalledWith("https://gainpeak.app/privacy");
+    await fireEvent.press(
+      screen.getByRole("link", { name: "Read the Terms of Service" }),
+    );
+    expect(open).toHaveBeenCalledWith("https://gainpeak.app/terms");
     open.mockRestore();
   });
 
@@ -404,3 +487,11 @@ describe.each(["light", "dark"] as const)("in %s appearance", (scheme) => {
     });
   });
 });
+/** Launch readiness (GAIN-376): an adult's date and both acknowledgements. */
+async function fillEligibility() {
+  await fireEvent.changeText(screen.getByTestId("birth-month"), "5");
+  await fireEvent.changeText(screen.getByTestId("birth-day"), "14");
+  await fireEvent.changeText(screen.getByTestId("birth-year"), "1990");
+  await fireEvent(screen.getByTestId("terms-switch"), "valueChange", true);
+  await fireEvent(screen.getByTestId("privacy-switch"), "valueChange", true);
+}
