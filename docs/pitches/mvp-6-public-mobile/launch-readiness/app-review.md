@@ -36,6 +36,11 @@
 
 ## 4. Draft App Review notes (paste into App Store Connect → App Review Information → Notes)
 
+**Reconciled 2026-12-31** with the final staging implementation, the privacy audit (`app-privacy-answers.md`) and the screenshot package (GAIN-384):
+- The Permissions line now says the app doesn't read the **phone's** contacts or Apple Health. The privacy label declares Contacts (the in-app friends list) and Fitness, and the old wording ("no … contacts, health data") would read as a contradiction.
+- "The demo account has sample history" is true only after the reviewer-demo operation (§2.2) has run. If you submit before running it, delete that sentence. Otherwise the calls, trend and records shown in the screenshots won't be there for the reviewer.
+- Everything else matches build 1.1.0 (7): the account check and acceptance flow, Report and Block, the safety line, in-app deletion, no purchases, and Pro included at no charge.
+
 > GainPeak is a strength-training tracker. Lifters build their own training plan, log each workout set by set, and see a per-lift call (progress, hold, or deload) computed from their own logged sets and the rep range in their plan. It is not a coach and never generates programs.
 >
 > **Sign-in:** use the demo account provided. On first sign-in you may be asked to confirm your date of birth and accept the Terms of Service and Privacy Policy (GainPeak requires users to be 13 or older; users under 18 confirm a parent's or guardian's permission). The date of birth is used only for that check and is not stored. You can also create a new account from the sign-up screen.
@@ -48,7 +53,7 @@
 >
 > **Account deletion:** You → Settings → Delete account, confirmed with the account password. It deletes the account and its data.
 >
-> **Permissions:** the camera, microphone (video recording) and photo-library add permissions are requested only when the user makes a progress card. The app uses no location, contacts, health data, tracking or push notifications.
+> **Permissions:** the camera, microphone (video recording) and photo-library add permissions are requested only when the user makes a progress card. The app doesn't use location, the phone's contacts, Apple Health, tracking or push notifications. The friends list lives inside GainPeak and is declared in App Privacy.
 >
 > **Safety:** calls and suggested weights are estimates from the user's own log, not medical advice. The Terms of Service (https://gainpeak.app/terms) and Privacy Policy (https://gainpeak.app/privacy) are linked in Settings and at sign-up.
 
