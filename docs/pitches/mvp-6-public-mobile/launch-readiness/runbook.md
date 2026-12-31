@@ -129,6 +129,7 @@ Each step needs your approval at the point marked **owner**.
    - Keep the published Release B id `2026-12-24-help-and-guides`. Never ship the staging id.
 3. **Release branch from `main`** (run step):
    - cherry-pick `c68aee06`, `b8152e8c` and this PR's commit, plus the step 2 edits;
+   - also cherry-pick the GAIN-385 fix (#561, `FormScreen` insets: Profile's Save and every account form). It is iPhone-only, so it reaches users only through build 7. Cherry-pick the 2026-12-31 docs too (App Privacy, listing, App Review notes). If you approve the Privacy Policy wording in `app-privacy-answers.md`, add it here as well;
    - compare the diff with staging, run the full suite and the build, and open the release PR to `main`.
 4. **owner — Production migrations.** Take a backup, then apply `a0_account_eligibility` and `a1_content_reports` to `gainpeak-prod`. They are additive, and they must be in place before the code deploys. Confirm `OVERLOAD_ELIGIBILITY_ENFORCEMENT` is **unset** on Production.
 5. **owner — merge the release PR.** This publishes `/terms` and the updated `/privacy`.
@@ -148,7 +149,8 @@ Each step needs your approval at the point marked **owner**.
    - The runtime fingerprint changes (R-8), so any later OTA must target build 7's runtime.
 8. **owner — App Store Connect:**
    - set the age rating (§5);
-   - answer App Privacy (`app-privacy-answers.md`);
+   - answer App Privacy (`app-privacy-answers.md`): make the five changes at the top of that file, then publish;
+   - enter the description and access wording (`app-store-listing.md`), and upload the six screenshots to the iPhone 6.3" (Dynamic Island, medium) slot in order 01 to 06 (`docs/marketing/appstore-screenshots.md`);
    - add the App Review notes and the sign-in (`app-review.md`);
    - submit: `npm run mobile:submit:production -- --id <build>` (dry run first).
 9. **owner — TestFlight and Release B.** Give testers build 7. Release B notes, which keep their id, go out when testers have it.
