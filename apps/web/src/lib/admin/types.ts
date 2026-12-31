@@ -62,7 +62,14 @@ export type AuditKind =
   | "feedback_recategorized"
   // Plans, Billing & Promo Codes: owner grant/revoke of complimentary Pro.
   | "comp_granted"
-  | "comp_revoked";
+  | "comp_revoked"
+  // Launch readiness (GAIN-376/377).
+  | "age_determination_cleared"
+  | "report_resolved"
+  | "profile_display_name_cleared"
+  | "profile_bio_cleared"
+  | "share_revoked_by_admin"
+  | "invitation_withdrawn_by_admin";
 
 export type AdminOverviewDto = {
   /** The admin's own timezone: "today" and "this month" (R13). */
@@ -190,6 +197,18 @@ export function auditActionText(line: Pick<AuditLineDto, "kind" | "detail">) {
       return "granted complimentary Pro";
     case "comp_revoked":
       return "revoked complimentary Pro";
+    case "age_determination_cleared":
+      return "cleared the age check so it can be redone";
+    case "report_resolved":
+      return "resolved a report";
+    case "profile_display_name_cleared":
+      return "cleared the display name";
+    case "profile_bio_cleared":
+      return "cleared the bio";
+    case "share_revoked_by_admin":
+      return "revoked a share link";
+    case "invitation_withdrawn_by_admin":
+      return "withdrew an invitation";
   }
 }
 

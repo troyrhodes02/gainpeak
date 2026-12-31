@@ -8,6 +8,7 @@ import { mobileRoute } from "@/lib/api/mobile/pipeline";
  * is uploaded again. The same submission the web's Send feedback uses; it
  * reaches the existing admin inbox.
  */
-export const POST = mobileRoute(async ({ account, request }) =>
-  submitFeedbackFromRequest(account, request),
+export const POST = mobileRoute(
+  async ({ account, request }) => submitFeedbackFromRequest(account, request),
+  { eligibility: "exempt" },
 );

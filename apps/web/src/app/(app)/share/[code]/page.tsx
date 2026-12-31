@@ -13,6 +13,7 @@ import {
 } from "@/components/sharing/share-import-forms";
 import { AddBlockForm } from "@/components/social/add-block-form";
 import { BlockPreview } from "@/components/social/block-preview";
+import { ReportLink } from "@/components/social/report-link";
 
 export const metadata = { title: "Shared workout · GainPeak" };
 
@@ -106,6 +107,9 @@ export default async function SharedWorkoutPage({
           earliestDate={preview.options.earliestDate}
           blockedReason={blocked ? SHARE_COPY.exerciseUnavailable : null}
         />
+      )}
+      {preview.isOwn ? null : (
+        <ReportLink target="share_link" refValue={code!} label="Report this" />
       )}
     </section>
   );

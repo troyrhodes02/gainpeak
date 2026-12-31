@@ -90,6 +90,8 @@ it("only the export route and the delete-account flow use the data-rights guard"
       "src/app/(app)/settings/delete-account/actions.ts",
       "src/app/(app)/settings/export/route.ts",
       "src/app/suspended/delete-account/page.tsx",
+      // Launch readiness (GAIN-376): the same delete flow from the gate.
+      "src/app/eligibility/delete-account/page.tsx",
       "src/lib/data/account.ts",
     ].sort(),
   );

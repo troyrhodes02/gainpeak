@@ -70,6 +70,10 @@ const mockToast = jest.fn();
 jest.mock("sonner", () => ({ toast: (...a: unknown[]) => mockToast(...a) }));
 const mockRelationship = jest.fn();
 const mockSendTo = jest.fn();
+// Launch readiness (GAIN-377): the person menu's Report dialog.
+jest.mock("@/app/(app)/report-actions", () => ({
+  reportAction: jest.fn(async () => ({ ok: true })),
+}));
 jest.mock("@/app/(app)/people/actions", () => ({
   relationshipAction: (...a: unknown[]) => mockRelationship(...a),
   sendToPersonAction: (...a: unknown[]) => mockSendTo(...a),

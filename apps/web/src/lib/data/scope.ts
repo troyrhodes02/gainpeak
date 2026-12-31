@@ -74,7 +74,13 @@ export function ownedModels(): string[] {
  * scopeArgs refuses them like any unowned model — the account-scoped client
  * can never reach one.
  */
-export const ADMIN_ONLY_MODELS: readonly string[] = ["AdminAuditEntry"];
+export const ADMIN_ONLY_MODELS: readonly string[] = [
+  "AdminAuditEntry",
+  // Launch readiness (GAIN-377): lifters' reports. No owner column and no
+  // foreign keys; lifters write it only through src/lib/social/reports.ts and
+  // admins read it only through src/lib/data/admin/reports.ts.
+  "ContentReport",
+];
 
 /**
  * Pre-authentication infrastructure that belongs to no account (Public

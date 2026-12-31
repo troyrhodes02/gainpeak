@@ -244,7 +244,7 @@ function AdminReports({ t }: { t: Th }) {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
         <Title>Reports</Title>
         <div style={{ display: "flex", gap: 4, ...ty.label }}>
-          {["Open (2)", "Actioned", "Dismissed"].map((x, i) => (
+          {["Open (2)", "Upheld", "Dismissed"].map((x, i) => (
             <span key={x} style={{ padding: "6px 12px", borderRadius: 999, background: i === 0 ? t.surfaceRaised : "transparent", boxShadow: i === 0 ? `inset 0 0 0 1px ${t.edge}` : undefined }}>{x}</span>
           ))}
         </div>
@@ -272,7 +272,7 @@ function AdminReports({ t }: { t: Th }) {
           {["Clear display name", "Clear bio", "Suspend account"].map((x) => <span key={x} style={{ width: 180 }}><Btn t={t} kind="outline">{x}</Btn></span>)}
         </div>
         <label style={{ display: "grid", gap: 6, ...ty.caption }}>Resolution note (required)<input style={{ height: 40, borderRadius: 12, border: `1px solid ${t.edgeStrong}`, background: t.surface, color: t.text, padding: "0 12px" }} /></label>
-        <div style={{ display: "flex", gap: 8 }}><span style={{ width: 180 }}><Btn t={t}>Resolve: actioned</Btn></span><span style={{ width: 180 }}><Btn t={t} kind="outline">Resolve: dismissed</Btn></span></div>
+        <div style={{ display: "flex", gap: 8 }}><span style={{ width: 180 }}><Btn t={t}>Resolve: upheld</Btn></span><span style={{ width: 180 }}><Btn t={t} kind="outline">Resolve: dismissed</Btn></span></div>
       </div>
     </Card>
   );

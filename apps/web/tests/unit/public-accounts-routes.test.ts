@@ -76,6 +76,7 @@ describe("public paths (PA3 / R9)", () => {
     "/changelog",
     "/privacy", // OVE-265
     "/help", // Overload 2.0 A5: the public Help & guides
+    "/terms", // GAIN-104: the Terms of Service
     "/robots.txt",
     "/sitemap.xml",
     "/manifest.webmanifest",

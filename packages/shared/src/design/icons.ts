@@ -96,6 +96,8 @@ export const icons = {
   tour: { lucide: "compass", sf: "safari" },
   export: { lucide: "download", sf: "square.and.arrow.down" },
   privacyPolicy: { lucide: "file-text", sf: "doc.text" },
+  // Launch readiness (GAIN-104): the Terms of Service.
+  terms: { lucide: "scroll-text", sf: "doc.plaintext" },
   about: { lucide: "info", sf: "info.circle" },
   diagnostics: { lucide: "activity", sf: "waveform.path.ecg" },
   signOut: { lucide: "log-out", sf: "rectangle.portrait.and.arrow.right" },
@@ -162,6 +164,8 @@ export const icons = {
   requested: { lucide: "clock", sf: "clock" },
   /** A blocked account (the note, Blocked accounts). */
   blockedPerson: { lucide: "ban", sf: "nosign" },
+  // Launch readiness (GAIN-377): Report a person, invitation or share link.
+  report: { lucide: "flag", sf: "flag" },
   /** A person who can't be found. */
   personNotFound: { lucide: "user-x", sf: "person.crop.circle.badge.xmark" },
   /** Open History's calendar at a month. */

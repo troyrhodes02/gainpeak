@@ -107,7 +107,7 @@ If either is missing, the server answers with a field error: "Agree to the Terms
 ## 7. Admin: Reports (web-only, `/admin/reports`)
 
 - **Placement:** beside Feedback in the admin navigation, with the open count.
-- **List:** tabs Open / Actioned / Dismissed. Each row shows when, what (Profile / Invitation / Share link), the reported @username, the reason, and the reporter's @username, oldest open first.
+- **List:** tabs Open / Upheld / Dismissed. Each row shows when, what (Profile / Invitation / Share link), the reported @username, the reason, and the reporter's @username, oldest open first.
 - **Detail page:**
   - **What was reported.** The snapshot copied at report time: the display name and bio, or the shared title and item names. These are words the reported person published, never training numbers.
   - The reporter's note.
@@ -118,7 +118,7 @@ If either is missing, the server answers with a field error: "Agree to the Terms
   - **Revoke share link** (share-link reports);
   - **Withdraw invitation** (invitation reports);
   - **Suspend account**, which links to the existing account action;
-  - **Resolve**, with a required one-line note: **Actioned** or **Dismissed**.
+  - **Resolve**, with a required one-line note: **Upheld** or **Dismissed**.
 
 ## 8. Training-safety line (GAIN-379)
 

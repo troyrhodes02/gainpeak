@@ -62,6 +62,7 @@ describe("every operator connection is identity-guarded", () => {
         "scripts/operator/migrate-dev/cli.ts",
         "scripts/operator/plan-import-cleanup/cli.ts",
         "scripts/operator/provision-dev-test-user/cli.ts",
+        "scripts/operator/reviewer-demo/cli.ts",
         "scripts/qa-fixture/cli.ts",
       ].sort(),
     );
@@ -106,6 +107,9 @@ describe("production policy per tool (no implicit production fallback)", () => {
     "scripts/operator/account-ownership/cli.ts": "explicit-opt-in",
     // Runbook-sanctioned on-demand retention purge (G3); same opt-in as the rest.
     "scripts/operator/plan-import-cleanup/cli.ts": "explicit-opt-in",
+    // Launch readiness R-7 (GAIN-380): the App Review account's synthetic
+    // history, create-only, after owner approval of the reported plan.
+    "scripts/operator/reviewer-demo/cli.ts": "explicit-opt-in",
   };
 
   it.each(Object.entries(POLICY))("%s uses policy %s", (file, policy) => {

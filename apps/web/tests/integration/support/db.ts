@@ -57,10 +57,19 @@ export const APP_TABLES = [
   "api_idempotency_keys",
   // Friends & Workout Sharing (Pitch 27): owned share links.
   "workout_shares",
+  // Launch readiness (a0, a1): owned acceptances (reachable via the profiles
+  // CASCADE, listed for clarity) and the admin-only reports (no foreign keys,
+  // so they must be truncated explicitly).
+  "legal_acceptances",
+  "content_reports",
 ] as const;
 
 /** Tables that belong to no account (spec 17 R11): no owner column at all. */
-export const ADMIN_ONLY_TABLES: readonly string[] = ["admin_audit_entries"];
+export const ADMIN_ONLY_TABLES: readonly string[] = [
+  "admin_audit_entries",
+  // Launch readiness (GAIN-377): lifters' reports, admin-only.
+  "content_reports",
+];
 
 /**
  * Every application table with no owner column: the admin audit log (spec 17

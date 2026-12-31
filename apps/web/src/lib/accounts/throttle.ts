@@ -33,7 +33,9 @@ export type ThrottleAction =
   | "password_reset_request"
   | "mobile_api_request"
   | "people_search"
-  | "social_send";
+  | "social_send"
+  | "age_check"
+  | "content_report";
 
 /**
  * Fixed-window length, in seconds. Attempts are bucketed by `floor(now /
@@ -63,10 +65,20 @@ export const SOCIAL_SEND_LIMIT = 30;
 export const SOCIAL_SEND_WINDOW_SECONDS = 60 * 60;
 
 /** The actions keyed by an account id: their earlier windows are pruned. */
+/**
+ * Launch readiness: refused under-13 sign-ups per hashed request fingerprint
+ * (GAIN-376, spec RD-6), and content reports per account (GAIN-377, RD-7).
+ */
+export const AGE_CHECK_LIMIT = 5;
+export const AGE_CHECK_WINDOW_SECONDS = 60 * 60;
+export const CONTENT_REPORT_LIMIT = 10;
+export const CONTENT_REPORT_WINDOW_SECONDS = 24 * 60 * 60;
+
 export const ACCOUNT_KEYED_THROTTLES: readonly ThrottleAction[] = [
   "mobile_api_request",
   "people_search",
   "social_send",
+  "content_report",
 ];
 
 /** Each action's fixed window and limit. The pre-auth doors are unchanged. */
@@ -90,6 +102,14 @@ export const THROTTLE_POLICIES: Readonly<
   social_send: {
     limit: SOCIAL_SEND_LIMIT,
     windowSeconds: SOCIAL_SEND_WINDOW_SECONDS,
+  },
+  age_check: {
+    limit: AGE_CHECK_LIMIT,
+    windowSeconds: AGE_CHECK_WINDOW_SECONDS,
+  },
+  content_report: {
+    limit: CONTENT_REPORT_LIMIT,
+    windowSeconds: CONTENT_REPORT_WINDOW_SECONDS,
   },
 };
 

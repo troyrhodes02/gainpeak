@@ -115,7 +115,7 @@ The profile read joins `legal_acceptances` for the two required versions in the 
 
 **Admin** (`/admin/reports`, `/admin/reports/[id]`):
 - list and detail;
-- actions: `resolveReport` (actioned or dismissed, note required), `clearProfileField` (displayName or bio set to null), `revokeShareByAdmin`, `withdrawInvitationByAdmin`;
+- actions: `resolveReport` (upheld or dismissed, note required), `clearProfileField` (displayName or bio set to null), `revokeShareByAdmin`, `withdrawInvitationByAdmin`;
 - each action is audited, inside `inAdminTx`;
 - the admin gate gains `ContentReport` rules, `Profile` display name and bio (read, and clearing to null), `WorkoutShare` (`revokedAt`), and `ShareInvitation` (`status`, `respondedAt`).
 

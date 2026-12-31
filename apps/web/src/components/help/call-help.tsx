@@ -1,5 +1,6 @@
 import type { CallHelp } from "@overload/shared/help/contextual";
 import { HelpSteps, HelpText, ToneTag } from "./article-body";
+import { SafetyNote } from "@/components/progression/safety-note";
 
 /**
  * CX1 The call sheet's explanation (Overload 2.0 A5, design §12 CX1;
@@ -9,7 +10,14 @@ import { HelpSteps, HelpText, ToneTag } from "./article-body";
  * computes, rounds or rewords a value: every number is one the call already
  * carried or one the shared progression config supplies. Pure markup.
  */
-export function CallHelpView({ model }: { model: CallHelp }) {
+export function CallHelpView({
+  model,
+  onLearnMore,
+}: {
+  model: CallHelp;
+  /** Launch readiness (GAIN-379): opens the safety line's article. */
+  onLearnMore?: () => void;
+}) {
   return (
     <div className="grid gap-3" data-call-help="">
       <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -29,6 +37,7 @@ export function CallHelpView({ model }: { model: CallHelp }) {
         <HelpText text={model.explanation} />
       </p>
       {model.steps.length > 0 ? <HelpSteps items={model.steps} /> : null}
+      <SafetyNote onLearnMore={onLearnMore} />
     </div>
   );
 }

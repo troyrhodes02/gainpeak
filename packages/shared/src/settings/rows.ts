@@ -25,6 +25,7 @@ export type SettingsRowId =
   | "feedback"
   | "export"
   | "privacyPolicy"
+  | "terms"
   | "about"
   | "diagnostics"
   | "admin"
@@ -141,6 +142,13 @@ export const SETTINGS_ROWS: readonly SettingsGroupDef[] = [
         id: "privacyPolicy",
         title: "Privacy Policy",
         icon: "privacyPolicy",
+        clients: BOTH,
+      },
+      // Launch readiness (GAIN-104).
+      {
+        id: "terms",
+        title: "Terms of Service",
+        icon: "terms",
         clients: BOTH,
       },
     ],

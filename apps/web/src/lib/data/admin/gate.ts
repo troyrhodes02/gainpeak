@@ -10,6 +10,8 @@
  *  - feedback messages, with category and handled state the only writable
  *    fields;
  *  - the audit log, create and read only (no update, no delete);
+ *  - lifters' reports, and the reported share link or invitation's title and
+ *    state (Launch readiness GAIN-377);
  *  - for Mesocycle and LoggedSet, ONLY "which accounts have at least one row"
  *    (groupBy userId, nothing else): their training content is unreachable,
  *    and no other training model is reachable at all.
@@ -51,13 +53,30 @@ export const PROFILE_ADMIN_FIELDS = [
   // account signed up from — account metadata, aggregated on the Overview,
   // never writable (status stays the only writable Profile field).
   "signupCampaign",
+  // Launch readiness (GAIN-376/377): the words a lifter published on their
+  // profile (shown to others, never training content), readable so a report
+  // can be reviewed and clearable (to null only, by the reports module); and
+  // the age check's OUTCOME (never a date of birth), readable so an under-13
+  // account can be found and clearable so a mistaken outcome can be redone.
+  "displayName",
+  "bio",
+  "ageEligibility",
+  "ageDeterminedAt",
+  "guardianPermissionAt",
 ] as const;
 
 const RULES: Record<string, Rule> = {
   Profile: {
     ops: set("findMany", "findUnique", "count", "updateMany"),
     fields: set(...PROFILE_ADMIN_FIELDS),
-    writable: set("status"),
+    writable: set(
+      "status",
+      "displayName",
+      "bio",
+      "ageEligibility",
+      "ageDeterminedAt",
+      "guardianPermissionAt",
+    ),
   },
   TourProgress: {
     ops: set("findMany"),
@@ -154,6 +173,39 @@ const RULES: Record<string, Rule> = {
       "redeemedAt",
       "createdAt",
     ),
+  },
+  // Launch readiness (GAIN-377): lifters' reports. The snapshot holds only
+  // the published words the reporter saw (names, titles, exercise names).
+  ContentReport: {
+    ops: set("findMany", "findUnique", "count", "updateMany"),
+    fields: set(
+      "id",
+      "reporterUserId",
+      "reportedUserId",
+      "targetKind",
+      "targetRef",
+      "snapshot",
+      "reason",
+      "note",
+      "status",
+      "resolution",
+      "resolvedByUserId",
+      "createdAt",
+      "resolvedAt",
+    ),
+    writable: set("status", "resolution", "resolvedByUserId", "resolvedAt"),
+  },
+  // A reported share link or invitation: its title and state only (never the
+  // snapshot through this path), revocable or withdrawable by the owner.
+  WorkoutShare: {
+    ops: set("findMany", "updateMany"),
+    fields: set("id", "userId", "code", "kind", "title", "revokedAt"),
+    writable: set("revokedAt"),
+  },
+  ShareInvitation: {
+    ops: set("findMany", "updateMany"),
+    fields: set("id", "userId", "kind", "title", "status", "respondedAt"),
+    writable: set("status", "respondedAt"),
   },
   AdminAuditEntry: {
     ops: set("create", "findMany", "count"),

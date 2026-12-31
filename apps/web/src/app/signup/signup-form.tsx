@@ -23,6 +23,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  checkEligibilityForm,
+  ELIGIBILITY_FIELD_IDS,
+  EligibilityFields,
+} from "@/components/auth/eligibility-fields";
+import {
+  PRIVACY_VERSION,
+  TERMS_VERSION,
+} from "@overload/shared/legal/versions";
+import { AGE_INELIGIBLE } from "@overload/shared/accounts/age";
+import {
   checkEmail,
   checkName,
   checkUsername,
@@ -51,7 +61,14 @@ const FIELD_ORDER: SignUpField[] = [
   "email",
   "password",
   "confirmPassword",
+  "birthDate",
+  "guardianPermission",
+  "terms",
+  "privacy",
 ];
+
+/** Remembered for the browser session (a nudge; the server decides). */
+const AGE_REFUSED_KEY = "gp-age-refused";
 
 /**
  * Name, username, email, and the password typed twice (OVE-50), plus an
@@ -92,15 +109,38 @@ export function SignupForm({ view }: { view: SignupViewDto }) {
   const passwordRef = useRef<HTMLInputElement>(null);
   const confirmPasswordRef = useRef<HTMLInputElement>(null);
   // Only called from effects and handlers, never during render.
-  const refFor = (field: SignUpField): RefObject<HTMLInputElement | null> =>
-    ({
+  const focusField = (field: SignUpField) => {
+    const refs: Partial<
+      Record<SignUpField, RefObject<HTMLInputElement | null>>
+    > = {
       firstName: firstNameRef,
       lastName: lastNameRef,
       username: usernameRef,
       email: emailRef,
       password: passwordRef,
       confirmPassword: confirmPasswordRef,
-    })[field];
+    };
+    const ref = refs[field];
+    if (ref) ref.current?.focus();
+    else
+      document
+        .getElementById(
+          ELIGIBILITY_FIELD_IDS[field as keyof typeof ELIGIBILITY_FIELD_IDS],
+        )
+        ?.focus();
+  };
+  // Launch readiness (GAIN-376): an under-13 refusal replaces the form for the
+  // rest of the browser session.
+  const [ageRefused, setAgeRefused] = useState(false);
+  useEffect(() => {
+    try {
+      if (state.ageIneligible) sessionStorage.setItem(AGE_REFUSED_KEY, "1");
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reads browser storage after hydration
+      if (sessionStorage.getItem(AGE_REFUSED_KEY)) setAgeRefused(true);
+    } catch {
+      if (state.ageIneligible) setAgeRefused(true);
+    }
+  }, [state.ageIneligible]);
   const errors = { ...state.fieldErrors, ...clientErrors };
   // The invite error is the server's wrong-code result (shown alone) or the
   // client-side presence check.
@@ -118,7 +158,7 @@ export function SignupForm({ view }: { view: SignupViewDto }) {
       return;
     }
     const first = FIELD_ORDER.find((f) => state.fieldErrors[f]);
-    refFor(first ?? "email").current?.focus();
+    focusField(first ?? "email");
   }, [state]);
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -150,10 +190,11 @@ export function SignupForm({ view }: { view: SignupViewDto }) {
     if (!password) found.password = "Enter a password.";
     else if (!confirm) found.confirmPassword = "Enter your password again.";
     else if (confirm !== password) found.confirmPassword = PASSWORDS_DIFFER;
+    Object.assign(found, checkEligibilityForm(data, true, timeZone || "UTC"));
     setClientErrors(found);
     const firstBad = FIELD_ORDER.find((f) => found[f]);
     if (firstBad) {
-      refFor(firstBad).current?.focus();
+      focusField(firstBad);
       return;
     }
     // The challenge must have produced a token; the button is disabled until
@@ -177,6 +218,20 @@ export function SignupForm({ view }: { view: SignupViewDto }) {
         {errors[field]}
       </p>
     ) : null;
+
+  if (ageRefused) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-[23px] leading-7 font-medium tracking-[-0.022em]">
+          You can&apos;t create an account
+        </h1>
+        <p className="text-sm text-muted-foreground">{AGE_INELIGIBLE}</p>
+        <Button asChild variant="outline" className="h-11 w-full">
+          <Link href="/login">Back to sign in</Link>
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-4">
@@ -310,6 +365,20 @@ export function SignupForm({ view }: { view: SignupViewDto }) {
         />
         {fieldError("confirmPassword")}
       </div>
+
+      <EligibilityFields
+        askAge
+        termsVersion={TERMS_VERSION}
+        privacyVersion={PRIVACY_VERSION}
+        errors={{
+          birthDate: errors.birthDate,
+          guardianPermission: errors.guardianPermission,
+          terms: errors.terms,
+          privacy: errors.privacy,
+        }}
+        timeZone={timeZone || "UTC"}
+        onChange={(f) => clear(f)}
+      />
 
       {state.formError === "email_taken" ? (
         <Alert variant="destructive">

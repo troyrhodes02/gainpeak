@@ -43,6 +43,8 @@ it("reaches only the declared models", () => {
     // training content). Entitlement is writable (comp grant/revoke); the
     // Stripe mirror and promo redemptions are read-only.
     "BillingAccount",
+    // Launch readiness (GAIN-377): lifters' reports (published words only).
+    "ContentReport",
     "Entitlement",
     "Feedback",
     "FeedbackAttachment",
@@ -50,7 +52,11 @@ it("reaches only the declared models", () => {
     "Mesocycle",
     "Profile",
     "PromoRedemption",
+    // Launch readiness (GAIN-377): the reported invitation's title and state.
+    "ShareInvitation",
     "TourProgress",
+    // Launch readiness (GAIN-377): the reported share link's title and state.
+    "WorkoutShare",
   ]);
   const every = Prisma.dmmf.datamodel.models.map((m) => m.name);
   for (const model of every.filter(

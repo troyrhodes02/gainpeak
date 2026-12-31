@@ -148,4 +148,6 @@ export const ISOLATION_COVERAGE: Record<string, string[]> = {
     "mobile-idempotency.int.test.ts",
     "account-deletion.int.test.ts",
   ],
+  // Launch readiness (GAIN-376): acceptance records.
+  LegalAcceptance: ["eligibility.int.test.ts", "account-deletion.int.test.ts"],
 };

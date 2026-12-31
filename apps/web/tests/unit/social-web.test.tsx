@@ -35,6 +35,10 @@ jest.mock("@/app/(app)/shared/actions", () => ({
   addSharedBlockAction: jest.fn(),
 }));
 const mockUpdate = jest.fn();
+// Launch readiness (GAIN-377): the Report dialog's server action.
+jest.mock("@/app/(app)/report-actions", () => ({
+  reportAction: jest.fn(async () => ({ ok: true })),
+}));
 jest.mock("@/app/(app)/people/actions", () => ({
   updateSocialAction: (...a: unknown[]) => mockUpdate(...a),
 }));

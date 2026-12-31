@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import {
   Ban,
   ChevronDown,
+  Flag,
   Clock,
   Ellipsis,
   Send,
@@ -37,6 +38,7 @@ import type { RelationshipValue } from "@overload/shared/social/copy";
 import { SOCIAL_COPY } from "@overload/shared/social/copy";
 import { PROFILE_COPY } from "@overload/shared/profile/copy";
 import { cn } from "@/lib/utils";
+import { ReportDialog } from "./report-dialog";
 
 /** One relationship action button (the shared invitation page, Blocked accounts). */
 export function RelationshipButton({
@@ -433,6 +435,7 @@ export function PersonMenu({
 }) {
   const { pending, error, run, ask, dialog } = useRelationship(username);
   const menuRef = useRef<HTMLButtonElement>(null);
+  const [reporting, setReporting] = useState(false);
   return (
     <span className={cn("relative inline-flex", className)}>
       <DropdownMenu>
@@ -464,8 +467,28 @@ export function PersonMenu({
               {SOCIAL_COPY.block(username)}
             </DropdownMenuItem>
           )}
+          {/* Launch readiness (GAIN-377): after Block. */}
+          <DropdownMenuItem
+            className={MENU_ITEM}
+            onSelect={() => setReporting(true)}
+          >
+            <Flag aria-hidden strokeWidth={2} />
+            Report
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      <ReportDialog
+        open={reporting}
+        onOpenChange={setReporting}
+        target="profile"
+        refValue={username}
+        username={username}
+        onBlock={
+          relationship === "blocked"
+            ? undefined
+            : () => ask("block", menuRef.current)
+        }
+      />
       {error ? (
         <span
           role="alert"

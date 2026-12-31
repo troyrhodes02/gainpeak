@@ -400,4 +400,38 @@ export const SHARING_ARTICLES: readonly HelpArticle[] = [
     audience: "all",
     lastReviewed: PAGES_REVIEWED,
   },
+  // Launch readiness (GAIN-377).
+  {
+    id: "report-someone",
+    title: "Report a person or something shared with you",
+    summary:
+      "Report a profile, an invitation or a share link that breaks the rules, without the person being told who reported it.",
+    topic: "sharing",
+    questions: [
+      "report someone",
+      "report a user",
+      "report abuse",
+      "someone is harassing me",
+      "report an offensive name",
+    ],
+    synonyms: ["report", "abuse", "harassment", "offensive", "spam", "flag"],
+    body: [
+      p(
+        "Use **Report** on a person's profile (in the **···** menu), on an invitation they sent you, or at the bottom of a share link you opened.",
+      ),
+      p(
+        "Choose a reason and, if you like, add a note. They won't be told who reported them. We aim to review reports within 24 hours.",
+      ),
+      p(
+        "Reporting doesn't block anyone. To stop hearing from them straight away, **Block** them too; it's offered after you report.",
+      ),
+      p(
+        "You can also email support@gainpeak.app. The Terms of Service explain what isn't allowed and what we may do.",
+      ),
+    ],
+    deepLinks: [{ destination: "friends" }, { destination: "terms" }],
+    related: ["block-someone", "what-friends-can-see"],
+    audience: "all",
+    lastReviewed: "2026-12-30",
+  },
 ];
