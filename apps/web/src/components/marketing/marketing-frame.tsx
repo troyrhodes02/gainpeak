@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PRIVACY_POLICY_PATH } from "@overload/shared/legal/privacy";
+import { TERMS_PATH } from "@overload/shared/legal/versions";
 import { GainPeakLockup } from "@/components/brand/gainpeak-lockup";
 import { ModeCta } from "./mode-cta";
 import { SiteLinks } from "./marketing-nav";
@@ -60,6 +61,7 @@ const FOOTER_LINKS = [
   { href: "/changelog", label: "Changelog" },
   { href: "/help", label: "Help" },
   { href: PRIVACY_POLICY_PATH, label: "Privacy Policy" },
+  { href: TERMS_PATH, label: "Terms of Service" },
 ] as const;
 
 export function MarketingFooter() {

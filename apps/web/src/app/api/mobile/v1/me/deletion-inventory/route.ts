@@ -7,6 +7,7 @@ import { mobileRoute } from "@/lib/api/mobile/pipeline";
  * would remove, in the lifter's own numbers (Pitch 21j E8), the web delete
  * page's inventory. Read-only.
  */
-export const GET = mobileRoute(async ({ account }) =>
-  apiJson(await readDeletionInventory(account)),
+export const GET = mobileRoute(
+  async ({ account }) => apiJson(await readDeletionInventory(account)),
+  { eligibility: "exempt" },
 );

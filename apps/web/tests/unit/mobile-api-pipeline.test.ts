@@ -53,6 +53,12 @@ beforeEach(() => {
   resolveExistingAccountState.mockReset().mockResolvedValue({
     account,
     status: "active",
+    eligibility: {
+      state: "complete",
+      needs: [],
+      termsVersion: "2026-12-31",
+      privacyVersion: "2026-12-31",
+    },
     lastActiveOn: null,
   });
   touchLastActive.mockReset();

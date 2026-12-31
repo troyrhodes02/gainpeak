@@ -1,4 +1,9 @@
 import type { Account } from "@/lib/data/account";
+import { submitEligibility } from "@/lib/data/eligibility";
+import {
+  PRIVACY_VERSION,
+  TERMS_VERSION,
+} from "@overload/shared/legal/versions";
 import { buildAccountExport } from "@/lib/accounts/export";
 import { activateMesocycle } from "@/lib/plan/mesocycles";
 import { addSessionExercise } from "@/lib/plan/sessions";
@@ -164,6 +169,16 @@ async function populate(account: Account, lib: Lib, label: string) {
       responseBody: { id: oldGym.id },
     },
   });
+  // Launch readiness (GAIN-376): an age outcome and two acceptances.
+  await submitEligibility(
+    account,
+    {
+      birthDate: "1990-05-05",
+      acceptTermsVersion: TERMS_VERSION,
+      acknowledgePrivacyVersion: PRIVACY_VERSION,
+    },
+    "web",
+  );
   // Week schedule adjustments (OVE-240): a one-week move (next week's
   // occurrence trained a day later), written as the scoped client stamps it.
   await account.db.scheduleMove.create({
@@ -226,6 +241,7 @@ const LIST_SECTION_KEY: Record<
   WorkoutShare: "workoutShares",
   ShareInvitation: "shareInvitations",
   UserBlock: "userBlocks",
+  LegalAcceptance: "legalAcceptances",
 };
 
 const LIST_SECTIONS = ACCOUNT_DELETION_ORDER.filter(

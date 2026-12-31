@@ -20,6 +20,8 @@ export const API_ERROR_STATUS: Readonly<Record<ApiErrorCode, number>> = {
   not_found: 404,
   conflict: 409,
   upgrade_required: 426,
+  eligibility_required: 403,
+  age_ineligible: 403,
   rate_limited: 429,
   internal_error: 500,
   import_unavailable: 503,

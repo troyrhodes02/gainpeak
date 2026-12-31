@@ -99,6 +99,8 @@ const SPEC_ARTICLES: Record<string, [string, string][]> = {
       "Make a progress card from a new best set",
     ],
     ["block-someone", "Remove a friend or block someone"],
+    // Launch readiness (GAIN-377).
+    ["report-someone", "Report a person or something shared with you"],
   ],
   account: [
     ["free-and-pro", "What's free and what's in Pro"],
@@ -236,7 +238,7 @@ describe("the catalogue's shape (spec §9)", () => {
 
   it("holds the 62 articles of spec §9, B's your-profile, C's show-to-friends and A4c's use-kilograms-or-pounds, in order, with their titles", () => {
     const expected = Object.values(SPEC_ARTICLES).flat();
-    expect(HELP_ARTICLES).toHaveLength(65);
+    expect(HELP_ARTICLES).toHaveLength(66);
     expect(HELP_ARTICLES.map((a) => [a.id, a.title])).toEqual(expected);
     for (const [topic, list] of Object.entries(SPEC_ARTICLES)) {
       expect(articlesInTopic(topic as never, "web").map((a) => a.id)).toEqual(
@@ -255,10 +257,11 @@ describe("the catalogue's shape (spec §9)", () => {
   it("counts per platform: 65 on the web, 63 on iPhone; Logging 13; Friends and sharing 9; Account and Pro 8 and 6", () => {
     const counts = (pl: "web" | "ios") =>
       HELP_TOPICS.map((t) => articlesInTopic(t.id, pl).length);
-    expect(counts("web")).toEqual([6, 13, 9, 10, 6, 9, 8, 4]);
-    expect(counts("ios")).toEqual([6, 13, 9, 10, 6, 9, 6, 4]);
-    expect(articlesFor("web")).toHaveLength(65);
-    expect(articlesFor("ios")).toHaveLength(63);
+    // Launch readiness (GAIN-377): report-someone in Friends and sharing.
+    expect(counts("web")).toEqual([6, 13, 9, 10, 6, 10, 8, 4]);
+    expect(counts("ios")).toEqual([6, 13, 9, 10, 6, 10, 6, 4]);
+    expect(articlesFor("web")).toHaveLength(66);
+    expect(articlesFor("ios")).toHaveLength(64);
   });
 
   it("includes every article an earlier slice deferred to A5 (A2, A3b, A4b, A4)", () => {

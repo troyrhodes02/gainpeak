@@ -34,6 +34,8 @@ export const MARKETING_PATHS = [
   "/changelog",
   "/privacy",
   "/help",
+  // Launch readiness (GAIN-104): the Terms of Service.
+  "/terms",
 ] as const;
 
 /** Next's metadata file routes: crawlers and browsers fetch them signed out. */

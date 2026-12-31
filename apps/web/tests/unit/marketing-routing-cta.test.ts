@@ -285,6 +285,7 @@ describe("robots.txt (RD-15)", () => {
       "/changelog",
       "/help", // Overload 2.0 A5: Help & guides replaced /support
       "/privacy", // OVE-265
+      "/terms", // GAIN-104
       // Assets public pages need (review finding 1): JS/CSS, social card,
       // icons, brand images, and the landing screenshots.
       "/_next/static/",
@@ -336,7 +337,8 @@ describe("robots.txt (RD-15)", () => {
     expect(urls).toContain("https://gainpeak.app/help/show-to-friends");
     expect(urls).toContain("https://gainpeak.app/help/use-kilograms-or-pounds");
     expect(urls).toHaveLength(
-      INDEXABLE_PUBLIC_PATHS.length + HELP_TOPICS.length + 65,
+      // GAIN-377 added report-someone (66 web articles).
+      INDEXABLE_PUBLIC_PATHS.length + HELP_TOPICS.length + 66,
     );
     expect(new Set(urls).size).toBe(urls.length);
     expect(urls.some((u) => /\/support|\/you\//.test(u))).toBe(false);

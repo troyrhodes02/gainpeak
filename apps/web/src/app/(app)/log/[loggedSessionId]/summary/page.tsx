@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SafetyNote } from "@/components/progression/safety-note";
 import { notFound, redirect } from "next/navigation";
 import { ImageIcon, PencilLine } from "lucide-react";
 import { summaryHeader } from "@overload/shared/logging/workout-nav";
@@ -211,6 +212,8 @@ export default async function WorkoutSummaryPage({
               </div>
             ))}
           </LayeredCard>
+          {/* Launch readiness (GAIN-379): once, under the calls. */}
+          {rows.some((r) => r.call?.recommendation) ? <SafetyNote /> : null}
         </div>
       ) : (
         lineEl

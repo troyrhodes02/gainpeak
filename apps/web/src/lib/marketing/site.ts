@@ -25,6 +25,7 @@ export const INDEXABLE_PUBLIC_PATHS = [
   "/changelog",
   "/help",
   "/privacy",
+  "/terms",
 ] as const;
 
 /**

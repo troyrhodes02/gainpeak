@@ -1,4 +1,5 @@
 import type { WeightUnit } from "@overload/shared/units/weight-unit";
+import { SafetyNote } from "@/components/progression/safety-note";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { ArchiveExerciseButton } from "@/components/exercises/archive-exercise-button";
@@ -286,6 +287,8 @@ export function ExerciseHistoryPage({
               Next time
             </h2>
             {nextTime}
+            {/* Launch readiness (GAIN-379): once, under the call. */}
+            <SafetyNote />
           </section>
         ) : null}
         {/*

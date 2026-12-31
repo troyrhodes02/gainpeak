@@ -90,7 +90,7 @@ export const PRIVACY_REQUIRED_VERSION = "YYYY-MM-DD";
 ```sql
 CREATE TYPE "ReportTargetKind" AS ENUM ('profile', 'invitation', 'share_link');
 CREATE TYPE "ReportReason" AS ENUM ('harassment', 'hate', 'sexual', 'impersonation', 'spam', 'other');
-CREATE TYPE "ReportStatus" AS ENUM ('open', 'actioned', 'dismissed');
+CREATE TYPE "ReportStatus" AS ENUM ('open', 'upheld', 'dismissed');
 
 CREATE TABLE "content_reports" (
   "id"               UUID NOT NULL DEFAULT gen_random_uuid(),

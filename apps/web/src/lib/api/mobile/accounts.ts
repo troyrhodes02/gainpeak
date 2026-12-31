@@ -26,6 +26,16 @@ import {
   type StatelessAuthClient,
 } from "@/lib/supabase/stateless";
 import { ApiFailure, INTERNAL_ERROR_MESSAGE } from "./errors";
+import {
+  CLIENT_CAPABILITIES_HEADER,
+  ELIGIBILITY_CAPABILITY,
+  hasCapability,
+} from "@overload/shared/contracts/eligibility";
+import { AGE_INELIGIBLE } from "@overload/shared/accounts/age";
+import {
+  enforcementMode,
+  signupEligibility,
+} from "@/lib/accounts/eligibility-gate";
 
 /**
  * Native signup and the native reset request (Pitch 21d spec §10.2, §10.5;
@@ -50,6 +60,8 @@ export const SIGNUP_RATE_LIMITED = TOO_MANY_ATTEMPTS;
 export const SIGNUP_CHALLENGE_FAILED = CHALLENGE_FAILED;
 export const SIGNUP_INVALID = "Check the highlighted fields.";
 export const SIGNUP_EMAIL_TAKEN = "An account with this email already exists.";
+/** A legacy build while enforcement is on (spec RD-2): the update screen. */
+export const SIGNUP_UPDATE_REQUIRED = "Update GainPeak to create an account.";
 export const SIGNUP_UNEXPECTED =
   "Couldn't create your account. Nothing was saved. Try again.";
 
@@ -84,6 +96,9 @@ export function signUpFailure(
       return new ApiFailure("conflict", SIGNUP_EMAIL_TAKEN, {
         email: SIGNUP_EMAIL_TAKEN,
       });
+    case "age_ineligible":
+      // Only a capable app sends a date of birth, so only it can get this.
+      return new ApiFailure("age_ineligible", AGE_INELIGIBLE);
     default:
       return new ApiFailure("internal_error", SIGNUP_UNEXPECTED);
   }
@@ -111,6 +126,21 @@ export async function mobileSignUp(
   headers: { get(name: string): string | null },
   deps: MobileAccountsDeps = defaultMobileAccountsDeps,
 ): Promise<SignUpResponseDto> {
+  // Launch readiness (GAIN-376, spec §4, RD-2): a legacy build can't send a
+  // date of birth, so while enforcement is on it gets 426 (its own Update
+  // required screen) and never an unchecked account.
+  const capable = hasCapability(
+    headers.get(CLIENT_CAPABILITIES_HEADER),
+    ELIGIBILITY_CAPABILITY,
+  );
+  const need = signupEligibility(
+    capable ? "capable" : "legacy",
+    enforcementMode(deps.env),
+  );
+  if (need === "upgrade_required") {
+    throw new ApiFailure("upgrade_required", SIGNUP_UPDATE_REQUIRED);
+  }
+
   const auth = deps.auth();
   if (!auth) {
     console.error("mobile signup: Supabase auth is not configured");
@@ -135,6 +165,17 @@ export async function mobileSignUp(
       inviteCode: null,
       challengeToken: body.challengeToken,
       throttleKey: requestFingerprint(headers),
+      ...(need === "required"
+        ? {
+            eligibility: {
+              birthDate: body.birthDate,
+              guardianPermission: body.guardianPermission,
+              acceptTermsVersion: body.acceptTermsVersion,
+              acknowledgePrivacyVersion: body.acknowledgePrivacyVersion,
+              client: "ios" as const,
+            },
+          }
+        : {}),
     },
     {
       ...deps.signUpDeps,

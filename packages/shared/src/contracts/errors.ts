@@ -50,6 +50,12 @@ export const API_ERROR_CODES = [
   ...ERROR_CODES,
   "account_suspended",
   "upgrade_required",
+  // Launch readiness (GAIN-376): sent only to an app that declares the
+  // eligibility capability. `eligibility_required` (403): finish the age
+  // check and acceptance first. `age_ineligible` (403): the account is
+  // recorded as under 13 and can't be used.
+  "eligibility_required",
+  "age_ineligible",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

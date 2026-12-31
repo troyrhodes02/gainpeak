@@ -42,6 +42,8 @@ describe("ownership backfill coverage", () => {
       // Profiles, Friends & In-App Sharing (9v, Pitch 27B): born owned.
       "share_invitations",
       "user_blocks",
+      // Launch readiness (a0, GAIN-376): born owned.
+      "legal_acceptances",
     ];
     expect([...LEGACY_OWNED_TABLES].sort()).toEqual(
       owned

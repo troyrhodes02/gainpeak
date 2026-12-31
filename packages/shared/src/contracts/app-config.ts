@@ -41,6 +41,14 @@ export type AppConfigDto = {
    * reads a server without it treats it as false.
    */
   tourAutoStart: boolean;
+  /**
+   * Launch readiness (GAIN-376): the Terms and Privacy Policy versions a new
+   * account accepts now, so Create account names the server's current texts
+   * even after a build was made. Added at launch; an app built before it
+   * ignores the field, and an app that reads a server without it falls back
+   * to its own bundled versions.
+   */
+  legal?: { termsVersion: string; privacyVersion: string };
 };
 
 export type BotChallengeDto = {

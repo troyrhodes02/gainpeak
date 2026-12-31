@@ -166,6 +166,23 @@ describe("mobile API routes (Pitch 21c RD-13)", () => {
     }
   });
 
+  it("only the sanctioned routes are exempt from the eligibility gate (GAIN-376)", () => {
+    const exempt = routes
+      .filter((f) => /eligibility:\s*"exempt"/.test(code(f)))
+      .map(routeDir)
+      .sort();
+    expect(exempt).toEqual(
+      [
+        "api/mobile/v1/feedback",
+        "api/mobile/v1/me",
+        "api/mobile/v1/me/delete",
+        "api/mobile/v1/me/deletion-inventory",
+        "api/mobile/v1/me/eligibility",
+        "api/mobile/v1/me/export",
+      ].sort(),
+    );
+  });
+
   it("route files never reach the database, cookie auth, redirects, or web-only writes", () => {
     const FORBIDDEN =
       /@\/lib\/db\b|@prisma\/client|@\/lib\/data\/account-db|@\/lib\/data\/account["']|@\/lib\/data\/operator|@\/lib\/data\/admin|@\/lib\/auth["']|@\/lib\/supabase\/server|next\/navigation|next\/headers|@\/lib\/billing\/(sync|checkout|stripe)|@\/lib\/import\/|@\/lib\/admin\/|\brequireAccount\w*\b|\bcurrentUser\b|\bredirect\(|\bnotFound\(|\brefresh\(|\bformData\(/;

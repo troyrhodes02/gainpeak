@@ -9,6 +9,8 @@ import { mobileRoute } from "@/lib/api/mobile/pipeline";
  * Stripe subscription before it deletes anything. Effectively idempotent: once
  * deleted, the token no longer verifies, so a retry is a 401 (spec §5).
  */
-export const POST = mobileRoute(async ({ account, email, request }) =>
-  apiJson(await deleteAccountFromApp(account, email, request)),
+export const POST = mobileRoute(
+  async ({ account, email, request }) =>
+    apiJson(await deleteAccountFromApp(account, email, request)),
+  { eligibility: "exempt" },
 );

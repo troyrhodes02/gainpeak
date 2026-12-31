@@ -199,7 +199,11 @@ describe("who can see your data matches Overload 2.0 C (RD-C-34, RD-C-122)", () 
 
   it("moved its date with the change", async () => {
     const mod = await import("@/app/(marketing)/privacy/page");
-    expect(mod.PRIVACY_POLICY_UPDATED_ON).toBe("2026-12-24");
+    // Launch readiness (GAIN-378): the date is the acknowledged version,
+    // set to the Production publication date at release (D-16).
+    const { PRIVACY_VERSION } = await import("@overload/shared/legal/versions");
+    expect(mod.PRIVACY_POLICY_UPDATED_ON).toBe(PRIVACY_VERSION);
+    expect(PRIVACY_VERSION > "2026-12-24").toBe(true);
   });
 });
 
@@ -324,5 +328,27 @@ describe("links to the policy", () => {
     const src = read("src/app/signup/page.tsx");
     expect(src).toContain("href={PRIVACY_POLICY_PATH}");
     expect(src).toContain("Privacy Policy");
+  });
+});
+
+describe("launch readiness (GAIN-378)", () => {
+  it("covers the age check, acceptance, reports and their retention, email forwarding and the App Store", async () => {
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { default: Page } = await import("@/app/(marketing)/privacy/page");
+    const html = renderToStaticMarkup(<Page />).replace(/&#x27;|&apos;/g, "'");
+    for (const needle of [
+      "never store it",
+      "Terms of Service and this policy you accepted",
+      "<h3",
+      "Reports",
+      "12 months after it was resolved",
+      "ImprovMX",
+      "App Store",
+      "under 13, the account",
+      'href="/terms"',
+    ]) {
+      expect([needle, html.includes(needle)]).toEqual([needle, true]);
+    }
+    expect(html).not.toContain("doesn't ask for or check your age");
   });
 });
