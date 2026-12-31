@@ -190,7 +190,10 @@ export function HelpSheet({
     );
     body = (
       <>
-        <CallHelpView model={model} />
+        <CallHelpView
+          model={model}
+          onLearnMore={() => push("how-calls-work")}
+        />
         <Suspense fallback={<Loading />}>
           <LazyArticleRow articleId={model.articleId} onOpen={push} />
         </Suspense>

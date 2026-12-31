@@ -319,6 +319,38 @@ describe("app.config.ts for a Production target", () => {
     ]);
   });
 
+  it("R-8 (GAIN-378): no Face ID purpose, and the explicit privacy manifest", () => {
+    const c = load(prod) as Config & {
+      ios: { privacyManifests?: Record<string, unknown> };
+    };
+    expect(
+      c.plugins.find((p) => Array.isArray(p) && p[0] === "expo-secure-store"),
+    ).toEqual(["expo-secure-store", { faceIDPermission: false }]);
+    expect(c.ios.privacyManifests).toEqual({
+      NSPrivacyTracking: false,
+      NSPrivacyTrackingDomains: [],
+      NSPrivacyAccessedAPITypes: [
+        {
+          NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryUserDefaults",
+          NSPrivacyAccessedAPITypeReasons: ["CA92.1"],
+        },
+        {
+          NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryFileTimestamp",
+          NSPrivacyAccessedAPITypeReasons: ["C617.1", "0A2A.1", "3B52.1"],
+        },
+        {
+          NSPrivacyAccessedAPIType:
+            "NSPrivacyAccessedAPICategorySystemBootTime",
+          NSPrivacyAccessedAPITypeReasons: ["35F9.1"],
+        },
+        {
+          NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryDiskSpace",
+          NSPrivacyAccessedAPITypeReasons: ["E174.1", "85F4.1"],
+        },
+      ],
+    });
+  });
+
   it("a Production update (channel and environment, no profile) evaluates too", () => {
     expect(
       load({

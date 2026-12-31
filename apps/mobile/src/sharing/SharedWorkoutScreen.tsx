@@ -1,5 +1,7 @@
 import { ScrollView } from "react-native";
-import { Stack } from "expo-router";
+import { router, Stack } from "expo-router";
+import { Button } from "../ui/Button";
+import { reportHref } from "../social/ReportScreen";
 import { useTargetPreview } from "../api/sharing";
 import { useTheme } from "../ui/ThemeProvider";
 import { previewState } from "./PreviewStates";
@@ -19,7 +21,19 @@ export function SharedWorkoutScreen({ code }: { code: string }) {
   const body = (() => {
     const state = previewState(code, query);
     if (state || !p) return state;
-    return <SharedPreviewContent target={{ code }} p={p} />;
+    return (
+      <>
+        <SharedPreviewContent target={{ code }} p={p} />
+        {/* Launch readiness (GAIN-377): a link someone else made. */}
+        {!p.isOwn ? (
+          <Button
+            label="Report this"
+            variant="text"
+            onPress={() => router.push(reportHref("share_link", code))}
+          />
+        ) : null}
+      </>
+    );
   })();
 
   return (

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import {
   Geist_300Light,
   Geist_400Regular,
@@ -15,6 +15,7 @@ import {
   clearAccountQueries,
   connectQueryManagers,
   createQueryClient,
+  QUERY_KEYS,
   useAppConfig,
   useMe,
 } from "../api/queries";
@@ -90,8 +91,18 @@ export default function RootLayout() {
 function Root({ fontsLoaded }: { fontsLoaded: boolean }) {
   const [upgradeRequiredSeen, setUpgradeRequiredSeen] = useState(false);
   const onUpgradeRequired = useCallback(() => setUpgradeRequiredSeen(true), []);
+  // Launch readiness (GAIN-376): a request refused until the account check
+  // is finished refreshes GET /me, whose `eligibility.blocking` opens it.
+  const queryClient = useQueryClient();
+  const onEligibilityRequired = useCallback(
+    () => void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.me }),
+    [queryClient],
+  );
   return (
-    <ApiProvider onUpgradeRequired={onUpgradeRequired}>
+    <ApiProvider
+      onUpgradeRequired={onUpgradeRequired}
+      onEligibilityRequired={onEligibilityRequired}
+    >
       <Gatekeeper
         fontsLoaded={fontsLoaded}
         upgradeRequiredSeen={upgradeRequiredSeen}
@@ -175,7 +186,12 @@ function Gatekeeper({
       default:
         return (
           <RootNavigator
-            signedIn={gate === "signed_in"}
+            signedIn={
+              gate === "signed_in" ||
+              gate === "eligibility" ||
+              gate === "age_ineligible"
+            }
+            gated={gate === "eligibility" || gate === "age_ineligible"}
             background={theme.colors.background}
             headerOptions={stackScreenOptions(theme)}
           />

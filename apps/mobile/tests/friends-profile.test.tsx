@@ -915,7 +915,12 @@ describe("P1 a person's profile (design §6.8, §6.9)", () => {
     await fireEvent.press(
       await screen.findByRole("button", { name: "More actions" }),
     );
-    expect(sheet?.options.options).toEqual(["Block @jordan_lee", "Cancel"]);
+    // Launch readiness (GAIN-377): Report follows Block.
+    expect(sheet?.options.options).toEqual([
+      "Block @jordan_lee",
+      "Report @jordan_lee",
+      "Cancel",
+    ]);
     await act(async () => sheet?.pick(0));
     expect(alert?.title).toBe("Block @jordan_lee?");
     expect(alert?.body).toBe(

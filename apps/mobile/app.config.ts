@@ -93,6 +93,40 @@ const IOS_ICON = {
 };
 const SPLASH_IMAGE = "./assets/brand/gainpeak-splash.png";
 
+/**
+ * The app-level privacy manifest (R-8, GAIN-378): every required-reason API
+ * the app and its native modules use, declared explicitly instead of relying
+ * on each static pod's own bundle reaching the aggregate. React Native and
+ * expo-constants, -eas-client, -localization, -system-ui and -updates read
+ * UserDefaults (CA92.1); expo-application, expo-file-system and React Native
+ * read file timestamps (C617.1, 0A2A.1, 3B52.1); React Native reads the boot
+ * time (35F9.1); expo-file-system reads free disk space (E174.1, 85F4.1). No
+ * tracking and no tracking domains. Collected data types are declared in App
+ * Store Connect (app-privacy-answers.md), not here.
+ */
+const PRIVACY_MANIFESTS = {
+  NSPrivacyTracking: false,
+  NSPrivacyTrackingDomains: [],
+  NSPrivacyAccessedAPITypes: [
+    {
+      NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryUserDefaults",
+      NSPrivacyAccessedAPITypeReasons: ["CA92.1"],
+    },
+    {
+      NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryFileTimestamp",
+      NSPrivacyAccessedAPITypeReasons: ["C617.1", "0A2A.1", "3B52.1"],
+    },
+    {
+      NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategorySystemBootTime",
+      NSPrivacyAccessedAPITypeReasons: ["35F9.1"],
+    },
+    {
+      NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryDiskSpace",
+      NSPrivacyAccessedAPITypeReasons: ["E174.1", "85F4.1"],
+    },
+  ],
+};
+
 const CARD_MEDIA_PLUGINS: ExpoConfig["plugins"] & object = [
   [
     "expo-image-picker",
@@ -183,6 +217,7 @@ function productionConfig(config: ConfigContext["config"]): ExpoConfig {
       supportsTablet: false,
       config: { usesNonExemptEncryption: false },
       infoPlist: { ...CARD_MEDIA_INFO_PLIST },
+      privacyManifests: PRIVACY_MANIFESTS,
     },
     runtimeVersion: { policy: "fingerprint" },
     updates: {
@@ -192,7 +227,8 @@ function productionConfig(config: ConfigContext["config"]): ExpoConfig {
     extra: { eas: { projectId: EAS_PROJECT_ID } },
     plugins: [
       "expo-router",
-      "expo-secure-store",
+      // R-8 (GAIN-378): the app never uses Face ID, so no Face ID purpose.
+      ["expo-secure-store", { faceIDPermission: false }],
       ...CARD_MEDIA_PLUGINS,
       [
         "expo-splash-screen",
@@ -289,6 +325,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       : {}),
     plugins: [
       "expo-router",
+      // R-8 lands on the dev build with its next native build; changing it
+      // here would change the installed dev build's runtime (staging OTAs).
       "expo-secure-store",
       ...CARD_MEDIA_PLUGINS,
       [

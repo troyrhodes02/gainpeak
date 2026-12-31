@@ -2,6 +2,7 @@ import { Alert, Linking, ScrollView, View } from "react-native";
 import { router, Stack } from "expo-router";
 import { icons } from "@overload/shared/design/icons";
 import { PRIVACY_POLICY_URL } from "@overload/shared/legal/privacy";
+import { TERMS_URL } from "@overload/shared/legal/versions";
 import {
   APPEARANCE_LABELS,
   profilePrivacySubtitle,
@@ -155,6 +156,11 @@ export default function SettingsScreen() {
           {row("privacyPolicy", {
             accessory: "external",
             onPress: () => void Linking.openURL(PRIVACY_POLICY_URL),
+          })}
+          {/* Launch readiness (GAIN-104): the Terms, beside the policy. */}
+          {row("terms", {
+            accessory: "external",
+            onPress: () => void Linking.openURL(TERMS_URL),
           })}
         </GroupedList>
 

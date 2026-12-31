@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState, type ComponentRef } from "react";
+import { SafetyNote } from "../help/SafetyNote";
 import { ActionSheetIOS, Pressable, ScrollView, View } from "react-native";
 import { PullRefresh } from "../ui/PullRefresh";
 import { Stack, router, useFocusEffect } from "expo-router";
@@ -482,6 +483,10 @@ function HistoryBody({
               </View>
             ))}
           </Surface>
+          {/* Launch readiness (GAIN-379): once, under the calls. */}
+          {s.next.some((l) => l.kind !== "no_gym" && l.next.recommendation) ? (
+            <SafetyNote />
+          ) : null}
         </View>
       ) : null}
 
