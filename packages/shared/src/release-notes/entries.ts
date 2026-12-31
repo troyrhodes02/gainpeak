@@ -35,6 +35,35 @@ import type { ReleaseNoteEntry } from "./types";
  */
 export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
   {
+    // Launch readiness GAIN-377 (gainpeak-onboarding), web and iPhone: Report
+    // on a person's profile, an invitation and a share link. Not significant
+    // (a safety tool, not a change to the training loop). No tour step: it
+    // sits in menus the tours don't walk; the "report-someone" help article
+    // explains it. No purchase words (reaches iPhone via GET /release-notes).
+    // PROVISIONAL date: written 2026-12-30 on staging; re-date it (and its
+    // id) to the day it reaches Production.
+    id: "2026-12-30-report",
+    date: "2026-12-30",
+    title: "Report a profile or something shared with you",
+    body: "If a profile, an invitation or a share link breaks the rules, use Report. The person isn't told who reported them, and you can block them too.",
+    significant: false,
+    audience: "internal",
+  },
+  {
+    // Launch readiness GAIN-104/GAIN-376 (gainpeak-onboarding), web and
+    // iPhone: the Terms of Service page and links, and the one-time age
+    // check with Terms and Privacy acknowledgement. Not significant: the
+    // account check itself explains what it asks, once. No tour step.
+    // PROVISIONAL date: written 2026-12-30 on staging; re-date it (and its
+    // id) to the day it reaches Production.
+    id: "2026-12-30-terms-and-age-check",
+    date: "2026-12-30",
+    title: "Terms of Service and a quick age check",
+    body: "GainPeak now has Terms of Service, linked in Settings and at sign-up. Everyone confirms once that they're 13 or older; your date of birth is used only for that check and isn't kept.",
+    significant: false,
+    audience: "internal",
+  },
+  {
     // GainPeak 2.0 E5 and E6 (O2-E E9b closeout, gainpeak-onboarding), web
     // and iPhone: the entry the E4 entry below promised for list pages and
     // the tour changes. E5 (PAG-01, PROFILE-01 to 03): History → Workouts

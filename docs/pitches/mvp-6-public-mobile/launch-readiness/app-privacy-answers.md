@@ -1,6 +1,8 @@
 # App Store "App Privacy" answers and native privacy readiness (GAIN-378)
 
-> This is an owner guide. **Nothing has been submitted.** It is a code-backed audit of `staging` 8be1db3e (= Production `d981815c` plus docs) on 2026-12-25, with the build 1.1.0 (7) additions from GAIN-376/377 marked. Apple's definition: data is **collected** when it is sent off the device in a way that you or your partners can access for longer than it takes to handle the request in real time. Re-check the † rows after the build 7 features are built and before you submit.
+> This is an owner guide. **Nothing has been submitted.** It is a code-backed audit, first written on 2026-12-25. On 2026-12-30 it was **reconciled with the final implementation** on staging (`c68aee06` and `b8152e8c`, the build 1.1.0 (7) source) and with owner decision R-10. The † rows are now implemented. Apple's definition: data is **collected** when it is sent off the device in a way that you or your partners can access for longer than it takes to handle the request in real time.
+>
+> **Final answers to enter (R-10):** everything in Screen 2 is selected, including Device ID and Crash Data. Tracking is **No** for every type. Use the purposes and linkage in Screen 3. Product Interaction includes Analytics (R-10). For Fitness, App Functionality alone is the recommended answer, because no fitness value reaches the metrics; add Analytics only if you prefer the cautious answer (U-4).
 
 ## Screen 1: "Do you or your third-party partners collect data from this app?"
 
@@ -14,11 +16,11 @@
 | Health & Fitness | **Fitness** | required |
 | User Content | **Photos or Videos**, **Customer Support**, **Other User Content** | required |
 | Identifiers | **User ID** | required |
-| Identifiers | **Device ID** | recommended (Expo update check; see U-1) |
+| Identifiers | **Device ID** | **declare (R-10)**: Expo update check, see U-1 |
 | Usage Data | **Product Interaction** | required |
 | Diagnostics | **Other Diagnostic Data** | required |
-| Diagnostics | **Crash Data** | recommended (Expo update check; see U-1) |
-| Other Data | **Other Data Types** | required with build 7† (recommended now for time zone and settings) |
+| Diagnostics | **Crash Data** | **declare (R-10)**: Expo update check, see U-1 |
+| Other Data | **Other Data Types** | required (age-check outcome, acceptance records, settings) |
 
 **Leave unselected (not collected):**
 - Phone Number, Physical Address, Other User Contact Info
@@ -92,7 +94,7 @@
 | NSMicrophoneUsageDescription: "The camera asks for the microphone when you record a video. GainPeak makes card videos without sound." | Yes, when the camera records video | Yes |
 | NSPhotoLibraryUsageDescription | Only a permission-status read after a picker failure; the system picker needs none | Accurate |
 | NSPhotoLibraryAddUsageDescription | Yes (Save Image / Save Video) | Yes |
-| **NSFaceIDUsageDescription: "Allow $(PRODUCT_NAME) to access your Face ID biometric data."** | **No** | **No.** It is added by default because `expo-secure-store` is listed without options. **Fix in build 7:** `["expo-secure-store", { faceIDPermission: false }]`. This is a native change, so it fits the build. |
+| NSFaceIDUsageDescription | No | **Removed for build 7** (`faceIDPermission: false`, #557) |
 | Dev-launcher local-network keys | Removed from Release builds by the dev launcher's build phase | Check in the `.ipa` |
 
 **Privacy manifest.**
@@ -105,7 +107,14 @@
 - expo-updates and expo-video use UserDefaults and file timestamps without their own manifest, but the app-level entries cover them.
 - The project's own `overload-card-video` module uses no required-reason API.
 - Builds (3)–(6) were accepted with this setup.
-- **Recommended hardening for build 7:** declare `ios.privacyManifests` explicitly with UserDefaults CA92.1, FileTimestamp C617.1 / 0A2A.1 / 3B52.1, SystemBootTime 35F9.1, DiskSpace E174.1 / 85F4.1, and `NSPrivacyTracking: false`.
+- **Done for build 7 (R-8, #557):** the Production config in `apps/mobile/app.config.ts` declares `ios.privacyManifests` explicitly:
+  - UserDefaults CA92.1;
+  - FileTimestamp C617.1 / 0A2A.1 / 3B52.1;
+  - SystemBootTime 35F9.1;
+  - DiskSpace E174.1 / 85F4.1;
+  - `NSPrivacyTracking: false` and no tracking domains.
+
+  `expo-secure-store` is listed with `faceIDPermission: false`, so `NSFaceIDUsageDescription` is gone. `tests/production-environment.test.ts` pins both. The staging dev build keeps its current config until its next native build, so its runtime is unchanged.
 
 **After building, inspect the `.ipa`:**
 - `PrivacyInfo.xcprivacy` is present with the categories above;
