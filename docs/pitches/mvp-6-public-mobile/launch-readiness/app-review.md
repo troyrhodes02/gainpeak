@@ -18,11 +18,12 @@
 ## 2. What the reviewer account still needs before submission
 
 1. **Eligibility and acceptance (after GAIN-376 ships).** The account is "undetermined" like every existing account. **Recommended:** after the Production release, you sign in to it on the web and complete the flow (adult date of birth, accept Terms, acknowledge the Privacy Policy), so the reviewer lands straight in the app. The App Review notes explain the flow, and the reviewer can see it by creating their own account.
-2. **Representative synthetic history.** R-7 approved it, on condition that the plan is reported before it runs. The tool is built and tested (`scripts/operator/reviewer-demo/`); the planned operation and its commands are in `runbook.md` §6. **It has not been run.** Today the reviewer would see a plan with no history, so calls, trends, records and goals are empty. Proposal: a create-only operator task on this one named account only:
-   - a dry run first, then one transaction, using the app's own write functions (as when it was created on 2026-11-26);
-   - about 6 weeks of completed Upper and Lower workouts on the existing block (logged sets with reps and RIR), one goal and one cardio entry;
-   - every weight and rep synthetic, never copied from another account;
-   - a before-and-after fingerprint of every other table proves nothing else changed.
+2. **Representative synthetic history.** R-7 approved it, on condition that the plan is reported before it runs. The tool is built and tested (`scripts/operator/reviewer-demo/`); the planned operation and its commands are in `runbook.md` §6. **It has not been run.** Today the reviewer would see a plan with no history, so calls, trends, records and goals are empty. What the tool does (the full plan is in `runbook.md` §6):
+   - it acts on this one named account, matched by email and user id;
+   - a dry run comes first, then one transaction, using the app's own write functions;
+   - it creates every past scheduled Upper and Lower workout of the existing block, from its start to yesterday, as completed workouts with synthetic sets (reps and RIR). It adds one goal, and one gym only if the account has none. It adds no cardio;
+   - every weight and rep is synthetic and never copied from another account;
+   - it prints the counts of other accounts' training rows before and after.
 
    It would run **after** the Production release so it uses the final code paths.
 
@@ -39,7 +40,7 @@
 >
 > **Sign-in:** use the demo account provided. On first sign-in you may be asked to confirm your date of birth and accept the Terms of Service and Privacy Policy (GainPeak requires users to be 13 or older; users under 18 confirm a parent's or guardian's permission). The date of birth is used only for that check and is not stored. You can also create a new account from the sign-up screen.
 >
-> **What to try:** Today shows the planned workout. Start it, log a set (weight, reps, optional effort rating), and finish. Plan shows the block; History shows past workouts and each exercise's history, records and trend; Goals are under You. The demo account has sample history.
+> **What to try:** Today shows the planned workout. Start it, log a set (weight, reps, optional effort rating), and finish. Plan shows the block; History shows past workouts and each exercise's history, records and trend; Goals has the lifter's targets. The demo account has sample history.
 >
 > **Pro and billing:** Pro features are currently included for every account at no charge. The app contains no purchases, no subscription offers and no links to buy anything. Paid web subscriptions are not available yet.
 >
