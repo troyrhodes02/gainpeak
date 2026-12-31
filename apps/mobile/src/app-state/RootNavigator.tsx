@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 import type { stackScreenOptions } from "../ui/stackOptions";
 import { usePendingShare } from "../sharing/use-pending-share";
+import { ACCOUNT_CHECK_HOME } from "../eligibility/routes";
 
 /** Where a signed-in lifter lands: the Today tab. */
 export const SIGNED_IN_HOME = "/today";
@@ -30,16 +31,23 @@ export const WORKOUT_GESTURES = {
 
 export function RootNavigator({
   signedIn,
+  gated = false,
   background,
   headerOptions = {},
 }: {
   signedIn: boolean;
+  /**
+   * Launch readiness (GAIN-376): the server refuses this account's requests
+   * until it finishes its age check and Terms (or always, under 13). Only
+   * the account check, with export and deletion, is reachable.
+   */
+  gated?: boolean;
   background: string;
   /** The themed native header (the root layout passes stackScreenOptions). */
   headerOptions?: ReturnType<typeof stackScreenOptions>;
 }) {
   // Pitch 27: a share link opened signed out opens after sign-in.
-  usePendingShare(signedIn);
+  usePendingShare(signedIn && !gated);
   // The workout and its summary sit on this stack, over the tabs (Pitch 21e
   // RD-6), with the standard native header and back to the opening tab.
   const workoutHeader = { ...headerOptions, headerShown: true };
@@ -58,7 +66,10 @@ export function RootNavigator({
         contentStyle: { backgroundColor: background },
       }}
     >
-      <Stack.Protected guard={signedIn} redirectTo={SIGNED_OUT_HOME}>
+      <Stack.Protected
+        guard={signedIn && !gated}
+        redirectTo={gated ? ACCOUNT_CHECK_HOME : SIGNED_OUT_HOME}
+      >
         <Stack.Screen name="(tabs)" />
         <Stack.Screen
           name="workout/[loggedSessionId]/index"
@@ -123,6 +134,8 @@ export function RootNavigator({
         <Stack.Screen name="goal-new" options={modalHeader} />
         {/* Pitch 21j: A6 Send feedback, from More and Get help. */}
         <Stack.Screen name="feedback" options={modalHeader} />
+        {/* Launch readiness (GAIN-377). */}
+        <Stack.Screen name="report" options={modalHeader} />
         {/* Pitch 27: share a workout (a modal), and a shared workout with its
             two imports, pushed over the tabs (the deep link lands here). */}
         <Stack.Screen name="share-workout" options={modalHeader} />
@@ -156,6 +169,18 @@ export function RootNavigator({
       </Stack.Protected>
       <Stack.Protected guard={!signedIn} redirectTo={SIGNED_IN_HOME}>
         <Stack.Screen name="(auth)" />
+      </Stack.Protected>
+      {/* Launch readiness (GAIN-376): the account check and its data rights. */}
+      <Stack.Protected
+        guard={signedIn && gated}
+        redirectTo={signedIn ? SIGNED_IN_HOME : SIGNED_OUT_HOME}
+      >
+        <Stack.Screen name="account-check/index" />
+        <Stack.Screen name="account-check/export" options={workoutHeader} />
+        <Stack.Screen
+          name="account-check/delete-account"
+          options={workoutHeader}
+        />
       </Stack.Protected>
     </Stack>
   );

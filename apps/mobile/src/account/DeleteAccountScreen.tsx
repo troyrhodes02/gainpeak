@@ -38,7 +38,18 @@ export const LINK_PAD = 12;
  * account's token no longer verifying) counts as deleted; then nothing
  * private stays on the phone.
  */
-export function DeleteAccountScreen() {
+export function DeleteAccountScreen({
+  exportHref = "/more/export",
+  onContact,
+}: {
+  /**
+   * Where "export your data" goes: More's export, or the account check's own
+   * (Launch readiness GAIN-376), where More isn't reachable.
+   */
+  exportHref?: "/more/export" | `/account-check/export`;
+  /** Replaces the Help contact page where Help isn't reachable. */
+  onContact?: () => void;
+} = {}) {
   const inventory = useDeletionInventory();
   if (!inventory.data) {
     return (
@@ -60,10 +71,24 @@ export function DeleteAccountScreen() {
       </>
     );
   }
-  return <DeleteForm inventory={inventory.data} />;
+  return (
+    <DeleteForm
+      inventory={inventory.data}
+      exportHref={exportHref}
+      onContact={onContact}
+    />
+  );
 }
 
-function DeleteForm({ inventory }: { inventory: AccountInventoryDto }) {
+function DeleteForm({
+  inventory,
+  exportHref,
+  onContact,
+}: {
+  inventory: AccountInventoryDto;
+  exportHref: "/more/export" | `/account-check/export`;
+  onContact?: () => void;
+}) {
   const { spacing } = useTheme();
   const api = useApi();
   const session = useSession();
@@ -240,7 +265,9 @@ function DeleteForm({ inventory }: { inventory: AccountInventoryDto }) {
               testID="delete-contact-link"
               accessibilityRole="link"
               style={{ paddingVertical: LINK_PAD }}
-              onPress={() => router.push(HELP_CONTACT_HREF)}
+              onPress={() =>
+                onContact ? onContact() : router.push(HELP_CONTACT_HREF)
+              }
               disabled={busy}
             >
               <Text size="sm" tone="primary">
@@ -251,7 +278,7 @@ function DeleteForm({ inventory }: { inventory: AccountInventoryDto }) {
               testID="delete-export-link"
               accessibilityRole="link"
               style={{ paddingVertical: LINK_PAD }}
-              onPress={() => router.push("/more/export")}
+              onPress={() => router.push(exportHref)}
               disabled={busy}
             >
               <Text size="sm" tone="primary">

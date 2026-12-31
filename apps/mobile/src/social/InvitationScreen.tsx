@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { reportHref } from "./ReportScreen";
 import { Alert, ScrollView, View } from "react-native";
 import { Stack, router } from "expo-router";
 import { SOCIAL_COPY, personLabel } from "@overload/shared/social/copy";
@@ -142,6 +143,16 @@ export function InvitationScreen({ id }: { id: string }) {
             />
           ) : null}
         </View>
+        {/* Launch readiness (GAIN-377): report what was sent. */}
+        {inv.data ? (
+          <Button
+            label={`Report @${inv.data.from.username}`}
+            variant="text"
+            onPress={() =>
+              router.push(reportHref("invitation", id, inv.data!.from.username))
+            }
+          />
+        ) : null}
       </>
     );
   })();

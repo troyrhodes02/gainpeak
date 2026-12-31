@@ -2,6 +2,10 @@ import {
   WEIGHT_UNITS_HEADER,
   WEIGHT_UNITS_HEADER_VALUE,
 } from "@overload/shared/contracts/units";
+import {
+  CLIENT_CAPABILITIES_HEADER,
+  ELIGIBILITY_CAPABILITY,
+} from "@overload/shared/contracts/eligibility";
 import { APP_VERSION, ENV } from "../config/env";
 import { bypassHeaderFor, readStagingKey } from "../staging-access/key";
 import { classifyResponse, type RawResponse } from "./classify";
@@ -12,7 +16,10 @@ import { ApiError, MESSAGES } from "./errors";
  * `X-Overload-App-Version` and, since Weight Units (A4c spec §11.2, RD-U9;
  * GainPeak E8c-2), `X-Overload-Weight-Units: 1`, which says this JavaScript
  * reads the unit fields, so the server prints its text in the account's unit
- * and adds the per-unit siblings. An authenticated request carries the bearer
+ * and adds the per-unit siblings. Since Launch readiness (GAIN-376) it also
+ * carries `X-Overload-Client-Capabilities: eligibility-v1`: this JavaScript
+ * can show the age and Terms gate, so an unfinished account is answered with
+ * a 403 it can act on (never more access than a build without it). An authenticated request carries the bearer
  * token, and a 401 gets exactly one refresh-and-retry. Nothing is logged
  * except the method, path, status, and code: never a header, a body, or a
  * token.
@@ -40,6 +47,12 @@ export type ClientDeps = {
    */
   stagingAccess?: boolean;
   onUpgradeRequired: () => void;
+  /**
+   * The server refused a request until the account finishes its age check
+   * and Terms (403 `eligibility_required` or `age_ineligible`): the root
+   * refreshes `GET /me`, whose `eligibility.blocking` opens the gate.
+   */
+  onEligibilityRequired?: () => void;
   now?: () => number;
 };
 
@@ -75,6 +88,7 @@ export function createApiClient(deps: ClientDeps) {
       Accept: "application/json",
       "X-Overload-App-Version": deps.appVersion,
       [WEIGHT_UNITS_HEADER]: WEIGHT_UNITS_HEADER_VALUE,
+      [CLIENT_CAPABILITIES_HEADER]: ELIGIBILITY_CAPABILITY,
       ...bypassHeaderFor(url, await deps.stagingKey()),
     };
     if (opts.body !== undefined) headers["Content-Type"] = "application/json";
@@ -148,6 +162,12 @@ export function createApiClient(deps: ClientDeps) {
 
     if (result.ok) return result.data;
     if (result.error.code === "upgrade_required") deps.onUpgradeRequired();
+    if (
+      result.error.code === "eligibility_required" ||
+      result.error.code === "age_ineligible"
+    ) {
+      deps.onEligibilityRequired?.();
+    }
     if (__DEV__) {
       console.warn(
         `api ${opts.method ?? "GET"} ${path} → ${result.error.status ?? "-"} ${result.error.code}`,

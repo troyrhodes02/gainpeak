@@ -1,6 +1,7 @@
 import { Text as RNText, View } from "react-native";
 import type { CallHelp } from "@overload/shared/help/contextual";
 import { plainHelpText } from "@overload/shared/help/values";
+import { SAFETY_LEARN_MORE, SAFETY_LINE } from "@overload/shared/legal/safety";
 import { Chip } from "../ui/Surface";
 import { Text } from "../ui/Text";
 import { fontFamily } from "../ui/theme";
@@ -15,7 +16,14 @@ import { HelpSteps, HelpText, toneChip } from "./ArticleBody";
  * Nothing here computes, rounds or rewords a value. The chip keeps its words
  * (never colour alone), and every line grows with Dynamic Type.
  */
-export function CallHelpView({ model }: { model: CallHelp }) {
+export function CallHelpView({
+  model,
+  onLearnMore,
+}: {
+  model: CallHelp;
+  /** Launch readiness (GAIN-379): opens the safety line's article. */
+  onLearnMore?: () => void;
+}) {
   const { colors, spacing } = useTheme();
   const chip = toneChip(model.tag ?? undefined);
   return (
@@ -58,6 +66,23 @@ export function CallHelpView({ model }: { model: CallHelp }) {
         <HelpText text={model.explanation} />
       </Text>
       {model.steps.length > 0 ? <HelpSteps items={model.steps} /> : null}
+      {/* Launch readiness (GAIN-379; design §8): one quiet line. */}
+      <Text testID="call-help-safety" size="sm" tone="muted">
+        {SAFETY_LINE}
+        {onLearnMore ? (
+          <>
+            {" "}
+            <RNText
+              accessibilityRole="link"
+              onPress={onLearnMore}
+              style={{ color: colors.primaryText }}
+              suppressHighlighting
+            >
+              {SAFETY_LEARN_MORE}
+            </RNText>
+          </>
+        ) : null}
+      </Text>
     </View>
   );
 }

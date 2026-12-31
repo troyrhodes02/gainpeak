@@ -1,4 +1,5 @@
 import { Pressable, ScrollView, View } from "react-native";
+import { SafetyNote } from "../help/SafetyNote";
 import { Stack, router } from "expo-router";
 import type { SessionGoalRowDto } from "@overload/shared/contracts/goals";
 import {
@@ -94,6 +95,7 @@ export function SummaryScreen({
       e.newBestSet ? [{ exercise: e, best: e.newBestSet }] : [],
     ) ?? [];
   const hasSets = detail?.exercises.some((e) => e.sets.length > 0) ?? false;
+  const rows = detail ? summaryRows(detail, callsReady ? summary : null) : [];
 
   return (
     <>
@@ -165,19 +167,17 @@ export function SummaryScreen({
             <View style={{ gap: spacing.sm }}>
               <SectionHeader title="Exercises" />
               <Surface padded={false}>
-                {summaryRows(detail, callsReady ? summary : null).map(
-                  (row, i) => (
-                    <ExerciseRow
-                      key={row.exercise.loggedExerciseId}
-                      row={row}
-                      first={i === 0}
-                      callsLoading={
-                        callsLoading && row.exercise.sets.length > 0
-                      }
-                    />
-                  ),
-                )}
+                {rows.map((row, i) => (
+                  <ExerciseRow
+                    key={row.exercise.loggedExerciseId}
+                    row={row}
+                    first={i === 0}
+                    callsLoading={callsLoading && row.exercise.sets.length > 0}
+                  />
+                ))}
               </Surface>
+              {/* Launch readiness (GAIN-379): once, under the calls. */}
+              {rows.some((r) => r.call) ? <SafetyNote /> : null}
               {callsFailed ? (
                 <View
                   style={{
