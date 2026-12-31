@@ -94,6 +94,31 @@ export type ProfileVisibilityValue = (typeof PROFILE_VISIBILITIES)[number];
 export const ACCOUNT_STATUSES = ["active", "suspended"] as const;
 export type AccountStatusValue = (typeof ACCOUNT_STATUSES)[number];
 
+/** Launch readiness (GAIN-376/377, migrations a0/a1). */
+export const AGE_ELIGIBILITIES = ["adult", "minor", "under_13"] as const;
+export type AgeEligibilityValue = (typeof AGE_ELIGIBILITIES)[number];
+export const LEGAL_DOCUMENTS = ["terms", "privacy"] as const;
+export type LegalDocumentValue = (typeof LEGAL_DOCUMENTS)[number];
+export const CLIENT_KINDS = ["web", "ios"] as const;
+export type ClientKindValue = (typeof CLIENT_KINDS)[number];
+export const REPORT_TARGET_KINDS = [
+  "profile",
+  "invitation",
+  "share_link",
+] as const;
+export type ReportTargetKindValue = (typeof REPORT_TARGET_KINDS)[number];
+export const REPORT_REASONS = [
+  "harassment",
+  "hate",
+  "sexual",
+  "impersonation",
+  "spam",
+  "other",
+] as const;
+export type ReportReasonValue = (typeof REPORT_REASONS)[number];
+export const REPORT_STATUSES = ["open", "upheld", "dismissed"] as const;
+export type ReportStatusValue = (typeof REPORT_STATUSES)[number];
+
 /**
  * Every shared enum by its Prisma enum name. The parity test walks this map;
  * adding a Prisma enum a client needs means adding it here.
@@ -119,4 +144,10 @@ export const SHARED_ENUMS = {
   ShareInvitationStatus: SHARE_INVITATION_STATUSES,
   ProfileVisibility: PROFILE_VISIBILITIES,
   WeightUnit: WEIGHT_UNITS,
+  AgeEligibility: AGE_ELIGIBILITIES,
+  LegalDocument: LEGAL_DOCUMENTS,
+  ClientKind: CLIENT_KINDS,
+  ReportTargetKind: REPORT_TARGET_KINDS,
+  ReportReason: REPORT_REASONS,
+  ReportStatus: REPORT_STATUSES,
 } as const;

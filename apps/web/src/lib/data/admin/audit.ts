@@ -20,7 +20,15 @@ export type AuditEntryInput =
         | "account_reset_email_sent"
         // Plans, Billing & Promo Codes: owner grant/revoke of complimentary Pro.
         | "comp_granted"
-        | "comp_revoked";
+        | "comp_revoked"
+        // Launch readiness (GAIN-376/377). The report id is not stored: the
+        // table's CHECK keeps feedback_id for feedback kinds only.
+        | "age_determination_cleared"
+        | "report_resolved"
+        | "profile_display_name_cleared"
+        | "profile_bio_cleared"
+        | "share_revoked_by_admin"
+        | "invitation_withdrawn_by_admin";
       targetUserId: string;
     }
   | {

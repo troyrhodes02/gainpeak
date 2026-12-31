@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ReportLink } from "@/components/social/report-link";
 import { notFound } from "next/navigation";
 import { Tag } from "@/components/layered/tag";
 import { Button } from "@/components/ui/button";
@@ -150,6 +151,13 @@ export default async function InvitationPage({
           </div>
         </>
       )}
+      {/* Launch readiness (GAIN-377): any received invitation can be reported. */}
+      <ReportLink
+        target="invitation"
+        refValue={inv.invitationId}
+        username={inv.from.username}
+        label={`Report @${inv.from.username}`}
+      />
     </section>
   );
 }

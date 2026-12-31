@@ -58,7 +58,7 @@ This is the owner brief "Final Pre-Launch Engineering and Legal Readiness" (2026
 **GAIN-377, reporting and moderation.**
 - **Report entry points:** "Report" in the profile "…" menu (web dropdown, iOS action sheet), on received invitations, and on an opened share link.
 - **The report sheet:** six reasons, an optional note of up to 500 characters, and the line "We aim to review reports within 24 hours." After submitting, it offers "Block @username".
-- **Admin:** a "Reports" queue beside Feedback, with open, actioned and dismissed states and a resolution note. Admin actions:
+- **Admin:** a "Reports" queue beside Feedback, with open, upheld and dismissed states and a resolution note. Admin actions:
   - suspend (existing);
   - clear the display name or bio;
   - revoke a share link or withdraw an invitation.

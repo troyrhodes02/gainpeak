@@ -1,5 +1,6 @@
 "use client";
 
+import { SAFETY_ARTICLE_ID } from "@/components/progression/safety-note";
 import {
   useEffect,
   useRef,
@@ -347,7 +348,10 @@ function SheetPages({
     title = model.title;
     body = (
       <div className="grid gap-4">
-        <CallHelpView model={model} />
+        <CallHelpView
+          model={model}
+          onLearnMore={() => push(SAFETY_ARTICLE_ID)}
+        />
         <ArticleRow
           article={sheetArticle(mod, model.articleId)}
           icon="readGuide"

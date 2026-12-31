@@ -1,3 +1,4 @@
+import type { EligibilityDto } from "./eligibility";
 /**
  * Account contracts: who the acting account is, its plan, and the shell state
  * the app shows on launch (`GET /me`, `GET /me/plan`, `GET /me/profile`,
@@ -126,6 +127,12 @@ export type TrialNoticeDto = TrialNoticeData;
 
 /** `GET /me`: everything the app needs on launch. */
 export type MeDto = {
+  /**
+   * Launch readiness (GAIN-376): the age check and acceptance state. Optional
+   * because servers before it don't send it; an app that declares the
+   * eligibility capability gates on it.
+   */
+  eligibility?: EligibilityDto;
   profile: ProfileDto;
   email: string;
   emailVerified: boolean;

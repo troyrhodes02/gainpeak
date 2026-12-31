@@ -82,6 +82,8 @@ const OWNED_TABLES = [
   "import_usage_days",
   "api_idempotency_keys",
   "workout_shares",
+  // Launch readiness (GAIN-376): acceptance records.
+  "legal_acceptances",
 ] as const;
 
 /** Every row an account owns, in a stable order — to prove it never changed. */

@@ -15,6 +15,17 @@ import {
 import type { WeightUnit } from "@overload/shared/units/weight-unit";
 import { preferenceView, type WeightView } from "@overload/shared/units/view";
 import { initialReleaseSeen } from "@/lib/release-notes/seen";
+import type { EligibilityDto } from "@overload/shared/contracts/eligibility";
+import {
+  acceptedSet,
+  CURRENT_ACCEPTANCES_SELECT,
+  eligibilityState,
+  enforcementMode,
+  gateDecision,
+} from "@/lib/accounts/eligibility-gate";
+import { recordEligibility } from "@/lib/data/eligibility";
+import type { AgeClass } from "@overload/shared/accounts/age";
+import type { ClientKindValue } from "@overload/shared/enums";
 import { addDays, TRIAL_DURATION_DAYS } from "@/lib/billing/config";
 import {
   createAccountClient,
@@ -67,6 +78,8 @@ export type AccountStatus = "active" | "suspended";
 type ResolvedAccount = {
   account: Account;
   status: AccountStatus;
+  /** Launch readiness (GAIN-376): age check and legal acceptance state. */
+  eligibility: EligibilityDto;
   /** "YYYY-MM-DD", or null before the account's first tracked request. */
   lastActiveOn: string | null;
 };
@@ -76,7 +89,22 @@ const PROFILE_STATE = {
   weightUnit: true,
   status: true,
   lastActiveOn: true,
+  ageEligibility: true,
+  guardianPermissionAt: true,
+  legalAcceptances: CURRENT_ACCEPTANCES_SELECT,
 } as const;
+
+function eligibilityOf(profile: {
+  ageEligibility: AgeClass | null;
+  guardianPermissionAt: Date | null;
+  legalAcceptances?: { document: "terms" | "privacy"; version: string }[];
+}): EligibilityDto {
+  return eligibilityState({
+    ageEligibility: profile.ageEligibility,
+    guardianPermissionAt: profile.guardianPermissionAt,
+    accepted: acceptedSet(profile.legalAcceptances ?? []),
+  });
+}
 
 /** A `@db.Date` value as "YYYY-MM-DD" (Prisma maps it to UTC midnight). */
 function isoDate(value: Date | null): string | null {
@@ -124,6 +152,7 @@ export async function resolveAccountState(
       db,
     },
     status: profile.status,
+    eligibility: eligibilityOf(profile),
     lastActiveOn: isoDate(profile.lastActiveOn),
   };
 }
@@ -155,6 +184,7 @@ export async function resolveExistingAccountState(
       db,
     },
     status: profile.status,
+    eligibility: eligibilityOf(profile),
     lastActiveOn: isoDate(profile.lastActiveOn),
   };
 }
@@ -232,7 +262,20 @@ export async function establishProfile(
     timeZone: string;
   },
   /** Item 2a: false when this person already had a trial (dedupe on). */
-  opts: { grantTrial?: boolean } = {},
+  opts: {
+    grantTrial?: boolean;
+    /**
+     * Launch readiness (GAIN-376): the checked age outcome and acceptances
+     * from the signup form. Written right after the profile and THROWN on
+     * failure, so signup compensates instead of leaving an account without
+     * its record. Never a date of birth.
+     */
+    eligibility?: {
+      ageClass: AgeClass;
+      guardian: boolean;
+      client: ClientKindValue;
+    };
+  } = {},
 ): Promise<void> {
   const db = createAccountClient(user.id);
   const timeZone = isValidTimeZone(input.timeZone)
@@ -261,6 +304,12 @@ export async function establishProfile(
     } catch (error) {
       throw asUsernameConflict(error);
     }
+  }
+  if (opts.eligibility) {
+    const { client, ...checked } = opts.eligibility;
+    await db.$transaction((tx) =>
+      recordEligibility(tx, user.id, checked, client),
+    );
   }
   try {
     // Due: never offered, no outcome. skipDuplicates keeps it idempotent.
@@ -324,16 +373,41 @@ export async function establishProfile(
  */
 export const requireAccount = cache(async (): Promise<Account> => {
   const user = await currentUser();
-  const { account, status, lastActiveOn } = await resolveAccountState(user.id);
+  const { account, status, eligibility, lastActiveOn } =
+    await resolveAccountState(user.id);
   // Suspension (Admin Center & Feedback, spec section 7): checked on EVERY
   // authenticated request — every page renders under a layout that calls
   // this and every server action calls it first — so a session that signed
   // in before the suspension is refused on its very next request. Nothing is
   // recorded for a suspended request.
   if (status === "suspended") redirect("/suspended");
+  // Launch readiness (GAIN-376, spec §4): the age check and acceptance gate,
+  // on the same every-request path. An account recorded as under 13 is
+  // restricted in every mode; an incomplete one only while enforcement is on.
+  const decision = gateDecision({
+    state: eligibility.state,
+    mode: enforcementMode(),
+    client: "web",
+  });
+  if (decision === "age_ineligible") redirect("/eligibility/unavailable");
+  if (decision !== "allow") redirect("/eligibility");
   await touchLastActive(account, lastActiveOn);
   return account;
 });
+
+/**
+ * The acting account for the /eligibility pages only (GAIN-376): like
+ * requireAccount, suspension still redirects, but the eligibility gate does
+ * not run (these pages ARE the gate). A static guard pins its callers.
+ */
+export const requireAccountForEligibility = cache(
+  async (): Promise<{ account: Account; eligibility: EligibilityDto }> => {
+    const user = await currentUser();
+    const { account, status, eligibility } = await resolveAccountState(user.id);
+    if (status === "suspended") redirect("/suspended");
+    return { account, eligibility };
+  },
+);
 
 /**
  * The acting account for the two DATA-RIGHTS surfaces only — downloading the

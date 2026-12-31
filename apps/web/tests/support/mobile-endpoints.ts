@@ -192,6 +192,9 @@ export const MOBILE_ENDPOINTS: readonly MobileEndpoint[] = [
     auth: "account",
   },
   { method: "POST", route: "api/mobile/v1/me/delete", auth: "account" },
+  // Launch readiness (GAIN-376/377)
+  { method: "POST", route: "api/mobile/v1/me/eligibility", auth: "account" },
+  { method: "POST", route: "api/mobile/v1/reports", auth: "account" },
   { method: "POST", route: "api/mobile/v1/feedback", auth: "account" },
   // Pitch 21k
   { method: "PUT", route: "api/mobile/v1/me/tour/outcome", auth: "account" },

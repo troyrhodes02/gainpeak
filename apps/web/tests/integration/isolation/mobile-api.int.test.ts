@@ -277,6 +277,13 @@ import {
 } from "@/app/api/mobile/v1/mesocycles/[mesocycleId]/sessions/[sessionId]/exercises/[sessionExerciseId]/route";
 import { PUT as replacePlannedExerciseRoute } from "@/app/api/mobile/v1/mesocycles/[mesocycleId]/sessions/[sessionId]/exercises/[sessionExerciseId]/exercise/route";
 import { POST as addPlannedCardioRoute } from "@/app/api/mobile/v1/mesocycles/[mesocycleId]/planned-cardio/route";
+import { POST as eligibilityRoute } from "@/app/api/mobile/v1/me/eligibility/route";
+import { POST as reportsRoute } from "@/app/api/mobile/v1/reports/route";
+import { GET as todayRouteForGate } from "@/app/api/mobile/v1/today/route";
+import {
+  PRIVACY_VERSION as LR_PRIVACY,
+  TERMS_VERSION as LR_TERMS,
+} from "@overload/shared/legal/versions";
 import {
   DELETE as removePlannedCardioRoute,
   PUT as updatePlannedCardioRoute,
@@ -4326,6 +4333,8 @@ const CASES: Record<string, () => void> = {
             "appearance",
             "email",
             "emailVerified",
+            // Launch readiness (GAIN-376): additive, optional on the contract.
+            "eligibility",
             "entitlement",
             "profile",
             "tour",
@@ -5134,6 +5143,179 @@ const CASES: Record<string, () => void> = {
     });
   },
 
+  // Launch readiness (GAIN-376).
+  "POST api/mobile/v1/me/eligibility": () => {
+    accountEndpointMatrix(
+      "POST /me/eligibility",
+      eligibilityRoute as Handler,
+      { method: "POST", json: {} },
+      400,
+    );
+    describe("POST /me/eligibility: isolation and the gate", () => {
+      const ELIG = "X-Overload-Client-Capabilities";
+      const submission = {
+        birthDate: "1990-05-05",
+        acceptTermsVersion: LR_TERMS,
+        acknowledgePrivacyVersion: LR_PRIVACY,
+      };
+      const saved = process.env.OVERLOAD_ELIGIBILITY_ENFORCEMENT;
+      afterEach(() => {
+        process.env.OVERLOAD_ELIGIBILITY_ENFORCEMENT = saved;
+      });
+
+      it("records only the token's account, never echoing the date", async () => {
+        const a = await createTestAccount();
+        const b = await createTestAccount();
+        const r = await call(eligibilityRoute as Handler, {
+          token: tokenFor(b.userId),
+          method: "POST",
+          json: { ...submission, userId: a.userId },
+        });
+        expect(r.status).toBe(200);
+        expect(r.body.eligibility.state).toBe("complete");
+        expect(r.text).not.toContain("1990");
+        const ages = await getTestPrisma().profile.findMany({
+          where: { userId: { in: [a.userId, b.userId] } },
+          select: { userId: true, ageEligibility: true },
+        });
+        expect(
+          Object.fromEntries(ages.map((p) => [p.userId, p.ageEligibility])),
+        ).toEqual({
+          [a.userId]: null,
+          [b.userId]: "adult",
+        });
+        expect(
+          await getTestPrisma().legalAcceptance.count({
+            where: { userId: a.userId },
+          }),
+        ).toBe(0);
+      });
+
+      it("enforcement: off allows, all refuses (403 capable, 426 legacy), exempt routes stay open", async () => {
+        const a = await createTestAccount();
+        const token = tokenFor(a.userId);
+        delete process.env.OVERLOAD_ELIGIBILITY_ENFORCEMENT;
+        expect(
+          (await call(todayRouteForGate as Handler, { token })).status,
+        ).toBe(200);
+        // GET /me says the server isn't holding the app back.
+        const meOff = await call(me as Handler, {
+          token,
+          headers: { [ELIG]: "eligibility-v1" },
+        });
+        expect([
+          meOff.body.eligibility.state,
+          meOff.body.eligibility.blocking,
+        ]).toEqual(["required", false]);
+
+        process.env.OVERLOAD_ELIGIBILITY_ENFORCEMENT = "all";
+        const capable = await call(todayRouteForGate as Handler, {
+          token,
+          headers: { [ELIG]: "eligibility-v1" },
+        });
+        expect([capable.status, capable.body.error.code]).toEqual([
+          403,
+          "eligibility_required",
+        ]);
+        const legacy = await call(todayRouteForGate as Handler, { token });
+        expect([legacy.status, legacy.body.error.code]).toEqual([
+          426,
+          "upgrade_required",
+        ]);
+        // GET /me (exempt) tells the app what's needed.
+        const meR = await call(me as Handler, {
+          token,
+          headers: { [ELIG]: "eligibility-v1" },
+        });
+        expect(meR.status).toBe(200);
+        expect(meR.body.eligibility.needs).toEqual(["age", "terms", "privacy"]);
+        expect(meR.body.eligibility.blocking).toBe(true);
+        // Completing it opens the app.
+        const done = await call(eligibilityRoute as Handler, {
+          token,
+          method: "POST",
+          json: submission,
+          headers: { [ELIG]: "eligibility-v1" },
+        });
+        expect(done.status).toBe(200);
+        expect(
+          (await call(todayRouteForGate as Handler, { token })).status,
+        ).toBe(200);
+      });
+
+      it("current mode leaves a legacy client alone; under 13 is refused in every mode", async () => {
+        const a = await createTestAccount();
+        const token = tokenFor(a.userId);
+        process.env.OVERLOAD_ELIGIBILITY_ENFORCEMENT = "current";
+        expect(
+          (await call(todayRouteForGate as Handler, { token })).status,
+        ).toBe(200);
+        const year = new Date().getUTCFullYear();
+        await call(eligibilityRoute as Handler, {
+          token,
+          method: "POST",
+          json: { ...submission, birthDate: `${year - 9}-01-01` },
+        });
+        delete process.env.OVERLOAD_ELIGIBILITY_ENFORCEMENT;
+        const capable = await call(todayRouteForGate as Handler, {
+          token,
+          headers: { [ELIG]: "eligibility-v1" },
+        });
+        expect([capable.status, capable.body.error.code]).toEqual([
+          403,
+          "age_ineligible",
+        ]);
+        expect(
+          (await call(todayRouteForGate as Handler, { token })).status,
+        ).toBe(426);
+        // Data rights stay reachable (exempt).
+        expect((await call(me as Handler, { token })).status).toBe(200);
+      });
+    });
+  },
+  // Launch readiness (GAIN-377).
+  "POST api/mobile/v1/reports": () => {
+    accountEndpointMatrix(
+      "POST /reports",
+      reportsRoute as Handler,
+      { method: "POST", json: {} },
+      400,
+    );
+    describe("POST /reports: isolation", () => {
+      it("files as the token's account; an unseen target is the neutral 404", async () => {
+        const a = await createTestAccount();
+        const b = await createTestAccount();
+        await getTestPrisma().profile.update({
+          where: { userId: a.userId },
+          data: { username: `rep_${a.userId.slice(0, 6)}`, discoverable: true },
+        });
+        const ok = await call(reportsRoute as Handler, {
+          token: tokenFor(b.userId),
+          method: "POST",
+          json: {
+            target: "profile",
+            ref: `rep_${a.userId.slice(0, 6)}`,
+            reason: "spam",
+            reporterUserId: a.userId,
+          },
+        });
+        expect([ok.status, ok.body]).toEqual([200, { ok: true }]);
+        const rows = await getTestPrisma().contentReport.findMany();
+        expect(rows.map((r) => [r.reporterUserId, r.reportedUserId])).toEqual([
+          [b.userId, a.userId],
+        ]);
+        const missing = await call(reportsRoute as Handler, {
+          token: tokenFor(b.userId),
+          method: "POST",
+          json: { target: "share_link", ref: "ZZZZ-ZZZZ", reason: "spam" },
+        });
+        expect([missing.status, missing.body.error.code]).toEqual([
+          404,
+          "not_found",
+        ]);
+      });
+    });
+  },
   "PUT api/mobile/v1/me/appearance": () => {
     accountEndpointMatrix("PUT /me/appearance", putAppearance as Handler, {
       method: "PUT",

@@ -1030,6 +1030,38 @@ export async function invitationForRecipient(
   return rows[0] ? toInvitation(account.userId, rows[0]) : null;
 }
 
+/**
+ * Launch readiness (GAIN-377): an invitation addressed to the actor, with its
+ * sender's id, for the reports module ONLY (a guard pins the caller). The
+ * sender id never leaves the server.
+ */
+export async function reportTargetForInvitation(
+  account: Account,
+  id: string,
+): Promise<{
+  senderId: string;
+  username: string;
+  displayName: string | null;
+  kind: WorkoutShareKindValue;
+  title: string;
+  snapshot: unknown;
+} | null> {
+  const rows = await invitationRows(account.db, account.userId, "in", {
+    id,
+    limit: 1,
+  });
+  const r = rows[0];
+  if (!r || !r.username) return null;
+  return {
+    senderId: r.senderId,
+    username: r.username,
+    displayName: r.displayName,
+    kind: r.kind,
+    title: r.title,
+    snapshot: r.snapshot,
+  };
+}
+
 /** One of the actor's own sends. */
 export async function invitationForSender(
   account: Account,

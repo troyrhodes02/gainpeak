@@ -40,7 +40,14 @@ describe("sharing guards (Pitch 27)", () => {
   });
 
   it("the cross-account read returns no owner, source, or timestamp column", () => {
-    const sql = read("src/lib/data/workout-share-access.ts")
+    // Launch readiness (GAIN-377) adds two pinned statements, checked below:
+    // the owner-visibility boolean and the report module's owner lookup.
+    const source = read("src/lib/data/workout-share-access.ts");
+    const readFn = source.slice(
+      source.indexOf("export async function readShareByCode"),
+      source.indexOf("async function ownerVisible"),
+    );
+    const sql = readFn
       .split("SELECT")
       .slice(1)
       .map((s) => s.split("FROM")[0]);
@@ -56,10 +63,47 @@ describe("sharing guards (Pitch 27)", () => {
     }
   });
 
+  it("the owner checks added for reports return a boolean, or the owner to the report writer only (GAIN-377)", () => {
+    const source = read("src/lib/data/workout-share-access.ts");
+    const visible = source.slice(
+      source.indexOf("async function ownerVisible"),
+      source.indexOf("export async function shareOwnerForReport"),
+    );
+    // One column out: the boolean.
+    expect(visible.split("SELECT")[1].split("FROM")[0].trim()).toMatch(
+      /^\([^)]*\) AS "ok"$/,
+    );
+    const owner = source.slice(
+      source.indexOf("export async function shareOwnerForReport"),
+    );
+    expect(owner.split("SELECT")[1].split("FROM")[0].trim()).toBe(
+      '"user_id"::text AS "ownerId"',
+    );
+    const callers = SRC.filter((f) => /\bshareOwnerForReport\b/.test(read(f)));
+    expect(callers.sort()).toEqual(
+      [
+        "src/lib/data/content-reports.ts",
+        "src/lib/data/workout-share-access.ts",
+      ].sort(),
+    );
+    const invitationCallers = SRC.filter((f) =>
+      /\breportTargetForInvitation\b/.test(read(f)),
+    );
+    expect(invitationCallers.sort()).toEqual(
+      [
+        "src/lib/data/content-reports.ts",
+        "src/lib/data/social-access.ts",
+      ].sort(),
+    );
+  });
+
   it("no feature module queries a share by code through the scoped client", () => {
     const offenders = SRC.filter(
       (f) =>
         f !== "src/lib/data/workout-share-access.ts" &&
+        // Launch readiness (GAIN-377): the owner's revoke of a reported link,
+        // through the admin client and its gate (not the scoped client).
+        f !== "src/lib/data/admin/reports.ts" &&
         /workoutShare\.(find\w*|count|update\w*|delete\w*)\(\s*\{\s*where:\s*\{[^}]*\bcode\b/.test(
           read(f),
         ),

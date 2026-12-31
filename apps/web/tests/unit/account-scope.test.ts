@@ -44,6 +44,7 @@ const OWNED = [
   "ImportSession",
   "ImportSourcePart",
   "ImportUsageDay",
+  "LegalAcceptance",
   "LoggedExercise",
   "LoggedSession",
   "LoggedSet",
@@ -72,7 +73,11 @@ describe("classification", () => {
     expect(ownedModels()).toEqual(OWNED);
     expect(unclassifiedModels()).toEqual([]);
     // Admin Center & Feedback (spec R11): the audit log belongs to no account.
-    expect([...ADMIN_ONLY_MODELS]).toEqual(["AdminAuditEntry"]);
+    // Launch readiness (GAIN-377): lifters' reports, admin-only, no foreign keys.
+    expect([...ADMIN_ONLY_MODELS]).toEqual([
+      "AdminAuditEntry",
+      "ContentReport",
+    ]);
     // Public Accounts (spec R5): the pre-auth rate limiter is intentionally
     // un-owned and holds no personal data. Adding to either list is a reviewed
     // decision, never a shortcut.

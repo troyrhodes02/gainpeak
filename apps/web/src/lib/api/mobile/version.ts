@@ -1,4 +1,8 @@
 import "server-only";
+import {
+  PRIVACY_VERSION,
+  TERMS_VERSION,
+} from "@overload/shared/legal/versions";
 import type {
   AppConfigDto,
   BotChallengeDto,
@@ -98,6 +102,8 @@ export function mobileAppConfig(
     // Pitch 21k RD-15: the app may start the tour by itself only when this
     // is exactly "true". Off until the owner turns it on for the beta (21l).
     tourAutoStart: mobileTourAutoStartEnabled(env),
+    // Launch readiness (GAIN-376): what Create account must accept now.
+    legal: { termsVersion: TERMS_VERSION, privacyVersion: PRIVACY_VERSION },
   };
 }
 

@@ -1,4 +1,5 @@
 import "server-only";
+import { containsDisallowed } from "@overload/shared/moderation/filter";
 import { DomainError } from "@/lib/actions/result";
 import type { Account } from "@/lib/data/account";
 import type { AccountDb, AccountTx } from "@/lib/data/account-db";
@@ -82,7 +83,7 @@ export async function updateProfile(
   if (
     username &&
     username !== stored?.username &&
-    isReservedUsername(username)
+    (isReservedUsername(username) || containsDisallowed(username))
   ) {
     throw new DomainError("validation_error", "Check the highlighted fields.", {
       username: USERNAME_NOT_AVAILABLE,

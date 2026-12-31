@@ -138,7 +138,7 @@ describe("S1 Settings, web (RD-A4-17)", () => {
       /text-destructive-text/,
     );
     // Every row leads with its icon tile.
-    expect(host.querySelectorAll('[data-slot="icon-tile"]').length).toBe(14);
+    expect(host.querySelectorAll('[data-slot="icon-tile"]').length).toBe(15); // GAIN-104 added Terms of Service
   });
 
   it("each row opens the page that already shipped", async () => {
@@ -153,6 +153,7 @@ describe("S1 Settings, web (RD-A4-17)", () => {
       ["Help & guides", "/you/help"],
       ["Send feedback", "/feedback"],
       ["Privacy Policy", "/privacy"],
+      ["Terms of Service", "/terms"],
       ["Delete account", "/settings/delete-account"],
     ] as const) {
       expect([name, link(name)?.getAttribute("href")]).toEqual([name, href]);

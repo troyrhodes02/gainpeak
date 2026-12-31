@@ -10,6 +10,7 @@
  * workout in progress); nothing here fetches.
  */
 import { PRIVACY_POLICY_PATH, PRIVACY_POLICY_URL } from "../legal/privacy";
+import { TERMS_PATH, TERMS_URL } from "../legal/versions";
 import type { HelpDeepLink, HelpDestinationId, HelpPlatform } from "./types";
 
 export type HelpDestinationParam = "exerciseId" | "workoutId";
@@ -197,6 +198,13 @@ export const HELP_DESTINATIONS: Readonly<
     label: "Read the Privacy Policy",
     web: PRIVACY_POLICY_PATH,
     ios: PRIVACY_POLICY_URL,
+  },
+  // Launch readiness (GAIN-104).
+  terms: {
+    kind: "external",
+    label: "Read the Terms of Service",
+    web: TERMS_PATH,
+    ios: TERMS_URL,
   },
 };
 

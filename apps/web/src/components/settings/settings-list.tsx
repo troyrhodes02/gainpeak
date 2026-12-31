@@ -5,6 +5,7 @@ import {
   Compass,
   Download,
   FileText,
+  ScrollText,
   LogOut,
   MessageSquare,
   Palette,
@@ -55,6 +56,7 @@ const ICONS: Partial<Record<IconConcept, LucideIcon>> = {
   feedback: MessageSquare,
   export: Download,
   privacyPolicy: FileText,
+  terms: ScrollText,
   admin: Shield,
   signOut: LogOut,
   deleteAccount: Trash,
@@ -71,6 +73,7 @@ const HREFS = {
   help: "/you/help",
   feedback: "/feedback",
   privacyPolicy: "/privacy",
+  terms: "/terms",
   admin: "/admin",
   deleteAccount: "/settings/delete-account",
 } as const;
@@ -156,6 +159,7 @@ export function SettingsList({
       case "help":
       case "feedback":
       case "privacyPolicy":
+      case "terms":
       case "admin":
       case "deleteAccount": {
         const subtitle =
@@ -171,7 +175,7 @@ export function SettingsList({
             lead={lead}
             title={title}
             subtitle={subtitle}
-            external={def.id === "privacyPolicy"}
+            external={def.id === "privacyPolicy" || def.id === "terms"}
             tone={destructive ? "destructive" : "default"}
             trail={
               def.id === "timeZone" ? (

@@ -83,6 +83,7 @@ export const ACCOUNT_DELETION_ORDER = [
   "Entitlement", // Plans, Billing: trial/comp records; references only the profile
   "ImportUsageDay", // Plan Import: the per-account daily quota counter; references only the profile
   "ApiIdempotencyKey", // Mobile API (Pitch 21c): retry records; references only the profile
+  "LegalAcceptance", // GAIN-376: acceptance records, deleted with the account (R-3)
   "Profile",
 ] as const;
 
@@ -127,6 +128,7 @@ export const ACCOUNT_DELETION_STEPS: Readonly<
   ImportSession: (tx) => tx.importSession.deleteMany({}),
   ImportUsageDay: (tx) => tx.importUsageDay.deleteMany({}),
   ApiIdempotencyKey: (tx) => tx.apiIdempotencyKey.deleteMany({}),
+  LegalAcceptance: (tx) => tx.legalAcceptance.deleteMany({}),
   Profile: (tx) => tx.profile.deleteMany({}),
 };
 

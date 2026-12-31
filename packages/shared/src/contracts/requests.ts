@@ -161,6 +161,15 @@ export type SignUpRequest = {
   confirmPassword: string;
   timeZone: string;
   challengeToken?: string | null;
+  /**
+   * Launch readiness (GAIN-376): required from an app that sends the
+   * eligibility capability header. The date is checked once and never
+   * stored or echoed.
+   */
+  birthDate?: string;
+  guardianPermission?: boolean;
+  acceptTermsVersion?: string;
+  acknowledgePrivacyVersion?: string;
 };
 
 /**

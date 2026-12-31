@@ -86,7 +86,7 @@ export const PRIVACY_ARTICLES: readonly HelpArticle[] = [
         "The Privacy Policy has the details, including how the iPhone app and progress cards use your camera and photos.",
       ),
     ],
-    deepLinks: [{ destination: "privacyPolicy" }],
+    deepLinks: [{ destination: "privacyPolicy" }, { destination: "terms" }],
     related: [
       "export-your-data",
       "delete-your-account",
