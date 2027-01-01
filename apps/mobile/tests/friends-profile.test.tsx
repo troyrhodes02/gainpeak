@@ -30,6 +30,7 @@ import {
   within,
 } from "@testing-library/react-native";
 import { assertIphoneWords } from "@overload/shared/billing/iphone-words";
+import { formatMonthDay, todayIso } from "@overload/shared/plan/calendar";
 import type { PlanOverviewDto } from "@overload/shared/contracts/plan";
 import type {
   InvitationsResponseDto,
@@ -698,11 +699,18 @@ describe("P1 a person's profile (design §6.8, §6.9)", () => {
     expect(
       text.getByText("Training block from Jordan Lee · waiting for you"),
     ).toBeTruthy();
+    // "Nov 30" in the fixtures' year, "Nov 30, 2026" once the viewer's today
+    // is in a later year (the screen's own rule, in the profile's zone).
+    const today = todayIso("America/Chicago");
     expect(
-      text.getByText("Workout from Jordan Lee · added Nov 30"),
+      text.getByText(
+        `Workout from Jordan Lee · added ${formatMonthDay("2026-11-30", today)}`,
+      ),
     ).toBeTruthy();
     expect(
-      text.getByText("You sent the workout structure · Dec 4 · waiting"),
+      text.getByText(
+        `You sent the workout structure · ${formatMonthDay("2026-12-04", today)} · waiting`,
+      ),
     ).toBeTruthy();
     expect(text.queryByText("Declined One")).toBeNull();
     expect(text.queryByText("Priya's Plan")).toBeNull();
