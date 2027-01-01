@@ -14,7 +14,8 @@ import {
   getSessionProgressionSummary,
 } from "@/lib/progression/queries";
 import { getExerciseGoals, getGoalDetail } from "@/lib/goals/queries";
-import type { Account } from "@/lib/data/account";
+import { accountToday, type Account } from "@/lib/data/account";
+import { formatMonthDay } from "@overload/shared/plan/calendar";
 
 /**
  * Exercise History & PR Intelligence through real rows (spec §14.2). History
@@ -93,6 +94,12 @@ const three = (w: number | null, a: number, b: number, c: number) =>
 async function gym(name: string) {
   return db().gym.create({ data: { userId: account.userId, name } });
 }
+
+/**
+ * The page's record label for a fixture date: "Nov 5" in the fixtures' year,
+ * "Nov 5, 2026" once the account's today is in a later year.
+ */
+const recordLabel = (iso: string) => formatMonthDay(iso, accountToday(account));
 
 async function history(
   exId: string,
@@ -268,7 +275,7 @@ describe("free weight at two gyms: one global book", () => {
     expect(h.records.heaviest).toMatchObject({
       weightLbs: 195,
       reps: 8,
-      dateLabel: "Nov 5",
+      dateLabel: recordLabel("2026-11-05"),
     });
   });
 });
@@ -610,7 +617,11 @@ describe("empty, sparse, bodyweight, sessions paging, swaps", () => {
     expect(h.externalLoad).toBe(false);
     expect(h.records).toEqual({
       kind: "bodyweight",
-      mostReps: { reps: 20, dateIso: "2026-11-05", dateLabel: "Nov 5" },
+      mostReps: {
+        reps: 20,
+        dateIso: "2026-11-05",
+        dateLabel: recordLabel("2026-11-05"),
+      },
     });
     expect(h.trend.e1rm).toBeNull();
     expect(h.trend.weight).toBeNull();
