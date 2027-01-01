@@ -188,7 +188,7 @@ Each step needs your approval at the point marked **owner**.
    - age rating, App Privacy, listing and screenshots: done by you on 2026-12-31. App Privacy published 2027-01-01;
    - add the App Review notes and the sign-in (`app-review.md`);
    - ~~submit the build: `npm run mobile:submit:production -- --id <build id>` (dry run first)~~ (uploaded 2027-01-01). Select build 7 for version 1.1.0 once Apple finishes processing it.
-9. **owner — TestFlight and Release B.** Give testers build 7. Then a small release PR adds the held What's New entries:
+9. ~~**owner — TestFlight and Release B.** Give testers build 7. Then a small release PR adds the held What's New entries:~~ **Done 2027-01-01:** build 7 is with external testers, and Release B is #576 (`main` `30ec495f`); see the release record §9.
    - the GainPeak 2.0 notes, with `2026-12-24-help-and-guides` keeping its id;
    - the two launch-readiness notes ("Report a profile or something shared with you", "Terms of Service and a quick age check"), re-dated to that day.
    - They wait because their words describe iPhone Report and an age check for everyone, which builds 1 to 6 and P0 don't have.

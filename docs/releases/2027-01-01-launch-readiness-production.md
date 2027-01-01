@@ -79,7 +79,7 @@ See `docs/pitches/mvp-6-public-mobile/launch-readiness/runbook.md` §4, steps 6 
 - ~~the reviewer account check, then the demo-history dry run and its approval~~ (done, §7);
 - ~~build 1.1.0 (7) from `930b82d6`~~ (uploaded, §6). Its production runtime fingerprint is `c5f23b0f2ed68cca2cd664fb749252fff6616968`, new, so build 6's runtime is not OTA-compatible with it;
 - App Store Connect;
-- Release B;
+- ~~Release B~~ (done, §9);
 - P1/P2 enforcement only after the App Store release is live.
 
 ## 6. iPhone build 1.1.0 (7) (owner-authorized 2027-01-01; uploaded, not submitted for review)
@@ -122,7 +122,7 @@ See `docs/pitches/mvp-6-public-mobile/launch-readiness/runbook.md` §4, steps 6 
 **Build 7 on App Store Connect:**
 - EAS submission `08d7e0d9` is finished.
 - Processing, TestFlight groups and Beta App Review aren't visible from this machine. The App Store Connect key lives only on EAS.
-- Release B stays held until the owner confirms build 7 is available to testers.
+- ~~Release B stays held until the owner confirms build 7 is available to testers.~~ Released, §9.
 
 **Block extension (2027-01-01, after build 7 finished processing):**
 - The reviewer's active block was extended from 8 to 18 weeks, so it ends 2027-03-31. The start date, the deload cadence (every 4th week; deloads in weeks 4, 8, 12 and 16), the sessions and the exercises are unchanged.
@@ -135,9 +135,32 @@ See `docs/pitches/mvp-6-public-mobile/launch-readiness/runbook.md` §4, steps 6 
 - **Check:** a read-only Today and Plan read on Production matches the pre-change read, apart from the block's length, end date and deload weeks.
 - Details are in `app-review.md` §2 item 3. No history was reseeded or changed.
 
-**Build 7 processing:** the owner reports build 7 has finished processing. The owner is handling external TestFlight distribution. Release B stays held until the owner confirms external testers have build 7.
+**Build 7 processing:** the owner reports build 7 has finished processing. The owner is handling external TestFlight distribution. The owner then confirmed external testers have it; Release B followed (§9).
 
 ## 8. Under-13 deletion audit finding
 
 A completed deletion can lack its audit entry if the separate audit write fails. See `under-13-deletion.md` "Known gap" for the remediation. No Production change was made.
 
+## 9. Release B — What's New (2027-01-01)
+
+**Gate:** on 2027-01-01 the owner confirmed in App Store Connect that build 1.1.0 (7) shows green Testing in the external group "iOS GainPeak Beta", with seven testers.
+
+**Release PR #576** (from `main`, squash-merged as **`30ec495f`**) changed only `entries.ts` and three unit tests. There was no code, migration, configuration, native build or OTA.
+- **13 held notes published, re-dated to 2027-01-01:**
+  - the nine GainPeak 2.0 notes (find any workout, kilograms, the rename, choose what friends see, profile and friends, clearer Free and Pro, every lift in History, the iPhone plan builder and Spotlight, add an exercise to any workout);
+  - #460's two notes (longer card videos and Trim; fix a workout after you log it). #460 was closed as superseded;
+  - the two launch-readiness notes (Report; Terms of Service and a quick age check).
+- **Two of them open the What's New dialog once:** "Build your plan on iPhone, and the Progress Spotlight" and "Fix a workout after you log it", as their pitches decided. Accounts created from 2027-01-02 get no dialog.
+- **Published history preserved:** `2026-12-24-help-and-guides` keeps its id and date, so `OVERLOAD_2_NOTE_ID` and the 2.0 invitation cutover (2026-12-24T00:00Z) are unchanged. Its interim "comes to iPhone with the next TestFlight build" words were corrected in place to A5 design §23's. No other published entry changed.
+- **Wording decisions:**
+  - The age-check note says "New accounts confirm at sign-up…", not "Everyone confirms once…". While enforcement is off, existing accounts aren't asked. Enforcement gets its own note when P1/P2 turn on.
+  - No note adds "Testers can update in TestFlight.". Build 7 is the App Store candidate, and these notes will be read in the App Store build. A unit test now refuses "TestFlight" in these notes.
+- **Checks:**
+  - lint, typecheck and Prettier pass;
+  - `npm test` passes: iPhone 1,885; web 5,898;
+  - the release-notes integration tests pass (24);
+  - the Vercel preview passed.
+- **Production:** deployment `gainpeak-2qy8f4g0w` (commit `30ec495f`) is Ready and aliased to `gainpeak.app`, `www.gainpeak.app`, `www.overloadtraining.app` and `overloadtraining.app`. `GET /api/mobile/v1/release-notes` is live on both hosts and answers 401 without a token. The catalog it serves, read with the same code at `30ec495f`, is the 13 new entries, then `2026-12-24-help-and-guides`, then the earlier history (35 entries).
+- **Not verified here:** What's New while signed in on the web and on build 7. There are no Production credentials on this machine. **Owner:** open What's New on build 7 and on the web.
+
+**Sync:** #577 merged `main` into `staging` (merge commit `b1081c6e`). `entries.ts`, `invitation.ts` and the release-note tests resolved to `main`'s versions, so staging's provisional ids are gone. Staging's app and package code is now identical to `main`; only docs differ.
