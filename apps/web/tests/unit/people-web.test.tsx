@@ -817,11 +817,11 @@ describe("a person's profile (design §6.8, §6.9; RD-B-2, RD-B-13, RD-B-14, RD-
 
   it.each([
     // relationship, send shown, primary, the note, Between you, wide "···"
-    ["friends", true, true, "privacy", true, false],
-    ["outgoing", true, false, "privacy", true, false],
+    ["friends", true, true, "privacy", true, true],
+    ["outgoing", true, false, "privacy", true, true],
     ["none", true, false, "privacy", true, true],
     ["incoming", false, false, "incoming", true, true],
-    ["blocked", false, false, "blocked", false, false],
+    ["blocked", false, false, "blocked", false, true],
   ] as const)(
     "%s: Send shown %s (primary %s), %s note, Between you %s",
     async (rel, shown, primary, note, between, wideMenu) => {
@@ -847,8 +847,8 @@ describe("a person's profile (design §6.8, §6.9; RD-B-2, RD-B-13, RD-B-14, RD-
       // Nothing hints at the person's sharing choice before a send.
       expectNoPreferenceHint();
       // The phone header's "···" in every state (hidden from 1024 px with
-      // its header); the pane's only from 1024 px, and only where Block is
-      // otherwise out of reach (RD-B-85).
+      // its header); the pane's from 1024 px, also in every state, so Report
+      // is reachable at every width (GAIN-377, superseding RD-B-85).
       const menus = $$(`button[aria-label="${PROFILE_COPY.moreActions}"]`);
       expect(menus).toHaveLength(wideMenu ? 2 : 1);
       const phone = testId("people-sub-header")!;

@@ -158,6 +158,7 @@ The profile read joins `legal_acceptances` for the two required versions in the 
 - **RD-9. No export button on the unavailable screen.** A request from a parent or guardian goes through support. Delete stays available. Authority: design §5.
 - **RD-10. Acceptance records are deleted with the account** (R-3). The deletion order adds `LegalAcceptance` before `Profile`.
 - **RD-11. Reports keep no foreign keys** and are not deleted with either account (R-5). The 12-month snapshot and note purge is a documented owner step: runbook SQL, no scheduler (CLAUDE.md: no cron).
+- **RD-12. Report on a person's profile at every width** (staging acceptance, 2026-12-31). Report was added to the profile's "···" menu, but from 1024 px that menu drew only for an incoming request or no relationship (Overload 2.0 RD-B-85, which predates Report). So a friend, a requested person or a blocked account had no Report on a desktop web browser. The pane's "···" now draws in every resolved state. Block also stays in Friends ▾ and Requested ▾, so Block appears twice there from 1024 px. This is accepted, because Guideline 1.2 needs Report reachable from every profile. It supersedes RD-B-85's incoming-or-none rule. The iPhone's header "···" already has Report in every state. Authority: Guideline 1.2 (proposal §1); design §6 ("Report, after Block").
 
 ## Open questions
 
