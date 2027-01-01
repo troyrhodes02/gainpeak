@@ -9,7 +9,8 @@
  *   acceptance is then asked to accept again.
  *
  * RELEASE STEP (runbook): the Production release sets all four to the actual
- * Production publication date (D-16). The staging values are provisional.
+ * Production publication date (D-16): 2027-01-01, set by the owner for the
+ * launch release (GAIN-376).
  */
 import { PUBLIC_SITE_ORIGIN } from "../site/origin";
 import { PRIVACY_POLICY_PATH } from "./privacy";
@@ -17,10 +18,10 @@ import { PRIVACY_POLICY_PATH } from "./privacy";
 export const TERMS_PATH = "/terms";
 export const TERMS_URL = `${PUBLIC_SITE_ORIGIN}${TERMS_PATH}`;
 
-export const TERMS_VERSION = "2026-12-31";
-export const TERMS_REQUIRED_VERSION = "2026-12-31";
-export const PRIVACY_VERSION = "2026-12-31";
-export const PRIVACY_REQUIRED_VERSION = "2026-12-31";
+export const TERMS_VERSION = "2027-01-01";
+export const TERMS_REQUIRED_VERSION = "2027-01-01";
+export const PRIVACY_VERSION = "2027-01-01";
+export const PRIVACY_REQUIRED_VERSION = "2027-01-01";
 
 export { PRIVACY_POLICY_PATH };
 
