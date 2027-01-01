@@ -69,7 +69,9 @@ export type AuditKind =
   | "profile_display_name_cleared"
   | "profile_bio_cleared"
   | "share_revoked_by_admin"
-  | "invitation_withdrawn_by_admin";
+  | "invitation_withdrawn_by_admin"
+  // GAIN-383: the operator tool's named under-13 deletion.
+  | "account_deleted_under_13";
 
 export type AdminOverviewDto = {
   /** The admin's own timezone: "today" and "this month" (R13). */
@@ -209,6 +211,8 @@ export function auditActionText(line: Pick<AuditLineDto, "kind" | "detail">) {
       return "revoked a share link";
     case "invitation_withdrawn_by_admin":
       return "withdrew an invitation";
+    case "account_deleted_under_13":
+      return "deleted the account (age check: under 13)";
   }
 }
 

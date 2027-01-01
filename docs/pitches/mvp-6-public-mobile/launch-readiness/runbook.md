@@ -131,8 +131,8 @@ To change it: Vercel → `gainpeak` → Settings → Environment Variables → P
 1. If the person says it's a mistake (from the support email), use **Clear age check**. It is audited, and the account answers the check again.
 2. Otherwise the account must be deleted.
    - The person can delete it themselves from the "isn't available" screen.
-   - **Owner deletion (built in PR #564, awaiting your approval):** a named-account operator tool that reuses `deletion.ts`, runs a dry run first, and writes an audit entry. The procedure and the proposed CLAUDE.md amendment are in `under-13-deletion.md` on that PR. It ships only once you approve the amendment, together with migration `a2_under13_deletion_audit`.
-   - Until then the account stays restricted: no app access, and nothing shown to anyone.
+   - **Owner deletion (PR #564, approved 2027-01-01):** a named-account operator tool that reuses `deletion.ts`, runs a dry run first, and writes an audit entry. The procedure is in `under-13-deletion.md`. It needs migration `a2_under13_deletion_audit`.
+   - Until you run it, the account stays restricted: no app access, and nothing shown to anyone.
    - Do not delete the auth user in the Supabase dashboard: that would orphan its rows.
 3. Do it promptly. The exact legal deadline is a GAIN-383 question for counsel; nothing here asserts one.
 
@@ -324,7 +324,7 @@ Both deletions are yours, after you've checked.
 None of these is marked satisfied by this work.
 
 **Before the public launch (your decision, or counsel's):**
-- **Owner deletion of an under-13 account:** the tool is built (PR #564, `under-13-deletion.md`). It needs your approval of the CLAUDE.md amendment, and then migration a2 on Production. Until then: restriction plus self-deletion. The tool doesn't decide deadlines, retention or parental contact.
+- **Owner deletion of an under-13 account:** the tool and the CLAUDE.md amendment are approved (2027-01-01; PR #564, `under-13-deletion.md`). The tool doesn't decide deadlines, retention or parental contact; those stay open here.
 - **Under-13 timeline:** confirm how quickly an under-13 account must be deleted, and whether parental contact is needed (COPPA and state laws).
 - **Teen accounts:** confirm that the guardian acknowledgment for 13 to 17 is sufficient where you offer the app. Some state laws add duties for minors' accounts.
 - **Terms:** confirm the governing law, dispute and liability sections in `terms-of-service.md`, and the operator name shown in the Terms. They were reviewed by you, not by an attorney.
