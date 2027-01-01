@@ -34,28 +34,42 @@
 3. Paste it into App Store Connect → App Review Information → Sign-in required.
 4. Never put it in Git, Linear, a chat or a log.
 
-## 4. Draft App Review notes (paste into App Store Connect → App Review Information → Notes)
+## 4. Final App Review notes (copy-ready; paste into App Store Connect → App Review Information → Notes)
 
-**Reconciled 2026-12-31** with the final staging implementation, the privacy audit (`app-privacy-answers.md`) and the screenshot package (GAIN-384):
-- The Permissions line now says the app doesn't read the **phone's** contacts or Apple Health. The privacy label declares Contacts (the in-app friends list) and Fitness, and the old wording ("no … contacts, health data") would read as a contradiction.
-- "The demo account has sample history" is true only after the reviewer-demo operation (§2.2) has run. If you submit before running it, delete that sentence. Otherwise the calls, trend and records shown in the screenshots won't be there for the reviewer.
-- Everything else matches build 1.1.0 (7): the account check and acceptance flow, Report and Block, the safety line, in-app deletion, no purchases, and Pro included at no charge.
+**Final 2026-12-31**, checked against the staging acceptance run (`runbook.md` §1.1) and build 1.1.0 (7)'s contents:
+- **Sample history.** Use **version A** only after the reviewer-demo operation (§2.2) has run **and** you have seen the history in the app. Otherwise use **version B**. Never claim sample history that isn't there.
+- **Sign-in flow.** With Production enforcement unset (P0), the existing demo account goes straight into the app. A new sign-up always shows the age check and the Terms and Privacy acknowledgements, so the reviewer can see that flow by creating an account. If you complete the demo account's check on the web first (§2.1), the reviewer sees no gate either way.
+- **Sign-in details.** The demo account's email and password go only in the Sign-in fields, never in these notes.
 
-> GainPeak is a strength-training tracker. Lifters build their own training plan, log each workout set by set, and see a per-lift call (progress, hold, or deload) computed from their own logged sets and the rep range in their plan. It is not a coach and never generates programs.
+**Version A** (the demo account has sample history):
+
+> GainPeak is a strength-training tracker. Lifters build their own training plan, log each workout set by set, and see a per-lift call (progress, hold or deload) computed by fixed rules from their own logged sets and the rep range in their plan. It is not a coach, uses no AI for these calls, and never generates programs.
 >
-> **Sign-in:** use the demo account provided. On first sign-in you may be asked to confirm your date of birth and accept the Terms of Service and Privacy Policy (GainPeak requires users to be 13 or older; users under 18 confirm a parent's or guardian's permission). The date of birth is used only for that check and is not stored. You can also create a new account from the sign-up screen.
+> **Sign-in:** use the demo account in the Sign-in fields. New accounts confirm their date of birth and accept the Terms of Service and Privacy Policy at sign-up. GainPeak requires users to be 13 or older, and users under 18 confirm a parent's or guardian's permission. The date of birth is used only for that check and isn't stored. To see this flow, create a new account from the sign-up screen. Existing accounts may be asked once.
 >
-> **What to try:** Today shows the planned workout. Start it, log a set (weight, reps, optional effort rating), and finish. Plan shows the block; History shows past workouts and each exercise's history, records and trend; Goals has the lifter's targets. The demo account has sample history.
+> **What to try:**
+> - Today shows the planned workout: start it, log a set (weight, reps, optional effort rating), and finish.
+> - The demo account has several weeks of sample workouts. History shows them, and each exercise's history shows its next-time call, records and trend. Goals has one goal.
+> - Plan shows the training block.
 >
-> **Pro and billing:** Pro features are currently included for every account at no charge. The app contains no purchases, no subscription offers and no links to buy anything. Paid web subscriptions are not available yet.
+> **Pro and billing:** Pro features are currently included for every account at no charge. The app contains no purchases, no subscription offers and no links to buy anything.
 >
-> **User-generated content (Guideline 1.2):** users have a profile (username, optional display name and bio), can add friends, and can share workout templates or blocks with people they choose. There is no feed, chat or messaging. Profiles are private by default. Usernames, display names, bios and shared names are checked against a list of disallowed words. Any profile can be reported and blocked from the … menu on it (Report @username, Block @username). A received invitation and an opened share link each have a Report action. Reports go to a moderation queue we aim to review within 24 hours, and we can remove content and suspend accounts. Contact: support@gainpeak.app.
+> **User-generated content (Guideline 1.2):**
+> - What users share: a profile (username, optional display name and bio), friends, and workout templates or blocks shared with people they choose. There is no feed, chat or messaging, and profiles are private by default.
+> - Filtering: usernames, display names, bios and shared names are checked against a list of disallowed words.
+> - Reporting and blocking: any profile can be reported and blocked from its ··· menu (Report @username, Block @username). A received invitation and an opened share link each have a Report action.
+> - Moderation: reports go to a moderation queue that we aim to review within 24 hours. We can remove profile text, revoke shared links, withdraw invitations and suspend accounts. A blocked person's share links stop opening for the person who blocked them, and a suspended account's links stop opening for everyone.
+> - Contact: support@gainpeak.app.
 >
-> **Account deletion:** You → Settings → Delete account, confirmed with the account password. It deletes the account and its data.
+> **Account deletion:** You → Settings → Delete account, confirmed with the account password. It deletes the account and all its data. It is also available from the age-check and "account isn't available" screens.
 >
-> **Permissions:** the camera, microphone (video recording) and photo-library add permissions are requested only when the user makes a progress card. The app doesn't use location, the phone's contacts, Apple Health, tracking or push notifications. The friends list lives inside GainPeak and is declared in App Privacy.
+> **Permissions:** the camera, microphone (video recording) and photo-library permissions are requested only when the user makes a progress card. The app doesn't use location, the phone's contacts, Apple Health, tracking or push notifications. The friends list lives inside GainPeak and is declared in App Privacy.
 >
-> **Safety:** calls and suggested weights are estimates from the user's own log, not medical advice. The Terms of Service (https://gainpeak.app/terms) and Privacy Policy (https://gainpeak.app/privacy) are linked in Settings and at sign-up.
+> **Safety:** calls and suggested weights are estimates from the user's own log, not medical advice, and the app says so beside them. The Terms of Service (https://gainpeak.app/terms) and Privacy Policy (https://gainpeak.app/privacy) are linked in Settings and at sign-up.
+
+**Version B** (no sample history yet): the same text, with the second "What to try" bullet replaced by:
+
+> - The demo account has a plan but no logged workouts yet. Calls, records and trends appear once a few workouts are logged; logging one workout shows the flow.
 
 ## 5. Rejection-risk audit (for the App Store release of build 1.1.0 (7))
 
@@ -67,7 +81,7 @@
 | C-2 | 5.1.1 purpose strings, and Info.plist accuracy | An unused `NSFaceIDUsageDescription` with Expo's generic text will be in the production Info.plist | **Fixed for build 7** (#557) |
 | C-3 | 2.1 App Completeness (reviewer can evaluate) | The demo account works (verified) but has no history, so the core value (calls, trends, records) can't be seen | Synthetic history, §2.2 (needs approval) |
 | C-4 | 5.1.1(i) Privacy Policy accuracy | Once age checks, acceptance records and reports ship, the published policy says "Sign-up doesn't ask for or check your age" and doesn't mention reports. ImprovMX isn't listed. | **Updated on staging** (#556). It is published with the same release. |
-| C-5 | 2.3 Accurate metadata, and age rating | The App Store age rating is **9+**, but the Terms require 13+ and the app refuses under-13 sign-ups. That isn't a guideline violation (stricter is allowed), but it's inconsistent. | **Owner decision:** set the age rating to 13+ to match (recommended) |
+| C-5 | 2.3 Accurate metadata, and age rating | The App Store age rating was **9+**, but the Terms require 13+ and the app refuses under-13 sign-ups. | **Done by the owner 2026-12-31:** age rating 13+ |
 
 **Checked and OK:**
 - **5.1.1(v) Account deletion:** in the app, password-confirmed, and it really deletes.
