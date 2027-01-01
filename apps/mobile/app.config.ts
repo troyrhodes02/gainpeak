@@ -101,12 +101,68 @@ const SPLASH_IMAGE = "./assets/brand/gainpeak-splash.png";
  * UserDefaults (CA92.1); expo-application, expo-file-system and React Native
  * read file timestamps (C617.1, 0A2A.1, 3B52.1); React Native reads the boot
  * time (35F9.1); expo-file-system reads free disk space (E174.1, 85F4.1). No
- * tracking and no tracking domains. Collected data types are declared in App
- * Store Connect (app-privacy-answers.md), not here.
+ * tracking and no tracking domains.
+ *
+ * Collected data types (GAIN-378, 2026-12-31): what this app sends off the
+ * device and GainPeak or a processor keeps, matching the App Store Connect
+ * answers in app-privacy-answers.md, which holds the evidence for each. Only
+ * data the app (or a dependency bundled in it) actually transmits is listed;
+ * the web's Stripe checkout data is not, because the app never sends it.
+ * Device ID and Crash Data are expo-updates' (EAS-Client-ID; Expo-Fatal-Error
+ * and failed update ids): expo-updates 58 ships no privacy manifest of its
+ * own (59 adds one), so the app declares them for it, as Expo's
+ * store-privacy-declarations guidance answers them.
  */
+const APP_FUNCTIONALITY = "NSPrivacyCollectedDataTypePurposeAppFunctionality";
+const ANALYTICS = "NSPrivacyCollectedDataTypePurposeAnalytics";
+const collected = (
+  type: string,
+  linked: boolean,
+  purposes: readonly string[],
+) => ({
+  NSPrivacyCollectedDataType: `NSPrivacyCollectedDataType${type}`,
+  NSPrivacyCollectedDataTypeLinked: linked,
+  NSPrivacyCollectedDataTypeTracking: false,
+  NSPrivacyCollectedDataTypePurposes: [...purposes],
+});
+const COLLECTED_DATA_TYPES = [
+  // Sign-up and Profile (first and last name; optional display name).
+  collected("Name", true, [APP_FUNCTIONALITY]),
+  // Sign-in, sign-up and the password-reset request.
+  collected("EmailAddress", true, [APP_FUNCTIONALITY]),
+  // Plans, workouts, sets, cardio, goals; the admin adoption counts read
+  // whether an account has a plan or a logged set (Analytics).
+  collected("Fitness", true, [APP_FUNCTIONALITY, ANALYTICS]),
+  // A feedback screenshot the user attaches (progress cards never upload).
+  collected("PhotosorVideos", true, [APP_FUNCTIONALITY]),
+  // Feedback category and message.
+  collected("CustomerSupport", true, [APP_FUNCTIONALITY]),
+  // Custom exercises, gyms, bio, shares and invitations, reports.
+  collected("OtherUserContent", true, [APP_FUNCTIONALITY]),
+  // The in-app social graph (friends and blocks), never the address book.
+  collected("Contacts", true, [APP_FUNCTIONALITY]),
+  // People and exercise search queries, kept in the host's request logs
+  // without an account identifier.
+  collected("SearchHistory", false, [APP_FUNCTIONALITY]),
+  // Account id and username; distinct accounts are counted (Analytics).
+  collected("UserID", true, [APP_FUNCTIONALITY, ANALYTICS]),
+  // expo-updates: the random per-install EAS client id.
+  collected("DeviceID", false, [APP_FUNCTIONALITY, ANALYTICS]),
+  // Last-active date, tour progress, release notes seen.
+  collected("ProductInteraction", true, [APP_FUNCTIONALITY, ANALYTICS]),
+  // expo-updates: the launch error text and failed update ids.
+  collected("CrashData", false, [APP_FUNCTIONALITY]),
+  // IP address and user agent on the account's auth sessions; the bot check.
+  collected("OtherDiagnosticData", true, [APP_FUNCTIONALITY]),
+  // Time zone (sign-ups per day: Analytics), appearance, unit, age-check
+  // outcome, acceptance records.
+  collected("OtherDataTypes", true, [APP_FUNCTIONALITY, ANALYTICS]),
+];
+
 const PRIVACY_MANIFESTS = {
   NSPrivacyTracking: false,
   NSPrivacyTrackingDomains: [],
+  NSPrivacyCollectedDataTypes: COLLECTED_DATA_TYPES,
   NSPrivacyAccessedAPITypes: [
     {
       NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryUserDefaults",

@@ -229,9 +229,28 @@ describe("progress cards: the media claims match the app (OVE-315)", () => {
       /the iphone app doesn't use[^.]*\b(camera|microphone)\b/,
     );
     expect(t).not.toMatch(/never uses? (the|your) (camera|microphone)/);
-    // Location, contacts, and Apple Health stay unused.
+    // Location, the phone's contacts, and Apple Health stay unused. The
+    // in-app friends list is a social graph (App Privacy: Contacts), so the
+    // policy names the phone's contacts, not contacts in general (GAIN-378).
     expect(t).toContain(
-      "the iphone app doesn't use your location, contacts, or apple health",
+      "the iphone app doesn't use your location, your phone's contacts, or apple health",
+    );
+  });
+
+  it("describes what Expo and the host's logs keep, as the App Privacy answers do (GAIN-378)", async () => {
+    const t = text(await renderPage()).toLowerCase();
+    // expo-updates 58 sends the launch error (truncated to 1,024 characters)
+    // and the failed update ids on the next update check.
+    expect(t).toContain(
+      "if the app failed to start, the next request also includes the error message (up to 1,024 characters) and the ids of the updates that failed",
+    );
+    expect(t).toContain(
+      "the app's update system reports a failed launch to expo",
+    );
+    // People and exercise searches put the query in the URL, which Vercel's
+    // request logs keep (App Privacy: Search History).
+    expect(t).toContain(
+      "including any search terms in it, such as a username or exercise you search for",
     );
   });
 
