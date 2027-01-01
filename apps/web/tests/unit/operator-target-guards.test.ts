@@ -63,6 +63,7 @@ describe("every operator connection is identity-guarded", () => {
         "scripts/operator/plan-import-cleanup/cli.ts",
         "scripts/operator/provision-dev-test-user/cli.ts",
         "scripts/operator/reviewer-demo/cli.ts",
+        "scripts/operator/under13-deletion/cli.ts",
         "scripts/qa-fixture/cli.ts",
       ].sort(),
     );
@@ -110,6 +111,9 @@ describe("production policy per tool (no implicit production fallback)", () => {
     // Launch readiness R-7 (GAIN-380): the App Review account's synthetic
     // history, create-only, after owner approval of the reported plan.
     "scripts/operator/reviewer-demo/cli.ts": "explicit-opt-in",
+    // GAIN-383: the owner's named deletion of ONE confirmed under-13 account,
+    // through the deletion module, after a dry run.
+    "scripts/operator/under13-deletion/cli.ts": "explicit-opt-in",
   };
 
   it.each(Object.entries(POLICY))("%s uses policy %s", (file, policy) => {

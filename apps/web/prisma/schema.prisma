@@ -1134,6 +1134,7 @@ enum AdminAuditAction {
   profile_bio_cleared // GAIN-377: moderation
   share_revoked_by_admin // GAIN-377: moderation
   invitation_withdrawn_by_admin // GAIN-377: moderation
+  account_deleted_under_13 // GAIN-383 (a2): owner deleted a named under-13 account (operator tool)
 }
 
 /// Append-only record of an admin action: who, what, which account, when

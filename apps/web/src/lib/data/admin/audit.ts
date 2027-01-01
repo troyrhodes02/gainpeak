@@ -28,7 +28,11 @@ export type AuditEntryInput =
         | "profile_display_name_cleared"
         | "profile_bio_cleared"
         | "share_revoked_by_admin"
-        | "invitation_withdrawn_by_admin";
+        | "invitation_withdrawn_by_admin"
+        // GAIN-383 (a2): the operator tool's named under-13 deletion
+        // (src/lib/data/admin/under13-deletion.ts). Written right after the
+        // deletion module's own transaction commits.
+        | "account_deleted_under_13";
       targetUserId: string;
     }
   | {
