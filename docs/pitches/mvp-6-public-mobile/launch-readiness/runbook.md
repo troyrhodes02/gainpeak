@@ -2,15 +2,23 @@
 
 What you do outside the codebase. Nothing in this file has been done to Production. No credential appears here.
 
-**On staging (2026-12-30):**
+**On staging (2026-12-30 to 2026-12-31):**
 
 | PR | Commit | Contents |
 |---|---|---|
+| #554 | `889913da` | GAIN-381: root Expo config guard; guarded Production iOS submit |
+| #555 | `04e32c1e` | Plan, final Terms text, migration proposal (docs) |
 | #556 | `c68aee06` | Web and API: eligibility, reports and moderation, Terms, Privacy, safety line, migrations a0/a1, reviewer demo-history tool |
 | #557 | `b8152e8c` | iPhone: account check, sign-up age check, Report, safety line, R-8 manifest |
-| this PR | | Release notes and this runbook |
+| #558, #559 | `10e1786e`, `0f4b8c40` | Runbook, release notes, App Privacy and App Review reconciled |
+| #560 | `ca2f8c8e` | App Store screenshot package tooling |
+| #561 | `54352fe6` | GAIN-385: FormScreen insets (Profile Save, every account form); iPhone only |
+| #562 | `264c1472` | Final App Privacy answers, listing wording, App Review notes |
+| #563 | `d8e9c686` | Privacy Policy corrections; iOS manifest collected data types |
+| #565 | `a3f583be` | Report on a person's profile at every web width (found in acceptance) |
+| #564 | open, **not merged** | Under-13 operator deletion and migration a2. It waits for your approval of the CLAUDE.md amendment (§3). |
 
-**gainpeak-dev** has migrations `a0_account_eligibility` and `a1_content_reports`. Production has neither.
+**gainpeak-dev** has migrations `a0_account_eligibility` and `a1_content_reports`. Production has neither. `a2` is applied nowhere.
 
 ---
 
@@ -62,6 +70,38 @@ Use `https://staging.gainpeak.app`. For the gate checks, set `OVERLOAD_ELIGIBILI
     - a link someone else made has **Report this**.
 13. **Safety line** shows in the call help sheet, Exercise history and the summary. **Settings** shows Terms of Service.
 
+### 1.1 Results (run 2026-12-31 by Claude Code)
+
+- **Setup.**
+  - Staging was at `d8e9c686`, then `a3f583be`, with `OVERLOAD_ELIGIBILITY_ENFORCEMENT=all` and a disposable admin on the Preview (staging) allowlist. **Both have been removed and staging redeployed.** The disposable admin now gets 404 on `/admin`.
+  - Accounts were disposable `lr-*-1231@example.com` accounts on gainpeak-dev only. The owner's account, the QA fixture and the Production reviewer account were not used.
+- **Evidence:** `~/Dev/gainpeak-qa-evidence/launch-readiness-1231/` (`web/`, `iphone/` for the iPhone 18 Pro simulator, `iphone-se/` for the iPhone SE 3rd generation simulator).
+
+| # | Check | Result |
+|---|---|---|
+| 1 | Web sign-up: empty date fields, guardian line only for 13 to 17, both checkboxes required, under 13 refused with no account created | Pass. Adult and 15-year-old accounts were stored as `adult` and `minor` (guardian recorded), each with terms and privacy `2026-12-31` accepted via `web` |
+| 2 | Gate for existing accounts: lands on Before you continue; Help, Download your data (JSON attachment), Delete account and Sign out work; other app pages redirect to the gate; an adult date returns to Today; no gate at the next sign-in | Pass (4 accounts) |
+| 3 | Under 13 via the gate: This account isn't available; app pages redirect there; export works; Sign out works; self-delete removes the auth user, profile and rows; listed under Accounts under 13; Clear age check returns the account to the gate and is audited | Pass |
+| 4 | Report on a profile, an invitation and a share link; Admin queue with reported words only; Clear bio, Uphold and Dismiss with notes; audit entries | Pass. **One defect found and fixed:** from 1024 px a friend's or requested person's profile had no Report. Fixed in #565 and verified on staging |
+| 5 | Block, then suspension: the share link reads "This link isn't valid" to the blocker, and to everyone while the owner is suspended; it reopens on reactivation; a suspended owner lands on `/suspended` | Pass |
+| 6 | Filter: disallowed display name and bio refused with "That includes words GainPeak doesn't allow." | Pass (display name and bio; username and workout names were not exercised) |
+| 7 | Terms and Privacy: `/terms` "Last updated December 31, 2026"; links in the footer, Settings, sign-up and the gate | Pass |
+| 8 | Safety line on the summary and Exercise history, light and dark, 390 and 1280 px | Pass |
+| 9 | What's New lists both entries | Pass |
+| 10 | iPhone Create account: date fields, guardian switch required for 13 to 17, under 13 shows one card and creates no account; an iOS sign-up stored `minor`, guardian, and both acceptances via `ios` | Pass |
+| 11 | iPhone Account check (an existing undetermined account opened on it); Sign out; under 13 leads to the unavailable screen, then Export (share sheet with JSON) and Delete, which removed everything | Pass. Contact support is hidden on staging only, because Preview has no support email; Production app-config serves `support@gainpeak.app` |
+| 12 | iPhone Report on a person (`···` → Report, reasons, note, Send, thanks with Block) | Pass. Invitation and share-link Report on iPhone were not exercised |
+| 13 | iPhone safety line on Exercise history (light and dark); Settings shows Terms of Service | Pass. The iPhone Terms links open `https://gainpeak.app/terms`, which **redirects to /login until the release deploys** (Privacy loads). So the release must deploy before build 7 reaches anyone |
+| — | Shared form layout and keyboard: Sign in, Reset password, Account check, Create account, Report, Delete account on the iPhone 18 Pro and the iPhone SE, light and dark | Pass. Every primary button is reachable with the keyboard open (visible, or after one scroll) |
+
+**Still needs your acceptance:**
+- on a real iPhone;
+- Reduce Motion and Reduce Transparency, and Dynamic Type;
+- the iPhone invitation and share-link Report;
+- Revoke link and Withdraw invitation in the admin queue.
+
+The simulators ran the Debug dev build (Metro), not a Release build.
+
 ---
 
 ## 2. Enforcement (R-4): never by calendar
@@ -89,11 +129,11 @@ To change it: Vercel → `gainpeak` → Settings → Environment Variables → P
 
 **Under 13.** Accounts recorded as under 13 are listed under **Admin → Reports → Accounts under 13**. They are restricted everywhere and never deleted automatically.
 1. If the person says it's a mistake (from the support email), use **Clear age check**. It is audited, and the account answers the check again.
-2. Otherwise the account must be deleted. **There is no owner-side deletion today.**
-   - CLAUDE.md makes account deletion user-initiated only (`deletion.ts`), and the admin area can suspend but not delete.
-   - Until you decide, the account stays restricted: no app access, nothing shown to anyone. The person can delete it themselves from the "isn't available" screen.
+2. Otherwise the account must be deleted.
+   - The person can delete it themselves from the "isn't available" screen.
+   - **Owner deletion (built in PR #564, awaiting your approval):** a named-account operator tool that reuses `deletion.ts`, runs a dry run first, and writes an audit entry. The procedure and the proposed CLAUDE.md amendment are in `under-13-deletion.md` on that PR. It ships only once you approve the amendment, together with migration `a2_under13_deletion_audit`.
+   - Until then the account stays restricted: no app access, and nothing shown to anyone.
    - Do not delete the auth user in the Supabase dashboard: that would orphan its rows.
-   - **Decision needed (GAIN-383):** approve a named-account operator deletion that reuses `deletion.ts` (a dry run, then one transaction, with an audit entry). It would be a new, narrow exception to the deletion invariant.
 3. Do it promptly. The exact legal deadline is a GAIN-383 question for counsel; nothing here asserts one.
 
 **3.2 Report retention (R-5).** Resolved reports are deleted 12 months after resolution, unless you are holding one for a safety, legal or law-enforcement reason. There is no scheduler (by design), so run this monthly in the Supabase SQL editor for `gainpeak-prod`.
@@ -122,38 +162,39 @@ Audit entries keep only the action, the account id and the time. They aren't pur
 
 Each step needs your approval at the point marked **owner**.
 
-1. **Approve staging** (§1).
-2. **Set the publication date (D-16).**
-   - In a release branch, set `TERMS_VERSION`, `TERMS_REQUIRED_VERSION`, `PRIVACY_VERSION` and `PRIVACY_REQUIRED_VERSION` in `packages/shared/src/legal/versions.ts` to the real Production publication date. They are provisionally `2026-12-31`.
-   - Re-date the two release notes, and their ids, to that day.
-   - Keep the published Release B id `2026-12-24-help-and-guides`. Never ship the staging id.
-3. **Release branch from `main`** (run step):
-   - cherry-pick `c68aee06`, `b8152e8c` and this PR's commit, plus the step 2 edits;
-   - also cherry-pick the GAIN-385 fix (#561, `FormScreen` insets: Profile's Save and every account form). It is iPhone-only, so it reaches users only through build 7. Cherry-pick the 2026-12-31 docs too (App Privacy, listing, App Review notes). If you approve the Privacy Policy wording in `app-privacy-answers.md`, add it here as well;
-   - compare the diff with staging, run the full suite and the build, and open the release PR to `main`.
-4. **owner — Production migrations.** Take a backup, then apply `a0_account_eligibility` and `a1_content_reports` to `gainpeak-prod`. They are additive, and they must be in place before the code deploys. Confirm `OVERLOAD_ELIGIBILITY_ENFORCEMENT` is **unset** on Production.
+1. **Approve staging** (§1, including "Still needs your acceptance").
+2. **owner — set the publication date (the last decision before the merge).**
+   - `TERMS_VERSION`, `TERMS_REQUIRED_VERSION`, `PRIVACY_VERSION` and `PRIVACY_REQUIRED_VERSION` in `packages/shared/src/legal/versions.ts` are `2026-12-31`, which is also the "Last updated" date on both pages.
+   - If Production publishes on a later day, change all four (and the two pages' dates, which read from them) on the release branch before merging. Tell Claude the date and it makes the edit.
+   - Keep `2026-12-31` if you accept it as the effective date.
+3. **Release branch from `main`** (run step; done: see the release PR).
+   - It cherry-picks #554 to #563 and #565.
+   - It holds out: #564 (needs the amendment); every What's New entry staging has that `main` doesn't (the Release B notes, and the two launch-readiness notes, §4 step 9); and `packages/shared/src/help/invitation.ts`.
+   - Its diff against staging is exactly those held items.
+4. **owner — Production migrations.** Take a backup, then apply `a0_account_eligibility` and `a1_content_reports` to `gainpeak-prod` (`migration-proposal.md`). They are additive, and they must be in place before the code deploys. Confirm `OVERLOAD_ELIGIBILITY_ENFORCEMENT` is **unset** on Production (checked 2026-12-31: unset).
 5. **owner — merge the release PR.** This publishes `/terms` and the updated `/privacy`.
-   - Verify: `/terms` and `/privacy` load;
-   - verify: a new web sign-up shows the age check;
-   - verify: `GET /api/mobile/v1/app-config` on both domains carries `legal`;
-   - verify: an installed 1.1.0 (6) still works, because enforcement is off.
+   - Verify `/terms` and `/privacy` load on `gainpeak.app` and `www.overloadtraining.app`. Today `/terms` redirects to `/login`.
+   - Verify a new web sign-up shows the age check.
+   - Verify `GET /api/mobile/v1/app-config` on both domains carries `legal`, with no redirect.
+   - Verify an installed 1.1.0 (6) still works, because enforcement is off.
    - Then sync `main` into `staging`.
 6. **owner — reviewer account** (§6): complete its account check on the web, then approve and run the demo-history operation.
-7. **owner — build 1.1.0 (7) from `main`.**
+7. **owner — build 1.1.0 (7) from `main`**, after step 5 (its Terms links open `gainpeak.app/terms`).
    - Use the production profile from `apps/mobile`; EAS auto-increments the build number to 7.
    - Inspect the `.ipa`:
-     - `PrivacyInfo.xcprivacy` declares UserDefaults, FileTimestamp, SystemBootTime and DiskSpace;
+     - `PrivacyInfo.xcprivacy` declares the accessed API types (UserDefaults, FileTimestamp, SystemBootTime, DiskSpace) and the 14 collected data types matching App Privacy, with no tracking;
      - there is no `NSFaceIDUsageDescription`;
      - the bundle id is `app.overloadtraining`;
      - the API is `gainpeak.app`.
    - The runtime fingerprint changes (R-8), so any later OTA must target build 7's runtime.
 8. **owner — App Store Connect:**
-   - set the age rating (§5);
-   - answer App Privacy (`app-privacy-answers.md`): make the five changes at the top of that file, then publish;
-   - enter the description and access wording (`app-store-listing.md`), and upload the six screenshots to the iPhone 6.3" (Dynamic Island, medium) slot in order 01 to 06 (`docs/marketing/appstore-screenshots.md`);
+   - age rating, App Privacy, listing and screenshots: done by you on 2026-12-31. Publish App Privacy;
    - add the App Review notes and the sign-in (`app-review.md`);
-   - submit: `npm run mobile:submit:production -- --id <build>` (dry run first).
-9. **owner — TestFlight and Release B.** Give testers build 7. Release B notes, which keep their id, go out when testers have it.
+   - submit the build: `npm run mobile:submit:production -- --id <build id>` (dry run first).
+9. **owner — TestFlight and Release B.** Give testers build 7. Then a small release PR adds the held What's New entries:
+   - the GainPeak 2.0 notes, with `2026-12-24-help-and-guides` keeping its id;
+   - the two launch-readiness notes ("Report a profile or something shared with you", "Terms of Service and a quick age check"), re-dated to that day.
+   - They wait because their words describe iPhone Report and an age check for everyone, which builds 1 to 6 and P0 don't have.
 10. **owner — P1, then P2 enforcement** (§2), only after the App Store release is live.
 
 ---
@@ -283,7 +324,7 @@ Both deletions are yours, after you've checked.
 None of these is marked satisfied by this work.
 
 **Before the public launch (your decision, or counsel's):**
-- **Owner deletion of an under-13 account:** this doesn't exist (§3). Approve a named-account operator deletion through `deletion.ts`, or accept restriction plus self-deletion until then.
+- **Owner deletion of an under-13 account:** the tool is built (PR #564, `under-13-deletion.md`). It needs your approval of the CLAUDE.md amendment, and then migration a2 on Production. Until then: restriction plus self-deletion. The tool doesn't decide deadlines, retention or parental contact.
 - **Under-13 timeline:** confirm how quickly an under-13 account must be deleted, and whether parental contact is needed (COPPA and state laws).
 - **Teen accounts:** confirm that the guardian acknowledgment for 13 to 17 is sufficient where you offer the app. Some state laws add duties for minors' accounts.
 - **Terms:** confirm the governing law, dispute and liability sections in `terms-of-service.md`, and the operator name shown in the Terms. They were reviewed by you, not by an attorney.
