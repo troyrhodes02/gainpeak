@@ -12,7 +12,6 @@ import {
   assertIphoneWords,
   iphoneWordProblems,
 } from "@overload/shared/billing/iphone-words";
-import { OVERLOAD_2_NOTE_ID } from "@overload/shared/help/invitation";
 
 /**
  * What's New — the release-note content contract (spec §8, §12; R5–R7, R25).
@@ -46,42 +45,145 @@ it("the repository's RELEASE_NOTES satisfies the content contract", () => {
   expect(orderedReleaseNotes()).toEqual(RELEASE_NOTES);
 });
 
-// GainPeak 2.0 release A (GAIN-375; O2-D runbook §4 step 3, RD-D-61): the
-// web, the API and the migrations reach Production before the new TestFlight
-// build, so the iPhone-facing 2.0 notes are held for release B and only the
-// Help & guides note ships, re-dated to the release day. Release B restores
-// the held notes (re-dated) and, with the sync back to staging, the tests
-// that pin their words (staging's versions of the A4, A6, B and C cases).
-const HELD_FOR_RELEASE_B = [
-  "2026-12-17-find-any-workout",
-  "2026-12-17-weight-units",
-  "2026-12-16-gainpeak-2-0",
-  "2026-12-15-choose-what-friends-see",
-  "2026-12-14-your-profile-and-friends",
-  "2026-12-10-clearer-free-and-pro",
-  "2026-12-09-every-lift-in-history",
-  "2026-12-09-iphone-plan-builder-spotlight",
-  "2026-12-08-add-exercise-any-workout",
-  // #460's notes for build 1.0.0 (5) (spec RD-D-60): #460 is still open.
-  "2026-12-06-card-video-trim",
-  "2026-12-06-workout-corrections",
-] as const;
-
-it("release A holds the iPhone-facing 2.0 notes and ships only the re-dated Help & guides note (GAIN-375, RD-D-61)", () => {
-  const ids = RELEASE_NOTES.map((e) => e.id);
-  for (const id of HELD_FOR_RELEASE_B) {
-    expect({ id, present: ids.includes(id) }).toEqual({ id, present: false });
-  }
-  expect(RELEASE_NOTES[0]).toEqual({
-    id: OVERLOAD_2_NOTE_ID,
-    date: OVERLOAD_2_NOTE_ID.slice(0, 10),
-    title: "Help & guides",
-    body: "Help & guides is on the web: open ? on You to search in your own words, follow short guides with links into the app, or replay a short tour. It comes to iPhone with the next TestFlight build.",
+it("the Overload 2.0 A4 entry is the spec's words, newer than A4b, and not significant (OVE-359)", () => {
+  // Found by id, not position: a later entry on top (or the re-dating at
+  // Production) must not break it (review of #492).
+  const at = (id: string) => RELEASE_NOTES.findIndex((e) => e.id === id);
+  const a4 = at("2027-01-01-every-lift-in-history");
+  expect(RELEASE_NOTES[a4]).toEqual({
+    id: "2027-01-01-every-lift-in-history",
+    date: "2027-01-01",
+    title: "Every lift in History",
+    body: "History now has an Exercises tab: every lift you've logged, with its best set, records and trend. A new best set shows in History and on your workout summary, with a shortcut to make a progress card.",
     significant: false,
     audience: "internal",
   });
-  // The next entry is the last one Production already published.
-  expect(RELEASE_NOTES[1].id).toBe("2026-12-06-progress-cards");
+  // Same date as the A4b entry: file order keeps it the newer one.
+  expect(a4).toBeLessThan(at("2027-01-01-iphone-plan-builder-spotlight"));
+  expect(orderedReleaseNotes()[a4]).toBe(RELEASE_NOTES[a4]);
+});
+
+it("the Overload 2.0 A6 entry is the guidance words, newer than A5, and not significant (OVE-368)", () => {
+  // Found by id, not position, like the A4 entry above.
+  const at = (id: string) => RELEASE_NOTES.findIndex((e) => e.id === id);
+  const a6 = at("2027-01-01-clearer-free-and-pro");
+  expect(RELEASE_NOTES[a6]).toEqual({
+    id: "2027-01-01-clearer-free-and-pro",
+    date: "2027-01-01",
+    title: "Clearer Free and Pro, and easier to use",
+    body: "Pro notes and locks now look and read the same on the web and iPhone. If GainPeak can't check your plan, it says so, and logging and your history work as usual. Keyboard focus is clearer on the web, VoiceOver announces more on iPhone, and both follow Reduce Motion and Increase Contrast.",
+    significant: false,
+    audience: "internal",
+  });
+  // Newer than A5's "Help & guides" (the invitation's cutover note).
+  expect(a6).toBeLessThan(at("2026-12-24-help-and-guides"));
+  // The iPhone shows it (GET /release-notes): no purchase word (§9.3).
+  const { title, body } = RELEASE_NOTES[a6];
+  expect(() => assertIphoneWords(`${title}\n${body}`)).not.toThrow();
+});
+
+it("the Overload 2.0 B entry is the design's words, newer than A6, and not significant (O2-B, RD-B-35)", () => {
+  // Found by id, not position, like the A4 and A6 entries above.
+  const at = (id: string) => RELEASE_NOTES.findIndex((e) => e.id === id);
+  const b = at("2027-01-01-your-profile-and-friends");
+  expect(RELEASE_NOTES[b]).toEqual({
+    id: "2027-01-01-your-profile-and-friends",
+    date: "2027-01-01",
+    title: "Your profile, and friends in one place",
+    // Overload 2.0 C (design §17, RD-C-33, RD-C-123) reworded it in place
+    // before it was published: only Highlights, Blocks and Workouts are
+    // yours alone, and friends see only what you choose to show them.
+    body: "You now opens on your profile: your workouts, friends and goals reached, and Highlights, Blocks and Workouts, which only you see. Friends shows requests and friends together, and a friend's profile shows what you've shared with each other. Friends see only what you choose to show them.",
+    significant: false,
+    audience: "internal",
+  });
+  expect(b).toBeLessThan(at("2027-01-01-clearer-free-and-pro"));
+  // The iPhone shows it (GET /release-notes): no purchase word.
+  const { title, body } = RELEASE_NOTES[b];
+  expect(() => assertIphoneWords(`${title}\n${body}`)).not.toThrow();
+});
+
+it("the Overload 2.0 C entry is the design's words, newer than B, and not significant (O2-C, RD-C-33)", () => {
+  // Found by id, not position, like the entries above.
+  const at = (id: string) => RELEASE_NOTES.findIndex((e) => e.id === id);
+  const c = at("2027-01-01-choose-what-friends-see");
+  expect(RELEASE_NOTES[c]).toEqual({
+    id: "2027-01-01-choose-what-friends-see",
+    date: "2027-01-01",
+    title: "Choose what friends see",
+    body: "In Profile & privacy you can now show friends the lifts where you set a new best set (names only), the week of your current block, or your workout count, one at a time. Everything starts at Only me, only friends see what you turn on, and nothing beyond what each row says. Your profile shows exactly what friends see.",
+    significant: false,
+    audience: "internal",
+  });
+  expect(c).toBeLessThan(at("2027-01-01-your-profile-and-friends"));
+  // The iPhone shows it (GET /release-notes): no purchase word.
+  const { title, body } = RELEASE_NOTES[c];
+  expect(() => assertIphoneWords(`${title}\n${body}`)).not.toThrow();
+});
+
+// Release B (2027-01-01): iPhone build 1.1.0 (7) reached external testers,
+// so the notes held since GainPeak 2.0 release A (GAIN-375, RD-D-61) and the
+// launch-readiness notes (GAIN-376/377) are published, re-dated to that day,
+// above the already-published Help & guides note, whose id and date never
+// change (it is the 2.0 invitation's cutover).
+const RELEASE_B = [
+  "2027-01-01-report",
+  "2027-01-01-terms-and-age-check",
+  "2027-01-01-find-any-workout",
+  "2027-01-01-weight-units",
+  "2027-01-01-gainpeak-2-0",
+  "2027-01-01-choose-what-friends-see",
+  "2027-01-01-your-profile-and-friends",
+  "2027-01-01-clearer-free-and-pro",
+  "2027-01-01-every-lift-in-history",
+  "2027-01-01-iphone-plan-builder-spotlight",
+  "2027-01-01-add-exercise-any-workout",
+  "2027-01-01-card-video-trim",
+  "2027-01-01-workout-corrections",
+] as const;
+
+it("release B publishes the held notes on 2027-01-01 above the published Help & guides note", () => {
+  expect(RELEASE_NOTES.slice(0, RELEASE_B.length).map((e) => e.id)).toEqual([
+    ...RELEASE_B,
+  ]);
+  for (const e of RELEASE_NOTES.slice(0, RELEASE_B.length)) {
+    expect(e.date).toBe("2027-01-01");
+    expect(e.audience).toBe("internal");
+    // The iPhone reads them (GET /release-notes): no purchase word, and no
+    // pointer to a beta channel in the App Store build.
+    expect(() => assertIphoneWords(`${e.title}\n${e.body}`)).not.toThrow();
+    expect(`${e.title} ${e.body}`).not.toMatch(/TestFlight/);
+  }
+  expect(RELEASE_NOTES[RELEASE_B.length].id).toBe("2026-12-24-help-and-guides");
+  expect(RELEASE_NOTES[RELEASE_B.length + 1].id).toBe(
+    "2026-12-06-progress-cards",
+  );
+  // Only the two capability notes open the dialog (their pitches' choice).
+  expect(
+    RELEASE_NOTES.filter((e) => e.significant && e.date === "2027-01-01").map(
+      (e) => e.id,
+    ),
+  ).toEqual([
+    "2027-01-01-iphone-plan-builder-spotlight",
+    "2027-01-01-workout-corrections",
+  ]);
+  // No staging-only provisional id reaches Production.
+  const ids = RELEASE_NOTES.map((e) => e.id);
+  for (const id of RELEASE_B) {
+    const provisional = ids.filter(
+      (x) => x !== id && x.slice(11) === id.slice(11),
+    );
+    expect({ id, provisional }).toEqual({ id, provisional: [] });
+  }
+  expect(ids).not.toContain("2026-12-09-help-and-guides");
+});
+
+it("the age-check note describes new accounts only while enforcement is off", () => {
+  const e = RELEASE_NOTES.find(
+    (n) => n.id === "2027-01-01-terms-and-age-check",
+  )!;
+  expect(e.body).toContain("New accounts confirm at sign-up");
+  expect(e.body).not.toMatch(/everyone/i);
 });
 
 it("no release note says friends never see your training (O2-C, RD-C-56)", () => {
