@@ -31,7 +31,23 @@
    - **Calls are holds.** The history alternates full and short sessions, and the rule needs two full sessions in a row before progress. After the reviewer logs a full workout, the summary says so: "Stay at 105 lb next time — 10 on every set last time; progress needs 2 sessions running". Nothing is invented.
    - **Timing:**
      - Today's Upper Body (2027-01-01) is left for the reviewer. Each scheduled day that passes unlogged before review shows the normal missed-day prompt (Log it late, Shift the week, Skip it). The notes tell the reviewer any choice is fine.
-     - The block's last day is **2027-01-20**, and 2027-01-14 to 01-20 is a scheduled deload week. If review could run past about 2027-01-18, extend the block first, as the owner, in the plan builder. Never by reseeding.
+     - **The block runs to 2027-03-31** (extended 2027-01-01, below). Scheduled deload weeks: 2027-01-14 to 01-20, 02-11 to 02-17 and 03-11 to 03-17. In a deload week Today shows the reduced deload loads instead of the hold calls. That is the planned behaviour, not an error.
+     - If review could run past 2027-03-31, extend the block again the same way. Never by reseeding.
+3. **Block extended to 2027-03-31 (2027-01-01).**
+   - **How:** the plan builder's own write function, `updateMesocycleDetails` (the function behind the web Block details form and the mobile plan-builder API), through a guarded operator script. It was a dry run first, then a rehearsal on a local restored copy of a fresh Production backup, then Production.
+   - **Target:** the one named account, matched by email and user id, and its one active block "Apple Review — Strength Basics", matched by id, with `--production` and the Production ref.
+   - **Change:** the length went from 8 to 18 weeks. The start date (2026-11-26), the deload cadence (every 4th week), the name, both sessions, their exercises, sets and rep ranges are unchanged. Keeping the cadence keeps every past week's deload status, so every computed call for the seeded history is unchanged.
+   - **Schedule:** weeks 1–18, 2026-11-26 to 2027-03-31. Deload weeks 4, 8, 12 and 16; weeks 17 and 18 are normal training weeks.
+   - **History untouched:** 10 workouts, 80 sets, the goal, both gym baselines, no missed-day resolutions or schedule moves.
+   - **Isolation:** a read-only before/after hash shows every other account's rows and every table that isn't per-account identical (39 of 39). The reviewer's own rows are identical in every table (31 of 31), apart from the block row's length and its `updated_at`.
+   - **Verified on Production with a read-only connection:** Today and Plan are identical to before the change, apart from the block's length, end date and deload-week list. Today still says "Upper Body is up" (week 6 of 18), with "Stay at 105 lb today" and "Stay at 40 lb today" and their "Last time" evidence, the goal at 84%, the Squat Spotlight, and the four recent workouts.
+   - **Later dates, checked on the rehearsal copy with a shifted clock:**
+     - Fri 2027-01-15 (week 8, deload): Bench 90 lb and Seated Dumbbell Press 35 lb deload loads.
+     - Fri 2027-01-22 (week 9; before the extension the block would have ended): "Upper Body is up", with the same hold calls.
+     - Fri 2027-02-12 (week 12): deload loads.
+     - Fri 2027-03-26 (week 18): the hold calls.
+     - Fri 2027-04-02: the block has ended.
+   - **Missed-day prompt:** on every later date, Today shows the oldest unlogged scheduled day as a missed-day prompt, with today's workout still available below it. This is the app's normal behaviour, covered by the notes.
 
 ## 3. Owner-controlled credential reset (only if ever needed)
 
@@ -53,7 +69,8 @@
 > **What to try:**
 > - The demo account has five weeks of sample workouts (Upper Body on Fridays, Lower Body on Mondays). History shows them, and each exercise's page shows its next-time call, records and trend. Goals has one goal.
 > - Today shows the planned workout when one is scheduled: start it, log a set (weight, reps, optional effort rating), and finish to see next-time calls. On a rest day, Today offers to train another day's workout or a Wing-It workout.
-> - If a scheduled day has passed without a workout, Today asks whether to log it late, shift the week, or skip it. Any choice is fine.
+> - If a scheduled day has passed without a workout, Today asks whether to log it late, shift the week, or skip it. Any choice is fine, and today's workout stays available below the question.
+> - Some weeks of the plan are planned deload weeks. In those weeks Today suggests lighter weights for every lift.
 > - Plan shows the training block.
 >
 > **Pro and billing:** Pro features are currently included for every account at no charge. The app contains no purchases, no subscription offers and no links to buy anything.

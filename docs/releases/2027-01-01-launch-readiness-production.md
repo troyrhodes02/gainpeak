@@ -97,7 +97,8 @@ See `docs/pitches/mvp-6-public-mobile/launch-readiness/runbook.md` §4, steps 6 
 | --- | --- |
 | Identity | `app.overloadtraining`, 1.1.0 (7), "GainPeak"; App Store profile; no `get-task-allow`; URL schemes `overload`, `app.overloadtraining`, `exp+overload` (no `overload-dev`); no dev launcher |
 | Purpose strings | Camera, microphone, photo library and photo library add only. **No Face ID** (build 6 had one). No location, contacts, Health or tracking |
-| ATS | `NSAllowsArbitraryLoads` false. `NSAllowsLocalNetworking` true is Expo's template default and identical in build 6 |
+| ATS | `NSAllowsArbitraryLoads` false. `NSAllowsLocalNetworking` true comes from Expo's prebuild template (`expo-template-bare-minimum` 58.0.41) and is identical in build 6. The production config intends no local-network exception, and its test checks only the config level. The app makes no plain-HTTP or local-network requests, so the risk is low. Removal is tracked as GAIN-387, for the next native build |
+| Export compliance | `ITSAppUsesNonExemptEncryption` false (from `ios.config.usesNonExemptEncryption: false`), so App Store Connect doesn't ask the export-compliance question for this build |
 | Privacy manifest | Tracking false, no tracking domains; 14 collected types, none for tracking (Search History, Device ID and Crash Data not linked); accessed APIs: UserDefaults, FileTimestamp, SystemBootTime, DiskSpace |
 | Updates | `EXUpdates.bundle/fingerprint` = `c5f23b0f…`; URL `u.expo.dev/3b322e4a…`; channel header `production` |
 | JS bundle (Hermes, 5.3 MB) | Production API origin present. The inlined Supabase anon key decodes to ref `ycxvdiklpefyhdclxyau`, role `anon`. The dev ref and `localhost` appear only as guard constants and the local-origin validator text. `sb_secret_`/`sb_publishable_` are supabase-js prefix checks, not keys. No Stripe or service-role key |
@@ -116,12 +117,25 @@ See `docs/pitches/mvp-6-public-mobile/launch-readiness/runbook.md` §4, steps 6 
 - A read-only before/after hash, excluding the reviewer's own rows, shows every other account's rows and every table that isn't per-account unchanged (39 of 39 tables).
 - A second dry run reports `seeded`. The plan is unchanged. Details are in `app-review.md` §2.
 - The final notes are `app-review.md` §4, version A.
-- **The block ends 2027-01-20.** Extend it in the plan builder if review could run past about 2027-01-18.
+- **The block now runs to 2027-03-31** (see below).
 
 **Build 7 on App Store Connect:**
 - EAS submission `08d7e0d9` is finished.
 - Processing, TestFlight groups and Beta App Review aren't visible from this machine. The App Store Connect key lives only on EAS.
 - Release B stays held until the owner confirms build 7 is available to testers.
+
+**Block extension (2027-01-01, after build 7 finished processing):**
+- The reviewer's active block was extended from 8 to 18 weeks, so it ends 2027-03-31. The start date, the deload cadence (every 4th week; deloads in weeks 4, 8, 12 and 16), the sessions and the exercises are unchanged.
+- **How:** the plan builder's `updateMesocycleDetails`, through a guarded operator script:
+  1. a fresh backup, `gainpeak-prod-pre-extend-20270101T2215Z.dump` (39 tables);
+  2. a dry run;
+  3. a rehearsal on a local restored copy of that backup, deleted afterwards;
+  4. Production.
+- **Result:** every other account's rows and every table that isn't per-account are identical (39 of 39). The reviewer's rows are identical apart from the block's length (31 of 31 tables).
+- **Check:** a read-only Today and Plan read on Production matches the pre-change read, apart from the block's length, end date and deload weeks.
+- Details are in `app-review.md` §2 item 3. No history was reseeded or changed.
+
+**Build 7 processing:** the owner reports build 7 has finished processing. The owner is handling external TestFlight distribution. Release B stays held until the owner confirms external testers have build 7.
 
 ## 8. Under-13 deletion audit finding
 
