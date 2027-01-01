@@ -4313,6 +4313,8 @@ const CASES: Record<string, () => void> = {
             process.env.NEXT_PUBLIC_OVERLOAD_SUPPORT_EMAIL?.trim() || null,
           // Pitch 21k RD-15: off unless MOBILE_TOUR_AUTO_START is "true".
           tourAutoStart: process.env.MOBILE_TOUR_AUTO_START === "true",
+          // Launch readiness (GAIN-376): the versions Create account accepts.
+          legal: { termsVersion: LR_TERMS, privacyVersion: LR_PRIVACY },
         });
       });
     }),
