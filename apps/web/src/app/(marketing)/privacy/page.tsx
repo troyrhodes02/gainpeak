@@ -111,7 +111,7 @@ const PROVIDERS = [
   {
     name: "Vercel",
     role: "Hosts the website and the server the iPhone app talks to.",
-    data: "Requests to the website and to the app's server pass through it. It keeps request and error logs, such as IP address, browser or device type, the page requested, and the time, for a limited period under its own retention settings.",
+    data: "Requests to the website and to the app's server pass through it. It keeps request and error logs, such as IP address, browser or device type, the page requested (including any search terms in it, such as a username or exercise you search for), and the time, for a limited period under its own retention settings.",
   },
   {
     name: "Stripe",
@@ -136,7 +136,7 @@ const PROVIDERS = [
   {
     name: "Expo",
     role: "Delivers updates to the iPhone app.",
-    data: "When the app opens, it asks Expo for updates. The request includes the app's platform and version details, a random identifier for this installation of the app, and your IP address. It doesn't include your account.",
+    data: "When the app opens, it asks Expo for updates. The request includes the app's platform and version details, a random identifier for this installation of the app, and your IP address. It doesn't include your account. If the app failed to start, the next request also includes the error message (up to 1,024 characters) and the IDs of the updates that failed. Expo uses these requests to count installations and failed updates, and deletes the error message after three days.",
   },
   {
     name: "Apple",
@@ -405,11 +405,12 @@ export default function PrivacyPolicyPage() {
           We don&apos;t add advertising, analytics, or crash-reporting tools to
           the website or the app, and we don&apos;t track you across other apps
           or websites. (If you test the app through TestFlight and allow it,
-          Apple shares crash reports with us; see below.) The iPhone app
-          doesn&apos;t use your location, contacts, or Apple Health, and it
-          doesn&apos;t send you push notifications. It uses your photo library,
-          camera, and microphone only as described above, for feedback
-          screenshots and progress cards.
+          Apple shares crash reports with us; see below.) The app&apos;s update
+          system reports a failed launch to Expo, as described under Expo above.
+          The iPhone app doesn&apos;t use your location, your phone&apos;s
+          contacts, or Apple Health, and it doesn&apos;t send you push
+          notifications. It uses your photo library, camera, and microphone only
+          as described above, for feedback screenshots and progress cards.
         </P>
         <P>
           Plan import, a feature that reads a training plan you paste or upload
