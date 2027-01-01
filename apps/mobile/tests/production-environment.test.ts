@@ -319,6 +319,104 @@ describe("app.config.ts for a Production target", () => {
     ]);
   });
 
+  it("R-8 (GAIN-378): no Face ID purpose, and the explicit privacy manifest", () => {
+    const c = load(prod) as Config & {
+      ios: { privacyManifests?: Record<string, unknown> };
+    };
+    expect(
+      c.plugins.find((p) => Array.isArray(p) && p[0] === "expo-secure-store"),
+    ).toEqual(["expo-secure-store", { faceIDPermission: false }]);
+    expect(c.ios.privacyManifests).toEqual({
+      NSPrivacyTracking: false,
+      NSPrivacyTrackingDomains: [],
+      NSPrivacyCollectedDataTypes: expect.any(Array),
+      NSPrivacyAccessedAPITypes: [
+        {
+          NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryUserDefaults",
+          NSPrivacyAccessedAPITypeReasons: ["CA92.1"],
+        },
+        {
+          NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryFileTimestamp",
+          NSPrivacyAccessedAPITypeReasons: ["C617.1", "0A2A.1", "3B52.1"],
+        },
+        {
+          NSPrivacyAccessedAPIType:
+            "NSPrivacyAccessedAPICategorySystemBootTime",
+          NSPrivacyAccessedAPITypeReasons: ["35F9.1"],
+        },
+        {
+          NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryDiskSpace",
+          NSPrivacyAccessedAPITypeReasons: ["E174.1", "85F4.1"],
+        },
+      ],
+    });
+  });
+
+  it("GAIN-378: the manifest's collected data types match the App Store Connect answers", () => {
+    const c = load(prod) as Config & {
+      ios: {
+        privacyManifests?: {
+          NSPrivacyCollectedDataTypes?: {
+            NSPrivacyCollectedDataType: string;
+            NSPrivacyCollectedDataTypeLinked: boolean;
+            NSPrivacyCollectedDataTypeTracking: boolean;
+            NSPrivacyCollectedDataTypePurposes: string[];
+          }[];
+        };
+      };
+    };
+    const AF = "AppFunctionality";
+    const AN = "Analytics";
+    // type → [linked, purposes]; app-privacy-answers.md, Screen 3.
+    const expected: Record<string, [boolean, string[]]> = {
+      Name: [true, [AF]],
+      EmailAddress: [true, [AF]],
+      Fitness: [true, [AF, AN]],
+      PhotosorVideos: [true, [AF]],
+      CustomerSupport: [true, [AF]],
+      OtherUserContent: [true, [AF]],
+      Contacts: [true, [AF]],
+      SearchHistory: [false, [AF]],
+      UserID: [true, [AF, AN]],
+      DeviceID: [false, [AF, AN]],
+      ProductInteraction: [true, [AF, AN]],
+      CrashData: [false, [AF]],
+      OtherDiagnosticData: [true, [AF]],
+      OtherDataTypes: [true, [AF, AN]],
+    };
+    const declared = c.ios.privacyManifests?.NSPrivacyCollectedDataTypes ?? [];
+    const actual = Object.fromEntries(
+      declared.map((d) => [
+        d.NSPrivacyCollectedDataType.replace("NSPrivacyCollectedDataType", ""),
+        [
+          d.NSPrivacyCollectedDataTypeLinked,
+          d.NSPrivacyCollectedDataTypePurposes.map((p) =>
+            p.replace("NSPrivacyCollectedDataTypePurpose", ""),
+          ),
+        ],
+      ]),
+    );
+    expect(actual).toEqual(expected);
+    expect(declared).toHaveLength(14);
+    // Never tracking, and never a type the app doesn't send (payment, location,
+    // health, audio, browsing).
+    expect(declared.some((d) => d.NSPrivacyCollectedDataTypeTracking)).toBe(
+      false,
+    );
+    for (const never of [
+      "PaymentInfo",
+      "PurchaseHistory",
+      "PreciseLocation",
+      "CoarseLocation",
+      "Health",
+      "AudioData",
+      "BrowsingHistory",
+      "AdvertisingData",
+    ]) {
+      expect(Object.keys(actual)).not.toContain(never);
+    }
+  });
+
   it("a Production update (channel and environment, no profile) evaluates too", () => {
     expect(
       load({

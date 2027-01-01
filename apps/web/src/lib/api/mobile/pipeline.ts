@@ -11,6 +11,13 @@ import { WEIGHT_UNITS_HEADER } from "@overload/shared/contracts/units";
 import { weightViewForHeader } from "@overload/shared/units/view";
 import { checkMobileRateLimit } from "./rate-limit";
 import {
+  CLIENT_CAPABILITIES_HEADER,
+  ELIGIBILITY_CAPABILITY,
+  hasCapability,
+  type EligibilityDto,
+} from "@overload/shared/contracts/eligibility";
+import { enforcementMode, gateDecision } from "@/lib/accounts/eligibility-gate";
+import {
   APP_VERSION_HEADER,
   checkAppVersion,
   type AppVersion,
@@ -31,6 +38,10 @@ import {
 
 export type MobileContext = {
   account: Account;
+  /** Launch readiness (GAIN-376): the account's age check and acceptance. */
+  eligibility: EligibilityDto;
+  /** The app declared the eligibility capability (never trusted for access). */
+  eligibilityCapable: boolean;
   /** The verified email from Supabase Auth (for `me`), never from the request. */
   email: string;
   request: Request;
@@ -39,7 +50,32 @@ export type MobileContext = {
 
 type RouteArgs<P> = { params: Promise<P> };
 
-export type PipelineDeps = MobileAuthDeps;
+export type PipelineDeps = MobileAuthDeps & {
+  /**
+   * Launch readiness (GAIN-376, spec §4): the route stays reachable for an
+   * account that hasn't finished its age check, or is recorded as under 13
+   * (me, me/eligibility, export, delete, deletion inventory, feedback). A
+   * static guard pins exactly that list.
+   */
+  eligibility?: "exempt";
+  env?: Record<string, string | undefined>;
+};
+
+/** The client class the eligibility gate answers (spec §4, RD-1). */
+export function eligibilityClient(request: Request): "capable" | "legacy" {
+  return hasCapability(
+    request.headers.get(CLIENT_CAPABILITIES_HEADER),
+    ELIGIBILITY_CAPABILITY,
+  )
+    ? "capable"
+    : "legacy";
+}
+
+export const ELIGIBILITY_REQUIRED_MESSAGE =
+  "Confirm your age and agree to the Terms to continue.";
+export const AGE_INELIGIBLE_MESSAGE = "This account can't be used.";
+export const UPDATE_REQUIRED_MESSAGE =
+  "Update GainPeak to keep using your account.";
 
 /**
  * Request-time work first, OUTSIDE the error envelope: during `next build`,
@@ -74,6 +110,32 @@ export function mobileRoute<P = Record<string, never>>(
       const limited = await checkMobileRateLimit(auth.account);
       if (limited) return apiErrorResponse(limited);
 
+      // Launch readiness (GAIN-376, spec §4): after suspension (checked in
+      // authentication), before any handler. The capability header only
+      // chooses the answer's form; see gateDecision.
+      const client = eligibilityClient(request);
+      const decision = gateDecision({
+        state: auth.eligibility.state,
+        mode: enforcementMode(deps.env),
+        client,
+        exempt: deps.eligibility === "exempt",
+      });
+      if (decision === "eligibility_required") {
+        return apiErrorResponse(
+          new ApiFailure("eligibility_required", ELIGIBILITY_REQUIRED_MESSAGE),
+        );
+      }
+      if (decision === "age_ineligible") {
+        return apiErrorResponse(
+          new ApiFailure("age_ineligible", AGE_INELIGIBLE_MESSAGE),
+        );
+      }
+      if (decision === "upgrade_required") {
+        return apiErrorResponse(
+          new ApiFailure("upgrade_required", UPDATE_REQUIRED_MESSAGE),
+        );
+      }
+
       const params = (await route?.params) ?? ({} as P);
       // Weight Units (A4c §11.2; RD-U9, GainPeak RD-E-97): the request's
       // display unit and unit fields. Only an app that sends
@@ -89,6 +151,8 @@ export function mobileRoute<P = Record<string, never>>(
       return handler(
         {
           account,
+          eligibility: auth.eligibility,
+          eligibilityCapable: client === "capable",
           email: auth.email,
           request,
           appVersion: version,

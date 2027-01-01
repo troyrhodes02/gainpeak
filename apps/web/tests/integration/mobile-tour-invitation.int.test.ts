@@ -163,6 +163,8 @@ describe("GET /me: tour.overload2Invitation", () => {
     expect(Object.keys(body).sort()).toEqual(
       [
         "appearance",
+        // Launch readiness (GAIN-376): additive, optional on the contract.
+        "eligibility",
         "email",
         "emailVerified",
         "entitlement",

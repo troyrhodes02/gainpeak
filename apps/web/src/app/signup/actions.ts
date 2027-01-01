@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { requestFingerprint } from "@/lib/accounts/request-fingerprint";
 import { redirect } from "next/navigation";
 import { signUp, type SignUpField } from "@/lib/accounts/signup";
+import { composeBirthDate } from "@overload/shared/accounts/age";
 
 export type SignUpState = {
   status: "idle" | "error" | "closed";
@@ -15,6 +16,8 @@ export type SignUpState = {
     | "challenge_failed"
     | "paused"
     | null;
+  /** Launch readiness (GAIN-376): the date of birth is under 13. */
+  ageIneligible?: boolean;
   /**
    * Invite mode only: the server-checked code was wrong. Rendered ALONE under
    * the invite-code field, with no other field feedback, so a codeless visitor
@@ -52,6 +55,23 @@ export async function signUpAction(
     inviteCode: get("inviteCode"),
     challengeToken: get("challengeToken"),
     throttleKey: requestFingerprint(await headers()),
+    // Launch readiness (GAIN-376): every web signup carries the age check and
+    // acceptances. The checkbox values are the versions the page showed.
+    eligibility: {
+      birthDate:
+        composeBirthDate(
+          String(get("birthMonth") ?? ""),
+          String(get("birthDay") ?? ""),
+          String(get("birthYear") ?? ""),
+        ) ??
+        (get("birthYear") || get("birthMonth") || get("birthDay")
+          ? "invalid"
+          : undefined),
+      guardianPermission: get("guardianPermission") === "yes",
+      acceptTermsVersion: get("acceptTerms"),
+      acknowledgePrivacyVersion: get("acknowledgePrivacy"),
+      client: "web",
+    },
   });
   if (outcome.kind === "created") redirect("/");
 
@@ -63,6 +83,16 @@ export async function signUpAction(
   };
   const base = { inviteInvalid: false, values };
   switch (outcome.kind) {
+    case "age_ineligible":
+      // Nothing echoed back: the form is replaced by the refusal card.
+      return {
+        ...base,
+        values: { firstName: "", lastName: "", username: "", email: "" },
+        status: "error",
+        fieldErrors: {},
+        formError: null,
+        ageIneligible: true,
+      };
     case "closed":
       return { ...base, status: "closed", fieldErrors: {}, formError: null };
     case "invite_invalid":

@@ -3,6 +3,10 @@
  * maps are passed in, nothing is read from the process.
  */
 import {
+  PRIVACY_VERSION,
+  TERMS_VERSION,
+} from "@overload/shared/legal/versions";
+import {
   checkAppVersion,
   compareAppVersions,
   minimumAppVersion,
@@ -68,6 +72,8 @@ describe("mobileAppConfig", () => {
       supportEmail: null,
       // Pitch 21k RD-15: the app never starts the tour by itself by default.
       tourAutoStart: false,
+      // Launch readiness (GAIN-376): the versions Create account accepts.
+      legal: { termsVersion: TERMS_VERSION, privacyVersion: PRIVACY_VERSION },
     });
   });
 
@@ -159,6 +165,7 @@ describe("mobileAppConfig", () => {
       "botChallenge",
       "killSwitches",
       "latestAppVersion",
+      "legal",
       "minimumAppVersion",
       "signupMode",
       "supportEmail",

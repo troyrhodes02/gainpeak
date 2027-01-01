@@ -1,4 +1,8 @@
 import "server-only";
+import {
+  DISALLOWED_TEXT,
+  snapshotDisallowed,
+} from "@overload/shared/moderation/filter";
 import { randomBytes } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { DomainError, isUniqueViolation, isUuid } from "@/lib/actions/result";
@@ -109,6 +113,10 @@ async function shareWorkoutInTx(
 ): Promise<ShareDto> {
   const built = await buildSnapshot(tx, source);
   const snapshot = built.snapshot;
+  // Launch readiness (GAIN-377, spec §6): a share publishes its names.
+  if (snapshotDisallowed(snapshot)) {
+    throw new DomainError("validation_error", DISALLOWED_TEXT);
+  }
   const link =
     source.kind === "template"
       ? { sourceSessionId: built.sourceId }

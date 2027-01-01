@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { PRIVACY_POLICY_PATH } from "@overload/shared/legal/privacy";
+import { PRIVACY_VERSION, TERMS_PATH } from "@overload/shared/legal/versions";
 import { PUBLIC_SITE_ORIGIN } from "@overload/shared/site/origin";
 import { supportEmail } from "@/lib/accounts/support-email";
 import { publicPageMetadata } from "@/lib/marketing/site";
@@ -19,11 +20,13 @@ import { publicPageMetadata } from "@/lib/marketing/site";
  */
 
 /**
- * The publication date shown on the page. Move it with every change. Set to
- * the GainPeak 2.0 Production release date (owner decision OQ-E-2, GAIN-375):
- * the release adds the profile, friends and Shown to friends wording.
+ * The publication date shown on the page: PRIVACY_VERSION, the version every
+ * account acknowledges (Launch readiness GAIN-378), so the page and the
+ * acknowledgement can never name different texts. Move PRIVACY_VERSION with
+ * every change; the release sets it to the Production publication date
+ * (D-16).
  */
-export const PRIVACY_POLICY_UPDATED_ON = "2026-12-24";
+export const PRIVACY_POLICY_UPDATED_ON = PRIVACY_VERSION;
 
 export const metadata = publicPageMetadata({
   path: PRIVACY_POLICY_PATH,
@@ -108,7 +111,7 @@ const PROVIDERS = [
   {
     name: "Vercel",
     role: "Hosts the website and the server the iPhone app talks to.",
-    data: "Requests to the website and to the app's server pass through it. It keeps request and error logs, such as IP address, browser or device type, the page requested, and the time, for a limited period under its own retention settings.",
+    data: "Requests to the website and to the app's server pass through it. It keeps request and error logs, such as IP address, browser or device type, the page requested (including any search terms in it, such as a username or exercise you search for), and the time, for a limited period under its own retention settings.",
   },
   {
     name: "Stripe",
@@ -126,9 +129,14 @@ const PROVIDERS = [
     data: "Your email address and the email itself (a password reset or email verification link).",
   },
   {
+    name: "ImprovMX",
+    role: "Forwards email sent to our support address to our inbox.",
+    data: "The emails you send us: your address, the message, and anything you attach.",
+  },
+  {
     name: "Expo",
     role: "Delivers updates to the iPhone app.",
-    data: "When the app opens, it asks Expo for updates. The request includes the app's platform and version details, a random identifier for this installation of the app, and your IP address. It doesn't include your account.",
+    data: "When the app opens, it asks Expo for updates. The request includes the app's platform and version details, a random identifier for this installation of the app, and your IP address. It doesn't include your account. If the app failed to start, the next request also includes the error message (up to 1,024 characters) and the IDs of the updates that failed. Expo uses these requests to count installations and failed updates, and deletes the error message after three days.",
   },
   {
     name: "Apple",
@@ -252,6 +260,14 @@ export default function PrivacyPolicyPage() {
             some early accounts, the invitation campaign it signed up through.
           </li>
           <li>
+            Your age check and agreements: whether you&apos;re 18 or older, 13
+            to 17 (and that you confirmed a parent&apos;s or guardian&apos;s
+            permission), or under 13; when you confirmed it; and which versions
+            of our Terms of Service and this policy you accepted, when, and
+            whether on the website or the app. We use your date of birth once,
+            to work out your age group, and never store it.
+          </li>
+          <li>
             Small records that keep the app working the way you left it, such as
             how far you got in the guided tour and which release notes
             you&apos;ve seen.
@@ -343,6 +359,16 @@ export default function PrivacyPolicyPage() {
           </li>
         </List>
 
+        <H3>Reports</H3>
+        <P>
+          If you report a person, an invitation, or a share link, we keep your
+          report: the reason, any note you add, which account you reported,
+          when, and a copy of the published words you reported, such as a
+          username, display name, bio, or the names in a shared workout (never
+          weights, reps, or other training values). The person isn&apos;t told
+          who reported them. If someone reports you, we keep the same about you.
+        </P>
+
         <H3>Subscription and billing information</H3>
         <P>
           If you subscribe to Pro on the website, you pay on Stripe&apos;s own
@@ -379,11 +405,12 @@ export default function PrivacyPolicyPage() {
           We don&apos;t add advertising, analytics, or crash-reporting tools to
           the website or the app, and we don&apos;t track you across other apps
           or websites. (If you test the app through TestFlight and allow it,
-          Apple shares crash reports with us; see below.) The iPhone app
-          doesn&apos;t use your location, contacts, or Apple Health, and it
-          doesn&apos;t send you push notifications. It uses your photo library,
-          camera, and microphone only as described above, for feedback
-          screenshots and progress cards.
+          Apple shares crash reports with us; see below.) The app&apos;s update
+          system reports a failed launch to Expo, as described under Expo above.
+          The iPhone app doesn&apos;t use your location, your phone&apos;s
+          contacts, or Apple Health, and it doesn&apos;t send you push
+          notifications. It uses your photo library, camera, and microphone only
+          as described above, for feedback screenshots and progress cards.
         </P>
         <P>
           Plan import, a feature that reads a training plan you paste or upload
@@ -407,7 +434,22 @@ export default function PrivacyPolicyPage() {
             send the account emails you ask for, such as a password reset or an
             email verification link (we don&apos;t send marketing email);
           </li>
+          <li>
+            check that you&apos;re old enough to use GainPeak, and record that
+            you accepted our Terms of Service and read this policy;
+          </li>
           <li>answer your feedback and support requests;</li>
+          <li>
+            review reports, check published names and bios against words
+            GainPeak doesn&apos;t allow, and enforce our{" "}
+            <Link
+              href={TERMS_PATH}
+              className="font-medium text-foreground underline underline-offset-4 hover:text-accent-text"
+            >
+              Terms of Service
+            </Link>
+            ;
+          </li>
           <li>
             keep GainPeak secure, prevent abuse, and find and fix problems;
           </li>
@@ -449,11 +491,13 @@ export default function PrivacyPolicyPage() {
           tools show your name, username, email, time zone, account status,
           sign-up and last-active dates, whether you finished the guided tour,
           your plan and subscription status (including billing interval and
-          renewal date), and any feedback and screenshots you send. They
-          don&apos;t show your plans, workouts, goals, gyms, or cardio. We look
-          at your account data directly only when that&apos;s needed to run or
-          secure the service, to fix a problem you report, or when the law
-          requires it.
+          renewal date), any feedback and screenshots you send, the outcome of
+          your age check (never a date of birth), and reports made by or about
+          you. From a report, we can clear a display name or bio, stop a share
+          link or invitation, or suspend an account. They don&apos;t show your
+          plans, workouts, goals, gyms, or cardio. We look at your account data
+          directly only when that&apos;s needed to run or secure the service, to
+          fix a problem you report, or when the law requires it.
         </P>
         <P>
           We may also disclose information if the law requires it, to protect
@@ -506,10 +550,11 @@ export default function PrivacyPolicyPage() {
         <P>
           <strong className="font-semibold">Deleting your account</strong>{" "}
           deletes your profile, training records, gyms, goals, custom exercises,
-          and feedback from our database, then removes your screenshots from
-          storage and your sign-in. It first cancels any active Pro
-          subscription. It can&apos;t be undone, so download a copy first if you
-          want one. Some information can remain after deletion:
+          feedback, age check, and record of the Terms and policy versions you
+          accepted from our database, then removes your screenshots from storage
+          and your sign-in. It first cancels any active Pro subscription. It
+          can&apos;t be undone, so download a copy first if you want one. Some
+          information can remain after deletion:
         </P>
         <List>
           <li>
@@ -538,6 +583,13 @@ export default function PrivacyPolicyPage() {
           </li>
           <li>the hashed abuse-prevention counters described above;</li>
           <li>emails you sent us, which stay in our support mailbox;</li>
+          <li>
+            reports: a report you made, or one made about you, stays until
+            it&apos;s resolved and is then deleted, with its copy of the
+            reported words, 12 months after it was resolved, unless we need to
+            keep it longer to protect someone&apos;s safety, to deal with a
+            legal claim, or because the law requires it;
+          </li>
           <li>anything Apple keeps about your use of TestFlight.</li>
         </List>
       </Section>
@@ -608,14 +660,29 @@ export default function PrivacyPolicyPage() {
           Apple&apos;s own privacy policy covers what Apple collects. We use
           this only to run and improve the beta.
         </P>
+        <P>
+          When you get the app from the App Store, Apple handles the download
+          and your Apple account under its own privacy policy. Apple may share
+          with us statistics about downloads and use, and crash reports if you
+          choose to share them with app developers in your iPhone&apos;s
+          settings. They don&apos;t identify you to us, and the app itself
+          doesn&apos;t collect them.
+        </P>
       </Section>
 
       <Section id="children">
         <P>
-          GainPeak is meant for people 13 and older. Sign-up doesn&apos;t ask
-          for or check your age, and we don&apos;t knowingly collect personal
-          information from children under 13. If you believe a child under 13
-          has created an account, contact us and we will delete it.
+          GainPeak is for people 13 and older. When you sign up, or the first
+          time you open GainPeak after this requirement started, we ask for your
+          date of birth to check that. We use it only for that check and
+          don&apos;t keep it; we keep only the outcome. If you&apos;re 13 to 17,
+          you confirm that a parent or guardian has given you permission. We
+          don&apos;t knowingly collect personal information from children under
+          13. If the check shows you&apos;re under 13, the account can&apos;t be
+          used: you can still sign out, read our Terms and this policy, contact
+          us, and delete the account. We then review the account and delete it,
+          and its personal information, as the law requires. If you believe a
+          child under 13 is using GainPeak, contact us.
         </P>
       </Section>
 

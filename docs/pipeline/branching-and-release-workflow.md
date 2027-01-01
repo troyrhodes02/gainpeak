@@ -45,6 +45,34 @@ Never open a Production PR directly from the `staging` branch as a shortcut. Nev
 
 The mobile app follows the same stages. Development builds connect to staging, and a run may publish an over-the-air update to the Expo `staging` channel if a staging-only token is configured. Publishing to the Expo `production` channel, building for or uploading to TestFlight, and any store submission are human steps. A release that includes the mobile API also needs a backward-compatibility check against the app versions in the wild, since old versions stay installed.
 
+### Production iOS build and submission (owner steps, GAIN-381)
+
+The Production identity is fixed. Never create another one:
+
+| Item | Value |
+|---|---|
+| Expo project | `wtrhodes/overload`, id `3b322e4a-1bf6-422e-9feb-3aa859dffb46` |
+| Bundle id | `app.overloadtraining` |
+| App Store Connect app | `6839827459` |
+
+1. **Build from `main`** after the release PR merges, running eas-cli only inside `apps/mobile`:
+   ```
+   cd apps/mobile && npx eas-cli build --platform ios --profile production --non-interactive
+   ```
+   The `production` build profile sets `EXPO_PUBLIC_OVERLOAD_ENV=production`, and EAS increments the build number remotely. Record the build id, the commit and the runtime fingerprint.
+2. **Dry-run the submission** from the repository root, naming the build id explicitly:
+   ```
+   npm run mobile:submit:production -- --id <build-id> --dry-run
+   ```
+   This needs an Expo login. The script loads the EAS `production` environment, so the local staging `.env` can't leak in. It then confirms all of the following, or refuses:
+   - the locally resolved app config is `app.overloadtraining` under the real Expo project;
+   - the build is a finished iOS `production` store build on channel `production` for that bundle;
+   - `eas.json` targets App Store Connect app `6839827459`.
+3. **Submit** with the same command without `--dry-run`.
+4. **App Store Connect:** adding the build to the tester group, any Beta App Review, and the App Store submission happen in App Store Connect.
+
+Never run `eas` or `expo` commands at the repository root. On 2026-12-24 a root run wrote an `eas.json` and an `app.json` there for a new Expo project and a new bundle id. The workspace check (rule B10, run by `npm test`) now fails if Expo or EAS config appears at the root.
+
 ## Hazard to watch: migration order
 
 Prisma migrations are ordered. A migration for an approved feature may depend on, or sit after, a migration for an unapproved one. If an approved migration cannot be transferred without an unapproved migration, stop and report instead of transferring both.

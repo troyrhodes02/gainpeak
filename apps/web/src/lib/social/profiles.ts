@@ -1,4 +1,8 @@
 import "server-only";
+import {
+  containsDisallowed,
+  DISALLOWED_TEXT,
+} from "@overload/shared/moderation/filter";
 import { DomainError } from "@/lib/actions/result";
 import type { Account } from "@/lib/data/account";
 import {
@@ -54,6 +58,21 @@ export async function updateMySocial(
       "validation_error",
       "Check the highlighted fields.",
       parsed.details,
+    );
+  }
+  // Launch readiness (GAIN-377, spec §6): published words are filtered.
+  const filtered: Record<string, string> = {};
+  for (const field of ["displayName", "bio"] as const) {
+    const v = parsed.value[field];
+    if (typeof v === "string" && containsDisallowed(v)) {
+      filtered[field] = DISALLOWED_TEXT;
+    }
+  }
+  if (Object.keys(filtered).length) {
+    throw new DomainError(
+      "validation_error",
+      "Check the highlighted fields.",
+      filtered,
     );
   }
   // Pitch 27C RD-14: changing a privacy choice records that it was chosen.

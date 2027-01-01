@@ -71,6 +71,14 @@ describe("signUpAction", () => {
       // the server-derived fingerprint — NEVER a client-supplied account id.
       challengeToken: null,
       throttleKey: expect.any(String),
+      // Launch readiness (GAIN-376): every web signup carries the age check.
+      eligibility: {
+        birthDate: undefined,
+        guardianPermission: false,
+        acceptTermsVersion: null,
+        acknowledgePrivacyVersion: null,
+        client: "web",
+      },
     });
     const call = (signUp as jest.Mock).mock.calls[0][0];
     expect(call.throttleKey).not.toContain("a0000000");

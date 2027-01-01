@@ -1,6 +1,7 @@
 import "server-only";
 import { verifyAccessToken, type TokenVerdict } from "./access-token";
 import { ApiFailure } from "@/lib/api/mobile/errors";
+import type { EligibilityDto } from "@overload/shared/contracts/eligibility";
 import {
   resolveExistingAccountState,
   touchLastActive,
@@ -27,7 +28,7 @@ import {
  */
 
 export type MobileAuthResult =
-  | { ok: true; account: Account; email: string }
+  | { ok: true; account: Account; email: string; eligibility: EligibilityDto }
   | { ok: false; failure: ApiFailure };
 
 export type MobileAuthDeps = {
@@ -84,5 +85,10 @@ export async function authenticateMobileRequest(
     };
   }
   await touchLastActive(state.account, state.lastActiveOn);
-  return { ok: true, account: state.account, email: verdict.email };
+  return {
+    ok: true,
+    account: state.account,
+    email: verdict.email,
+    eligibility: state.eligibility,
+  };
 }

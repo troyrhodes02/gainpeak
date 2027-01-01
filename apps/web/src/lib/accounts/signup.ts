@@ -1,5 +1,11 @@
 import "server-only";
-import { isValidTimeZone } from "@overload/shared/plan/calendar";
+import { containsDisallowed } from "@overload/shared/moderation/filter";
+import { isValidTimeZone, todayIso } from "@overload/shared/plan/calendar";
+import type { ClientKindValue } from "@overload/shared/enums";
+import {
+  checkEligibility,
+  type EligibilityInput,
+} from "@/lib/data/eligibility";
 import {
   DEFAULT_PROFILE_TIME_ZONE,
   establishProfile,
@@ -58,7 +64,12 @@ export type SignUpField =
   | "username"
   | "email"
   | "password"
-  | "confirmPassword";
+  | "confirmPassword"
+  // Launch readiness (GAIN-376).
+  | "birthDate"
+  | "guardianPermission"
+  | "terms"
+  | "privacy";
 
 export type SignUpOutcome =
   | { kind: "created" }
@@ -70,6 +81,8 @@ export type SignUpOutcome =
   | { kind: "paused" }
   | { kind: "invalid"; fieldErrors: Partial<Record<SignUpField, string>> }
   | { kind: "email_taken" }
+  /** Launch readiness (GAIN-376): the date of birth is under 13. Nothing created. */
+  | { kind: "age_ineligible" }
   | { kind: "unexpected" };
 
 export type RawSignUp = {
@@ -96,6 +109,13 @@ export type RawSignUp = {
    * It is SHA-256-hashed inside the throttle before touching the database.
    */
   throttleKey?: unknown;
+  /**
+   * Launch readiness (GAIN-376, spec §3): the age check and acceptances. Set
+   * by every web signup and every capable app; omitted only by a legacy app
+   * while enforcement is off (spec §4). The date of birth is checked and
+   * dropped, never stored or echoed.
+   */
+  eligibility?: EligibilityInput & { client: ClientKindValue };
 };
 
 export type SignUpDeps = {
@@ -191,7 +211,27 @@ export async function signUp(
     }
   }
 
-  const fieldErrors: Partial<Record<SignUpField, string>> = {};
+  // Launch readiness (GAIN-376): the age check comes first among the field
+  // checks, and an under-13 date is refused ALONE, before any other feedback.
+  // "Today" is the submitted device zone's (validated), else UTC.
+  const signupZone =
+    typeof raw.timeZone === "string" && isValidTimeZone(raw.timeZone)
+      ? raw.timeZone
+      : DEFAULT_PROFILE_TIME_ZONE;
+  const eligibility = raw.eligibility
+    ? checkEligibility(raw.eligibility, null, todayIso(signupZone, now))
+    : null;
+  if (eligibility?.ok && eligibility.ageClass === "under_13") {
+    const { allowed: underLimit } = await deps.checkAndIncrement(
+      "age_check",
+      throttleKey,
+    );
+    return underLimit ? { kind: "age_ineligible" } : { kind: "rate_limited" };
+  }
+
+  const fieldErrors: Partial<Record<SignUpField, string>> = {
+    ...(eligibility && !eligibility.ok ? eligibility.fieldErrors : {}),
+  };
   const first = checkName("firstName", raw.firstName);
   const last = checkName("lastName", raw.lastName);
   const username = checkUsername(raw.username);
@@ -204,7 +244,11 @@ export async function signUp(
   if (!username.ok) fieldErrors.username = username.message;
   // Reserved names (item 2c) and throwaway domains (item 2b): neutral
   // messages that name no rule or list.
-  else if (isReservedUsername(username.value))
+  else if (
+    isReservedUsername(username.value) ||
+    // Launch readiness (GAIN-377, spec §6): the same neutral words.
+    containsDisallowed(username.value)
+  )
     fieldErrors.username = USERNAME_NOT_AVAILABLE;
   if (!email.ok) fieldErrors.email = email.message;
   else if (isDisposableEmail(email.value))
@@ -222,7 +266,8 @@ export async function signUp(
     fieldErrors.username ||
     fieldErrors.email ||
     fieldErrors.password ||
-    fieldErrors.confirmPassword
+    fieldErrors.confirmPassword ||
+    (eligibility && !eligibility.ok)
   ) {
     return { kind: "invalid", fieldErrors };
   }
@@ -298,7 +343,18 @@ export async function signUp(
         username: username.value,
         timeZone,
       },
-      { grantTrial },
+      {
+        grantTrial,
+        ...(eligibility?.ok && eligibility.ageClass && raw.eligibility
+          ? {
+              eligibility: {
+                ageClass: eligibility.ageClass,
+                guardian: eligibility.guardian,
+                client: raw.eligibility.client,
+              },
+            }
+          : {}),
+      },
     );
   } catch (error) {
     // The unique index refused the username: another signup took it between

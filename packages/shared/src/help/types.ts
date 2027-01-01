@@ -82,7 +82,8 @@ export type HelpDestinationId =
   | "deleteAccount"
   | "feedback"
   | "helpTours"
-  | "privacyPolicy";
+  | "privacyPolicy"
+  | "terms";
 
 export type HelpDeepLink = {
   destination: HelpDestinationId;

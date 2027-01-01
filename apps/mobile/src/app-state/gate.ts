@@ -20,6 +20,10 @@ export type Gate =
   | "unreachable"
   | "signed_out"
   | "suspended"
+  // Launch readiness (GAIN-376): the server refuses this account's requests
+  // until it confirms its age and accepts the Terms, or (under 13) always.
+  | "eligibility"
+  | "age_ineligible"
   | "signed_in";
 
 export type Loadable<T> =
@@ -101,5 +105,11 @@ export function decideGate(i: GateInput): Gate {
     return "launching";
   }
   if (me.status === "error" && !me.data) return "unreachable";
+  // Launch readiness (GAIN-376): exactly when the server enforces (it says
+  // so on GET /me), never from the app's own reading of the state.
+  const eligibility = me.data?.eligibility;
+  if (eligibility?.blocking) {
+    return eligibility.state === "under_13" ? "age_ineligible" : "eligibility";
+  }
   return "signed_in";
 }

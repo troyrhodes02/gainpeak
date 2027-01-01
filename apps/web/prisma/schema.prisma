@@ -701,6 +701,15 @@ model Profile {
   recentBestsVisibility  ProfileVisibility   @default(only_me) @map("recent_bests_visibility")
   workoutCountVisibility ProfileVisibility   @default(only_me) @map("workout_count_visibility")
   currentBlockVisibility ProfileVisibility   @default(only_me) @map("current_block_visibility")
+  /// Launch readiness (GAIN-376, a0): the age check's OUTCOME, never the date
+  /// of birth. NULL = not yet determined (never read as eligible, never as
+  /// under 13). Set once by src/lib/accounts/eligibility.ts (the only writer);
+  /// cleared only by the audited admin reset. CHECK: set with its time.
+  ageEligibility         AgeEligibility?     @map("age_eligibility")
+  ageDeterminedAt        DateTime?           @map("age_determined_at") @db.Timestamptz
+  /// When a minor acknowledged a parent's or guardian's permission. CHECK:
+  /// set exactly when ageEligibility is minor.
+  guardianPermissionAt   DateTime?           @map("guardian_permission_at") @db.Timestamptz
   createdAt              DateTime            @default(now()) @map("created_at") @db.Timestamptz
   updatedAt              DateTime            @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -738,8 +747,98 @@ model Profile {
   importSessions       ImportSession[]
   importSourceParts    ImportSourcePart[]
   importUsageDays      ImportUsageDay[]
+  legalAcceptances     LegalAcceptance[]
 
   @@map("profiles")
+}
+
+/// Launch readiness (GAIN-376, a0): the age check's outcome.
+enum AgeEligibility {
+  adult
+  minor
+  under_13
+}
+
+/// The documents an account accepts (Terms) or acknowledges (Privacy Policy).
+enum LegalDocument {
+  terms
+  privacy
+}
+
+/// Which client recorded an acceptance.
+enum ClientKind {
+  web
+  ios
+}
+
+/// Launch readiness (GAIN-376, a0): one row per document version an account
+/// accepted. Owned; append-only (a trigger rejects UPDATE); deleted with the
+/// account (R-3). Written only by src/lib/accounts/eligibility.ts.
+model LegalAcceptance {
+  id         String        @id @default(uuid()) @db.Uuid
+  userId     String        @map("user_id") @db.Uuid
+  document   LegalDocument
+  /// The document's publication date, YYYY-MM-DD (CHECK).
+  version    String
+  acceptedAt DateTime      @default(now()) @map("accepted_at") @db.Timestamptz
+  client     ClientKind
+
+  profile Profile @relation(fields: [userId], references: [userId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([userId, document, version])
+  @@map("legal_acceptances")
+}
+
+/// Launch readiness (GAIN-377, a1): what was reported.
+enum ReportTargetKind {
+  profile
+  invitation
+  share_link
+}
+
+enum ReportReason {
+  harassment
+  hate
+  sexual
+  impersonation
+  spam
+  other
+}
+
+enum ReportStatus {
+  open
+  upheld
+  dismissed
+}
+
+/// Launch readiness (GAIN-377, a1): a lifter's report of a profile, an
+/// invitation or a share link. ADMIN-ONLY: no owner column and no foreign
+/// keys (like AdminAuditEntry), so it outlives either account and never
+/// blocks deletion (R-5). Lifters write it only through
+/// src/lib/social/reports.ts; admins read and resolve it only through
+/// src/lib/data/admin/reports.ts. RLS deny-all.
+model ContentReport {
+  id               String           @id @default(uuid()) @db.Uuid
+  reporterUserId   String           @map("reporter_user_id") @db.Uuid
+  reportedUserId   String           @map("reported_user_id") @db.Uuid
+  targetKind       ReportTargetKind @map("target_kind")
+  /// Username at the time, invitation id, or share code (1-64, CHECK).
+  targetRef        String           @map("target_ref")
+  /// What the reporter saw, copied at report time: published words only.
+  snapshot         Json
+  reason           ReportReason
+  /// Optional, 1-500 characters (CHECK).
+  note             String?
+  status           ReportStatus     @default(open)
+  /// Admin note, required on resolve (CHECK pairs it with status).
+  resolution       String?
+  resolvedByUserId String?          @map("resolved_by_user_id") @db.Uuid
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  resolvedAt       DateTime?        @map("resolved_at") @db.Timestamptz
+
+  @@index([status, createdAt])
+  @@index([reportedUserId])
+  @@map("content_reports")
 }
 
 /// Plans, Billing & Promo Codes (Pitch 19): the two plans. A label for a
@@ -1029,6 +1128,13 @@ enum AdminAuditAction {
   account_reset_email_sent // Public Accounts: owner sent a password-reset email
   comp_granted // Plans, Billing: owner granted complimentary Pro
   comp_revoked // Plans, Billing: owner revoked complimentary Pro
+  age_determination_cleared // GAIN-376 (a0): owner cleared a mistaken age check
+  report_resolved // GAIN-377 (a1): a report marked upheld or dismissed
+  profile_display_name_cleared // GAIN-377: moderation
+  profile_bio_cleared // GAIN-377: moderation
+  share_revoked_by_admin // GAIN-377: moderation
+  invitation_withdrawn_by_admin // GAIN-377: moderation
+  account_deleted_under_13 // GAIN-383 (a2): owner deleted a named under-13 account (operator tool)
 }
 
 /// Append-only record of an admin action: who, what, which account, when
@@ -1114,6 +1220,10 @@ enum AuthThrottleAction {
   people_search
   /// Pitch 27B: friend requests and direct share invitations per account.
   social_send
+  /// GAIN-376: refused under-13 sign-up attempts per hashed request fingerprint.
+  age_check
+  /// GAIN-377: content reports per account.
+  content_report
 
   @@map("auth_throttle_action")
 }

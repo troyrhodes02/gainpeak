@@ -8,6 +8,7 @@ import { mobileRoute } from "@/lib/api/mobile/pipeline";
  * Free, read-only, and answered with `Cache-Control: no-store` like every
  * mobile response.
  */
-export const GET = mobileRoute(async ({ account }) =>
-  apiJson(await readExport(account)),
+export const GET = mobileRoute(
+  async ({ account }) => apiJson(await readExport(account)),
+  { eligibility: "exempt" },
 );

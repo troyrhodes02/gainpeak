@@ -10,9 +10,11 @@ const ApiContext = createContext<ApiClient | null>(null);
 export function ApiProvider({
   children,
   onUpgradeRequired,
+  onEligibilityRequired,
 }: {
   children: React.ReactNode;
   onUpgradeRequired: () => void;
+  onEligibilityRequired?: () => void;
 }) {
   const { tokens } = useSession();
   const client = useMemo(
@@ -25,8 +27,9 @@ export function ApiProvider({
         stagingKey: readStagingKey,
         stagingAccess: stagingAccessAllowed(),
         onUpgradeRequired,
+        onEligibilityRequired,
       }),
-    [tokens, onUpgradeRequired],
+    [tokens, onUpgradeRequired, onEligibilityRequired],
   );
   return <ApiContext.Provider value={client}>{children}</ApiContext.Provider>;
 }

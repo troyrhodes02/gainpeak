@@ -1,4 +1,8 @@
 import "server-only";
+import {
+  DISALLOWED_TEXT,
+  snapshotDisallowed,
+} from "@overload/shared/moderation/filter";
 import { DomainError, isUniqueViolation, isUuid } from "@/lib/actions/result";
 import type { Account } from "@/lib/data/account";
 import type { AccountTx } from "@/lib/data/account-db";
@@ -128,6 +132,10 @@ export async function sendInvitation(
         throw new DomainError("conflict", SOCIAL_COPY.notAccepting);
       }
       const { snapshot, sourceId } = await buildSnapshot(t, source);
+      // Launch readiness (GAIN-377, spec §6): an invitation publishes its names.
+      if (snapshotDisallowed(snapshot)) {
+        throw new DomainError("validation_error", DISALLOWED_TEXT);
+      }
       const result = await upsertInvitation(
         t,
         account.userId,

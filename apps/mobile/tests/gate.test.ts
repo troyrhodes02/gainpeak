@@ -157,6 +157,72 @@ describe("decideGate", () => {
       }),
     ).toBe("signed_in");
   });
+
+  it("Launch readiness (GAIN-376): gates only when the server says it enforces", () => {
+    const withEligibility = (eligibility: MeDto["eligibility"]): GateInput => ({
+      ...base,
+      me: { status: "success", data: { ...me, eligibility } as MeDto },
+    });
+    const dto = {
+      termsVersion: "v",
+      privacyVersion: "v",
+    };
+    // A server without the field, or a complete account: the app.
+    expect(decideGate(withEligibility(undefined))).toBe("signed_in");
+    expect(
+      decideGate(
+        withEligibility({
+          ...dto,
+          state: "complete",
+          needs: [],
+          blocking: false,
+        }),
+      ),
+    ).toBe("signed_in");
+    // Required but not enforced: the app, never a gate the server doesn't hold.
+    expect(
+      decideGate(
+        withEligibility({
+          ...dto,
+          state: "required",
+          needs: ["age", "terms", "privacy"],
+          blocking: false,
+        }),
+      ),
+    ).toBe("signed_in");
+    expect(
+      decideGate(
+        withEligibility({
+          ...dto,
+          state: "required",
+          needs: ["terms"],
+          blocking: true,
+        }),
+      ),
+    ).toBe("eligibility");
+    expect(
+      decideGate(
+        withEligibility({
+          ...dto,
+          state: "under_13",
+          needs: [],
+          blocking: true,
+        }),
+      ),
+    ).toBe("age_ineligible");
+    // Every earlier gate still wins.
+    expect(
+      decideGate({
+        ...withEligibility({
+          ...dto,
+          state: "under_13",
+          needs: [],
+          blocking: true,
+        }),
+        upgradeRequiredSeen: true,
+      }),
+    ).toBe("update_required");
+  });
 });
 
 describe("compareVersions", () => {

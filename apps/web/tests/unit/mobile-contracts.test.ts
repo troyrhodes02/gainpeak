@@ -301,6 +301,9 @@ describe("mobile API contracts (Pitch 21b)", () => {
       ...ERROR_CODES,
       "account_suspended",
       "upgrade_required",
+      // Launch readiness (GAIN-376): the eligibility gate's two answers.
+      "eligibility_required",
+      "age_ineligible",
     ]);
     const shape: Equal<
       Extract<ActionResult<number>, { ok: false }>["error"]["code"],

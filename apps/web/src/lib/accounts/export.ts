@@ -115,6 +115,12 @@ export type AccountExport = {
    */
   shareInvitations: unknown[];
   userBlocks: unknown[];
+  /**
+   * Launch readiness (GAIN-376): which Terms and Privacy Policy versions the
+   * account accepted, and when. The age check's outcome is on `profile`
+   * (ageEligibility); no date of birth exists to export.
+   */
+  legalAcceptances: unknown[];
   /** Friends, requests, blocked usernames, and invitations both ways. */
   social: unknown;
   /**
@@ -169,6 +175,7 @@ export async function buildAccountExport(
     workoutShares,
     shareInvitations,
     userBlocks,
+    legalAcceptances,
     social,
   ] = await Promise.all([
     db.profile.findUnique({ where: { userId: account.userId } }),
@@ -227,6 +234,7 @@ export async function buildAccountExport(
     // Another account's id never leaves in an export (spec §9).
     db.shareInvitation.findMany({ omit: { recipientId: true } }),
     db.userBlock.findMany({ omit: { blockedUserId: true } }),
+    db.legalAcceptance.findMany(),
     exportSocial(account),
   ]);
 
@@ -265,6 +273,7 @@ export async function buildAccountExport(
     workoutShares,
     shareInvitations,
     userBlocks,
+    legalAcceptances,
     social,
     units: exportUnitsNote(account.weightUnit),
   };

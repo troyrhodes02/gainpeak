@@ -54,8 +54,12 @@ export const PROGRESS_ARTICLES: readonly HelpArticle[] = [
       p(
         "Calls are part of Pro. Edit a past set and every call built on it updates straight away.",
       ),
+      // Launch readiness (GAIN-379): the contextual safety line's article.
+      p(
+        "Calls and suggested weights are estimates from your log, not medical advice. GainPeak can't see how you feel today, your technique or your equipment, so lift only what you can do safely, and stop if something hurts. The Terms of Service have the details.",
+      ),
     ],
-    deepLinks: [{ destination: "historyExercises" }],
+    deepLinks: [{ destination: "historyExercises" }, { destination: "terms" }],
     related: [
       "why-deload",
       "hold-trend-flat",
