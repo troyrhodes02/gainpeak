@@ -15,17 +15,23 @@
   - the 14-day trial ended 2026-12-11, and Pro comes from the current no-charge Pro period.
 - **No reset is needed.** If you ever want one, follow §3. Never add a bypass or a fixed password.
 
-## 2. What the reviewer account still needs before submission
+## 2. Reviewer account state (ready, 2027-01-01)
 
-1. **Eligibility and acceptance (after GAIN-376 ships).** The account is "undetermined" like every existing account. **Recommended:** after the Production release, you sign in to it on the web and complete the flow (adult date of birth, accept Terms, acknowledge the Privacy Policy), so the reviewer lands straight in the app. The App Review notes explain the flow, and the reviewer can see it by creating their own account.
-2. **Representative synthetic history.** R-7 approved it, on condition that the plan is reported before it runs. The tool is built and tested (`scripts/operator/reviewer-demo/`); the planned operation and its commands are in `runbook.md` §6. **It has not been run.** Today the reviewer would see a plan with no history, so calls, trends, records and goals are empty. What the tool does (the full plan is in `runbook.md` §6):
-   - it acts on this one named account, matched by email and user id;
-   - a dry run comes first, then one transaction, using the app's own write functions;
-   - it creates every past scheduled Upper and Lower workout of the existing block, from its start to yesterday, as completed workouts with synthetic sets (reps and RIR). It adds one goal, and one gym only if the account has none. It adds no cardio;
-   - every weight and rep is synthetic and never copied from another account;
-   - it prints the counts of other accounts' training rows before and after.
-
-   It would run **after** the Production release so it uses the final code paths.
+1. **Eligibility and acceptance: done by the owner 2027-01-01** on the web. The stored outcome is `adult`; Terms and Privacy `2027-01-01` are accepted (client `web`). The reviewer lands straight in the app.
+2. **Sample history: seeded 2027-01-01** with the released operator tool (`scripts/operator/reviewer-demo/`, from `main` `930b82d6`), after a dry run and a rehearsal on a local restored copy of the Production backup:
+   - **Target:** the one named account, matched by email and user id, with `--production` and the Production ref.
+   - **Created in one transaction:** 10 completed workouts and 80 sets, written through the app's own write functions. They cover every Upper Body (Friday) and Lower Body (Monday) from 2026-11-27 to 2026-12-28. Also one goal (Barbell Squat 125 lb × 10) and two gym baselines from normal logging. The existing gym "Main Gym" was reused. The plan is unchanged.
+   - **Isolation:** every other account's rows, and every table that isn't per-account, are byte-identical before and after (39 of 39 tables).
+   - **Idempotent:** a second dry run reports `seeded`.
+   - **What the reviewer sees**, from `getTodayView` on the rehearsal copy, which is identical data:
+     - Today: "Upper Body is up" (week 6), with "Stay at 105 lb today" (Bench) and "Stay at 40 lb today" (Seated Dumbbell Press), each with its "Last time" evidence;
+     - the Spotlight: a new best Barbell Squat set, estimated 1RM 140 lb, up 13 lb since Nov 30;
+     - the goal at 84%;
+     - four recent workouts.
+   - **Calls are holds.** The history alternates full and short sessions, and the rule needs two full sessions in a row before progress. After the reviewer logs a full workout, the summary says so: "Stay at 105 lb next time — 10 on every set last time; progress needs 2 sessions running". Nothing is invented.
+   - **Timing:**
+     - Today's Upper Body (2027-01-01) is left for the reviewer. Each scheduled day that passes unlogged before review shows the normal missed-day prompt (Log it late, Shift the week, Skip it). The notes tell the reviewer any choice is fine.
+     - The block's last day is **2027-01-20**, and 2027-01-14 to 01-20 is a scheduled deload week. If review could run past about 2027-01-18, extend the block first, as the owner, in the plan builder. Never by reseeding.
 
 ## 3. Owner-controlled credential reset (only if ever needed)
 
@@ -36,20 +42,18 @@
 
 ## 4. Final App Review notes (copy-ready; paste into App Store Connect → App Review Information → Notes)
 
-**Final 2026-12-31**, checked against the staging acceptance run (`runbook.md` §1.1) and build 1.1.0 (7)'s contents:
-- **Sample history.** Use **version A** only after the reviewer-demo operation (§2.2) has run **and** you have seen the history in the app. Otherwise use **version B**. Never claim sample history that isn't there.
-- **Sign-in flow.** With Production enforcement unset (P0), the existing demo account goes straight into the app. A new sign-up always shows the age check and the Terms and Privacy acknowledgements, so the reviewer can see that flow by creating an account. If you complete the demo account's check on the web first (§2.1), the reviewer sees no gate either way.
-- **Sign-in details.** The demo account's email and password go only in the Sign-in fields, never in these notes.
+**Final 2027-01-01.** Checked against build 1.1.0 (7) (EAS `85948f95`, uploaded) and Production `main` `930b82d6`, with the demo account seeded and verified (§2). **Use version A.** Version B is kept only in case the history is ever removed. The demo account's email and password go only in the Sign-in fields, never in these notes.
 
-**Version A** (the demo account has sample history):
+**Version A:**
 
-> GainPeak is a strength-training tracker. Lifters build their own training plan, log each workout set by set, and see a per-lift call (progress, hold or deload) computed by fixed rules from their own logged sets and the rep range in their plan. It is not a coach, uses no AI for these calls, and never generates programs.
+> GainPeak is a strength-training tracker. Lifters build their own training plan, log each workout set by set, and see a per-lift call (progress, hold or deload) computed by fixed rules from their own logged sets and the rep range in their plan. Each call shows its reason. It is not a coach, uses no AI for these calls, and never generates programs.
 >
-> **Sign-in:** use the demo account in the Sign-in fields. New accounts confirm their date of birth and accept the Terms of Service and Privacy Policy at sign-up. GainPeak requires users to be 13 or older, and users under 18 confirm a parent's or guardian's permission. The date of birth is used only for that check and isn't stored. To see this flow, create a new account from the sign-up screen. Existing accounts may be asked once.
+> **Sign-in:** use the demo account in the Sign-in fields. It has already completed the age check. New accounts confirm their date of birth and accept the Terms of Service and Privacy Policy at sign-up. GainPeak requires users to be 13 or older, and users under 18 confirm a parent's or guardian's permission. The date of birth is used only for that check and isn't stored. To see this flow, create a new account from the sign-up screen.
 >
 > **What to try:**
-> - Today shows the planned workout: start it, log a set (weight, reps, optional effort rating), and finish.
-> - The demo account has several weeks of sample workouts. History shows them, and each exercise's history shows its next-time call, records and trend. Goals has one goal.
+> - The demo account has five weeks of sample workouts (Upper Body on Fridays, Lower Body on Mondays). History shows them, and each exercise's page shows its next-time call, records and trend. Goals has one goal.
+> - Today shows the planned workout when one is scheduled: start it, log a set (weight, reps, optional effort rating), and finish to see next-time calls. On a rest day, Today offers to train another day's workout or a Wing-It workout.
+> - If a scheduled day has passed without a workout, Today asks whether to log it late, shift the week, or skip it. Any choice is fine.
 > - Plan shows the training block.
 >
 > **Pro and billing:** Pro features are currently included for every account at no charge. The app contains no purchases, no subscription offers and no links to buy anything.
@@ -63,11 +67,15 @@
 >
 > **Account deletion:** You → Settings → Delete account, confirmed with the account password. It deletes the account and all its data. It is also available from the age-check and "account isn't available" screens.
 >
-> **Permissions:** the camera, microphone (video recording) and photo-library permissions are requested only when the user makes a progress card. The app doesn't use location, the phone's contacts, Apple Health, tracking or push notifications. The friends list lives inside GainPeak and is declared in App Privacy.
+> **Permissions:**
+> - Camera and microphone access is requested only when the user takes a photo or video for a progress card.
+> - Choosing an existing photo uses the system photo picker, which needs no permission.
+> - Saving a card to Photos asks for add-only access.
+> - The app doesn't use location, the phone's contacts, Apple Health, tracking or push notifications. The friends list lives inside GainPeak and is declared in App Privacy.
 >
 > **Safety:** calls and suggested weights are estimates from the user's own log, not medical advice, and the app says so beside them. The Terms of Service (https://gainpeak.app/terms) and Privacy Policy (https://gainpeak.app/privacy) are linked in Settings and at sign-up.
 
-**Version B** (no sample history yet): the same text, with the second "What to try" bullet replaced by:
+**Version B** (only if the demo account ever has no history): the same text, with the first "What to try" bullet replaced by:
 
 > - The demo account has a plan but no logged workouts yet. Calls, records and trends appear once a few workouts are logged; logging one workout shows the flow.
 
@@ -79,7 +87,7 @@
 |---|---|---|---|
 | C-1 | 1.2 User-Generated Content | No way to report offensive content or users, and no filter on profile text or shared names. Blocking exists but **share links ignore blocks and suspension** (`workout-share-access.ts` `readShareByCode`). | **Fixed on staging** (#556, #557): reports on web and iPhone, the admin queue, the filter, and share links that respect blocks and suspension |
 | C-2 | 5.1.1 purpose strings, and Info.plist accuracy | An unused `NSFaceIDUsageDescription` with Expo's generic text will be in the production Info.plist | **Fixed for build 7** (#557) |
-| C-3 | 2.1 App Completeness (reviewer can evaluate) | The demo account works (verified) but has no history, so the core value (calls, trends, records) can't be seen | Synthetic history, §2.2 (needs approval) |
+| C-3 | 2.1 App Completeness (reviewer can evaluate) | The demo account works (verified) but had no history, so the core value (calls, trends, records) couldn't be seen | **Done 2027-01-01:** synthetic history seeded and verified (§2.2) |
 | C-4 | 5.1.1(i) Privacy Policy accuracy | Once age checks, acceptance records and reports ship, the published policy says "Sign-up doesn't ask for or check your age" and doesn't mention reports. ImprovMX isn't listed. | **Updated on staging** (#556). It is published with the same release. |
 | C-5 | 2.3 Accurate metadata, and age rating | The App Store age rating was **9+**, but the Terms require 13+ and the app refuses under-13 sign-ups. | **Done by the owner 2026-12-31:** age rating 13+ |
 

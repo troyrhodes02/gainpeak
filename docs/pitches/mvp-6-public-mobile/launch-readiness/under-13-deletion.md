@@ -71,6 +71,29 @@ An account whose age check recorded **under 13** is restricted everywhere. It is
 
 **Don't** delete the auth user in the Supabase dashboard first. That leaves the account's rows with no owner who can remove them.
 
+### Known gap: a deletion can complete without its audit entry (found 2027-01-01, not yet fixed)
+
+**Finding:** the 2027-01-01 dev failure was triggered by a stale generated client, but it isn't only a stale-client problem. `deleteUnder13Account` (`src/lib/data/admin/under13-deletion.ts`) works in this order:
+1. `deleteAccount`, whose transaction commits;
+2. the Storage objects and the sign-in identity are removed;
+3. only then the audit entry, in a **separate** admin transaction.
+
+This is the only admin action that writes its audit entry outside the transaction of the change itself. Every other one (suspend, comp, moderation, age-check clear) writes both in the same transaction. The scoped client refuses the un-owned audit table, so the entry can't simply join `deleteAccount`'s transaction.
+
+**So any failure between the two steps leaves a completed deletion with no durable audit record:**
+- a stale client, or migration a2 missing;
+- a dropped connection or pooler error;
+- the process being stopped.
+
+The failure is **not silent**. The tool prints "the account was deleted but the audit entry failed", reports `audited: false`, and exits non-zero. But the record is then only the operator's terminal output.
+
+**Recommended remediation** (a small follow-up ticket through staging; no Production change until approved):
+1. **Preflight.** Before deleting, check that the generated client's `AdminAuditAction` enum and the database enum both include `account_deleted_under_13`. If not, refuse before anything is deleted. This closes the class that actually happened.
+2. **Write the entry first.** Record the audit entry before `deleteAccount`, so it always exists. If the deletion then fails, the still-existing account and the tool's non-zero exit show it. Re-running finds the entry and doesn't write a second one.
+3. **Recovery.** If an entry is still missing, back it up with a one-off `recordAudit` call for that actor and target id, as the dev validation did. Record the time of the real deletion in the GAIN-383 ticket, since the entry's own time will be the backfill time.
+
+Until this is fixed, run step 3 (an up-to-date `main`, then `npm install`) before every use, and keep the terminal output of any execute.
+
 ## 3. CLAUDE.md amendment (approved by the owner 2027-01-01, applied)
 
 CLAUDE.md currently makes account deletion user-initiated only, and operator tasks create-only. This tool is a narrow owner-initiated exception, so it needed these two edits. **You approved them on 2027-01-01, and they are applied in CLAUDE.md** (the first invariant's "Deleting an account" bullet, and the Operator tasks "Create only" rule).

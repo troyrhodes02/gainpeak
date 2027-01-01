@@ -175,8 +175,8 @@ Each step needs your approval at the point marked **owner**.
    - Verify `GET /api/mobile/v1/app-config` on both domains carries `legal`, with no redirect.
    - Verify an installed 1.1.0 (6) still works, because enforcement is off.
    - Then sync `main` into `staging`.
-6. **owner — reviewer account** (§6): complete its account check on the web, then approve and run the demo-history operation.
-7. **owner — build 1.1.0 (7) from `main`**, after step 5 (its Terms links open `gainpeak.app/terms`).
+6. **owner — reviewer account** (§6): complete its account check on the web, then approve and run the demo-history operation. **Done 2027-01-01:** the owner completed the check; history was seeded and verified (`app-review.md` §2).
+7. **owner — build 1.1.0 (7) from `main`**, after step 5 (its Terms links open `gainpeak.app/terms`). **Done 2027-01-01:** EAS `85948f95`, inspected, uploaded (submission `08d7e0d9`); release record §6.
    - Use the production profile from `apps/mobile`; EAS auto-increments the build number to 7.
    - Inspect the `.ipa`:
      - `PrivacyInfo.xcprivacy` declares the accessed API types (UserDefaults, FileTimestamp, SystemBootTime, DiskSpace) and the 14 collected data types matching App Privacy, with no tracking;
@@ -185,9 +185,9 @@ Each step needs your approval at the point marked **owner**.
      - the API is `gainpeak.app`.
    - The runtime fingerprint changes (R-8), so any later OTA must target build 7's runtime.
 8. **owner — App Store Connect:**
-   - age rating, App Privacy, listing and screenshots: done by you on 2026-12-31. Publish App Privacy;
+   - age rating, App Privacy, listing and screenshots: done by you on 2026-12-31. App Privacy published 2027-01-01;
    - add the App Review notes and the sign-in (`app-review.md`);
-   - submit the build: `npm run mobile:submit:production -- --id <build id>` (dry run first).
+   - ~~submit the build: `npm run mobile:submit:production -- --id <build id>` (dry run first)~~ (uploaded 2027-01-01). Select build 7 for version 1.1.0 once Apple finishes processing it.
 9. **owner — TestFlight and Release B.** Give testers build 7. Then a small release PR adds the held What's New entries:
    - the GainPeak 2.0 notes, with `2026-12-24-help-and-guides` keeping its id;
    - the two launch-readiness notes ("Report a profile or something shared with you", "Terms of Service and a quick age check"), re-dated to that day.

@@ -76,8 +76,8 @@ Recovery follows the GAIN-373 runbook §9.6 approach. Never restore the dump ove
 ## 5. Next (owner)
 
 See `docs/pitches/mvp-6-public-mobile/launch-readiness/runbook.md` §4, steps 6 to 10:
-- the reviewer account check, then the demo-history dry run and its approval;
-- build 1.1.0 (7) from `930b82d6`. Its production runtime fingerprint is `c5f23b0f2ed68cca2cd664fb749252fff6616968`, new, so build 6's runtime is not OTA-compatible with it;
+- ~~the reviewer account check, then the demo-history dry run and its approval~~ (done, §7);
+- ~~build 1.1.0 (7) from `930b82d6`~~ (uploaded, §6). Its production runtime fingerprint is `c5f23b0f2ed68cca2cd664fb749252fff6616968`, new, so build 6's runtime is not OTA-compatible with it;
 - App Store Connect;
 - Release B;
 - P1/P2 enforcement only after the App Store release is live.
@@ -107,4 +107,23 @@ See `docs/pitches/mvp-6-public-mobile/launch-readiness/runbook.md` §4, steps 6 
 - `npm run mobile:submit:production -- --id 85948f95-… --dry-run` passed every check.
 - The submission then uploaded the binary to App Store Connect app `6839827459` (EAS submission `08d7e0d9-b2f5-4ef6-8cc4-6f783b57a3d6`).
 - **Not submitted for App Review.** No OTA published.
+
+## 7. Reviewer account and App Review notes (2027-01-01)
+
+**Reviewer account:**
+- The owner completed the reviewer account's age check on the web: stored outcome `adult`, Terms and Privacy `2027-01-01` accepted.
+- The demo history was then seeded with the released tool, after its dry run and a rehearsal on a local restored copy of the Production backup: 10 workouts, 80 sets, 1 goal and 2 gym baselines, in one transaction.
+- A read-only before/after hash, excluding the reviewer's own rows, shows every other account's rows and every table that isn't per-account unchanged (39 of 39 tables).
+- A second dry run reports `seeded`. The plan is unchanged. Details are in `app-review.md` §2.
+- The final notes are `app-review.md` §4, version A.
+- **The block ends 2027-01-20.** Extend it in the plan builder if review could run past about 2027-01-18.
+
+**Build 7 on App Store Connect:**
+- EAS submission `08d7e0d9` is finished.
+- Processing, TestFlight groups and Beta App Review aren't visible from this machine. The App Store Connect key lives only on EAS.
+- Release B stays held until the owner confirms build 7 is available to testers.
+
+## 8. Under-13 deletion audit finding
+
+A completed deletion can lack its audit entry if the separate audit write fails. See `under-13-deletion.md` "Known gap" for the remediation. No Production change was made.
 
