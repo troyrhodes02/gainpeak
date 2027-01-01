@@ -81,3 +81,30 @@ See `docs/pitches/mvp-6-public-mobile/launch-readiness/runbook.md` §4, steps 6 
 - App Store Connect;
 - Release B;
 - P1/P2 enforcement only after the App Store release is live.
+
+## 6. iPhone build 1.1.0 (7) (owner-authorized 2027-01-01; uploaded, not submitted for review)
+
+**Build:**
+- EAS build **`85948f95-ce88-42d0-a2b4-bfb268da6c78`**: production profile, store distribution, channel `production`, SDK 58.
+- Commit `930b82d6`. Built 20:21–20:28Z.
+- Runtime and fingerprint `c5f23b0f2ed68cca2cd664fb749252fff6616968` (new; build 6's runtime is not OTA-compatible).
+
+**Built from a clean clone of `main` at `930b82d6`, not the working checkout.** With `requireCommit` off, EAS uploads untracked files, and the checkout holds owner files that must not leave the machine. The resolved production config and fingerprint were identical to the checkout's.
+
+**`.ipa` inspection** (21.4 MB):
+
+| Check | Result |
+| --- | --- |
+| Identity | `app.overloadtraining`, 1.1.0 (7), "GainPeak"; App Store profile; no `get-task-allow`; URL schemes `overload`, `app.overloadtraining`, `exp+overload` (no `overload-dev`); no dev launcher |
+| Purpose strings | Camera, microphone, photo library and photo library add only. **No Face ID** (build 6 had one). No location, contacts, Health or tracking |
+| ATS | `NSAllowsArbitraryLoads` false. `NSAllowsLocalNetworking` true is Expo's template default and identical in build 6 |
+| Privacy manifest | Tracking false, no tracking domains; 14 collected types, none for tracking (Search History, Device ID and Crash Data not linked); accessed APIs: UserDefaults, FileTimestamp, SystemBootTime, DiskSpace |
+| Updates | `EXUpdates.bundle/fingerprint` = `c5f23b0f…`; URL `u.expo.dev/3b322e4a…`; channel header `production` |
+| JS bundle (Hermes, 5.3 MB) | Production API origin present. The inlined Supabase anon key decodes to ref `ycxvdiklpefyhdclxyau`, role `anon`. The dev ref and `localhost` appear only as guard constants and the local-origin validator text. `sb_secret_`/`sb_publishable_` are supabase-js prefix checks, not keys. No Stripe or service-role key |
+| Assets | App icon and `SplashScreen` storyboard present |
+
+**Upload:**
+- `npm run mobile:submit:production -- --id 85948f95-… --dry-run` passed every check.
+- The submission then uploaded the binary to App Store Connect app `6839827459` (EAS submission `08d7e0d9-b2f5-4ef6-8cc4-6f783b57a3d6`).
+- **Not submitted for App Review.** No OTA published.
+
