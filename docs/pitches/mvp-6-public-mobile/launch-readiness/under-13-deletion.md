@@ -33,15 +33,26 @@ An account whose age check recorded **under 13** is restricted everywhere. It is
 
 ## 2. Procedure
 
+**Validated on gainpeak-dev (2027-01-01)** with two disposable `example.com` accounts recorded under 13 through the web age check. Results:
+- the dry run printed the account id, masked email, age-check time and counts;
+- a wrong `--confirm-determined-at` was refused;
+- an adult account was refused;
+- `--confirm-user` not matching the email was refused;
+- execute removed 428 rows and the sign-in identity, and left other accounts' rows unchanged;
+- the audit entry held only the actor id, the kind and the target id.
+
 1. **Identify the account.** Admin → Reports → **Accounts under 13** lists them. Note the account id. If the person says the outcome is a mistake, use **Clear age check** instead, and stop here.
 2. **Decide.** The timing, any retention and any parental contact are your decision, or counsel's (GAIN-383).
-3. **In your own shell**, from `apps/web`, export the target project's variables. Never put them in a file in the repository:
+3. **Use an up-to-date checkout of `main`,** then run `npm install` at the repository root (it runs `prisma generate`).
+   - A Prisma client generated on an older branch doesn't know the `account_deleted_under_13` audit kind.
+   - The deletion still runs, but the audit entry fails. This happened in the 2027-01-01 dev validation, and the tool reported it and exited non-zero.
+4. **In your own shell**, from `apps/web`, export the target project's variables. Never put them in a file in the repository:
    - `DATABASE_URL`;
    - `NEXT_PUBLIC_SUPABASE_URL`;
    - the service-role key;
    - `STRIPE_SECRET_KEY` if the account has ever had a subscription;
    - `OVERLOAD_ADMIN_USER_IDS`, your own id.
-4. **Dry run:**
+5. **Dry run:**
 
    ```bash
    npx tsx --require ./scripts/demo/server-only-shim.cjs scripts/operator/under13-deletion/cli.ts \
@@ -51,16 +62,18 @@ An account whose age check recorded **under 13** is restricted everywhere. It is
 
    Check the printed account id, the masked email, "under 13, recorded <time>" and the counts.
 
-5. **Execute:** the same command plus `--execute --confirm-determined-at <the time printed>`.
+6. **Execute:** the same command plus `--execute --confirm-determined-at <the time printed>`.
    - Expect "sign-in identity: removed", "audit entry: written" and "other accounts' rows: unchanged".
-   - Any other line makes the command exit non-zero and says what to do. If the identity wasn't removed, remove that auth user in the dashboard: its data is already gone.
-6. **Afterwards:** the account no longer appears under Accounts under 13. Reports made by or about it stay under the normal 12-month retention (runbook §3.2).
+   - Any other line makes the command exit non-zero and says what to do.
+   - If the identity wasn't removed, remove that auth user in the dashboard: its data is already gone.
+   - If the audit entry wasn't written, regenerate the client (step 3) and record it, as the dev validation did.
+7. **Afterwards:** the account no longer appears under Accounts under 13. Reports made by or about it stay under the normal 12-month retention (runbook §3.2).
 
 **Don't** delete the auth user in the Supabase dashboard first. That leaves the account's rows with no owner who can remove them.
 
-## 3. Proposed CLAUDE.md amendment (needs your approval)
+## 3. CLAUDE.md amendment (approved by the owner 2027-01-01, applied)
 
-CLAUDE.md currently makes account deletion user-initiated only, and operator tasks create-only. This tool is a narrow owner-initiated exception, so it needs these two edits. **They are not applied.** The tool's PR stays open until you approve them.
+CLAUDE.md currently makes account deletion user-initiated only, and operator tasks create-only. This tool is a narrow owner-initiated exception, so it needed these two edits. **You approved them on 2027-01-01, and they are applied in CLAUDE.md** (the first invariant's "Deleting an account" bullet, and the Operator tasks "Create only" rule).
 
 **1. First invariant, "Deleting an account" bullet.**
 
