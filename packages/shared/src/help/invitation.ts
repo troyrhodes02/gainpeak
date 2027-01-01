@@ -21,7 +21,7 @@ import { INVITATION_TOUR, tourDefinition } from "../tour/tours";
  * constant) to the Production day in the promotion PR, which moves the
  * cutover with it. A test fails if this id names no entry.
  */
-export const OVERLOAD_2_NOTE_ID = "2026-12-09-help-and-guides";
+export const OVERLOAD_2_NOTE_ID = "2026-12-24-help-and-guides";
 
 /**
  * The cutover: 00:00 UTC on the date of the entry `OVERLOAD_2_NOTE_ID` names

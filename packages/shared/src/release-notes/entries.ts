@@ -42,8 +42,11 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
     // explains it. No purchase words (reaches iPhone via GET /release-notes).
     // PROVISIONAL date: written 2026-12-30 on staging; re-date it (and its
     // id) to the day it reaches Production.
-    id: "2026-12-30-report",
-    date: "2026-12-30",
+    // Release B (2027-01-01): published when iPhone build 1.1.0 (7) reached
+    // external testers, re-dated from the provisional staging id
+    // "2026-12-30-report".
+    id: "2027-01-01-report",
+    date: "2027-01-01",
     title: "Report a profile or something shared with you",
     body: "If a profile, an invitation or a share link breaks the rules, use Report. The person isn't told who reported them, and you can block them too.",
     significant: false,
@@ -56,10 +59,15 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
     // account check itself explains what it asks, once. No tour step.
     // PROVISIONAL date: written 2026-12-30 on staging; re-date it (and its
     // id) to the day it reaches Production.
-    id: "2026-12-30-terms-and-age-check",
-    date: "2026-12-30",
+    // Release B (2027-01-01): published when iPhone build 1.1.0 (7) reached
+    // external testers, re-dated from the provisional staging id
+    // "2026-12-30-terms-and-age-check".
+    // Worded for new accounts: existing accounts are asked only once
+    // enforcement (P1/P2) is on, which gets its own entry.
+    id: "2027-01-01-terms-and-age-check",
+    date: "2027-01-01",
     title: "Terms of Service and a quick age check",
-    body: "GainPeak now has Terms of Service, linked in Settings and at sign-up. Everyone confirms once that they're 13 or older; your date of birth is used only for that check and isn't kept.",
+    body: "GainPeak now has Terms of Service, linked in Settings and at sign-up. New accounts confirm at sign-up that they're 13 or older; the date of birth is used only for that check and isn't kept.",
     significant: false,
     audience: "internal",
   },
@@ -79,8 +87,11 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
     // purchase words (it reaches iPhone through GET /release-notes).
     // PROVISIONAL date: written 2026-12-17 at staging delivery; re-date it
     // (and its id) to the day it reaches Production with GainPeak 2.0.
-    id: "2026-12-17-find-any-workout",
-    date: "2026-12-17",
+    // Release B (2027-01-01): published when iPhone build 1.1.0 (7) reached
+    // external testers, re-dated from the provisional staging id
+    // "2026-12-17-find-any-workout".
+    id: "2027-01-01-find-any-workout",
+    date: "2027-01-01",
     title: "Find any workout, and tidier long lists",
     body: "History → Workouts has All workouts, with year and month filters, and long lists now turn in numbered pages. You shows your latest blocks and workouts with a View all link, and a tour you start from Help brings you back to Help.",
     significant: false,
@@ -101,8 +112,11 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
     // guard. PROVISIONAL date: written 2026-12-17 at staging delivery;
     // re-date it (and its id) to the day it reaches Production with
     // GainPeak 2.0.
-    id: "2026-12-17-weight-units",
-    date: "2026-12-17",
+    // Release B (2027-01-01): published when iPhone build 1.1.0 (7) reached
+    // external testers, re-dated from the provisional staging id
+    // "2026-12-17-weight-units".
+    id: "2027-01-01-weight-units",
+    date: "2027-01-01",
     title: "Kilograms are here",
     body: "Choose pounds or kilograms in Settings → Units, on the web or iPhone. Every weight you type, step and read follows it, and your logged sets stay exactly as you entered them.",
     significant: false,
@@ -120,8 +134,11 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
     // original words: they are dated history (RD-E-50). PROVISIONAL date:
     // written 2026-12-16 at staging delivery; re-date it (and its id) to the
     // day it reaches Production with GainPeak 2.0.
-    id: "2026-12-16-gainpeak-2-0",
-    date: "2026-12-16",
+    // Release B (2027-01-01): published when iPhone build 1.1.0 (7) reached
+    // external testers, re-dated from the provisional staging id
+    // "2026-12-16-gainpeak-2-0".
+    id: "2027-01-01-gainpeak-2-0",
+    date: "2027-01-01",
     title: "GainPeak 2.0: a new name and a new look",
     body: "Overload is now GainPeak, with a new icon and a new look on the web and iPhone. Your account, your sign-in and everything you've logged are the same.",
     significant: false,
@@ -140,8 +157,11 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
     // purchase-word guard. PROVISIONAL date: written 2026-12-15 at staging
     // delivery; re-date it (and its id) to the day it reaches Production
     // with Overload 2.0 (runbook §5).
-    id: "2026-12-15-choose-what-friends-see",
-    date: "2026-12-15",
+    // Release B (2027-01-01): published when iPhone build 1.1.0 (7) reached
+    // external testers, re-dated from the provisional staging id
+    // "2026-12-15-choose-what-friends-see".
+    id: "2027-01-01-choose-what-friends-see",
+    date: "2027-01-01",
     title: "Choose what friends see",
     body: "In Profile & privacy you can now show friends the lifts where you set a new best set (names only), the week of your current block, or your workout count, one at a time. Everything starts at Only me, only friends see what you turn on, and nothing beyond what each row says. Your profile shows exactly what friends see.",
     significant: false,
@@ -162,8 +182,11 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
     // RD-C-33, RD-C-123) reworded it in place before it was published:
     // only Highlights, Blocks and Workouts are yours alone, and friends see
     // only what you choose to show them.
-    id: "2026-12-14-your-profile-and-friends",
-    date: "2026-12-14",
+    // Release B (2027-01-01): published when iPhone build 1.1.0 (7) reached
+    // external testers, re-dated from the provisional staging id
+    // "2026-12-14-your-profile-and-friends".
+    id: "2027-01-01-your-profile-and-friends",
+    date: "2027-01-01",
     title: "Your profile, and friends in one place",
     body: "You now opens on your profile: your workouts, friends and goals reached, and Highlights, Blocks and Workouts, which only you see. Friends shows requests and friends together, and a friend's profile shows what you've shared with each other. Friends see only what you choose to show them.",
     significant: false,
@@ -187,33 +210,13 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
     // Reworded in the E4 review (O2-E): "Overload" became "GainPeak". It has
     // never reached Production, so no lifter has read the old words; this is
     // not a change to published history (RD-E-50). Its id is unchanged.
-    id: "2026-12-10-clearer-free-and-pro",
-    date: "2026-12-10",
+    // Release B (2027-01-01): published when iPhone build 1.1.0 (7) reached
+    // external testers, re-dated from the provisional staging id
+    // "2026-12-10-clearer-free-and-pro".
+    id: "2027-01-01-clearer-free-and-pro",
+    date: "2027-01-01",
     title: "Clearer Free and Pro, and easier to use",
     body: "Pro notes and locks now look and read the same on the web and iPhone. If GainPeak can't check your plan, it says so, and logging and your history work as usual. Keyboard focus is clearer on the web, VoiceOver announces more on iPhone, and both follow Reduce Motion and Increase Contrast.",
-    significant: false,
-    audience: "internal",
-  },
-  {
-    // Overload 2.0 A5 Help & Learning Center (OVE-361..366, overload-
-    // onboarding and gainpeak-help-content), web and iPhone: Help & guides,
-    // contextual "?" help, and the short replayable tours. The body is the
-    // interim words of O2-D RD-D-61 (release A ships the web before the 2.0
-    // TestFlight build); release B restores A5 design §23's words, verbatim
-    // ("Tap ? on You for Help & guides: …"). Not significant (RD-A5-25):
-    // the one-time "Overload 2.0 is here" invitation on Today is the 2.0
-    // announcement, so no dialog competes with it. THIS ENTRY'S DATE IS THE
-    // INVITATION'S CUTOVER (spec §5.1, RD-A5-38): `OVERLOAD_2_NOTE_ID` in
-    // help/invitation.ts names it, and accounts created before 00:00 UTC on
-    // this date are invited.
-    // PROVISIONAL on staging only. Production published this note on
-    // 2026-12-24 as id "2026-12-24-help-and-guides" (#552, GAIN-375), with
-    // OVERLOAD_2_NOTE_ID set to it. Release B and every later promotion must
-    // keep that published id and date; never ship this staging id to main.
-    id: "2026-12-09-help-and-guides",
-    date: "2026-12-09",
-    title: "Help & guides",
-    body: "Help & guides is on the web: open ? on You to search in your own words, follow short guides with links into the app, or replay a short tour. It comes to iPhone with the next TestFlight build.",
     significant: false,
     audience: "internal",
   },
@@ -227,8 +230,11 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
     // page's Pro records and trends stay gated as shipped (RD-A4-9).
     // PROVISIONAL date: written 2026-12-09 at staging delivery; re-date it
     // (and its id) to the day it reaches Production with Overload 2.0.
-    id: "2026-12-09-every-lift-in-history",
-    date: "2026-12-09",
+    // Release B (2027-01-01): published when iPhone build 1.1.0 (7) reached
+    // external testers, re-dated from the provisional staging id
+    // "2026-12-09-every-lift-in-history".
+    id: "2027-01-01-every-lift-in-history",
+    date: "2027-01-01",
     title: "Every lift in History",
     body: "History now has an Exercises tab: every lift you've logged, with its best set, records and trend. A new best set shows in History and on your workout summary, with a shortcut to make a progress card.",
     significant: false,
@@ -244,8 +250,11 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
     // honestly, with no price or purchase link (CLAUDE.md, mobile rules).
     // PROVISIONAL date: written 2026-12-09 at staging delivery; re-date it
     // (and its id) to the day it reaches Production with Overload 2.0.
-    id: "2026-12-09-iphone-plan-builder-spotlight",
-    date: "2026-12-09",
+    // Release B (2027-01-01): published when iPhone build 1.1.0 (7) reached
+    // external testers, re-dated from the provisional staging id
+    // "2026-12-09-iphone-plan-builder-spotlight".
+    id: "2027-01-01-iphone-plan-builder-spotlight",
+    date: "2027-01-01",
     title: "Build your plan on iPhone, and the Progress Spotlight",
     body: "In Plan on iPhone you can now build and edit a block: sessions on their days, exercises in your order with sets and reps, planned cardio, and the start date. An active block keeps its training days, so weeks you've trained never turn into missed days. Today features one lift in a Progress Spotlight that opens its history: your best set on Free, plus the e1RM trend and today's call with Pro.",
     significant: true,
@@ -258,8 +267,11 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
     // step: Add exercise sits in the action row the workout already shows.
     // PROVISIONAL date: written 2026-12-08 at staging delivery; re-date it
     // (and its id) to the day it reaches Production with Overload 2.0.
-    id: "2026-12-08-add-exercise-any-workout",
-    date: "2026-12-08",
+    // Release B (2027-01-01): published when iPhone build 1.1.0 (7) reached
+    // external testers, re-dated from the provisional staging id
+    // "2026-12-08-add-exercise-any-workout".
+    id: "2027-01-01-add-exercise-any-workout",
+    date: "2027-01-01",
     title: "Add an exercise to any workout",
     body: "Add exercise now works in planned workouts too. The exercise is added to that workout only, tagged Added, and your plan stays the same. Its sets count in its history and records.",
     significant: false,
@@ -273,8 +285,11 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
     // PROVISIONAL date: written 2026-12-06 at staging delivery; re-date it
     // (and its id) to the day it reaches Production, and hold it out of a
     // web-only release until the iPhone build with Trim ships.
-    id: "2026-12-06-card-video-trim",
-    date: "2026-12-06",
+    // Release B (2027-01-01): published when iPhone build 1.1.0 (7) reached
+    // external testers, re-dated from the provisional staging id
+    // "2026-12-06-card-video-trim".
+    id: "2027-01-01-card-video-trim",
+    date: "2027-01-01",
     title: "Longer card videos, and Trim",
     body: "A progress card video can now run up to 60 seconds, and the composer says exactly what it will export. Change swaps the photo or video without leaving the card, and Trim chooses which part of a video the card uses.",
     significant: false,
@@ -288,11 +303,38 @@ export const RELEASE_NOTES: readonly ReleaseNoteEntry[] = [
     // already are. PROVISIONAL date: written 2026-12-06 at staging delivery;
     // re-date it (and its id) to the day it reaches Production, and hold it
     // out of a web-only release until the iPhone build with Edit workout ships.
-    id: "2026-12-06-workout-corrections",
-    date: "2026-12-06",
+    // Release B (2027-01-01): published when iPhone build 1.1.0 (7) reached
+    // external testers, re-dated from the provisional staging id
+    // "2026-12-06-workout-corrections".
+    id: "2027-01-01-workout-corrections",
+    date: "2027-01-01",
     title: "Fix a workout after you log it",
     body: "Open a finished workout in History and tap Edit workout to change an exercise, correct or add sets, or add an exercise to a Wing-It workout; nothing changes until you save, and nothing is deleted. In a workout, Change exercise moves logged sets to the right exercise exactly as logged, Finish always asks first, and an unfinished workout in History offers Resume.",
     significant: true,
+    audience: "internal",
+  },
+  {
+    // Overload 2.0 A5 Help & Learning Center (OVE-361..366, overload-
+    // onboarding and gainpeak-help-content), web and iPhone: Help & guides,
+    // contextual "?" help, and the short replayable tours. The body is the
+    // A5 design §23's words, verbatim; release A (2026-12-24) carried
+    // O2-D RD-D-61's interim web-only words until release B. Not significant (RD-A5-25):
+    // the one-time "Overload 2.0 is here" invitation on Today is the 2.0
+    // announcement, so no dialog competes with it. THIS ENTRY'S DATE IS THE
+    // INVITATION'S CUTOVER (spec §5.1, RD-A5-38): `OVERLOAD_2_NOTE_ID` in
+    // help/invitation.ts names it, and accounts created before 00:00 UTC on
+    // this date are invited.
+    // Re-dated in the GainPeak 2.0 release PR (GAIN-375; O2-D runbook §4
+    // step 3) from its provisional 2026-12-09 staging date to the release
+    // day; OVERLOAD_2_NOTE_ID moves with it. Published 2026-12-24: its id and
+    // date never change again. Release B (2027-01-01, iPhone build 1.1.0 (7)
+    // with testers) corrected its words in place to A5 design §23's, now that
+    // Help & guides is on iPhone too.
+    id: "2026-12-24-help-and-guides",
+    date: "2026-12-24",
+    title: "Help & guides",
+    body: "Tap ? on You for Help & guides: search in your own words, short guides with links into the app, and short tours you can replay. In a workout, ? beside a call explains how it was made.",
+    significant: false,
     audience: "internal",
   },
   {
