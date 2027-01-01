@@ -101,14 +101,12 @@ export default async function PersonPage({
           account.timeZone,
         )
       : null;
-  // The phone header's "···" holds Block (or Unblock) in every state
-  // (`p3s-friend-*`, `p3s-states-*`). The desktop pane draws no header
-  // (`p3w-dFriends-*`): Friends ▾ and Requested ▾ already hold Block, and
-  // Unblock is the blocked state's own button, so from 1024 px "···" shows
-  // only for an incoming request or no relationship, where Block would
-  // otherwise be out of reach (RD-B-85).
-  const menuAtWide = relationship === "incoming" || relationship === "none";
-
+  // The phone header's "···" holds Block (or Unblock) and Report in every
+  // state (`p3s-friend-*`, `p3s-states-*`). The desktop pane draws no header
+  // (`p3w-dFriends-*`), so from 1024 px the pane draws its own "···" in every
+  // state too: Report lives only there, so a friend, a requested person or a
+  // blocked account can be reported at every width (GAIN-377, superseding
+  // RD-B-85's incoming-or-none rule, which predates Report).
   return (
     <div data-testid="person-profile" className="relative grid gap-5">
       <PeopleSubHeader
@@ -117,13 +115,11 @@ export default async function PersonPage({
           <PersonMenu username={person.username} relationship={relationship} />
         }
       />
-      {menuAtWide ? (
-        <PersonMenu
-          username={person.username}
-          relationship={relationship}
-          className="absolute top-0 right-0 hidden lg:inline-flex"
-        />
-      ) : null}
+      <PersonMenu
+        username={person.username}
+        relationship={relationship}
+        className="absolute top-0 right-0 hidden lg:inline-flex"
+      />
       <PersonSummary person={person} bio={bio} />
       <RelationshipControl
         username={person.username}
