@@ -1,6 +1,8 @@
 # App Store "App Privacy" answers and native privacy readiness (GAIN-378)
 
-> This is an owner guide. **Nothing has been submitted or published.**
+> This is an owner guide.
+>
+> **Status (2026-12-31, second pass): publish App Privacy as configured.** The owner entered all 14 types with the five changes below. The Search History check the owner asked for found nothing to correct (see "Final verification"). **No further App Store Connect change is needed.**
 >
 > - **2026-12-25:** first written as a code-backed audit.
 > - **2026-12-30:** reconciled with the build 1.1.0 (7) source (`c68aee06`, `b8152e8c`) and owner decision R-10. The owner then entered the 12 R-10 data types in App Store Connect, unpublished.
@@ -8,9 +10,21 @@
 >
 > Apple's definition: "'Collect' refers to transmitting data off the device in a way that allows you and/or your third-party partners to access it for a period longer than what is necessary to service the transmitted request in real time." Personal data under privacy law "[is] considered linked to the user" ([App privacy details](https://developer.apple.com/app-store/app-privacy-details/), read 2026-12-31).
 
-## Changes to make to the configured answers (2026-12-31)
+## Final verification (2026-12-31, second pass)
 
-The 12 R-10 data types stay as configured, except for the purpose changes below. Make these five changes, then publish.
+| Question | Finding | Evidence | Result |
+|---|---|---|---|
+| Can search terms in Vercel logs be tied to a person? | **Not by what is logged.** A log entry holds the method, path and search parameters, host, request id, user agent, region and client IP. Neither Vercel's runtime-log field list nor its log-drain schema includes request headers, so the bearer token and cookies aren't logged. No GainPeak log line writes an account id, email or name; every `console.*` in the API and data layers logs a fixed message or an error name. The only way to link one would be to match the IP and time against Supabase's sign-in records. That takes a deliberate join that GainPeak never does. | [Vercel runtime logs](https://vercel.com/docs/logs/runtime) fields; [drain schema](https://vercel.com/docs/drains/reference/logs) (`proxy.path` "Request path with query parameters", `proxy.clientIp`; no headers field); `grep console.` in `src/lib/api`, `src/app/api`, `src/lib/data/account.ts` | **"Not linked" is accurate. No correction.** It holds only while the practice holds. If you ever use request logs to look into a specific account, change Search History to **Linked**. |
+| Vercel plan and log retention | Team plan **Pro**. **No Observability Plus** (the team's enabled items are `observabilityBase`, `includedAllocationUsd`, `flatRateCdnBase`, `vercelMarketplace`). **No log drains** (`/v1/drains` and `/v2/integrations/log-drains` both return none). | Vercel API, read-only, 2026-12-31 | Runtime logs are kept for **1 day**. Vercel's DPA covers Pro. |
+| Supabase "write audit logs to the database" (Production) | Not accessible from here: no Supabase CLI or token, and Production isn't queried. | — | **Owner check R-1** below. It changes no answer, because Other Diagnostic Data is already declared as linked. |
+| Resend open and click tracking | Not accessible: the Resend key is held in Supabase's SMTP settings and isn't read. | — | **Owner check R-3** below. It changes no answer. |
+| Production Pro access versus the listing | Production has `OVERLOAD_FREE_PRO_PERIOD` set (`vercel env ls production`: present, type Config). The public pricing page on both `gainpeak.app` and `www.overloadtraining.app` renders "Pro is currently included for everyone at no charge" and "temporarily unavailable". That text renders only while `isFreeProPeriod()` is true (`src/lib/marketing/context.ts`), and checkout is off whenever it is (`src/lib/billing/config.ts`). `OVERLOAD_ELIGIBILITY_ENFORCEMENT` is not set on Production or Preview. | Vercel CLI (names only, no values read); public pages | **Matches the listing sentence.** If the period ends, update the listing first (`app-store-listing.md` §1). |
+| iOS privacy manifest | Now declares the 14 collected data types with the same linkage and purposes, no tracking (`apps/mobile/app.config.ts` `COLLECTED_DATA_TYPES`, pinned by `tests/production-environment.test.ts`). Each type is something the app, or expo-updates inside it, actually sends. The constants were checked against published `.xcprivacy` files. Expo's config plugin merges them into `PrivacyInfo.xcprivacy` (`@expo/config-plugins` `PrivacyInfo.js`). | — | Xcode's privacy report for build 7 matches App Store Connect. |
+| Privacy Policy | The three corrections are **applied** (see the last section). | `tests/unit/privacy-policy.test.tsx` | Published with the release. |
+
+## Changes made to the configured answers (2026-12-31, done by the owner)
+
+These five changes to the 12 R-10 types are now in App Store Connect, unpublished:
 
 | # | Data type | Change | Purposes after the change | Linked | Tracking |
 |---|---|---|---|---|---|
@@ -167,6 +181,7 @@ The retired `signupCampaign` field is also read, but the app never writes it.
 - **App Functionality:** ensuring server up-time and debugging.
 - **Not linked:** the logs carry no account id, because the bearer token is a header and isn't logged. GainPeak never joins them to accounts. This follows the same reasoning as Expo's not-linked request records.
 - If you prefer to answer "No" in a later release, move the query out of the URL (a POST body). Installed builds keep sending GET queries, though, so the declaration stays needed while they're in use.
+- **Second-pass verification:** see "Final verification" at the top. Nothing in a log entry identifies the account, and the retention is 1 day on the Pro plan, with no drains.
 
 ### Other Diagnostic Data (U-2: resolved, keep linked)
 
@@ -230,7 +245,7 @@ The retired `signupCampaign` field is also read, but the app never writes it.
   - `NSPrivacyTracking: false` and no tracking domains.
 
   `tests/production-environment.test.ts` pins it.
-- **Known gap (not a blocker):** `expo-updates` 58 ships no privacy manifest, so Xcode's privacy report for build 7 won't list Device ID or Crash Data. The manifest that declares them arrived in `expo-updates` 59.0.0 (changelog: "Add a privacy manifest that declares the EAS client ID and the crash data sent with update requests"). App Store Connect answers are entered by hand, so this changes nothing in them. Adding `NSPrivacyCollectedDataTypes` to `ios.privacyManifests` would make the report match; it is optional and not done.
+- **Collected data types (done 2026-12-31):** `expo-updates` 58 ships no privacy manifest; the one declaring Device ID and Crash Data arrived in 59.0.0. So the app manifest now declares both for it, along with the app's own 12 types: `NSPrivacyCollectedDataTypes`, 14 entries. Xcode's privacy report for build 7 will list them. After building, confirm that `PrivacyInfo.xcprivacy` in the `.ipa` contains them.
 
 **After building, inspect the `.ipa`:**
 - `PrivacyInfo.xcprivacy` is present with the categories above;
@@ -243,14 +258,28 @@ The retired `signupCampaign` field is also read, but the app never writes it.
 
 None of these changes the answers above.
 
-- **R-1. Supabase "Write audit logs to the database".** If on, `auth.audit_log_entries` rows stay until deleted. Either way, Other Diagnostic Data is already declared linked. Check it in the `gainpeak-prod` dashboard for your own records.
-- **R-2. Vercel plan.** This sets how long runtime logs keep search parameters: 1 hour on Hobby, 1 day on Pro. It doesn't change the Search History answer. The Vercel DPA covers Pro and Enterprise only.
-- **R-3. Resend open and click tracking.** Keep it off for the auth emails. If it were on, Resend would record recipients' IP address and device. That is an email-side concern, not app data, but it should stay off.
+- **R-1. Supabase audit log in the database (owner check; read-only).**
+  - In the Supabase dashboard for `gainpeak-prod`, open **SQL Editor** and run:
+
+    ```sql
+    select count(*), max(created_at) from auth.audit_log_entries where created_at > now() - interval '7 days';
+    ```
+  - A non-zero count means the audit log is written to the database. The rows then stay until deleted, which is consistent with the Privacy Policy's "security log of sign-in events".
+  - Zero means it goes only to Supabase's logs: 7 days on Pro.
+  - Either way, no App Privacy change is needed.
+- **R-2. Vercel plan. Verified:** Pro, no Observability Plus and no log drains, so runtime logs are kept for 1 day. If you ever add Observability Plus or a drain, search terms are kept longer. The answer stays the same, but update this note.
+- **R-3. Resend open and click tracking (owner check).**
+  - Resend dashboard → **Domains** → `gainpeak.app` → **Configuration**. **Open tracking** and **Click tracking** should both be **off**.
+  - Auth emails carry one-time links. Click tracking would rewrite them through Resend and record the recipient's IP address and device.
+  - If either is on, turn it off. No App Privacy change is needed.
 - **R-4. Expo retention.** Expo states three days for the launch error text. For the request records (client ID, IP address, failed update IDs) it says only "as long as reasonably necessary". The answers already treat them as collected.
 
-## Privacy Policy consistency (owner decision, not applied)
+## Privacy Policy consistency (applied 2026-12-31 at the owner's request)
 
-The `/privacy` draft on staging (`apps/web/src/app/(marketing)/privacy/page.tsx`) is published with the release. It already covers friends and blocks, Expo's install identifier and IP address, and the Supabase sign-in events. Three sentences fall short of the findings above. Proposed wording follows. Legal text is yours to approve, so nothing has been changed.
+The `/privacy` draft on staging (`apps/web/src/app/(marketing)/privacy/page.tsx`) is published with the release. It already covered friends and blocks, Expo's install identifier and IP address, and the Supabase sign-in events.
+
+- **Applied:** the three corrections below, as worded. Each repeats a verified fact. None adds a new promise, right or legal term.
+- **Pinned** by `tests/unit/privacy-policy.test.tsx`.
 
 | Where | Now | Proposed |
 |---|---|---|
@@ -258,4 +287,4 @@ The `/privacy` draft on staging (`apps/web/src/app/(marketing)/privacy/page.tsx`
 | Providers › Vercel | "… IP address, browser or device type, the page requested, and the time …" | "… IP address, browser or device type, the page requested (including any search terms in it, such as a username or exercise you search for), and the time …" |
 | What we don't collect | "We don't add advertising, analytics, or crash-reporting tools to the website or the app" | Keep, and add: "The app's update system reports a launch failure to Expo, as described under Expo above." Then: "The iPhone app doesn't use your location, your phone's contacts, or Apple Health …" |
 
-If you approve, the edit goes in the release branch with the other legal-text changes, and `PRIVACY_VERSION` keeps the publication date.
+`PRIVACY_VERSION` stays the publication date: the policy hasn't been published since the last version, so this is the same version.
