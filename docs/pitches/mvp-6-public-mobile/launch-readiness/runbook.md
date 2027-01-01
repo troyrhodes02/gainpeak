@@ -162,16 +162,13 @@ Audit entries keep only the action, the account id and the time. They aren't pur
 
 Each step needs your approval at the point marked **owner**.
 
-1. **Approve staging** (§1, including "Still needs your acceptance").
-2. **owner — set the publication date (the last decision before the merge).**
-   - `TERMS_VERSION`, `TERMS_REQUIRED_VERSION`, `PRIVACY_VERSION` and `PRIVACY_REQUIRED_VERSION` in `packages/shared/src/legal/versions.ts` are `2026-12-31`, which is also the "Last updated" date on both pages.
-   - If Production publishes on a later day, change all four (and the two pages' dates, which read from them) on the release branch before merging. Tell Claude the date and it makes the edit.
-   - Keep `2026-12-31` if you accept it as the effective date.
-3. **Release branch from `main`** (run step; done: see the release PR).
-   - It cherry-picks #554 to #563 and #565.
-   - It holds out: #564 (needs the amendment); every What's New entry staging has that `main` doesn't (the Release B notes, and the two launch-readiness notes, §4 step 9); and `packages/shared/src/help/invitation.ts`.
-   - Its diff against staging is exactly those held items.
-4. **owner — Production migrations.** Take a backup, then apply `a0_account_eligibility` and `a1_content_reports` to `gainpeak-prod` (`migration-proposal.md`). They are additive, and they must be in place before the code deploys. Confirm `OVERLOAD_ELIGIBILITY_ENFORCEMENT` is **unset** on Production (checked 2026-12-31: unset).
+1. **Approve staging** (§1). **Done:** approved by you 2027-01-01. The real-device items are checked against build 7 before App Review.
+2. **Publication date. Done:** you set **2027-01-01** (deployment the same day). All four constants in `packages/shared/src/legal/versions.ts` are `2027-01-01`, which is the "Last updated" date on both pages.
+3. **Release branch from `main`** (PR #568).
+   - It cherry-picks #554 to #567 and #569.
+   - It includes #564 (approved 2027-01-01 with the CLAUDE.md amendment; migration a2) and the legal date.
+   - It holds out every What's New entry staging has that `main` doesn't (the Release B notes and the two launch-readiness notes, §4 step 9), and `packages/shared/src/help/invitation.ts`.
+4. **Production migrations (authorized 2027-01-01).** Take a backup, then apply `a0_account_eligibility`, `a1_content_reports` and `a2_under13_deletion_audit` to `gainpeak-prod` (`migration-proposal.md`). They are additive, and they must be in place before the code deploys. Confirm `OVERLOAD_ELIGIBILITY_ENFORCEMENT` is **unset** on Production (checked 2026-12-31: unset).
 5. **owner — merge the release PR.** This publishes `/terms` and the updated `/privacy`.
    - Verify `/terms` and `/privacy` load on `gainpeak.app` and `www.overloadtraining.app`. Today `/terms` redirects to `/login`.
    - Verify a new web sign-up shows the age check.
