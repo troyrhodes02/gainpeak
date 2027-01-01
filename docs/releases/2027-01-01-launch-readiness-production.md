@@ -1,0 +1,83 @@
+# Release: Launch readiness (web, API, Privacy, Terms; iPhone build 1.1.0 (7) next)
+
+**Scope:**
+- the eligibility age check (13+) and versioned Terms and Privacy acceptance (GAIN-376, GAIN-104);
+- reports and moderation, and the text filter (GAIN-377);
+- the Privacy Policy corrections and the iOS manifest (GAIN-378);
+- the safety line (GAIN-379);
+- the reviewer demo-history tool (GAIN-380);
+- the named under-13 deletion tool (GAIN-383);
+- the FormScreen insets (GAIN-385, iPhone build 7).
+
+**Owner-authorized on 2027-01-01:**
+- the publication date;
+- #564 and its CLAUDE.md amendment;
+- the Production backup and migrations, and the merge.
+
+**Free:** no capability gate. No billing change, no OTA, no enforcement change.
+
+## 1. Release PR
+
+**#568**, squash-merged into `main` as **`930b82d6`** at 19:52:51Z.
+- It was cut from `main` `d981815c` and cherry-picks #554–#567, #569 and #570.
+- Final release commit: `551a66e9`.
+- The diff against staging was exactly the 4 held What's New files:
+  - `entries.ts`, `invitation.ts`, `release-notes-catalog.test.ts` and `gainpeak-copy-guard.test.ts`;
+  - Production keeps the published `2026-12-24-help-and-guides`;
+  - the GainPeak 2.0 notes and the two launch-readiness notes wait for **Release B**, once build 7 is with testers.
+
+**Checks on `551a66e9`:**
+
+| Check | Result |
+| --- | --- |
+| prettier (tracked), lint, typecheck | Pass |
+| `npm test` | mobile 1,885, web 5,880 |
+| `npm run test:integration` | 161 suites, 2,737 tests (all 41 migrations, drift check) |
+| `next build`, Vercel preview | Pass |
+
+**Year-turn test defects found and fixed before release (tests only):** #567 (record labels, app-config `legal`) and #569 (iPhone Between you).
+
+**Known flake:** `import-pdf` / `import-errors`, a jest-runtime 30.5.2 ESM dynamic-import race on Node 26. It is not product code.
+
+## 2. Production database
+
+| Step | Result |
+| --- | --- |
+| Identity | `DIRECT_URL` and Supabase URL on ref `ycxvdiklpefyhdclxyau` (us-east-1 pooler); dev marker absent; Postgres 17.11, 16 MB; 38 migrations (`9z`), 0 unfinished; 0 tables without RLS |
+| Backup | `pg_dump` custom format, public schema, 19:50Z, 384 KB, 37 table-data entries. Kept privately on the owner's machine under `~/.overload-prod/backups/` (mode 600) |
+| Restore test | Restored into a throwaway Postgres: 37/37 tables match Production (counts and content hashes), 3,837 rows |
+| Migrate | 19:51:28–19:51:34Z, `lock_timeout` 5s: `a0_account_eligibility`, `a1_content_reports`, `a2_under13_deletion_audit`; `migrate status` up to date |
+| After | 36 pre-existing data tables identical over their original columns (only `_prisma_migrations` +3): 1,294 sets, 630 logged exercises, 113 workouts, 112 baselines unchanged. New tables RLS on, 0 policies, 0 rows. New profile columns nullable, NULL on all 18. Constraints validated; triggers and enum values present |
+
+Recovery follows the GAIN-373 runbook §9.6 approach. Never restore the dump over Production: it would drop everything logged since the backup. To withdraw the release, promote the previous Production deployment (Instant Rollback) and keep the additive schema; the previous code ignores it.
+
+## 3. Production verification (after deploy)
+
+- **Both hosts** (`gainpeak.app`, `www.overloadtraining.app`, no redirect):
+  - `/`, `/login`, `/signup`, `/privacy`, `/pricing` and `/terms` return 200;
+  - Terms and Privacy both say "Last updated January 1, 2027".
+- **App-config on both hosts:** `legal` is `{termsVersion: 2027-01-01, privacyVersion: 2027-01-01}`, `supportEmail` is `support@gainpeak.app`, `minimumAppVersion` is 0.0.0, and `signupMode` is public.
+- **Sign-up** has the date of birth, the 13+ line, and the Terms and Privacy acknowledgements. There is no invite code.
+- **Mobile API:**
+  - the contract changes only add things;
+  - authenticated routes answer 401 without a token for app versions 1.0.0 and 1.1.0 (no forced upgrade);
+  - with enforcement unset, installed builds are not gated.
+- **Production config is byte-identical before and after** (13 values):
+  - `STRIPE_BILLING_ENABLED=false` and `OVERLOAD_FREE_PRO_PERIOD=true` (Pro included for everyone, as the listing says; Pricing shows it);
+  - `OVERLOAD_ELIGIBILITY_ENFORCEMENT` unset.
+- **Not verified:**
+  - a signed-in Production session (no Production test account; not created);
+  - Vercel runtime logs (the CLI returned no records, so inconclusive).
+
+## 4. Sync
+
+**#571** (merge commit `349d7710`) synced `main` into `staging`. Staging's tree did not change, and the 4 held files are the only difference.
+
+## 5. Next (owner)
+
+See `docs/pitches/mvp-6-public-mobile/launch-readiness/runbook.md` §4, steps 6 to 10:
+- the reviewer account check, then the demo-history dry run and its approval;
+- build 1.1.0 (7) from `930b82d6`. Its production runtime fingerprint is `c5f23b0f2ed68cca2cd664fb749252fff6616968`, new, so build 6's runtime is not OTA-compatible with it;
+- App Store Connect;
+- Release B;
+- P1/P2 enforcement only after the App Store release is live.
